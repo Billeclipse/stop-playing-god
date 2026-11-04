@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Spg.Core</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Default balance config ships next to the assembly AND as an embedded resource,
+         so Godot (which loads Spg.Core.dll from its own output) never depends on file layout. -->
+    <EmbeddedResource Include="Data\*.json" LogicalName="Spg.Core.Data.%(Filename)%(Extension)" />
+    <None Include="Data\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

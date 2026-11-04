@@ -1,2 +1,36 @@
-# stop-playing-god
-Proof of concept: a god sim where the town always spirals out of control
+# STOP PLAYING GOD!
+
+Proof of concept: a god sim where the town always spirals out of control – and you only learn *after* the run
+whether you were a good god. See [`docs/plan.md`](docs/plan.md) for the full design and
+[`docs/progress.md`](docs/progress.md) for status.
+
+## Requirements
+- .NET 8 SDK
+- Godot **4.7.2 stable, .NET build**
+
+## Layout
+| Path | What |
+| --- | --- |
+| `src/Spg.Core` | Pure C# simulation (no Godot). All rules and state. |
+| `src/Spg.Core/Data` | JSON balance config. |
+| `tests/Spg.Core.Tests` | xUnit tests for Core. |
+| `tools/Spg.SimRunner` | Headless console runner for balancing. |
+| `godot/` | Godot project – thin presentation layer. |
+
+## Build & test
+```bash
+dotnet build StopPlayingGod.sln
+dotnet test StopPlayingGod.sln
+dotnet run --project tools/Spg.SimRunner -- --seed 42 --years 40
+```
+
+## Godot
+Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build happens automatically).
+
+Headless checks:
+```bash
+godot --headless --path godot --import
+dotnet build godot/StopPlayingGod.Godot.csproj
+godot --headless --path godot res://Tests/SmokeTest.tscn --quit-after 600
+```
+Or run everything at once: `tools/verify.sh`.
