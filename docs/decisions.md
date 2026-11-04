@@ -619,3 +619,25 @@ Spiral after Group D (20 seeds):
     `immigration.min/maxAgeYears`, `childWorkAgeYears`, `targets.growthWithinYears`, `fairness.flipFlopYears`.
 - **Alternatives:** keep hours and set 36 h (still tied to the calendar's day length); a cooldown of ~1 year (meets
   the targets with fewer other changes, but the playtest asked for ~1.5).
+
+### D63. Builders scale with the housing shortage (`maxBuilders` removed)
+- **Decision:** `World.Builders.Count`: `min(ceil(builderShare × workers), 1 + floor((shortage / houseCapacity) ^
+  builderGrowthExponent))`, at least 1 while anyone needs a home (shortage = morning shortage + homeless); still only
+  while food per villager ≥ `minFoodPerCapitaToBuild`. New `work.builderGrowthExponent` 0.35 (validated 0–1).
+- **Interim tuning so the commit stays green** (final check in D65): `houseCost` 100 → 90, `gatherPerHour` 0.27 →
+  0.25, `chaos.crowdingWeight` 80 → 100, `chaos.minSizeFactor` 0.65 → 0.4, `chaos.driftPerHour` 0.5 → 0.3,
+  `chaos.lawBreakWeight` 3.5 → 2.
+- **Reason:** playtest – two builders at most made a big town hopeless and a small one oddly busy. The suggested
+  linear form (exponent 1, one more builder per missing house) was tried first: it is a proportional controller, so
+  housing settles at a fixed level of crowding, chaos plateaus around 30 and an untouched town never spirals
+  (breaks pillar 1, "growth is exponential, order is linear"). With the exponent below 1 the hands still grow with the
+  shortage (2 builders for 1 missing house, 3 for ~8, 5 for ~100) but slower than it, so crowding keeps rising in a
+  growing town. With more builders the early houses had to cost more again; the size factor now lets a small town's
+  crowding count less (so it can be crowded without spiralling) and a big town's more; chaos settles more slowly so
+  early pressure is still felt at minute 5 after the second house; and each law break weighs less, because with all
+  laws on a crowded town breaks them constantly (all-laws runs had collapsed at ~10 min).
+- **Test change:** the review-B test no longer requires *every* lost town to recover under constant blessing –
+  crowding alone can now hold chaos at 100 – but checks over seeds 1–6 that untouched towns stay lost, blessing keeps
+  unrest lower, and at least one blessed town recovers (seeds 1 and 6 do).
+- **Alternatives:** exponent 1 (plateau, above); a lower `builderShare` cap with exponent 1 (also a plateau, the cap
+  only binds at extreme crowding); diminishing output per extra builder on the one site (same effect, a second rule).

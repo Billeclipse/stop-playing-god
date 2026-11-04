@@ -115,15 +115,15 @@ public sealed class DecisionSystem : ISimulationSystem
     }
 
     /// <summary>
-    /// The builders of this tick: ceil(builderShare × adults), at least 1, at most maxBuilders, chosen by a stable
-    /// hash of their id. Stable (no randomness) so builders don't flicker between jobs each hour, and never zero, so
-    /// the First Two always get a second house instead of depending on a lucky id.
+    /// The builders of this tick: <see cref="Builders.Count"/> of the adults (more as the shortage grows), chosen by
+    /// a stable hash of their id. Stable (no randomness) so builders don't flicker between jobs each hour, and never
+    /// zero while housing is needed, so the First Two always get a second house instead of depending on a lucky id.
     /// </summary>
     private static HashSet<int> PickBuilders(SimContext ctx)
     {
         var work = ctx.Config.Work;
         var adults = ctx.State.Villagers.Where(v => v.Stage != LifeStage.Child).ToList();
-        var count = Math.Min(work.MaxBuilders, Math.Max(1, (int)Math.Ceiling(work.BuilderShare * adults.Count)));
+        var count = Builders.Count(work, adults.Count, ctx.State.HousingShortage + ctx.Census.Homeless);
         return adults
             .OrderBy(v => unchecked((uint)v.Id * 2654435761u))
             .ThenBy(v => v.Id)

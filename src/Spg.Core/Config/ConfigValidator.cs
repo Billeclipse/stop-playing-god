@@ -150,7 +150,7 @@ public sealed class ConfigValidator
         Positive(w.HouseCost);
         Positive(w.HouseCapacity);
         Probability(w.BuilderShare);
-        Positive(w.MaxBuilders);
+        Range(w.BuilderGrowthExponent, 0, 1);
         NonNegative(w.MinFoodPerCapitaToBuild);
         NonNegative(w.SocialiseHappinessPerHour);
         NonNegative(w.EatHappiness);

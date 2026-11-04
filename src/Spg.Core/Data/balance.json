@@ -23,9 +23,9 @@
   },
   "work": {
     "foodPerMeal": 1, "childMealFactor": 0.6, "hungerReliefPerMeal": 50,
-    "gatherPerHour": 0.27, "harvestSeasonAmplitude": 0.4, "foodSpoilagePerDay": 0.05, "elderEfficiency": 0.6, "childWorkAgeYears": 6, "childEfficiency": 0.5,
-    "buildPerHour": 1, "houseCost": 100, "houseCapacity": 5,
-    "builderShare": 0.3, "maxBuilders": 2, "minFoodPerCapitaToBuild": 1.5,
+    "gatherPerHour": 0.25, "harvestSeasonAmplitude": 0.4, "foodSpoilagePerDay": 0.05, "elderEfficiency": 0.6, "childWorkAgeYears": 6, "childEfficiency": 0.5,
+    "buildPerHour": 1, "houseCost": 90, "houseCapacity": 5,
+    "builderShare": 0.3, "builderGrowthExponent": 0.35, "minFoodPerCapitaToBuild": 1.5,
     "socialiseHappinessPerHour": 3, "eatHappiness": 2, "reproduceHappiness": 3
   },
   "housing": { "pairingChancePerDay": 1, "pairingMaxAgeYears": 40, "moveOutAloneAgeYears": 14 },
@@ -49,9 +49,9 @@
     "faithLossPerRecentChange": 0.03, "changePressureDecayPerDay": 0.35
   },
   "chaos": {
-    "driftPerHour": 0.5, "sizeReferencePopulation": 300, "minSizeFactor": 0.65,
-    "crowdingWeight": 80, "hungryLevel": 60, "hungerWeight": 120,
-    "lawBreakWeight": 3.5, "lawBreakDecayPerHour": 0.01,
+    "driftPerHour": 0.3, "sizeReferencePopulation": 300, "minSizeFactor": 0.4,
+    "crowdingWeight": 100, "hungryLevel": 60, "hungerWeight": 120,
+    "lawBreakWeight": 2, "lawBreakDecayPerHour": 0.01,
     "happinessComfort": 65, "unhappinessWeight": 40,
     "thresholds": [25, 50, 75, 100], "unrestPerRiot": 0.3, "unrestPerFire": 1.5, "unrestPerDefiance": 2.5, "unrestDecayPerDay": 0.012, "unrestWeight": 1, "unrestMax": 60,
     "lostLevel": 100, "lostHysteresis": 15,

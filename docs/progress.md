@@ -689,4 +689,5 @@ exponential growth. Seed 42, 40 years, untouched: chaos 100 from year 35, Verdic
 - The Limit-of-Children-only strategy still has the occasional seed above 25 minutes (18/20 in the window after the
   housing fix).
 - After the housing fix the mid-game (minutes ~10–16) is calm – chaos ~16–22, happiness ~70 – before the late climb;
-  if playtests find it dull, tune `work.maxBuilders` / `work.houseCost` or `needs.crowdingUnhappinessPerPerson`.
+  if playtests find it dull, tune `work.builderGrowthExponent` / `work.houseCost` or `needs.crowdingUnhappinessPerPerson`
+  (`maxBuilders` was replaced in playtest round 3, D63).

@@ -41,8 +41,11 @@ public sealed record WorkConfig
     /// <summary>Share of workers that build (vs gather) while a house is needed and food is fine.</summary>
     public required double BuilderShare { get; init; }
 
-    /// <summary>At most this many villagers build at once: housing grows linearly while people multiply.</summary>
-    public required int MaxBuilders { get; init; }
+    /// <summary>
+    /// How builders grow with the missing houses (see <see cref="World.Builders.Count"/>): 1 = one more builder per
+    /// missing house, 0.5 = with its square root.
+    /// </summary>
+    public required double BuilderGrowthExponent { get; init; }
 
     /// <summary>Food per villager below which everybody gathers instead of building.</summary>
     public required double MinFoodPerCapitaToBuild { get; init; }
