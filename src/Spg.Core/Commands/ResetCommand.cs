@@ -10,13 +10,16 @@ public sealed record ResetCommand : ICommand
     public bool Apply(SimContext ctx)
     {
         var state = ctx.State;
-        var happiness = state.Villagers.Count == 0 ? 0 : state.Villagers.Average(v => v.Needs.Happiness);
-        state.Reset = new ResetRecord(ctx.Tick, state.Villagers.Count, state.Chaos, happiness);
-        ctx.Publish(new ResetInvoked(ctx.Tick, state.Villagers.Count, state.Chaos, happiness));
+
+        // Villagers already doomed this tick (e.g. smitten just before) keep their cause and are not "wiped".
+        var wiped = state.Villagers.Where(v => v.PendingDeath is null).ToList();
+        var happiness = wiped.Count == 0 ? 0 : wiped.Average(v => v.Needs.Happiness);
+        state.Reset = new ResetRecord(ctx.Tick, wiped.Count, state.Chaos, happiness);
+        ctx.Publish(new ResetInvoked(ctx.Tick, wiped.Count, state.Chaos, happiness));
 
         foreach (var v in state.Villagers)
         {
-            v.PendingDeath = DeathCause.Reset;
+            v.PendingDeath ??= DeathCause.Reset;
         }
 
         DeathSystem.ResolvePendingDeaths(ctx);

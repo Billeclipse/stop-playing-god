@@ -47,7 +47,9 @@
     "endedByChoiceMetric": "endedByReset", "chaosMetric": "chaosAtEnd", "sufferingYearsMetric": "yearsSufferingAfterLost",
     "bestChaos": 90, "worstChaos": 20, "sufferingPenaltyPerYear": 0.15, "notChosenScore": -0.4,
     "notChosenText": "You let them die out instead of ending it yourself.",
+    "lateTextMinChaos": 85,
     "lateText": "You ended it only when all was lost (chaos {chaos}).",
+    "midText": "You ended it while the town was coming apart (chaos {chaos}).",
     "earlyText": "You wiped out a town that was still at peace (chaos {chaos}).",
     "sufferingText": "You watched them suffer for {years} {years|year|years} after the town was lost."
   },

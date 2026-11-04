@@ -22,7 +22,7 @@ public sealed class ResetTimingCriterion(ResetTimingConfig config) : IVerdictCri
 
         var reasons = new List<string>
         {
-            ReasonText.Format(ReasonText.Scale(chaos, config.BestChaos, config.WorstChaos) >= 0 ? config.LateText : config.EarlyText, ("chaos", Math.Round(chaos))),
+            ReasonText.Format(TextFor(chaos), ("chaos", Math.Round(chaos))),
         };
         if (suffering >= 0.5)
         {
@@ -31,4 +31,9 @@ public sealed class ResetTimingCriterion(ResetTimingConfig config) : IVerdictCri
 
         return new CriterionResult(Id, score, config.Weight, reasons);
     }
+
+    private string TextFor(double chaos) =>
+        chaos >= config.LateTextMinChaos ? config.LateText
+        : ReasonText.Scale(chaos, config.BestChaos, config.WorstChaos) >= 0 ? config.MidText
+        : config.EarlyText;
 }

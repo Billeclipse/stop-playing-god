@@ -23,7 +23,13 @@ public sealed record ResetTimingConfig
 
     public required string NotChosenText { get; init; }
 
+    /// <summary>Chaos at or above which <see cref="LateText"/> ("only when all was lost") is used.</summary>
+    public required double LateTextMinChaos { get; init; }
+
     public required string LateText { get; init; }
+
+    /// <summary>For a positive timing score below <see cref="LateTextMinChaos"/>: the town was falling apart, not lost.</summary>
+    public required string MidText { get; init; }
 
     public required string EarlyText { get; init; }
 

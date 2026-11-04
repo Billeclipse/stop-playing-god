@@ -523,6 +523,12 @@ VERDICT: Ambiguous – "The Restless Hand" (hidden score 0.04)
   chaos ≥ ~88 through minute 40 instead of calming to ~20.
 - `Simulation.ApplyPendingCommands()`; Godot no longer ticks the simulation when the player acts while paused.
 
+### Group B – Verdict fixes
+- Average happiness falls back to the Reset-moment happiness when no daily sample exists yet.
+- Titles ranked by contribution like the reasons (title and first reason now always agree).
+- Smite + Reset in the same tick keeps the smite; doomed villagers are not counted as wiped.
+- Reset-timing text has a middle band ("while the town was coming apart"), threshold in verdict.json.
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but

@@ -43,11 +43,12 @@ public sealed class VerdictEvaluator
 
     private string PickTitle(VerdictOutcome outcome, List<CriterionResult> results)
     {
-        // Win: the best score explains the praise. Lose and Ambiguous: the worst score is what held the god back.
-        // Ties go to the earlier criterion (stable sort).
+        // Ranked by contribution (score × weight) – the same measure that orders the reasons, so the title always
+        // names the criterion the first reasons are about. Win: the biggest positive contribution; Lose and
+        // Ambiguous: the biggest negative one (what held the god back). Ties go to the earlier criterion.
         var decisive = outcome == VerdictOutcome.Win
-            ? results.OrderByDescending(r => r.Score).First()
-            : results.OrderBy(r => r.Score).First();
+            ? results.OrderByDescending(r => r.Contribution).First()
+            : results.OrderBy(r => r.Contribution).First();
 
         var rule = _config.Titles.FirstOrDefault(t => t.Outcome == outcome && t.Criterion == decisive.CriterionId);
         return rule?.Title ?? outcome switch

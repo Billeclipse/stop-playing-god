@@ -36,6 +36,43 @@ public sealed class RunVerdictTests
     }
 
     [Fact]
+    public void ResetBeforeTheFirstDailySample_UsesCurrentHappiness()
+    {
+        var sim = new Simulation(TestConfig.Default, 14);
+        sim.Run(5);
+        Assert.Equal(1, sim.State.Stats.HappinessSamples); // only the tick-0 sample so far – remove it
+        sim.State.Stats.HappinessSamples = 0;
+        sim.State.Stats.HappinessDailySum = 0;
+        var happiness = sim.State.Villagers.Average(v => v.Needs.Happiness);
+
+        sim.Enqueue(new ResetCommand());
+        sim.Tick();
+
+        Assert.Equal(happiness, sim.Summary!.AverageHappiness, 6);
+        Assert.Contains(sim.Verdict!.Reasons, r => r.Contains($"{Math.Round(happiness)}/100"));
+    }
+
+    [Fact]
+    public void SmiteAndReset_InTheSameTick_KeepTheSmite()
+    {
+        var sim = new Simulation(TestConfig.Default, 15);
+        sim.Run(sim.Clock.TicksPerYear * 3);
+        var population = sim.State.Population;
+        var victim = sim.State.Villagers[^1];
+        var causes = new Dictionary<int, DeathCause>();
+        sim.Events.Subscribe<VillagerDied>(e => causes[e.VillagerId] = e.Cause);
+
+        sim.Enqueue(new SmiteCommand(victim.Id));
+        sim.Enqueue(new ResetCommand());
+        sim.Tick();
+
+        Assert.Equal(DeathCause.Smitten, causes[victim.Id]);
+        Assert.Equal(population - 1, sim.State.Reset!.PopulationWiped);
+        Assert.Equal(1, sim.Summary!.DeathsByCause[DeathCause.Smitten]);
+        Assert.Equal(population - 1, sim.Summary.DeathsByCause[DeathCause.Reset]);
+    }
+
+    [Fact]
     public void Extinction_AlsoProducesAVerdict()
     {
         var sim = new Simulation(TestConfig.Default, 12);

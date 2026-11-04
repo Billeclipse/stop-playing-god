@@ -325,3 +325,22 @@ Format: date – decision – reason – alternatives considered.
 --laws none: median 20.2 min (min 18.7, max 22.9); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
 --laws all: median 18.4 min (min 16.6, max 21.2); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
 ```
+
+### D43. Verdict fixes (review Group B)
+- **Reset before the first daily sample** (4): average happiness falls back to the happiness at that moment
+  (the Reset snapshot) instead of 0, which used to make very short runs "miserable".
+- **Title by contribution** (5): titles rank criteria by score × weight, the same measure that orders the
+  reasons, so the title names the criterion the first reason is about. Changes titles: an absent god who ends a
+  lost town is now "The Merciful End" (timing +2 beats mercy +1.5); a smiter who wipes a peaceful town is "The
+  Impatient Destroyer" (timing −2 beats mercy −1.5). Weights are unchanged.
+- **Smite + Reset in one tick** (6): `PendingDeath ??= Reset` keeps the smite; already-doomed villagers are
+  excluded from the Reset's population and happiness snapshot.
+- **Reset-timing middle band** (7): `timing.lateTextMinChaos` (85) – "only when all was lost" above it, "while the
+  town was coming apart" for a positive score below it, "still at peace" for a negative score.
+
+Verdicts after Group B (`--seed 42 --years 40 --strategy none|smite|meddle`):
+```
+VERDICT: Win – "The Gentle Hand" (hidden score 0.40)
+VERDICT: Lose – "The Impatient Destroyer" (hidden score -0.36)
+VERDICT: Ambiguous – "The Restless Hand" (hidden score 0.12)
+```

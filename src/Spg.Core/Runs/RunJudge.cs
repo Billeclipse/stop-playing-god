@@ -57,16 +57,19 @@ public sealed class RunJudge : IDisposable
     {
         var state = _ctx.State;
         var stats = state.Stats;
-        var averageHappiness = stats.HappinessSamples == 0 ? 0 : stats.HappinessDailySum / stats.HappinessSamples;
         var suffering = _ctx.Clock.HoursToYears(_ctx.Clock.HoursAt(state.LostTicks));
         var reset = state.Reset;
-        var currentHappiness = state.Villagers.Count == 0 ? 0 : state.Villagers.Average(v => v.Needs.Happiness);
+        var currentHappiness = reset?.AverageHappinessAtReset
+                               ?? (state.Villagers.Count == 0 ? 0 : state.Villagers.Average(v => v.Needs.Happiness));
+
+        // A Reset before the first daily sample has no history yet: judge by how happy they were at that moment.
+        var averageHappiness = stats.HappinessSamples == 0 ? currentHappiness : stats.HappinessDailySum / stats.HappinessSamples;
 
         return new Dictionary<string, double>
         {
             [RunMetrics.AverageHappiness] = averageHappiness,
             [RunMetrics.ChaosAtEnd] = reset?.ChaosAtReset ?? state.Chaos,
-            [RunMetrics.HappinessAtEnd] = reset?.AverageHappinessAtReset ?? currentHappiness,
+            [RunMetrics.HappinessAtEnd] = currentHappiness,
             [RunMetrics.EndedByReset] = reset is null ? 0 : 1,
             [RunMetrics.YearsSufferingAfterLost] = suffering,
             [RunMetrics.PeakPopulation] = stats.PeakPopulation,

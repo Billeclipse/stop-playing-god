@@ -144,6 +144,18 @@ public sealed class CriteriaTests
         Assert.Equal(-1, Score(0));
     }
 
+    [Theory]
+    [InlineData(95, "all was lost")]
+    [InlineData(70, "coming apart")]
+    [InlineData(10, "still at peace")]
+    public void Timing_Text_HasThreeBands(double chaos, string expected)
+    {
+        var f = new JudgmentFixture();
+        f.Metrics["endedByReset"] = 1;
+        f.Metrics["chaosAtEnd"] = chaos;
+        Assert.Contains(expected, new ResetTimingCriterion(C.Timing).Evaluate(f.Build()).Reasons[0]);
+    }
+
     [Fact]
     public void Timing_LongSufferingAfterLoss_CostsScore()
     {
