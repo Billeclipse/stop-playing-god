@@ -127,6 +127,38 @@ public sealed class CommandTests
     }
 
     [Fact]
+    public void PausedDecrees_AreAppliedWithoutTime_AndCountAsOneDecision()
+    {
+        var sim = new Simulation(TestConfig.Default, 4);
+        sim.Run(100);
+        var tick = sim.State.Tick;
+        var faith = sim.State.Villagers.Select(v => v.Traits.Faith).ToList();
+
+        sim.Enqueue(new SetLawCommand(LawId.Worship, true));
+        sim.ApplyPendingCommands();
+        sim.Enqueue(new SetLawCommand(LawId.RestDay, true));
+        sim.Enqueue(new SetLawCommand(LawId.NoStealing, true));
+        sim.ApplyPendingCommands();
+
+        Assert.Equal(tick, sim.State.Tick);
+        Assert.Equal(0, sim.PendingCommands);
+        Assert.Equal(3, sim.State.ActiveLaws.Count);
+        Assert.Equal(faith, sim.State.Villagers.Select(v => v.Traits.Faith).ToList());
+        Assert.Single(sim.State.Log.OfKind(Spg.Core.Runs.TownActionKinds.Decree).Select(r => r.Tick).Distinct());
+    }
+
+    [Fact]
+    public void PausedSmite_RemovesTheVillagerAtOnce()
+    {
+        var sim = new Simulation(TestConfig.Default, 4);
+        sim.Run(100);
+        var target = sim.State.Villagers[0].Id;
+        sim.Enqueue(new SmiteCommand(target));
+        sim.ApplyPendingCommands();
+        Assert.Null(sim.Context.FindVillager(target));
+    }
+
+    [Fact]
     public void Determinism_WithCommands()
     {
         string Play()

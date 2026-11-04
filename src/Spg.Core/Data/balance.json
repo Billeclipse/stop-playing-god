@@ -52,7 +52,8 @@
     "crowdingWeight": 80, "hungryLevel": 60, "hungerWeight": 120,
     "lawBreakWeight": 3.5, "lawBreakDecayPerHour": 0.01,
     "happinessComfort": 65, "unhappinessWeight": 40,
-    "thresholds": [25, 50, 75, 100], "lostLevel": 100,
+    "thresholds": [25, 50, 75, 100], "unrestPerRiot": 0.3, "unrestPerFire": 1.5, "unrestPerDefiance": 2.5, "unrestDecayPerDay": 0.003, "unrestWeight": 1,
+    "lostLevel": 100, "lostHysteresis": 15,
     "riot":     { "minChaos": 50, "dailyChance": 0.12, "happinessLoss": 25, "deathChance": 0.01, "foodLoss": 0.15, "durationDays": 0, "breakChanceMultiplier": 1 },
     "fire":     { "minChaos": 65, "dailyChance": 0.10, "happinessLoss": 30, "deathChance": 0.1, "foodLoss": 0.05, "durationDays": 0, "breakChanceMultiplier": 1 },
     "defiance": { "minChaos": 80, "dailyChance": 0.15, "happinessLoss": 0, "deathChance": 0, "foodLoss": 0, "durationDays": 4, "breakChanceMultiplier": 2 }

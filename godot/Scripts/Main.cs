@@ -198,7 +198,10 @@ public sealed partial class Main : Node2D
         }
     }
 
-    /// <summary>Queues a command. While paused, one tick runs so the god's act takes effect immediately.</summary>
+    /// <summary>
+    /// Queues a command. While paused, Core applies it at once without advancing time
+    /// (<see cref="Simulation.ApplyPendingCommands"/>) – the presentation never decides how time passes.
+    /// </summary>
     private void Issue(ICommand command)
     {
         if (Sim.State.RunEnded)
@@ -209,7 +212,7 @@ public sealed partial class Main : Node2D
         Sim.Enqueue(command);
         if (Speed == 0 && TurboTicksPerFrame == 0)
         {
-            Sim.Tick();
+            Sim.ApplyPendingCommands();
             _villagers.Sync(Sim);
             _town.QueueRedraw();
         }
@@ -282,6 +285,7 @@ public sealed partial class Main : Node2D
             }
         });
         s.On<TownLost>(_ => feed.Add("The town is lost. Only you can end this.", Palette.Warning));
+        s.On<TownRecovered>(_ => feed.Add("The town pulls back from the brink – for now.", Palette.Ambiguous));
         s.On<VerdictDelivered>(e =>
         {
             var path = RunArchive.Save(e.Summary);

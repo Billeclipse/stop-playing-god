@@ -40,7 +40,26 @@ public sealed record ChaosConfig
     public required IReadOnlyList<double> Thresholds { get; init; }
 
     /// <summary>At this level the town is "lost" (the run continues; the Verdict notices).</summary>
+    /// <summary>
+    /// Lasting scars: each riot / fire / wave of defiance adds unrest that decays only slowly and adds to chaos.
+    /// This is what makes the spiral inevitable – a town that has spiralled stays spiralled even when growth stops
+    /// (e.g. at the population cap) and houses and food catch up.
+    /// </summary>
+    public required double UnrestPerRiot { get; init; }
+
+    public required double UnrestPerFire { get; init; }
+
+    public required double UnrestPerDefiance { get; init; }
+
+    public required double UnrestDecayPerDay { get; init; }
+
+    /// <summary>Chaos per point of unrest.</summary>
+    public required double UnrestWeight { get; init; }
+
     public required double LostLevel { get; init; }
+
+    /// <summary>A lost town counts as recovered only once chaos falls this far below <see cref="LostLevel"/>.</summary>
+    public required double LostHysteresis { get; init; }
 
     public required ChaosEventConfig Riot { get; init; }
 

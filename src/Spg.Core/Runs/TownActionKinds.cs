@@ -17,6 +17,7 @@ public static class TownActionKinds
     public const string ChaosRose = "ChaosRose";
     public const string ChaosFell = "ChaosFell";
     public const string TownLost = "TownLost";
+    public const string TownRecovered = "TownRecovered";
     public const string Riot = "Riot";
     public const string Fire = "Fire";
     public const string Defiance = "Defiance";

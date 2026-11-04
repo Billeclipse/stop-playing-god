@@ -26,6 +26,39 @@ public sealed class BalanceTests
             $"median {median:F1} min, runs: {string.Join(", ", minutes.Select(m => m.ToString("F1")))}");
     }
 
+    /// <summary>
+    /// Pillar 1: an untouched town that spiralled must not calm down again – not even at the population cap,
+    /// where births stop and houses and food catch up.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void UntouchedTown_StaysSpiralled_EvenAtThePopulationCap(long seed)
+    {
+        var config = TestConfig.Default;
+        var sim = new Simulation(config, seed);
+        var ticksPerMinute = (long)(config.Targets.TicksPerSecondAt1x * 60);
+        var spiralled = false;
+        var lowestAfter = 100.0;
+        for (var minute = 0; minute < 40; minute++)
+        {
+            for (long t = 0; t < ticksPerMinute; t++)
+            {
+                sim.Tick();
+                spiralled |= sim.State.Chaos >= config.Targets.SpiralChaos;
+                if (spiralled)
+                {
+                    lowestAfter = Math.Min(lowestAfter, sim.State.Chaos);
+                }
+            }
+        }
+
+        Assert.True(spiralled, "never spiralled");
+        Assert.True(sim.State.Population >= config.Reproduction.PopulationCap * 0.9, $"population {sim.State.Population}");
+        Assert.True(lowestAfter >= 60, $"chaos fell back to {lowestAfter:F0} after the spiral");
+        Assert.True(sim.State.Chaos >= config.Targets.SpiralChaos, $"chaos at minute 40: {sim.State.Chaos:F0}");
+    }
+
     [Fact]
     public void FirstYear_GivesEnoughDivinePowerForSeveralActs()
     {

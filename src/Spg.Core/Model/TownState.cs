@@ -36,6 +36,9 @@ public sealed class TownState
     /// <summary>Divine Power available for blessings, smiting and inspiration.</summary>
     public double DivinePower { get; set; }
 
+    /// <summary>Lasting scars of riots, fires and defiance (slow decay; feeds chaos).</summary>
+    public double Unrest { get; set; }
+
     /// <summary>Decaying count of recent law breaks (feeds chaos).</summary>
     public double LawBreakPressure { get; set; }
 
@@ -52,7 +55,25 @@ public sealed class TownState
     public int ChaosBand { get; set; } = -1;
 
     /// <summary>Tick at which chaos first hit the "lost" level, if ever.</summary>
-    public long? TownLostAtTick { get; set; }
+    public long? FirstLostTick { get; set; }
+
+    /// <summary>True while the town is lost: entered at the lost level, left only after chaos falls by the hysteresis.</summary>
+    public bool IsLost { get; set; }
+
+    /// <summary>Ticks spent lost so far – the "suffering" the Verdict counts (only while actually lost).</summary>
+    public long LostTicks { get; set; }
+
+    /// <summary>Full state of the run's random generator after the last tick (see <see cref="Randomness.IStatefulRandom"/>).</summary>
+    public ulong RngState { get; set; }
+
+    /// <summary>Player commands queued for the next tick. Part of the state so a save taken mid-input resumes exactly.</summary>
+    public List<ICommand> PendingCommands { get; set; } = new();
+
+    /// <summary>What THE RESET saw, once it happened.</summary>
+    public ResetRecord? Reset { get; set; }
+
+    /// <summary>Why the run ended, once it has.</summary>
+    public RunEndReason? EndReason { get; set; }
 
     /// <summary>What the god did and how the world reacted – the evidence for the Verdict.</summary>
     public Judgment.ActionLog Log { get; set; } = new();
@@ -61,7 +82,7 @@ public sealed class TownState
     public bool RunEnded { get; set; }
 
     [JsonIgnore]
-    public bool TownLost => TownLostAtTick is not null;
+    public bool TownLost => IsLost;
 
     public bool IsLawActive(LawId law) => ActiveLaws.Contains(law);
 

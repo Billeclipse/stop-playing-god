@@ -14,7 +14,6 @@ public sealed class RunJudge : IDisposable
     private readonly SimContext _ctx;
     private readonly VerdictEvaluator _evaluator;
     private readonly List<IDisposable> _subscriptions = new();
-    private ResetInvoked? _reset;
 
     /// <summary>Starts recording the run behind <paramref name="ctx"/>.</summary>
     public RunJudge(SimContext ctx, VerdictEvaluator evaluator)
@@ -27,14 +26,11 @@ public sealed class RunJudge : IDisposable
         _subscriptions.Add(bus.Subscribe<BlessingGiven>(e => Player(e.Tick, TownActionKinds.Bless, value: e.VillagersTouched)));
         _subscriptions.Add(bus.Subscribe<InspirationGiven>(e => Player(e.Tick, TownActionKinds.Inspire, value: e.VillagersTouched)));
         _subscriptions.Add(bus.Subscribe<VillagerSmitten>(OnSmitten));
-        _subscriptions.Add(bus.Subscribe<ResetInvoked>(e =>
-        {
-            _reset = e;
-            Player(e.Tick, TownActionKinds.Reset, value: e.PopulationWiped);
-        }));
+        _subscriptions.Add(bus.Subscribe<ResetInvoked>(e => Player(e.Tick, TownActionKinds.Reset, value: e.PopulationWiped)));
 
         _subscriptions.Add(bus.Subscribe<ChaosThresholdCrossed>(e => World(e.Tick, e.Rising ? TownActionKinds.ChaosRose : TownActionKinds.ChaosFell, e.Level)));
         _subscriptions.Add(bus.Subscribe<TownLost>(e => World(e.Tick, TownActionKinds.TownLost, 0)));
+        _subscriptions.Add(bus.Subscribe<TownRecovered>(e => World(e.Tick, TownActionKinds.TownRecovered, 0)));
         _subscriptions.Add(bus.Subscribe<RiotBroke>(e => World(e.Tick, TownActionKinds.Riot, e.Deaths)));
         _subscriptions.Add(bus.Subscribe<HouseBurned>(e => World(e.Tick, TownActionKinds.Fire, e.Deaths)));
         _subscriptions.Add(bus.Subscribe<DefianceSpread>(e => World(e.Tick, TownActionKinds.Defiance, 0)));
@@ -62,18 +58,19 @@ public sealed class RunJudge : IDisposable
         var state = _ctx.State;
         var stats = state.Stats;
         var averageHappiness = stats.HappinessSamples == 0 ? 0 : stats.HappinessDailySum / stats.HappinessSamples;
-        var suffering = state.TownLostAtTick is { } lost ? _ctx.Clock.HoursToYears(_ctx.Clock.HoursAt(state.Tick - lost)) : 0;
+        var suffering = _ctx.Clock.HoursToYears(_ctx.Clock.HoursAt(state.LostTicks));
+        var reset = state.Reset;
         var currentHappiness = state.Villagers.Count == 0 ? 0 : state.Villagers.Average(v => v.Needs.Happiness);
 
         return new Dictionary<string, double>
         {
             [RunMetrics.AverageHappiness] = averageHappiness,
-            [RunMetrics.ChaosAtEnd] = _reset?.ChaosAtReset ?? state.Chaos,
-            [RunMetrics.HappinessAtEnd] = _reset?.AverageHappinessAtReset ?? currentHappiness,
-            [RunMetrics.EndedByReset] = _reset is null ? 0 : 1,
+            [RunMetrics.ChaosAtEnd] = reset?.ChaosAtReset ?? state.Chaos,
+            [RunMetrics.HappinessAtEnd] = reset?.AverageHappinessAtReset ?? currentHappiness,
+            [RunMetrics.EndedByReset] = reset is null ? 0 : 1,
             [RunMetrics.YearsSufferingAfterLost] = suffering,
             [RunMetrics.PeakPopulation] = stats.PeakPopulation,
-            [RunMetrics.PopulationAtEnd] = _reset?.PopulationWiped ?? state.Villagers.Count,
+            [RunMetrics.PopulationAtEnd] = reset?.PopulationWiped ?? state.Villagers.Count,
             [RunMetrics.LawsBroken] = stats.LawsBroken,
             [RunMetrics.PeakChaos] = stats.PeakChaos,
         };
@@ -97,6 +94,18 @@ public sealed class RunJudge : IDisposable
         _ctx.State.Log.Record(new ActionRecord(e.Tick, ActionSource.Player, TownActionKinds.Smite, crime, tags, e.LawsBroken));
     }
 
+    /// <summary>
+    /// Rebuilds the Verdict of a run that had already ended when it was restored from a save (no events published,
+    /// nothing logged – the log already holds everything).
+    /// </summary>
+    public void JudgeEndedRun()
+    {
+        if (Verdict is null && _ctx.State.RunEnded)
+        {
+            Judge(_ctx.State.EndReason ?? RunEndReason.Reset);
+        }
+    }
+
     private void OnRunEnded(RunEnded e)
     {
         if (Verdict is not null)
@@ -109,6 +118,12 @@ public sealed class RunJudge : IDisposable
             World(e.Tick, TownActionKinds.Extinction, 0);
         }
 
+        Judge(e.Reason);
+        _ctx.Publish(new VerdictDelivered(e.Tick, Verdict!, Summary!));
+    }
+
+    private void Judge(RunEndReason reason)
+    {
         var state = _ctx.State;
         var metrics = ComputeMetrics();
         var years = _ctx.Clock.HoursToYears(_ctx.Clock.HoursAt(state.Tick));
@@ -117,7 +132,7 @@ public sealed class RunJudge : IDisposable
         Summary = new RunSummary
         {
             Seed = state.Seed,
-            EndReason = e.Reason,
+            EndReason = reason,
             Ticks = state.Tick,
             Years = years,
             PeakPopulation = state.Stats.PeakPopulation,
@@ -132,7 +147,6 @@ public sealed class RunJudge : IDisposable
             HousesBuilt = state.Stats.HousesBuilt,
             Verdict = Verdict,
         };
-        _ctx.Publish(new VerdictDelivered(e.Tick, Verdict, Summary));
     }
 
     private void Player(long tick, string kind, string? subject = null, double value = 0) =>

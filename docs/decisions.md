@@ -289,3 +289,39 @@ Format: date – decision – reason – alternatives considered.
   `leaked` / `ERROR` / `FATAL` line. `--fixed-fps 30` at 8 ticks per frame is what reproduced the old bug headless
   (20,046 "Leaked unsafe reference" lines and an abort at quit with the M6 scripts; 0 with the fix). Without fixed
   fps, or with faster fast-forwarding, the old code also passed – so those settings matter.
+
+## 2026-11-04 – Code review fixes
+
+### D40. Runs are resumable (review Group A.1)
+- **Decision:** everything a run needs lives in `TownState`: `RngState` (copied from `IStatefulRandom` after every
+  tick and every paused command), `PendingCommands` (polymorphic JSON via `[JsonDerivedType]` on `ICommand`),
+  `Reset` (`ResetRecord`: what THE RESET saw) and `EndReason`. `RunJudge` no longer keeps private state.
+  `Simulation.Restore(config, state)` rebuilds context, systems and judge; an already-ended run gets its Verdict
+  rebuilt without re-publishing events.
+- **Proof:** `SaveLoadTests` – 1000 ticks, save with two commands queued, load, 1000 more == 2000 straight
+  (byte-identical state JSON).
+- **Alternatives:** saving the `Simulation` object graph (fragile), saving a command replay log only (slow loads).
+
+### D41. "Town lost" is a latch with hysteresis; the spiral is inevitable (review Group A.2)
+- Lost at `chaos.lostLevel` (100), recovered only below `lostLevel − lostHysteresis` (85); `TownLost` /
+  `TownRecovered` events, both logged. `LostTicks` grows only while lost; the Verdict's suffering metric uses it
+  (before: time since first lost, even after recovery). The HUD shows "TOWN LOST" only while lost.
+- **Population cap:** an untouched town hit the 600 cap at minute ~23, births stopped, houses and food caught up
+  and chaos fell from ~92 back to ~20 by minute 37 – contradicting pillar 1. Fix: **unrest**, lasting scars that
+  riots (+0.3), fires (+1.5) and mass defiance (+2.5) leave behind, decaying 0.3 %/day and adding 1 chaos per point.
+  Fires and defiance only happen near the top, so unrest barely changes the climb (spiral medians 20.2 / 18.4 min
+  untouched / all laws, 20/20 seeds in the window) but keeps a spiralled town spiralled: chaos stays ≥ ~88 through
+  minute 40 at the cap. `BalanceTests.UntouchedTown_StaysSpiralled_EvenAtThePopulationCap` pins it.
+- **Alternatives:** raising the cap (frame rate), a hard house limit (static ~60 chaos, still calms with food),
+  stronger riot scars (turned the last minutes into a cliff and moved the all-laws spiral to minute 15–16).
+
+### D42. No game rule in Godot: paused commands (review Group A.3)
+- `Simulation.ApplyPendingCommands()` applies queued commands *now* without advancing time, resolves the deaths they
+  caused and checks for extinction. Godot's `Issue()` calls it while paused instead of running a tick. Commands
+  applied while paused share the current tick, so several decrees are one decision (Fairness and faith cost).
+
+### Pacing numbers after Group A (20 seeds)
+```
+--laws none: median 20.2 min (min 18.7, max 22.9); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 18.4 min (min 16.6, max 21.2); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```

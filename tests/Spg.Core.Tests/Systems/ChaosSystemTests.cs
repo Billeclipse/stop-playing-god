@@ -37,6 +37,38 @@ public sealed class ChaosSystemTests
     }
 
     [Fact]
+    public void LostLatch_HasHysteresis_AndSufferingCountsOnlyWhileLost()
+    {
+        var w = new TestWorld();
+        w.AddVillager(homeId: w.AddHouse().Id, setup: v => { v.Needs.Hunger = 0; v.Needs.Happiness = 90; });
+        var cfg = w.Config.Chaos;
+        var events = new List<string>();
+        w.Events.Subscribe<TownLost>(_ => events.Add("lost"));
+        w.Events.Subscribe<TownRecovered>(_ => events.Add("recovered"));
+
+        void TickAt(double chaos)
+        {
+            w.State.Chaos = chaos;
+            w.Ctx.BeginTick();
+            // Only the latch: feed the chaos level directly (Update would drift it toward this calm town's target).
+            ChaosSystem.UpdateLost(w.Ctx);
+            w.State.Tick++;
+        }
+
+        TickAt(cfg.LostLevel);
+        TickAt(cfg.LostLevel - (cfg.LostHysteresis / 2));
+        Assert.True(w.State.TownLost);
+        TickAt(cfg.LostLevel - cfg.LostHysteresis - 1);
+        Assert.False(w.State.TownLost);
+        TickAt(cfg.LostLevel - cfg.LostHysteresis - 1);
+        TickAt(cfg.LostLevel - cfg.LostHysteresis - 1);
+
+        Assert.Equal(2, w.State.LostTicks);
+        Assert.Equal(new[] { "lost", "recovered" }, events);
+        Assert.Equal(0, w.State.FirstLostTick);
+    }
+
+    [Fact]
     public void Chaos_DriftsGradually()
     {
         var w = CrowdedHungryTown();

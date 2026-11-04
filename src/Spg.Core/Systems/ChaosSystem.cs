@@ -16,6 +16,10 @@ public sealed class ChaosSystem : ISimulationSystem
         double h = ctx.HoursPerTick;
 
         state.LawBreakPressure *= Math.Pow(1 - cfg.LawBreakDecayPerHour, h);
+        if (ctx.Clock.IsStartOfDay(ctx.Tick))
+        {
+            state.Unrest *= 1 - cfg.UnrestDecayPerDay;
+        }
 
         var target = Math.Clamp(Target(ctx), 0, 100);
         var step = cfg.DriftPerHour * h;
@@ -23,10 +27,32 @@ public sealed class ChaosSystem : ISimulationSystem
 
         UpdateBand(ctx);
 
-        if (state.TownLostAtTick is null && state.Chaos >= cfg.LostLevel)
+        UpdateLost(ctx);
+    }
+
+    /// <summary>
+    /// Latch with hysteresis: lost at <c>lostLevel</c>, recovered only below <c>lostLevel − lostHysteresis</c>, so a
+    /// town hovering at the edge doesn't flicker. Suffering (<see cref="Model.TownState.LostTicks"/>) counts only while lost.
+    /// </summary>
+    public static void UpdateLost(SimContext ctx)
+    {
+        var cfg = ctx.Config.Chaos;
+        var state = ctx.State;
+        if (!state.IsLost && state.Chaos >= cfg.LostLevel)
         {
-            state.TownLostAtTick = ctx.Tick;
+            state.IsLost = true;
+            state.FirstLostTick ??= ctx.Tick;
             ctx.Publish(new TownLost(ctx.Tick));
+        }
+        else if (state.IsLost && state.Chaos < cfg.LostLevel - cfg.LostHysteresis)
+        {
+            state.IsLost = false;
+            ctx.Publish(new TownRecovered(ctx.Tick));
+        }
+
+        if (state.IsLost)
+        {
+            state.LostTicks++;
         }
     }
 
@@ -46,7 +72,7 @@ public sealed class ChaosSystem : ISimulationSystem
         var hunger = census.ShareAtOrAboveHunger(cfg.HungryLevel) * cfg.HungerWeight;
         var laws = Math.Sqrt(ctx.State.LawBreakPressure) * cfg.LawBreakWeight;
         var unhappy = Math.Max(0, cfg.HappinessComfort - census.AverageHappiness) / cfg.HappinessComfort * cfg.UnhappinessWeight;
-        return ((crowding + hunger + unhappy) * SizeFactor(cfg, census.Population)) + laws;
+        return ((crowding + hunger + unhappy) * SizeFactor(cfg, census.Population)) + laws + (ctx.State.Unrest * cfg.UnrestWeight);
     }
 
     /// <summary>minSizeFactor at 2 people rising (log scale) to 1 at sizeReferencePopulation.</summary>

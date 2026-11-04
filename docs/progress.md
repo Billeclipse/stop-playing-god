@@ -514,6 +514,15 @@ VERDICT: Ambiguous – "The Restless Hand" (hidden score 0.04)
 - **Pluralization** – `{key|singular|plural}` in reason templates; every template is rendered with 1 and 2 in
   `ReasonTemplateTests`.
 
+## Code review fixes
+### Group A – correctness
+- Resumable runs: RNG state, queued commands, Reset facts and end reason are in `TownState`;
+  `Simulation.Restore(config, state)`; 1000 + save/load + 1000 == 2000 ticks (byte-identical).
+- Town-lost latch with hysteresis (`TownRecovered`), suffering counted only while lost, HUD clears "TOWN LOST".
+- Spiral inevitable at the population cap via lasting **unrest** (decisions D41); untouched towns now stay at
+  chaos ≥ ~88 through minute 40 instead of calming to ~20.
+- `Simulation.ApplyPendingCommands()`; Godot no longer ticks the simulation when the player acts while paused.
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but

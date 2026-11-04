@@ -5,7 +5,7 @@ namespace Spg.Core.Randomness;
 /// fixed forever (System.Random's is an implementation detail) and its whole state is one <see cref="ulong"/>,
 /// which makes saving/restoring a run trivial.
 /// </summary>
-public sealed class SeededRandom : IRandom
+public sealed class SeededRandom : IStatefulRandom
 {
     /// <summary>Creates a generator for the given run seed.</summary>
     public SeededRandom(long seed)

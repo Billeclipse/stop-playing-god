@@ -11,6 +11,7 @@ public sealed record ResetCommand : ICommand
     {
         var state = ctx.State;
         var happiness = state.Villagers.Count == 0 ? 0 : state.Villagers.Average(v => v.Needs.Happiness);
+        state.Reset = new ResetRecord(ctx.Tick, state.Villagers.Count, state.Chaos, happiness);
         ctx.Publish(new ResetInvoked(ctx.Tick, state.Villagers.Count, state.Chaos, happiness));
 
         foreach (var v in state.Villagers)

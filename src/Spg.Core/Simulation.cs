@@ -2,6 +2,7 @@ using Spg.Core.Config;
 using Spg.Core.Events;
 using Spg.Core.Model;
 using Spg.Core.Randomness;
+using Spg.Core.Systems;
 using Spg.Core.World;
 
 namespace Spg.Core;
@@ -9,11 +10,11 @@ namespace Spg.Core;
 /// <summary>
 /// The public face of Core: owns one run's state, queues player commands and advances time.
 /// Hosts (Godot, SimRunner, tests) only talk to this class – they read <see cref="State"/>, subscribe to
-/// <see cref="Events"/> and call <see cref="Enqueue"/> / <see cref="Tick"/>.
+/// <see cref="Events"/> and call <see cref="Enqueue"/> / <see cref="Tick"/>. Everything needed to continue a run
+/// lives in <see cref="State"/>, so <see cref="Restore"/> of a saved state continues exactly where it left off.
 /// </summary>
 public sealed class Simulation
 {
-    private readonly Queue<ICommand> _pending = new();
     private readonly IReadOnlyList<ISimulationSystem> _systems;
 
     /// <summary>Starts a new run with the default <see cref="SeededRandom"/> and <see cref="EventBus"/>.</summary>
@@ -24,16 +25,25 @@ public sealed class Simulation
 
     /// <summary>Starts a new run with injected randomness and event bus.</summary>
     public Simulation(GameConfig config, IRandom random, IEventBus events, long seed)
+        : this(config, random, events, NewState(config, random, seed))
+    {
+    }
+
+    private Simulation(GameConfig config, IRandom random, IEventBus events, TownState state)
     {
         Config = config;
         Random = random;
         Events = events;
-        State = TownSetup.CreateInitialState(config, random, seed);
-        State.DivinePower = config.DivinePower.Start;
+        State = state;
         Context = new SimContext(config, State, random, events);
         _systems = SystemPipeline.CreateDefault();
         var verdictConfig = config.Verdict ?? throw new ArgumentException("Config has no verdict section (verdict.json).", nameof(config));
         Judge = new Runs.RunJudge(Context, Judgment.VerdictEvaluator.CreateDefault(verdictConfig));
+        SaveRandomState();
+        if (State.RunEnded)
+        {
+            Judge.JudgeEndedRun();
+        }
     }
 
     public GameConfig Config { get; }
@@ -60,13 +70,51 @@ public sealed class Simulation
     public TownLayout Layout => Context.Layout;
 
     /// <summary>Commands waiting for the next tick.</summary>
-    public int PendingCommands => _pending.Count;
+    public int PendingCommands => State.PendingCommands.Count;
+
+    /// <summary>
+    /// Continues a saved run: <paramref name="state"/> (e.g. from <see cref="Serialization.TownStateSerializer"/>)
+    /// carries the RNG state, queued commands and Reset facts, so the continuation is identical to never having
+    /// stopped. Pass the same <paramref name="config"/> the run was started with.
+    /// </summary>
+    public static Simulation Restore(GameConfig config, TownState state, IEventBus? events = null)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var random = new SeededRandom(state.Seed) { State = state.RngState };
+        return new Simulation(config, random, events ?? new EventBus(), state);
+    }
 
     /// <summary>Queues a player command; it is applied at the start of the next tick.</summary>
     public void Enqueue(ICommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
-        _pending.Enqueue(command);
+        State.PendingCommands.Add(command);
+    }
+
+    /// <summary>
+    /// Applies queued commands now, without advancing time (for hosts that let the god act while paused). Deaths
+    /// the commands caused are resolved immediately. Commands applied in the same paused moment share one tick, so
+    /// several decrees count as one decision.
+    /// </summary>
+    public void ApplyPendingCommands()
+    {
+        if (State.RunEnded || State.PendingCommands.Count == 0)
+        {
+            return;
+        }
+
+        Context.BeginTick();
+        ApplyQueued();
+        if (!State.RunEnded)
+        {
+            DeathSystem.ResolvePendingDeaths(Context);
+            if (State.Villagers.Count == 0)
+            {
+                Context.EndRun(RunEndReason.Extinction);
+            }
+        }
+
+        SaveRandomState();
     }
 
     /// <summary>Advances the simulation by one tick (does nothing once the run has ended).</summary>
@@ -78,10 +126,7 @@ public sealed class Simulation
         }
 
         Context.BeginTick();
-        while (_pending.Count > 0 && !State.RunEnded)
-        {
-            _pending.Dequeue().Apply(Context);
-        }
+        ApplyQueued();
 
         if (!State.RunEnded)
         {
@@ -97,6 +142,7 @@ public sealed class Simulation
         }
 
         State.Tick++;
+        SaveRandomState();
     }
 
     /// <summary>Runs <paramref name="ticks"/> ticks (stops early if the run ends).</summary>
@@ -105,6 +151,32 @@ public sealed class Simulation
         for (long i = 0; i < ticks && !State.RunEnded; i++)
         {
             Tick();
+        }
+    }
+
+    private static TownState NewState(GameConfig config, IRandom random, long seed)
+    {
+        var state = TownSetup.CreateInitialState(config, random, seed);
+        state.DivinePower = config.DivinePower.Start;
+        return state;
+    }
+
+    private void ApplyQueued()
+    {
+        var queue = State.PendingCommands;
+        while (queue.Count > 0 && !State.RunEnded)
+        {
+            var command = queue[0];
+            queue.RemoveAt(0);
+            command.Apply(Context);
+        }
+    }
+
+    private void SaveRandomState()
+    {
+        if (Random is IStatefulRandom stateful)
+        {
+            State.RngState = stateful.State;
         }
     }
 }

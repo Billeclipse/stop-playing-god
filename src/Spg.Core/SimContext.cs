@@ -91,6 +91,7 @@ public sealed class SimContext
         }
 
         State.RunEnded = true;
+        State.EndReason = reason;
         Publish(new RunEnded(State.Tick, reason));
     }
 

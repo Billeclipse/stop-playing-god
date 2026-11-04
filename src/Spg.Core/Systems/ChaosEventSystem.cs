@@ -34,6 +34,7 @@ public sealed class ChaosEventSystem : ISimulationSystem
         {
             var until = ctx.Hour + (long)(cfg.Defiance.DurationDays * ctx.Clock.HoursPerDay);
             ctx.State.DefiantUntilHour = until;
+            ctx.State.Unrest += cfg.UnrestPerDefiance;
             ctx.Publish(new DefianceSpread(ctx.Tick, until));
         }
     }
@@ -55,6 +56,7 @@ public sealed class ChaosEventSystem : ISimulationSystem
         }
 
         ctx.State.Food -= ctx.State.Food * e.FoodLoss;
+        ctx.State.Unrest += ctx.Config.Chaos.UnrestPerRiot;
         ctx.Publish(new RiotBroke(ctx.Tick, deaths));
     }
 
@@ -75,6 +77,7 @@ public sealed class ChaosEventSystem : ISimulationSystem
 
         ctx.State.Houses.Remove(house);
         ctx.State.Food -= ctx.State.Food * e.FoodLoss;
+        ctx.State.Unrest += ctx.Config.Chaos.UnrestPerFire;
         ctx.Publish(new HouseBurned(ctx.Tick, house.Id, house.Tile, deaths));
     }
 }
