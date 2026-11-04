@@ -583,7 +583,7 @@ Feedback: too fast to follow at 1x, the village felt distant, nobody understood 
   Fast · Fastest; the legend fits its content and collapses (L / header); the map ends at the side panel; key hints
   come from one binding list and the smoke test presses the real keys (X = Smite verified).
 
-## Review round 3 + calendar – work in progress (committed mid-way, continued outside the cloud session)
+## Review round 3 + calendar (committed mid-way in the cloud session, finished locally on 2026-11-05)
 Done in this commit (verify.sh green):
 - **A** Restraint counts every Bless/Smite/Inspire; only decrees merge, per *command batch* (`TownState.CommandBatch`,
   `ActionRecord.Batch`, `restraint.mergedKinds`). **D** decrees are one decision per batch (all of one pause), not per
@@ -609,7 +609,59 @@ Still open (not started or not finished):
   `HousingShortage` instead of the average. Deviations from the plan, with reasons in D53: the trigger is the
   unplaceable overflow, not "any house over capacity"; unhappiness still starts above 4 (comfort), not above capacity.
   Tests in `RehousingSystemTests`, `DecisionSystemTests`, `ConfigValidationTests`.
-- Re-run the spiral/minute reports after all of the above and update the numbers in this file.
+- ~~Re-run the spiral/minute reports~~ **done**: see the reports below.
+
+### Reports after review round 3 + housing fix (2026-11-05, local Windows run)
+Spiral report (20 seeds each, `--report spiral --seed 1 --seeds 20 --years 70`):
+```
+--laws none: median 19.0 min (min 18.3, max 20.4); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 19.2 min (min 16.6, max 22.7); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 21.3 min (min 18.9, max 26.7); 18/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 17.5 min (min 16.5, max 21.2); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+Before the housing fix (same calendar, commit e2fd0f6), for comparison:
+```
+--laws none: median 19.1 min (min 17.3, max 20.9); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 19.5 min (min 16.2, max 23.7); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 22.3 min (min 17.3, max 26.8); 19/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 17.5 min (min 16.9, max 23.2); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+Minute report (`--report minutes --seed 1 --seeds 9 --minutes 25 --laws none`):
+```
+Minute report | seeds 1..9 | laws none | strategy none | 1x = 2 ticks/s | medians across seeds
+ Min | Year |  Pop | Food/pop | Hunger | Hungry% | Happy | Broken/min | Chaos | Chaos range
+   1 |  1.7 |    6 |     10.7 |   24.7 |       0 |  72.4 |          0 |  13.0 |     0-25
+   2 |  3.3 |    9 |      3.7 |   25.5 |       0 |  70.7 |          0 |  20.1 |     6-42
+   3 |  5.0 |   11 |      1.3 |   31.7 |       9 |  72.4 |          0 |  14.6 |     3-22
+   4 |  6.7 |   11 |      0.8 |   36.4 |      17 |  68.4 |          0 |  16.0 |    13-29
+   5 |  8.3 |   12 |      2.2 |   29.8 |       9 |  67.9 |          0 |  17.5 |    10-22
+   6 | 10.0 |   15 |      4.3 |   28.2 |       0 |  72.0 |          0 |  11.3 |     9-15
+   7 | 11.7 |   19 |      5.8 |   29.2 |       0 |  71.2 |          0 |  14.4 |    10-23
+   8 | 13.3 |   24 |      5.6 |   27.4 |       0 |  71.2 |          0 |  12.6 |    11-22
+   9 | 15.0 |   33 |      4.6 |   27.2 |       0 |  71.6 |          0 |  20.9 |    12-25
+  10 | 16.7 |   44 |      4.6 |   27.1 |       0 |  72.4 |          0 |  16.6 |    13-22
+  11 | 18.3 |   57 |      3.7 |   27.7 |       0 |  72.4 |          0 |  17.3 |    15-21
+  12 | 20.0 |   73 |      3.2 |   29.4 |       0 |  72.4 |          0 |  18.3 |    16-24
+  13 | 21.7 |   85 |      3.9 |   27.8 |       0 |  72.0 |          0 |  16.3 |    15-20
+  14 | 23.3 |   93 |      4.7 |   28.3 |       0 |  71.5 |          0 |  16.9 |    15-20
+  15 | 25.0 |  104 |      5.7 |   28.6 |       0 |  70.4 |          0 |  19.2 |    17-21
+  16 | 26.7 |  126 |      7.3 |   27.2 |       0 |  69.4 |          0 |  22.1 |    20-27
+  17 | 28.3 |  166 |      6.1 |   26.3 |       0 |  67.6 |          0 |  32.8 |    21-47
+  18 | 30.0 |  228 |      4.5 |   26.5 |       0 |  60.7 |          0 |  51.8 |    38-67
+  19 | 31.7 |  324 |      3.1 |   27.0 |       0 |  51.6 |          0 |  80.2 |    56-95
+  20 | 33.3 |  354 |      2.4 |   31.9 |       7 |  49.6 |          0 |  90.9 |    77-100
+  21 | 35.0 |  398 |      2.4 |   34.9 |       9 |  44.5 |          0 | 100.0 |    82-100
+  22 | 36.7 |  504 |      2.9 |   29.3 |       0 |  41.5 |          0 | 100.0 |   100-100
+  23 | 38.3 |  600 |      3.3 |   29.7 |       0 |  37.5 |          0 | 100.0 |   100-100
+  24 | 40.0 |  600 |      3.6 |   30.0 |       0 |  37.8 |          0 | 100.0 |   100-100
+  25 | 41.7 |  600 |      5.2 |   29.4 |       0 |  39.7 |          0 | 100.0 |   100-100
+```
+What changed: the spiral still lands in the 15–25 minute window for every scripted style (Limit of Children 18/20
+seeds, was 19/20). The mid-game is calmer than before the fix – minutes 10–16 sit at chaos ~16–22 and happiness ~70
+(before: chaos ~25–40, happiness ~29–50) – because much of the old mid-game pressure came from the bug (teens and
+couples jammed into their parents' house). Chaos still rises from minute 16 as housing (2 builders) falls behind the
+exponential growth. Seed 42, 40 years, untouched: chaos 100 from year 35, Verdict "The Gentle Hand", wellbeing −0.07
+(was −1.00). Whether the calmer middle needs more pressure is a playtest question (see D53).
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
@@ -632,6 +684,9 @@ Still open (not started or not finished):
   Children on may still take longer than 25 minutes. That is acceptable (the run still spirals) but worth
   watching in playtests.
 - Balance and pacing tests run real simulations (~15 s of the test suite).
-- With the new happiness pressures, Wellbeing is negative in most runs; the Verdict weights were left unchanged on
-  purpose and should be revisited.
-- The Limit-of-Children-only strategy still has the occasional seed just above 25 minutes (19/20 in the window).
+- Wellbeing was negative in most runs; with the housing fix it is closer to zero (seed 42: −0.07). The Verdict
+  weights were left unchanged on purpose and should be revisited after a playtest.
+- The Limit-of-Children-only strategy still has the occasional seed above 25 minutes (18/20 in the window after the
+  housing fix).
+- After the housing fix the mid-game (minutes ~10–16) is calm – chaos ~16–22, happiness ~70 – before the late climb;
+  if playtests find it dull, tune `work.maxBuilders` / `work.houseCost` or `needs.crowdingUnhappinessPerPerson`.

@@ -508,8 +508,8 @@ Spiral after Group D (20 seeds):
   house is cramped; capacity is soft for births and for people who'd otherwise have no roof. Pillar 1 (the spiral) is
   still driven by `maxBuilders` 2: housing grows linearly while people multiply.
 - **Effect (20-seed spiral report):** all scenarios on target (none 19.0, all 19.2, Limit of Children 21.3, meddle
-  17.5 min). Mid-game is calmer than before – chaos ~16–20 instead of ~24–32 in minutes 10–16, happiness ~72 instead
-  of ~35–50 – because part of the old mid-game pressure *was* the bug. Pacing tests still pass; worth a playtest.
+  17.5 min). Mid-game is calmer than before – chaos ~16–22 instead of ~25–40 in minutes 10–16, happiness ~70 instead
+  of ~29–50 – because part of the old mid-game pressure *was* the bug. Pacing tests still pass; worth a playtest.
 - **Alternatives:** build when any house is over capacity (the original plan – see (1)); make unhappiness start at
   capacity (would remove even more mid-game pressure); retune `maxBuilders`/`houseCost` to restore the old pressure
   (tried maxBuilders 1, houseCost 45/60: no clear gain while the trigger was too eager; left for a playtest).
