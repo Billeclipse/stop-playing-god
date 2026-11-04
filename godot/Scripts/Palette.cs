@@ -5,7 +5,7 @@ namespace StopPlayingGod;
 /// <summary>Placeholder art direction in one place: every colour the presentation uses.</summary>
 public static class Palette
 {
-    public static readonly Color Ground = new(0.16f, 0.2f, 0.15f);
+    public static readonly Color Ground = new(0.42f, 0.6f, 0.32f);
     public static readonly Color GridLine = new(1, 1, 1, 0.04f);
     public static readonly Color Field = new(0.36f, 0.33f, 0.16f);
     public static readonly Color Plaza = new(0.32f, 0.3f, 0.28f);

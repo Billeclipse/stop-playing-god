@@ -29,7 +29,7 @@
     "weight": 0.8,
     "ruleChangeKind": "Decree",
     "bestChangesPerYear": 0.1, "worstChangesPerYear": 1.5,
-    "flipFlopDays": 6, "flipFlopWeight": 1.0, "minYears": 2,
+    "flipFlopDays": 2, "flipFlopWeight": 1.0, "minYears": 2,
     "noRulesScore": 0,
     "noRulesText": "You never gave them a single law.",
     "steadyText": "You decreed {count} {count|time|times} and kept your word.",

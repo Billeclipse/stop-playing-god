@@ -4,7 +4,7 @@ namespace StopPlayingGod.Tests;
 
 /// <summary>
 /// Developer tool (needs a real display or Xvfb, not --headless): fast-forwards the main scene and saves a
-/// screenshot. Usage: godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict]
+/// screenshot. Usage: godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--hour 12]
 /// </summary>
 public sealed partial class Screenshot : Node
 {
@@ -14,6 +14,7 @@ public sealed partial class Screenshot : Node
     private bool _verdict;
     private bool _laws;
     private int _settleFrames = -1;
+    private int _hour = -1;
 
     public override void _Ready()
     {
@@ -26,6 +27,7 @@ public sealed partial class Screenshot : Node
                 case "--out": _out = args[++i]; break;
                 case "--verdict": _verdict = true; break;
                 case "--laws": _laws = true; break;
+                case "--hour": _hour = int.Parse(args[++i]); break;
             }
         }
 
@@ -49,6 +51,12 @@ public sealed partial class Screenshot : Node
         {
             if (sim.Clock.YearAt(sim.State.Tick) < _years)
             {
+                return;
+            }
+
+            if (_hour >= 0 && sim.Clock.HourOfDay(sim.State.Tick) != _hour)
+            {
+                _main.TurboTicksPerFrame = 1;
                 return;
             }
 

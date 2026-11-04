@@ -3,7 +3,7 @@ using Godot;
 namespace StopPlayingGod;
 
 /// <summary>
-/// Screen-level juice: shake (Smite), red flash (riots/fires) and the white fade of THE RESET. Driven by timers in
+/// Screen-level juice: red flash (Smite, riots, fires) and the white fade of THE RESET (camera shake lives in CameraRig). Driven by timers in
 /// <see cref="_Process"/> rather than Tween objects, so effects never allocate and nothing is left alive at quit.
 /// </summary>
 public sealed partial class ScreenFx : CanvasLayer
@@ -13,10 +13,6 @@ public sealed partial class ScreenFx : CanvasLayer
 
     private ColorRect _flash = null!;
     private ColorRect _fade = null!;
-    private Node2D? _shakeTarget;
-    private Vector2 _shakeOrigin;
-    private float _shakeTime;
-    private float _shakeStrength;
     private float _flashAlpha;
     private FadePhase _fadePhase;
     private float _fadeAlpha;
@@ -37,18 +33,6 @@ public sealed partial class ScreenFx : CanvasLayer
         _fade = MakeOverlay(new Color(1, 1, 1, 0));
     }
 
-    public void SetShakeTarget(Node2D target)
-    {
-        _shakeTarget = target;
-        _shakeOrigin = target.Position;
-    }
-
-    public void Shake(float strength = 8, float seconds = 0.35f)
-    {
-        _shakeStrength = strength;
-        _shakeTime = seconds;
-    }
-
     public void FlashRed(float alpha = 0.25f) => _flashAlpha = Mathf.Max(_flashAlpha, alpha);
 
     /// <summary>Fades to white, calls <paramref name="atPeak"/>, then fades back.</summary>
@@ -62,7 +46,6 @@ public sealed partial class ScreenFx : CanvasLayer
     public override void _Process(double delta)
     {
         var d = (float)delta;
-        UpdateShake(d);
 
         if (_flashAlpha > 0)
         {
@@ -71,25 +54,6 @@ public sealed partial class ScreenFx : CanvasLayer
         }
 
         UpdateFade(d);
-    }
-
-    private void UpdateShake(float delta)
-    {
-        if (_shakeTarget is null)
-        {
-            return;
-        }
-
-        if (_shakeTime > 0)
-        {
-            _shakeTime -= delta;
-            var offset = new Vector2((float)GD.RandRange(-1.0, 1.0), (float)GD.RandRange(-1.0, 1.0)) * _shakeStrength;
-            _shakeTarget.Position = _shakeOrigin + offset;
-        }
-        else if (_shakeTarget.Position != _shakeOrigin)
-        {
-            _shakeTarget.Position = _shakeOrigin;
-        }
     }
 
     private void UpdateFade(float delta)

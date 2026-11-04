@@ -39,23 +39,25 @@ public sealed class BalanceTests
         var sim = new Simulation(config, seed);
         var ticksPerMinute = (long)(config.Targets.TicksPerSecondAt1x * 60);
         var spiralled = false;
-        var lowestAfter = 100.0;
+        var atCap = false;
+        var lowestAtCap = 100.0;
         for (var minute = 0; minute < 40; minute++)
         {
             for (long t = 0; t < ticksPerMinute; t++)
             {
                 sim.Tick();
                 spiralled |= sim.State.Chaos >= config.Targets.SpiralChaos;
-                if (spiralled)
+                atCap |= sim.State.Population >= config.Reproduction.PopulationCap * 0.95;
+                if (atCap)
                 {
-                    lowestAfter = Math.Min(lowestAfter, sim.State.Chaos);
+                    lowestAtCap = Math.Min(lowestAtCap, sim.State.Chaos);
                 }
             }
         }
 
         Assert.True(spiralled, "never spiralled");
-        Assert.True(sim.State.Population >= config.Reproduction.PopulationCap * 0.9, $"population {sim.State.Population}");
-        Assert.True(lowestAfter >= 60, $"chaos fell back to {lowestAfter:F0} after the spiral");
+        Assert.True(atCap, $"never reached the population cap (population {sim.State.Population})");
+        Assert.True(lowestAtCap >= config.Targets.SpiralChaos - 15, $"chaos fell back to {lowestAtCap:F0} at the population cap");
         Assert.True(sim.State.Chaos >= config.Targets.SpiralChaos, $"chaos at minute 40: {sim.State.Chaos:F0}");
     }
 

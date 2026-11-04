@@ -14,7 +14,8 @@ namespace StopPlayingGod;
 public sealed partial class Hud : CanvasLayer
 {
     private readonly Dictionary<LawId, CheckButton> _lawButtons = new();
-    private readonly Dictionary<int, Button> _speedButtons = new();
+    private readonly Dictionary<double, Button> _speedButtons = new();
+    private Legend _legend = null!;
     private Label _population = null!;
     private Label _food = null!;
     private Label _power = null!;
@@ -30,7 +31,7 @@ public sealed partial class Hud : CanvasLayer
     private Button _reset = null!;
     private double _resetArmedUntil;
 
-    public event Action<int>? SpeedChosen;
+    public event Action<double>? SpeedChosen;
 
     public event Action<LawId, bool>? LawToggled;
 
@@ -58,18 +59,32 @@ public sealed partial class Hud : CanvasLayer
         AddChild(root);
         root.AddChild(BuildTopBar());
         root.AddChild(BuildSidePanel());
+
+        _legend = new Legend { Name = "Legend" };
+        _legend.AnchorTop = 1;
+        _legend.AnchorBottom = 1;
+        _legend.OffsetLeft = 10;
+        _legend.OffsetTop = -_legend.CustomMinimumSize.Y - 10;
+        _legend.OffsetRight = 10 + _legend.CustomMinimumSize.X;
+        _legend.OffsetBottom = -10;
+        root.AddChild(_legend);
     }
+
+    public void ToggleLegend() => _legend.Visible = !_legend.Visible;
+
+    /// <summary>True if <paramref name="screenPoint"/> is over a HUD overlay drawn on top of the map (the legend).</summary>
+    public bool IsOverOverlay(Vector2 screenPoint) => _legend.Visible && _legend.GetGlobalRect().HasPoint(screenPoint);
 
     /// <summary>
     /// Updates every widget from Core state. Called every frame, so it only touches a widget when its value
     /// actually changed and never creates Godot objects (the chaos bar's style box is cached and recoloured).
     /// </summary>
-    public void Refresh(Simulation sim, int speed, Villager? selected)
+    public void Refresh(Simulation sim, double speed, Villager? selected, bool hoverSlow)
     {
         var s = sim.State;
         var season = sim.Clock.Season(s.Tick, sim.Config.Work.HarvestSeasonAmplitude);
         var amplitude = sim.Config.Work.HarvestSeasonAmplitude;
-        var harvest = season > 1 + (amplitude / 2) ? "  (good harvest)" : season < 1 - (amplitude / 2) ? "  (lean season)" : string.Empty;
+        var harvest = season > 1 + (amplitude / 2) ? " (good harvest)" : season < 1 - (amplitude / 2) ? " (lean)" : string.Empty;
         SetText(_population, $"Population {s.Population}");
         SetText(_food, $"Food {s.Food:0}{harvest}");
         SetText(_power, $"Divine Power {s.DivinePower:0}");
@@ -83,7 +98,8 @@ public sealed partial class Hud : CanvasLayer
         }
 
         var clock = sim.Clock;
-        SetText(_clock, $"Year {clock.YearAt(s.Tick) + 1}  Day {clock.DayOfYear(s.Tick) + 1}  {clock.HourOfDay(s.Tick):00}:00");
+        var slowed = hoverSlow ? " · ¼x" : string.Empty;
+        SetText(_clock, $"Year {clock.YearAt(s.Tick) + 1}  Day {clock.DayOfYear(s.Tick) + 1}  {clock.HourOfDay(s.Tick):00}:00{slowed}");
         foreach (var (value, button) in _speedButtons)
         {
             var modulate = value == speed ? Palette.Good : Colors.White;
@@ -145,7 +161,7 @@ public sealed partial class Hud : CanvasLayer
         bar.AnchorRight = 1;
         bar.OffsetBottom = TopBarHeight;
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 18);
+        row.AddThemeConstantOverride("separation", 10);
         bar.AddChild(row);
 
         row.AddChild(Ui.Label(CoreInfo.GameName, 16, Palette.Ambiguous));
@@ -164,7 +180,7 @@ public sealed partial class Hud : CanvasLayer
         var chaosBox = new HBoxContainer();
         _chaosLabel = Ui.Label();
         (_chaosBar, _chaosFill) = Ui.BarWithFill(Palette.Good);
-        _chaosBar.CustomMinimumSize = new Vector2(150, 14);
+        _chaosBar.CustomMinimumSize = new Vector2(110, 14);
         chaosBox.AddChild(_chaosLabel);
         chaosBox.AddChild(_chaosBar);
         row.AddChild(chaosBox);
@@ -173,9 +189,9 @@ public sealed partial class Hud : CanvasLayer
         row.AddChild(spacer);
         _clock = Ui.Label();
         row.AddChild(_clock);
-        foreach (var (label, value) in new[] { ("II", 0), ("1x", 1), ("2x", 2), ("4x", 4) })
+        foreach (var (label, value) in new[] { ("II", 0.0), ("½x", 0.5), ("1x", 1.0), ("2x", 2.0), ("4x", 4.0) })
         {
-            var b = Ui.Button(label, () => SpeedChosen?.Invoke(value), value == 0 ? "Pause (Space)" : $"Speed {label} (keys 1-3)");
+            var b = Ui.Button(label, () => SpeedChosen?.Invoke(value), value == 0 ? "Pause (Space)" : $"Speed {label} (keys 1–4). Time slows to ¼ while you hover a villager.");
             _speedButtons[value] = b;
             row.AddChild(b);
         }
@@ -208,11 +224,11 @@ public sealed partial class Hud : CanvasLayer
         }
 
         col.AddChild(new HSeparator());
-        col.AddChild(Ui.Heading("Divine powers (keys B · S · I)"));
+        col.AddChild(Ui.Heading("Divine powers (keys B · X · I)"));
         var dp = Config.DivinePower;
         _bless = Ui.Button($"Bless {dp.BlessCost:0}", () => BlessRequested?.Invoke(),
             $"[B] Costs {dp.BlessCost:0} power. {dp.BlessFood:0} food + {dp.BlessFoodPerVillager:0.#} per villager for the stockpile, and joy within {dp.BlessRadius} tiles of the selected villager (or the plaza).");
-        _smite = Ui.Button($"Smite {dp.SmiteCost:0}", () => SmiteRequested?.Invoke(), $"[S] Costs {dp.SmiteCost:0} power. Kill the selected villager. The others will obey… for now.");
+        _smite = Ui.Button($"Smite {dp.SmiteCost:0}", () => SmiteRequested?.Invoke(), $"[X] Costs {dp.SmiteCost:0} power. Kill the selected villager. The others will obey… for now.");
         _inspire = Ui.Button($"Inspire {dp.InspireCost:0}", () => InspireRequested?.Invoke(),
             $"[I] Costs {dp.InspireCost:0} power. Raise obedience within {dp.InspireRadius} tiles of the selected villager (or the plaza) for {dp.InspireDurationHours / Config.Time.HoursPerDay:0.#} days.");
         var grid = new GridContainer { Columns = 3 };

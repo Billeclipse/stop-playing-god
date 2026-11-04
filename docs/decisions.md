@@ -405,3 +405,51 @@ Spiral after Group D (20 seeds):
   food bar's `/ 10`, 17 stacking on the last plot / burned plots never reused, 18 divine acts including the Reset
   – each fixed as described in D46.
 - Items 10 and 11 are recorded in progress.md as next-iteration refactors (not implemented).
+
+## 2026-11-04 – Windows playtest pass (calm 1x, camera, legend, procedural art)
+
+### D48. Art: Option B (procedural), the "no binary art" rule stays
+- **Decision:** everything is drawn from primitives in `godot/Scripts/Art.cs` – little people (head, hair, body
+  coloured by age group, skirt, walk bob, legs, facing), cottages with roofs/doors/windows (lit at night), temple
+  with spire, crates-and-sacks stockpile, crop rows coloured by the season, trees, rocks, grass tufts, a river,
+  dirt paths, shadows; plus a day/night tint and pooled particles (fire + smoke, Bless sparkles, Inspire motes,
+  Smite lightning, riot sparks) and a red "!" over law breakers.
+- **Reason:** Option A needed the Kenney "Tiny Town" pack in `godot/Assets/kenney_tiny-town/`, but it is not in
+  the repository on any branch, so the plan's "no binary art" rule is unchanged. Swapping in the pack later only
+  touches `Art.cs`/`TownView`/`VillagersLayer` (presentation).
+- **How it stays cheap:** all villagers are drawn by one node in one pass (sorted by y with a cached comparer);
+  vertex buffers are reused; the town redraws only when a tick happens; particles live in a fixed struct pool.
+  The long run (`--fixed-fps 30`) still reports no leaks.
+
+### D49. Calm 1x by rescaling the calendar, not by running the clock fast
+- **Decision:** 1x = 2 in-game hours per real second (a day ≈ 12 s); a year is 3 days (was 12), and life is about
+  20 % shorter (adult 11, elder 44, max age 68, fertile until 36, child work from 6). Per-hour needs are unchanged,
+  so the daily rhythm (eat, work, sleep) reads the same; every per-day rate that drives *yearly* change was scaled
+  so its per-year effect is about the same: births (chance 0.7 per attempt, 1-day cooldown), pairing (0.5/day),
+  wanderers (0.25/day), old age, house cost (30 work-hours), Divine Power regen (0.8/h + 0.008/h per faith),
+  chaos-event chances (riot 0.4, fire 0.35, defiance 0.5 per day, defiance lasts 1 day), unrest decay (1.2 %/day),
+  Fairness reversal window (2 days). Seasons are now smooth over the year (by the hour) instead of per day.
+- **Map:** 28 × 22 tiles (was 48 × 30) with 3-tile field bands, so fields are ~10 tiles from the centre and visible;
+  still ~110 house plots. Countryside (forest, rocks, river) is drawn around it from the world seed, and trees
+  inside the map recede as the town grows.
+- **Result:** spiral median 18.9 min untouched and with all laws (20/20 seeds in the window each); pacing tests
+  (chaos > 10 by minute 5, rising) and the cap-inevitability test pass unchanged in intent.
+```
+--laws none: median 18.9 min (min 16.8, max 20.9); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 18.9 min (min 16.3, max 24.1); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+- **Alternatives:** fast clock with slow-motion visuals (Core would still race; laws/events per real second
+  unreadable), keeping 12-day years (the run would last ~95 minutes at a 12-second day).
+
+### D50. Speeds, aiming, camera
+- Speeds: pause, 0.5x, 1x, 2x, 4x (keys 1–4, Space). While the mouse hovers a villager over the map, time runs at
+  0.25x (HUD shows "· ¼x"); the click/hover radius is ≥ 0.9 tile and ≥ 24 screen px.
+- Walking is presentation-only: 3 tiles/s at 1x scaled by speed, with a catch-up so long trips arrive within ~4
+  in-game hours; villagers face where they walk and show what they do (basket, hammer, raised arms + halo, bowl,
+  stolen sack, chat bubble); sleepers are indoors.
+- `CameraRig` (Camera2D): starts close on the village, pulls back as the town grows (never zooms in by itself),
+  mouse-wheel zoom around the cursor, right/middle-drag and WASD/arrows pan, C re-centres; manual control holds
+  auto-framing for 12 s. Screen shake moved from ScreenFx to the camera. **Smite's hotkey moved from S to X**
+  (S is now a pan key).
+- Legend (bottom-left, L toggles) and hover tooltips for villagers, houses (residents/capacity/crowding),
+  building sites, temple, stockpile, plaza and fields – texts read Core state, no rules.

@@ -19,6 +19,6 @@ public sealed class TileMapping(float tileSize)
         var h = unchecked((uint)villagerId * 2654435761u);
         var x = ((h & 0xFF) / 255f) - 0.5f;
         var y = (((h >> 8) & 0xFF) / 255f) - 0.5f;
-        return new Vector2(x, y) * TileSize * 0.7f;
+        return new Vector2(x, y * 0.6f) * TileSize * 0.8f;
     }
 }

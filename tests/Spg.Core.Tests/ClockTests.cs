@@ -12,7 +12,7 @@ public sealed class ClockTests
     public void ComputesCalendar()
     {
         var t = TestConfig.Default.Time;
-        var tick = ((t.DaysPerYear + 3) * t.HoursPerDay) + 5;
+        var tick = ((t.DaysPerYear + 1) * t.HoursPerDay) + 5;
         Assert.Equal(1, _clock.YearAt(tick));
         Assert.Equal(5, _clock.HourOfDay(tick));
         Assert.True(_clock.CoversHour(tick, 5));

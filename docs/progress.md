@@ -7,7 +7,7 @@
 | M3 – Laws, chaos & divine powers | ✅ done |
 | M4 – Judgment | ✅ done |
 | M5 – Godot presentation | ✅ done |
-| M6 – Balance & polish | ✅ done |
+| M6 – Balance & polish | ✅ done (re-tuned for the calm 1x pass) |
 
 ## M1 – Scaffold
 - Solution + projects: `Spg.Core` (net8.0), `Spg.Core.Tests` (xUnit), `Spg.SimRunner` (console), Godot project
@@ -562,6 +562,21 @@ system clock, and Core has no reader for the run history.
   strings, with Godot doing the directory listing.
 - *Done when:* summaries from older builds are recognised (or migrated) by version, and a test reads a history of
   saved summaries back into typed records.
+
+## Windows playtest pass – calm 1x, camera, legend, procedural art
+Feedback: too fast to follow at 1x, the village felt distant, nobody understood the shapes, graphics felt cheap.
+- **Pace:** a day ≈ 12 s at 1x (was 2.4 s); 0.5x added; time slows to 0.25x while aiming at a villager; bigger click
+  radius. The calendar was rescaled (3-day years, ~20 % faster aging, per-day rates scaled) so the spiral still
+  lands at ~19 min (decisions D49).
+- **Camera:** close on the village at start, wheel zoom, right-drag/WASD pan, C re-centre, auto pull-back. Map
+  shrunk to 28 × 22 and surrounded by forest, rocks and a river.
+- **Legibility:** legend (L) + hover tooltips for villagers, houses, building sites, temple, stockpile, plaza, fields.
+- **Art (Option B, procedural – the Kenney pack was not in the repo):** people with walk bob, facing and activity
+  props; cottages with roofs, doors, lit windows and crowding badges; temple, crates, crop rows by season, trees,
+  paths, shadows; day/night tint; particles for fire/smoke, Bless, Inspire, Smite lightning, riots; red "!" over
+  law breakers.
+- Controls changed: speeds on keys 1–4 (0.5x, 1x, 2x, 4x); **Smite is X** now (S pans).
+- Not done: the 60 s video at 1x was skipped at the user's request (they will check in the editor).
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
