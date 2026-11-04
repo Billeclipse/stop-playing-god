@@ -20,6 +20,13 @@ public sealed class TownCensus
     /// <summary>People per finished house (population if there are no houses).</summary>
     public double PeoplePerHouse { get; private set; }
 
+    /// <summary>
+    /// How many people the average villager shares a house with (themselves included): occupancy weighted by
+    /// residents. Equals <see cref="PeoplePerHouse"/> when houses are evenly filled and is higher when some are
+    /// jammed, so crowding measures what people live in, not the town average. Population if there are no houses.
+    /// </summary>
+    public double OccupancyPerResident { get; private set; }
+
     public double FoodPerCapita { get; private set; }
 
     public double AverageHappiness { get; private set; }
@@ -79,8 +86,18 @@ public sealed class TownCensus
             faith += v.Traits.Faith;
         }
 
+        long occupancySquares = 0;
+        var housed = 0;
+        foreach (var house in state.Houses)
+        {
+            var occupancy = _occupancy[house.Id];
+            occupancySquares += (long)occupancy * occupancy;
+            housed += occupancy;
+        }
+
         Population = state.Villagers.Count;
         Houses = state.Houses.Count;
+        OccupancyPerResident = Houses == 0 ? Population : housed == 0 ? 0 : (double)occupancySquares / housed;
         Homeless = homeless;
         PeoplePerHouse = Houses == 0 ? Population : (double)Population / Houses;
         FoodPerCapita = Population == 0 ? state.Food : state.Food / Population;

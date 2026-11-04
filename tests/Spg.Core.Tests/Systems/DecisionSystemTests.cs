@@ -79,6 +79,7 @@ public sealed class DecisionSystemTests
             w.AddVillager(ageYears: 2, homeId: home);
         }
 
+        w.State.HousingShortage = 3;
         foreach (var v in new[] { a, b })
         {
             v.Needs.Energy = 100;
@@ -88,6 +89,66 @@ public sealed class DecisionSystemTests
 
         w.Run(new DecisionSystem());
         Assert.Contains(Activity.Build, new[] { a.Activity, b.Activity });
+    }
+
+    [Fact]
+    public void AShortageAfterRehousing_TriggersBuilding_EvenWithALowAverage()
+    {
+        var w = new TestWorld(food: 1000);
+        var stuck = w.AddHouse();
+        w.AddCouple(stuck.Id, ageYears: 40);
+        var (young, _) = w.AddCouple(stuck.Id, ageYears: 20);
+        w.AddVillager(ageYears: 2, homeId: stuck.Id, setup: x => x.MotherId = young.Id);
+        w.AddVillager(ageYears: 3, homeId: stuck.Id, setup: x => x.MotherId = young.Id);
+        for (var house = 0; house < 2; house++)
+        {
+            var id = w.AddHouse().Id;
+            for (var i = 0; i < 4; i++)
+            {
+                w.AddVillager(ageYears: 30, homeId: id, setup: x => x.MotherId = 500 + id);
+            }
+        }
+
+        // The young family of four fits in neither house with one free place, so the morning leaves a shortage.
+        w.SetTime(1, 0);
+        w.Run(new RehousingSystem());
+        Assert.Equal(1, w.State.HousingShortage);
+
+        w.SetTime(1, 12);
+        Rest(w);
+        w.Run(new DecisionSystem());
+        Assert.True(w.Ctx.Census.PeoplePerHouse < stuck.Capacity);
+        Assert.Contains(w.State.Villagers, v => v.Activity == Activity.Build);
+    }
+
+    [Fact]
+    public void AHouseOverCapacity_WithRoomNextDoor_DoesNotCallBuilders()
+    {
+        var w = new TestWorld(food: 1000);
+        w.SetTime(0, 12);
+        var full = w.AddHouse();
+        var (mother, _) = w.AddCouple(full.Id);
+        for (var i = 0; i < full.Capacity - 1; i++)
+        {
+            w.AddVillager(ageYears: 2, homeId: full.Id, setup: x => x.MotherId = mother.Id);
+        }
+
+        var roomy = w.AddHouse();
+        w.AddVillager(ageYears: 30, homeId: roomy.Id);
+        w.State.HousingShortage = 0;
+        Rest(w);
+        w.Run(new DecisionSystem());
+        Assert.DoesNotContain(w.State.Villagers, v => v.Activity == Activity.Build);
+    }
+
+    private static void Rest(TestWorld w)
+    {
+        foreach (var v in w.State.Villagers)
+        {
+            v.Needs.Energy = 100;
+            v.Needs.Happiness = 100;
+            v.Needs.Hunger = 0;
+        }
     }
 
     [Fact]

@@ -485,3 +485,31 @@ Spiral after Group D (20 seeds):
   green run. Renormalising only changed the two `.sln` files' index line endings (CRLF → LF; no content change).
 - **Alternatives:** `*.sln -text` (keeps the odd CRLF-in-index state); a `--godot` CLI flag (an env var is easier
   to set once per shell); failing whenever Godot is missing (would break dotnet-only machines/CI).
+
+### D53. Housing: capacity is a rule, daily rehousing, build on a real shortage
+- **Decision:** new `RehousingSystem` (after `HousingSystem`, which keeps pairing and wanderers). At the start of each
+  day every house over `work.houseCapacity` sends households to the least crowded house with room for the whole
+  household; empty houses take one household from the most crowded house. A household (`World/Households`) is a
+  couple or an adult ≥ `housing.moveOutAloneAgeYears` (14, validated ≥ adult age) plus their dependent children;
+  couples move first (youngest first), then single adults, then children whose parents live elsewhere; the oldest
+  couple (or oldest adult) keeps the house. Only a family bigger than a house splits, oldest children first.
+  Residents still above capacity afterwards are `TownState.HousingShortage`; workers build while it is > 0 or anyone
+  is homeless (`work.buildWhenPeoplePerHouseAbove` removed). Chaos and break-chance crowding use
+  `TownCensus.OccupancyPerResident` (occupancy weighted by residents) instead of the town average. Homeless people
+  and wanderers go to a house with room, else the least crowded one. The house tooltip now distinguishes
+  "cramped" (above `needs.comfortablePeoplePerHouse`) from "over capacity".
+- **Reason:** playtest bug – the old code only filled *empty* houses, never moved teens, and built on the *average*
+  people per house, so one house could hold 10 while others had room and no builder was called. Two things found while
+  fixing it: (1) building whenever *any* house is over capacity made builders work non-stop (babies are born into
+  full houses during the day while there is room next door), houses outgrew the town (45 houses for 177 people) and
+  chaos vanished mid-game – so the trigger is the morning's unplaceable overflow; (2) children sent next door must
+  stay movable or they jam their new house for good.
+- **Kept on purpose:** unhappiness still starts above `comfortablePeoplePerHouse` (4), one below capacity, so a full
+  house is cramped; capacity is soft for births and for people who'd otherwise have no roof. Pillar 1 (the spiral) is
+  still driven by `maxBuilders` 2: housing grows linearly while people multiply.
+- **Effect (20-seed spiral report):** all scenarios on target (none 19.0, all 19.2, Limit of Children 21.3, meddle
+  17.5 min). Mid-game is calmer than before – chaos ~16–20 instead of ~24–32 in minutes 10–16, happiness ~72 instead
+  of ~35–50 – because part of the old mid-game pressure *was* the bug. Pacing tests still pass; worth a playtest.
+- **Alternatives:** build when any house is over capacity (the original plan – see (1)); make unhappiness start at
+  capacity (would remove even more mid-game pressure); retune `maxBuilders`/`houseCost` to restore the old pressure
+  (tried maxBuilders 1, houseCost 45/60: no clear gain while the trigger was too eager; left for a playtest).

@@ -601,12 +601,11 @@ Still open (not started or not finished):
 - Tests the reviewer asked for: spamming acts while paused (A), a lost town recovering with heavy intervention
   while an untouched one stays spiralled (B), paused vs. unpaused decree batches (D), Restore throwing (E).
 - Decisions log entries for A–G and the calendar change (docs/decisions.md).
-- **Housing bug** (playtest): `HousingSystem.FillEmptyHouses` only fills *empty* houses, `PickMovers` never moves
-  teens/older children, `NeedsHousing` uses the *average* people per house, `houseCapacity` isn't a Core rule.
-  Planned fix: daily rebalancing of anyone in an over-capacity house to the least crowded house with room
-  (families together, adults 14+ alone, couples first); build when ANY house is over capacity or anyone is homeless;
-  crowding unhappiness/chaos from residents above capacity; keep pillar 1 via maxBuilders. Tests: a crowded house
-  splits; over-capacity triggers building with a low average; nobody moves into a full house; re-run the spiral report.
+- ~~Housing bug~~ **done** (local session, decision D53): daily `RehousingSystem` (families together, 14+ alone,
+  couples first, only oversized families split), capacity is the rule for moving, builders work on the morning's
+  `HousingShortage` instead of the average. Deviations from the plan, with reasons in D53: the trigger is the
+  unplaceable overflow, not "any house over capacity"; unhappiness still starts above 4 (comfort), not above capacity.
+  Tests in `RehousingSystemTests`, `DecisionSystemTests`, `ConfigValidationTests`.
 - Re-run the spiral/minute reports after all of the above and update the numbers in this file.
 
 ## Top 5 ideas for the next iteration

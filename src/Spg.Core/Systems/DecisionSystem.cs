@@ -107,7 +107,9 @@ public sealed class DecisionSystem : ISimulationSystem
     private static bool NeedsHousing(SimContext ctx)
     {
         var work = ctx.Config.Work;
-        var crowded = ctx.Census.PeoplePerHouse > work.BuildWhenPeoplePerHouseAbove || ctx.Census.Homeless > 0;
+        // Not the average: what counts is whether this morning's rehousing left anyone above capacity (every house
+        // with room was too full for them), or anyone without a roof.
+        var crowded = ctx.State.HousingShortage > 0 || ctx.Census.Homeless > 0;
         var room = ctx.State.Construction is not null || ctx.Layout.FreePlot(ctx.State) is not null;
         return crowded && room && ctx.Census.FoodPerCapita >= work.MinFoodPerCapitaToBuild;
     }

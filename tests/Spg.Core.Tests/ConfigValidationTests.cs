@@ -41,6 +41,13 @@ public sealed class ConfigValidationTests
     }
 
     [Fact]
+    public void ChildrenMovingOutAlone_IsReported()
+    {
+        var c = TestConfig.Default with { Housing = TestConfig.Default.Housing with { MoveOutAloneAgeYears = TestConfig.Default.Aging.AdultAgeYears - 1 } };
+        Assert.Contains(c.Validate(), e => e.Contains("housing.moveOutAloneAgeYears", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Loader_RejectsAnInvalidFile()
     {
         var json = ConfigLoader.ReadResource(ConfigLoader.BalanceResource).Replace("\"maxBreakChance\": 0.9", "\"maxBreakChance\": 9");

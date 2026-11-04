@@ -39,6 +39,12 @@ public sealed class TownState
     /// <summary>Lasting scars of riots, fires and defiance (slow decay; feeds chaos).</summary>
     public double Unrest { get; set; }
 
+    /// <summary>
+    /// Residents the morning rehousing could not fit into any house with room (still above capacity). Builders work
+    /// while this is above zero, so a baby born into a full house doesn't call them out when there is room next door.
+    /// </summary>
+    public int HousingShortage { get; set; }
+
     /// <summary>Decaying count of recent law breaks (feeds chaos).</summary>
     public double LawBreakPressure { get; set; }
 

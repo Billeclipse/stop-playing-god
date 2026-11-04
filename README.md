@@ -49,6 +49,9 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
 - **Powers:** click a villager to select · **B** bless · **X** smite the selected villager · **I** inspire · Esc deselect.
 - Hover anything for a tooltip; **L** (or the legend's header) collapses/expands the legend.
 - Food is tight and dips every lean season; crowding, hunger and your laws weigh on happiness.
+- A house has room for 5 (more than 4 already feels cramped). Every morning households move out of overfull houses
+  into ones with room (families together, from 14 on their own); builders are only called when nobody can be fitted
+  in anywhere, and at most two build at a time – so the growing town outruns its housing.
 - Chaos rises from the first minutes and always wins in the end – typically past 75 within 15–25 minutes at 1x.
   When you've had enough, click **THE RESET** twice. Only then are you judged.
 - Finished runs are saved as JSON under `user://runs/`.
@@ -63,7 +66,9 @@ Long soak run (decades at max speed, then quit; must print no `leaked` / `ERROR`
 ```bash
 godot --headless --path godot --fixed-fps 30 res://Tests/LongRun.tscn
 ```
-Or run everything at once: `tools/verify.sh`.
+Or run everything at once: `tools/verify.sh`. If Godot isn't on PATH (e.g. Git Bash on Windows), point `GODOT` at the
+console binary: `GODOT="/c/Program Files/Godot/Godot_v4.7.2-stable_mono_win64_console.exe" tools/verify.sh`. Without
+Godot the script runs the dotnet checks only and ends with `PARTIAL: Godot checks skipped`.
 
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
 ```bash

@@ -18,6 +18,7 @@ public static class SystemPipeline
         new ActivitySystem(),
         new FoodSpoilageSystem(),
         new HousingSystem(),
+        new RehousingSystem(),
         new ReproductionSystem(),
         new ChaosSystem(),
         new ChaosEventSystem(),

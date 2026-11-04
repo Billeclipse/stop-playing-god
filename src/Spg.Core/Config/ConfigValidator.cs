@@ -149,7 +149,6 @@ public sealed class ConfigValidator
         Positive(w.BuildPerHour);
         Positive(w.HouseCost);
         Positive(w.HouseCapacity);
-        Positive(w.BuildWhenPeoplePerHouseAbove);
         Probability(w.BuilderShare);
         Positive(w.MaxBuilders);
         NonNegative(w.MinFoodPerCapitaToBuild);
@@ -164,6 +163,7 @@ public sealed class ConfigValidator
         var h = c.Housing;
         Probability(h.PairingChancePerDay);
         Check(h.PairingMaxAgeYears > c.Aging.AdultAgeYears, "housing.pairingMaxAgeYears must be above aging.adultAgeYears");
+        Check(h.MoveOutAloneAgeYears >= c.Aging.AdultAgeYears, "housing.moveOutAloneAgeYears must be at least aging.adultAgeYears (children can't live alone)");
 
         _section = "immigration";
         var i = c.Immigration;

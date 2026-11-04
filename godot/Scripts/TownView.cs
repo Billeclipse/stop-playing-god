@@ -91,7 +91,10 @@ public sealed partial class TownView : Node2D
             if (house.Tile == tile)
             {
                 var residents = _occupancy.GetValueOrDefault(house.Id);
-                var feel = residents > house.Capacity ? "crowded – unhappy, and crowding feeds chaos" : residents == 0 ? "empty" : "comfortable";
+                var comfortable = _sim.Config.Needs.ComfortablePeoplePerHouse;
+                var feel = residents > house.Capacity ? "over capacity – unhappy, crowding feeds chaos, builders are called"
+                    : residents > comfortable ? "cramped – residents are a little unhappy"
+                    : residents == 0 ? "empty" : "comfortable";
                 return $"House #{house.Id}\n{residents} {(residents == 1 ? "resident" : "residents")} (room for {house.Capacity}) – {feel}";
             }
         }

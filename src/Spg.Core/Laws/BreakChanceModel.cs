@@ -19,7 +19,7 @@ public static class BreakChanceModel
             obedience = Math.Min(1, obedience + ctx.Config.DivinePower.InspireObedienceBonus);
         }
 
-        var crowdingExcess = Math.Max(0, ctx.Census.PeoplePerHouse - ctx.Config.Needs.ComfortablePeoplePerHouse);
+        var crowdingExcess = Math.Max(0, ctx.Census.OccupancyPerResident - ctx.Config.Needs.ComfortablePeoplePerHouse);
         var chance = weights.BaseChance
                      + (weights.DisobedienceWeight * (1 - obedience))
                      + (weights.FaithlessnessWeight * (1 - v.Traits.Faith))

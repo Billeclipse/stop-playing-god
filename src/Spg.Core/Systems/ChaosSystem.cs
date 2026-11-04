@@ -68,7 +68,7 @@ public sealed class ChaosSystem : ISimulationSystem
 
         // Diminishing curves (log / square root) on the two quantities that grow exponentially with population,
         // so steady exponential growth reads as steadily rising chaos instead of a late cliff.
-        var crowding = Math.Log(Math.Max(1, census.PeoplePerHouse / ctx.Config.Needs.ComfortablePeoplePerHouse)) * cfg.CrowdingWeight;
+        var crowding = Math.Log(Math.Max(1, census.OccupancyPerResident / ctx.Config.Needs.ComfortablePeoplePerHouse)) * cfg.CrowdingWeight;
         var hunger = census.ShareAtOrAboveHunger(cfg.HungryLevel) * cfg.HungerWeight;
         var laws = Math.Sqrt(ctx.State.LawBreakPressure) * cfg.LawBreakWeight;
         var unhappy = Math.Max(0, cfg.HappinessComfort - census.AverageHappiness) / cfg.HappinessComfort * cfg.UnhappinessWeight;

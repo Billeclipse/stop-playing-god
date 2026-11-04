@@ -32,10 +32,11 @@ public sealed record WorkConfig
     /// <summary>Work-hours (at efficiency 1) needed to finish one house.</summary>
     public required double HouseCost { get; init; }
 
+    /// <summary>
+    /// How many people a house is for. Rehousing never sends anyone into a house past this, and workers build while
+    /// any house is over it (births can still overfill a house: capacity is a rule for moving, not for being born).
+    /// </summary>
     public required int HouseCapacity { get; init; }
-
-    /// <summary>People per house above which workers start building.</summary>
-    public required double BuildWhenPeoplePerHouseAbove { get; init; }
 
     /// <summary>Share of workers that build (vs gather) while a house is needed and food is fine.</summary>
     public required double BuilderShare { get; init; }
