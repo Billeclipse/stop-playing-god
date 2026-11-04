@@ -29,6 +29,14 @@ All balance numbers live in `src/Spg.Core/Data/balance.json`; try a tuned copy w
 ## Godot
 Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build happens automatically).
 
+### How to play
+- Two people become a town. Shape it with **laws** (right panel, free) and **divine powers** (cost Divine Power,
+  which regenerates from your villagers' faith).
+- Click a villager to inspect/select them. **Space** pause · **1/2/3** speed · **B** bless · **S** smite the
+  selected villager · **I** inspire · **Esc** deselect.
+- Chaos always rises in the end. When you've had enough, click **THE RESET** twice. Only then are you judged.
+- Finished runs are saved as JSON under `user://runs/`.
+
 Headless checks:
 ```bash
 godot --headless --path godot --import
@@ -36,3 +44,8 @@ dotnet build godot/StopPlayingGod.Godot.csproj
 godot --headless --path godot res://Tests/SmokeTest.tscn --quit-after 600
 ```
 Or run everything at once: `tools/verify.sh`.
+
+Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
+```bash
+godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict]
+```

@@ -166,3 +166,33 @@ Format: date – decision – reason – alternatives considered.
   translation CSVs.
 - **Multiplayer:** commands are already data and applied at tick boundaries (lockstep-ready); out of scope.
 - **Judging the player in a second game:** reuse `Spg.Core.Judgment` with a new adapter and verdict.json.
+
+## 2026-11-04 – M5 Godot presentation
+
+### D24. UI is built in code, scenes stay minimal
+- `Main.tscn` is a single node with `Main.cs`; the town view, villager layer, HUD, screen effects and Verdict
+  screen are created in `_Ready`. Hand-writing complex `.tscn` files without the editor is fragile; code-built
+  placeholder UI is easy to review and diff. Real art/UI later can move into scenes without touching Core.
+- `Ui.cs` holds the few style helpers (StyleBoxFlat panels, labels, bars) – no theme assets.
+
+### D25. Time & speed
+- `Main.TicksPerSecondAt1x` (exported, default 8 → one in-game day = 3 s at 1x). Speeds: pause, 1x, 2x, 4x;
+  at most 64 ticks per frame. `TurboTicksPerFrame` (not exported) is the smoke test's fast-forward.
+- Presentation timing is not balance, so it lives on the node (editable in the inspector), not in balance.json.
+- Issuing a power while paused runs exactly one tick so the act is visible immediately.
+
+### D26. Juice
+- Villagers glide between tiles (0.6 s tween, stable per-villager jitter so crowds don't stack), coloured by age
+  group (child blue, adult gold, elder grey); law breakers flash red; Smite = screen shake + red flash; riots and
+  fires = red flash; THE RESET = white fade, Verdict appears at full white. The Reset button needs two clicks
+  within 3 s.
+- The HUD shows chaos (the visible symptom) but **never the Verdict score**; the Verdict screen shows outcome,
+  title, reasons and stats – not the numeric score either.
+
+### D27. Run archive
+- Each `VerdictDelivered` writes the `RunSummary` JSON to `user://runs/` (on Windows:
+  `%APPDATA%\Godot\app_userdata\STOP PLAYING GOD!\runs`). Local only.
+
+### D28. Screenshot tool
+- `godot/Tests/Screenshot.tscn` fast-forwards and saves a PNG; needs a display (used with `xvfb-run` in the
+  cloud to visually check layout). Not part of the required checks; screenshots are not committed (no binaries).

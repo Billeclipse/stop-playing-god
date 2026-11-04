@@ -1,0 +1,79 @@
+using Godot;
+
+namespace StopPlayingGod.Tests;
+
+/// <summary>
+/// Developer tool (needs a real display or Xvfb, not --headless): fast-forwards the main scene and saves a
+/// screenshot. Usage: godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict]
+/// </summary>
+public sealed partial class Screenshot : Node
+{
+    private Main _main = null!;
+    private int _years = 20;
+    private string _out = "user://screenshot.png";
+    private bool _verdict;
+    private bool _laws;
+    private int _settleFrames = -1;
+
+    public override void _Ready()
+    {
+        var args = OS.GetCmdlineUserArgs();
+        for (var i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--years": _years = int.Parse(args[++i]); break;
+                case "--out": _out = args[++i]; break;
+                case "--verdict": _verdict = true; break;
+                case "--laws": _laws = true; break;
+            }
+        }
+
+        _main = GD.Load<PackedScene>("res://Scenes/Main.tscn").Instantiate<Main>();
+        _main.FixedSeed = 42;
+        _main.TurboTicksPerFrame = 150;
+        AddChild(_main);
+        if (_laws)
+        {
+            foreach (var law in Enum.GetValues<Spg.Core.Model.LawId>())
+            {
+                _main.Sim.Enqueue(new Spg.Core.Commands.SetLawCommand(law, true));
+            }
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        var sim = _main.Sim;
+        if (_settleFrames < 0)
+        {
+            if (sim.Clock.YearAt(sim.State.Tick) < _years)
+            {
+                return;
+            }
+
+            _main.TurboTicksPerFrame = 0;
+            _main.SetSpeed(0);
+            var adult = sim.State.Villagers.FirstOrDefault(v => v.Stage == Spg.Core.Model.LifeStage.Adult);
+            _main.Villagers.Select(adult?.Id);
+            if (_verdict)
+            {
+                _main.FxTimeScale = 0.01f;
+                _main.UseReset();
+            }
+
+            _settleFrames = 90;
+            return;
+        }
+
+        if (--_settleFrames > 0)
+        {
+            return;
+        }
+
+        var image = GetViewport().GetTexture().GetImage();
+        var error = image.SavePng(_out);
+        GD.Print($"Saved {_out}: {error}");
+        GetTree().Quit(error == Error.Ok ? 0 : 1);
+    }
+}

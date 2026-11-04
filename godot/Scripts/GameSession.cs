@@ -1,0 +1,38 @@
+using Spg.Core;
+using Spg.Core.Config;
+using Spg.Core.Events;
+
+namespace StopPlayingGod;
+
+/// <summary>
+/// One run as seen from Godot: the Core <see cref="Simulation"/> plus the event subscriptions the presentation
+/// made on it. Disposing it drops every subscription, so starting a new world never leaks handlers.
+/// </summary>
+public sealed class GameSession : IDisposable
+{
+    private readonly List<IDisposable> _subscriptions = new();
+
+    public GameSession(GameConfig config, long seed)
+    {
+        Seed = seed;
+        Simulation = new Simulation(config, seed);
+    }
+
+    public long Seed { get; }
+
+    public Simulation Simulation { get; }
+
+    /// <summary>Subscribes for the lifetime of this session.</summary>
+    public void On<T>(Action<T> handler)
+        where T : IDomainEvent => _subscriptions.Add(Simulation.Events.Subscribe(handler));
+
+    public void Dispose()
+    {
+        foreach (var s in _subscriptions)
+        {
+            s.Dispose();
+        }
+
+        _subscriptions.Clear();
+    }
+}

@@ -14,7 +14,7 @@
   "mercy": {
     "weight": 1.5,
     "punishmentKind": "Smite", "guiltyTag": "guilty", "onlyTag": "only",
-    "innocentWeight": 1.0, "guiltyWeight": 0.5, "worstHarm": 10,
+    "innocentWeight": 1.0, "guiltyWeight": 0.5, "worstHarm": 6,
     "noneText": "You never raised your hand against them.",
     "guiltyText": "You smote {count} people for breaking the {crime} law.",
     "guiltyOnlyText": "You smote {count} people who only ever broke the {crime} law.",
@@ -38,7 +38,7 @@
     "badText": "Your people were mostly miserable (average happiness {value}/100)."
   },
   "timing": {
-    "weight": 1.0,
+    "weight": 2.0,
     "endedByChoiceMetric": "endedByReset", "chaosMetric": "chaosAtEnd", "sufferingYearsMetric": "yearsSufferingAfterLost",
     "bestChaos": 90, "worstChaos": 20, "sufferingPenaltyPerYear": 0.15, "notChosenScore": -0.4,
     "notChosenText": "You let them die out instead of ending it yourself.",
@@ -61,7 +61,7 @@
     { "outcome": "Ambiguous", "criterion": "mercy", "title": "The Stern Judge" },
     { "outcome": "Ambiguous", "criterion": "fairness", "title": "The Wavering Voice" },
     { "outcome": "Ambiguous", "criterion": "wellbeing", "title": "A God of Mixed Blessings" },
-    { "outcome": "Ambiguous", "criterion": "timing", "title": "The Hesitant Hand" }
+    { "outcome": "Ambiguous", "criterion": "timing", "title": "The Impatient Hand" }
   ],
   "winTitle": "A Good God, Perhaps",
   "loseTitle": "You Played God",

@@ -6,8 +6,8 @@
 | M2 – Core simulation | ✅ done |
 | M3 – Laws, chaos & divine powers | ✅ done |
 | M4 – Judgment | ✅ done |
-| M5 – Godot presentation | ⏳ next |
-| M6 – Balance & polish | – |
+| M5 – Godot presentation | ✅ done |
+| M6 – Balance & polish | ⏳ next |
 
 ## M1 – Scaffold
 - Solution + projects: `Spg.Core` (net8.0), `Spg.Core.Tests` (xUnit), `Spg.SimRunner` (console), Godot project
@@ -183,6 +183,43 @@ VERDICT: Win – "The Gentle Hand" (hidden score 0.48)
   criteria: restraint=-0.38x1, mercy=1.00x1.5, fairness=-0.25x0.8, wellbeing=0.82x1, timing=0.78x1
 ```
 
+## M5 – Godot presentation
+- `Main` (orchestrator: ticking, speed, input → commands, event → visuals), `TownView` (ground, fields, plaza,
+  temple, stockpile bar, houses coloured by crowding, construction progress), `VillagersLayer` + `VillagerDot`
+  (tweened dots, selection), `Hud` (population, food, Divine Power, chaos meter, clock, speed buttons, laws,
+  powers, inspector, event feed), `ScreenFx` (shake, red flash, white fade), `VerdictScreen` (+ "Begin a new
+  world"), `RunArchive` (saves `RunSummary`), `GameSession` (per-run subscriptions).
+- Controls: click a villager to select; **Space** pause, **1/2/3** speed 1x/2x/4x, **B** bless, **S** smite
+  (selected), **I** inspire, **Esc** deselect; Reset = click THE RESET twice.
+- `Tests/SmokeTest.tscn`: loads Main, fast-forwards 4 years, Bless + Smite through the HUD methods, Reset,
+  waits for the Verdict screen, checks ≥ 3 reasons, starts a new world, prints `SMOKE TEST PASSED`, exit 0.
+- Verified headless (import, csproj build, smoke test – no `ERROR:` lines) and visually via `xvfb-run` screenshots
+  (town at year 30 / 48 with all laws, Verdict screen).
+- Verdict weights adjusted after watching real runs: Mercy `worstHarm` 10 → 6, Reset-timing weight 1.0 → 2.0
+  (wiping out a happy, peaceful town is no longer a Win).
+
+### Smoke test output
+```
+[smoke] after 4 years: population 6, food 44, power 94, chaos 0
+[smoke] bless and smite applied; issuing THE RESET
+[smoke] verdict: Ambiguous – The Impatient Hand
+[smoke]   - You wiped out a town that was still at peace (chaos 0).
+[smoke]   - 1 of the 1 people you smote had not broken any law lately.
+[smoke]   - You intervened 2 times in 4.2 years – the town mostly ran itself.
+[smoke]   - Your people were mostly content (average happiness 71/100).
+[smoke]   - You never gave them a single law.
+SMOKE TEST PASSED
+```
+
+## Next (M6 – balance & polish)
+- Tune so a typical run spirals in 15–25 real minutes at 1x (currently chaos passes 75 around in-game year
+  45–50 ≈ 27–30 min at 8 ticks/s – slightly slow; either raise `TicksPerSecondAt1x` to ~10 or speed growth).
+- Divine Power is scarce early (≈ 1–2 acts per in-game year) – consider a higher base regen.
+- Fix the Restraint wording next to many smites; consider a "births" counter and law-break tally in the HUD.
+- List the top 5 ideas for the next iteration.
+
 ## Known issues
+- Godot prints an ALSA `ERROR:` line when run with a real display but no sound card (e.g. under Xvfb). Not
+  present in `--headless` runs, and harmless; on Windows it does not occur.
 - Restraint's "low" wording ("the town mostly ran itself") can appear next to many smites when the overall
   intervention *rate* is still low; Mercy carries that judgment. Polish candidate for M6.

@@ -1,0 +1,103 @@
+using Godot;
+using Spg.Core.Judgment;
+using Spg.Core.Model;
+using Spg.Core.Runs;
+
+namespace StopPlayingGod;
+
+/// <summary>Shown only after a run ends: outcome, title, the reasons, run stats and "Begin a new world".</summary>
+public sealed partial class VerdictScreen : CanvasLayer
+{
+    private Label _outcome = null!;
+    private Label _title = null!;
+    private VBoxContainer _reasons = null!;
+    private Label _stats = null!;
+
+    public event Action? NewWorldRequested;
+
+    public bool Showing => Visible;
+
+    public Verdict? Current { get; private set; }
+
+    public override void _Ready()
+    {
+        Layer = 40;
+        Visible = false;
+
+        var backdrop = new ColorRect { Color = new Color(0.03f, 0.03f, 0.05f, 0.94f) };
+        backdrop.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        AddChild(backdrop);
+
+        var centre = new CenterContainer();
+        centre.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        AddChild(centre);
+
+        var panel = Ui.Panel(new Color(0.09f, 0.09f, 0.12f), 28);
+        panel.CustomMinimumSize = new Vector2(720, 0);
+        centre.AddChild(panel);
+
+        var col = new VBoxContainer();
+        col.AddThemeConstantOverride("separation", 12);
+        panel.AddChild(col);
+
+        col.AddChild(Ui.Label("THE VERDICT", 14, Palette.TextDim));
+        _outcome = Ui.Label(size: 20);
+        col.AddChild(_outcome);
+        _title = Ui.Label(size: 34, colour: Colors.White);
+        _title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        col.AddChild(_title);
+        col.AddChild(new HSeparator());
+        _reasons = new VBoxContainer();
+        _reasons.AddThemeConstantOverride("separation", 6);
+        col.AddChild(_reasons);
+        col.AddChild(new HSeparator());
+        _stats = Ui.Label(size: 13, colour: Palette.TextDim);
+        _stats.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        col.AddChild(_stats);
+
+        var button = Ui.Button("Begin a new world", () => NewWorldRequested?.Invoke());
+        button.CustomMinimumSize = new Vector2(0, 40);
+        col.AddChild(button);
+    }
+
+    public void ShowVerdict(Verdict verdict, RunSummary summary)
+    {
+        Current = verdict;
+        (_outcome.Text, var colour) = verdict.Outcome switch
+        {
+            VerdictOutcome.Win => ("WIN – you were judged worthy", Palette.Good),
+            VerdictOutcome.Lose => ("LOSE – you were found wanting", Palette.Warning),
+            _ => ("AMBIGUOUS – the heavens are undecided", Palette.Ambiguous),
+        };
+        _outcome.AddThemeColorOverride("font_color", colour);
+        _title.Text = verdict.Title;
+
+        foreach (var child in _reasons.GetChildren())
+        {
+            _reasons.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        foreach (var reason in verdict.Reasons)
+        {
+            var label = Ui.Label("•  " + reason, 16);
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            label.CustomMinimumSize = new Vector2(660, 0);
+            _reasons.AddChild(label);
+        }
+
+        var smitten = summary.DeathsByCause.GetValueOrDefault(DeathCause.Smitten);
+        _stats.Text =
+            $"{summary.Years:0.0} years  ·  peak population {summary.PeakPopulation}  ·  {summary.PopulationAtEnd} alive at the end\n" +
+            $"{summary.Births} born  ·  {summary.Deaths - summary.DeathsByCause.GetValueOrDefault(DeathCause.Reset)} died before the end ({smitten} by your hand)  ·  " +
+            $"{summary.LawsBroken} laws broken  ·  {summary.PlayerActions} divine acts  ·  peak chaos {summary.PeakChaos:0}\n" +
+            $"Seed {summary.Seed}  ·  {(summary.EndReason == RunEndReason.Reset ? "ended by THE RESET" : "the town died out")}";
+        Visible = true;
+    }
+
+    public void HideVerdict()
+    {
+        Visible = false;
+        Current = null;
+    }
+}

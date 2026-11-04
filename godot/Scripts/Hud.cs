@@ -1,0 +1,231 @@
+using Godot;
+using Spg.Core;
+using Spg.Core.Model;
+using Spg.Core.Runs;
+
+namespace StopPlayingGod;
+
+/// <summary>
+/// The in-play HUD: town stats, chaos meter, clock + speed, laws, powers, villager inspector and event feed.
+/// It only *shows* state and raises intents; <see cref="Main"/> turns intents into Core commands.
+/// Never shows the Verdict score (pillar 2).
+/// </summary>
+public sealed partial class Hud : CanvasLayer
+{
+    private readonly Dictionary<LawId, CheckButton> _lawButtons = new();
+    private readonly Dictionary<int, Button> _speedButtons = new();
+    private Label _population = null!;
+    private Label _food = null!;
+    private Label _power = null!;
+    private ProgressBar _powerBar = null!;
+    private Label _chaosLabel = null!;
+    private ProgressBar _chaosBar = null!;
+    private Label _clock = null!;
+    private Label _inspector = null!;
+    private Button _bless = null!;
+    private Button _smite = null!;
+    private Button _inspire = null!;
+    private Button _reset = null!;
+    private double _resetArmedUntil;
+
+    public event Action<int>? SpeedChosen;
+
+    public event Action<LawId, bool>? LawToggled;
+
+    public event Action? BlessRequested;
+
+    public event Action? SmiteRequested;
+
+    public event Action? InspireRequested;
+
+    public event Action? ResetRequested;
+
+    public EventFeed Feed { get; private set; } = null!;
+
+    public const float SidePanelWidth = 300;
+    public const float TopBarHeight = 44;
+
+    public override void _Ready()
+    {
+        Layer = 10;
+        var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+        root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        AddChild(root);
+        root.AddChild(BuildTopBar());
+        root.AddChild(BuildSidePanel());
+    }
+
+    public void Refresh(Simulation sim, int speed, Villager? selected)
+    {
+        var s = sim.State;
+        _population.Text = $"Population {s.Population}";
+        _food.Text = $"Food {s.Food:0}";
+        _power.Text = $"Divine Power {s.DivinePower:0}";
+        _powerBar.Value = s.DivinePower;
+        _chaosBar.Value = s.Chaos;
+        _chaosLabel.Text = s.TownLost ? "CHAOS – TOWN LOST" : $"Chaos {s.Chaos:0}";
+        Ui.SetBarColour(_chaosBar, ChaosColour(s.Chaos));
+
+        var clock = sim.Clock;
+        _clock.Text = $"Year {clock.YearAt(s.Tick) + 1}  Day {(clock.DayAt(s.Tick) % sim.Config.Time.DaysPerYear) + 1}  {clock.HourOfDay(s.Tick):00}:00";
+        foreach (var (value, button) in _speedButtons)
+        {
+            button.Modulate = value == speed ? Palette.Good : Colors.White;
+        }
+
+        foreach (var (law, button) in _lawButtons)
+        {
+            button.SetPressedNoSignal(s.IsLawActive(law));
+        }
+
+        var dp = sim.Config.DivinePower;
+        _bless.Disabled = s.DivinePower < dp.BlessCost || s.RunEnded;
+        _inspire.Disabled = s.DivinePower < dp.InspireCost || s.RunEnded;
+        _smite.Disabled = s.DivinePower < dp.SmiteCost || selected is null || s.RunEnded;
+        _reset.Disabled = s.RunEnded;
+        if (_resetArmedUntil > 0 && Time.GetTicksMsec() / 1000.0 > _resetArmedUntil)
+        {
+            _resetArmedUntil = 0;
+            _reset.Text = "THE RESET";
+        }
+
+        _inspector.Text = selected is null ? "Click a villager to inspect them." : Describe(sim, selected);
+    }
+
+    private Control BuildTopBar()
+    {
+        var bar = Ui.Panel(margin: 6);
+        bar.AnchorRight = 1;
+        bar.OffsetBottom = TopBarHeight;
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 18);
+        bar.AddChild(row);
+
+        row.AddChild(Ui.Label(CoreInfo.GameName, 16, Palette.Ambiguous));
+        _population = Ui.Label();
+        _food = Ui.Label();
+        row.AddChild(_population);
+        row.AddChild(_food);
+
+        var powerBox = new HBoxContainer();
+        _power = Ui.Label();
+        _powerBar = Ui.Bar(new Color(0.6f, 0.75f, 1f));
+        powerBox.AddChild(_power);
+        powerBox.AddChild(_powerBar);
+        row.AddChild(powerBox);
+
+        var chaosBox = new HBoxContainer();
+        _chaosLabel = Ui.Label();
+        _chaosBar = Ui.Bar(Palette.Good);
+        _chaosBar.CustomMinimumSize = new Vector2(150, 14);
+        chaosBox.AddChild(_chaosLabel);
+        chaosBox.AddChild(_chaosBar);
+        row.AddChild(chaosBox);
+
+        var spacer = new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        row.AddChild(spacer);
+        _clock = Ui.Label();
+        row.AddChild(_clock);
+        foreach (var (label, value) in new[] { ("II", 0), ("1x", 1), ("2x", 2), ("4x", 4) })
+        {
+            var b = Ui.Button(label, () => SpeedChosen?.Invoke(value), value == 0 ? "Pause (Space)" : $"Speed {label} (keys 1-3)");
+            _speedButtons[value] = b;
+            row.AddChild(b);
+        }
+
+        return bar;
+    }
+
+    private Control BuildSidePanel()
+    {
+        var panel = Ui.Panel();
+        panel.AnchorLeft = 1;
+        panel.AnchorRight = 1;
+        panel.AnchorBottom = 1;
+        panel.OffsetLeft = -SidePanelWidth;
+        panel.OffsetTop = TopBarHeight + 4;
+        panel.ClipContents = true;
+        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        panel.AddChild(scroll);
+        var col = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        col.AddThemeConstantOverride("separation", 6);
+        scroll.AddChild(col);
+
+        col.AddChild(Ui.Heading("Laws – decrees are free"));
+        foreach (var law in Enum.GetValues<LawId>())
+        {
+            var check = new CheckButton { Text = TownActionKinds.LawName(law), TooltipText = LawTooltip(law), FocusMode = Control.FocusModeEnum.None };
+            check.Toggled += on => LawToggled?.Invoke(law, on);
+            _lawButtons[law] = check;
+            col.AddChild(check);
+        }
+
+        col.AddChild(new HSeparator());
+        col.AddChild(Ui.Heading("Divine powers"));
+        _bless = Ui.Button("Bless (B)", () => BlessRequested?.Invoke(), "Food for the stockpile and joy around the selected villager (or the plaza).");
+        _smite = Ui.Button("Smite (S)", () => SmiteRequested?.Invoke(), "Kill the selected villager. The others will obey… for now.");
+        _inspire = Ui.Button("Inspire (I)", () => InspireRequested?.Invoke(), "Raise obedience around the selected villager (or the plaza) for three days.");
+        var grid = new GridContainer { Columns = 3 };
+        grid.AddChild(_bless);
+        grid.AddChild(_smite);
+        grid.AddChild(_inspire);
+        col.AddChild(grid);
+        _reset = Ui.Button("THE RESET", OnResetPressed, "Wipe out everyone at once. Ends the run. Click twice.");
+        _reset.Modulate = Palette.Warning;
+        col.AddChild(_reset);
+
+        col.AddChild(new HSeparator());
+        col.AddChild(Ui.Heading("Inspector"));
+        _inspector = Ui.Label(size: 12);
+        _inspector.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _inspector.CustomMinimumSize = new Vector2(270, 0);
+        col.AddChild(_inspector);
+
+        col.AddChild(new HSeparator());
+        col.AddChild(Ui.Heading("What happened"));
+        Feed = new EventFeed();
+        col.AddChild(Feed);
+        return panel;
+    }
+
+    private void OnResetPressed()
+    {
+        var now = Time.GetTicksMsec() / 1000.0;
+        if (_resetArmedUntil > now)
+        {
+            _resetArmedUntil = 0;
+            _reset.Text = "THE RESET";
+            ResetRequested?.Invoke();
+            return;
+        }
+
+        _resetArmedUntil = now + 3;
+        _reset.Text = "Click again to wipe them all";
+    }
+
+    private static string Describe(Simulation sim, Villager v)
+    {
+        var partner = sim.Context.FindVillager(v.PartnerId);
+        var n = v.Needs;
+        var t = v.Traits;
+        var broken = v.LawsBroken == 0 ? "never" : $"{v.LawsBroken}× (last: {(v.LastLawBroken is { } l ? TownActionKinds.LawName(l) : "?")})";
+        return $"{v.FullName}\n" +
+               $"{v.Sex}, {sim.Context.YearsOld(v):0} years ({v.Stage}) – {v.Activity}\n" +
+               $"Hunger {n.Hunger:0}  Energy {n.Energy:0}  Happiness {n.Happiness:0}\n" +
+               $"Obedience {t.Obedience:0.00}  Faith {t.Faith:0.00}\nFertility {t.Fertility:0.00}  Greed {t.Greed:0.00}\n" +
+               $"Partner: {partner?.FullName ?? "none"}  Children: {v.ChildrenCount}\n" +
+               $"Home: {(v.HomeId is { } h ? $"house #{h}" : "homeless")}  Laws broken: {broken}";
+    }
+
+    private static string LawTooltip(LawId law) => law switch
+    {
+        LawId.LimitOfChildren => "Couples may have only a few children. Slows growth – if they obey.",
+        LawId.NoStealing => "Food is shared fairly. Greedy villagers may steal anyway.",
+        LawId.RestDay => "Nobody works on the seventh day. Happier, less productive.",
+        LawId.Worship => "Daily worship raises faith (and your Divine Power).",
+        _ => string.Empty,
+    };
+
+    private static Color ChaosColour(double chaos) =>
+        chaos < 25 ? Palette.Good : chaos < 50 ? Palette.Ambiguous : chaos < 75 ? new Color(1f, 0.6f, 0.25f) : Palette.Warning;
+}
