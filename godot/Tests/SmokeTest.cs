@@ -16,10 +16,13 @@ public sealed partial class SmokeTest : Node
     private Main _main = null!;
     private Phase _phase = Phase.Growing;
     private int _frame;
+    private int _keyStep;
+    private double _expectedSpeed = double.NaN;
 
     private enum Phase
     {
         Growing,
+        CheckingKeys,
         WaitingForPowers,
         WaitingForVerdict,
         Done,
@@ -78,10 +81,22 @@ public sealed partial class SmokeTest : Node
 
                 _main.TurboTicksPerFrame = 1;
                 Print($"after {Years} years: population {sim.State.Population}, food {sim.State.Food:0}, power {sim.State.DivinePower:0}, chaos {sim.State.Chaos:0}");
+                _keyStep = 0;
+                _phase = Phase.CheckingKeys;
+                break;
+
+            case Phase.CheckingKeys:
+                if (!StepKeyCheck())
+                {
+                    return;
+                }
+
                 var target = sim.State.Villagers[^1];
                 _main.Villagers.Select(target.Id);
-                _main.UseBless();
-                _main.UseSmite();
+
+                // Through the real input path: the keys the UI hints at must do what they say.
+                Press(KeyBindings.Bless);
+                Press(KeyBindings.Smite);
                 _phase = Phase.WaitingForPowers;
                 break;
 
@@ -92,7 +107,7 @@ public sealed partial class SmokeTest : Node
                     return;
                 }
 
-                Print("bless and smite applied; issuing THE RESET");
+                Print($"keys {KeyBindings.Name(KeyBindings.Bless)} and {KeyBindings.Name(KeyBindings.Smite)} applied Bless and Smite; issuing THE RESET");
                 _main.UseReset();
                 _phase = Phase.WaitingForVerdict;
                 break;
@@ -134,6 +149,49 @@ public sealed partial class SmokeTest : Node
     }
 
     private static void Print(string text) => GD.Print("[smoke] " + text);
+
+    private static void Press(Key key)
+    {
+        Input.ParseInputEvent(new InputEventKey { Keycode = key, Pressed = true });
+        Input.ParseInputEvent(new InputEventKey { Keycode = key, Pressed = false });
+    }
+
+    /// <summary>
+    /// One key per frame (parsed input is dispatched on the next frame): each speed key must select its configured
+    /// speed, the pause key must pause and resume. Returns true when every key has been checked.
+    /// </summary>
+    private bool StepKeyCheck()
+    {
+        var speeds = Spg.Core.Config.ConfigLoader.LoadDefault().Presentation.Speeds;
+        if (!double.IsNaN(_expectedSpeed) && Math.Abs(_main.Speed - _expectedSpeed) > 1e-9)
+        {
+            throw new InvalidOperationException($"key check {_keyStep}: speed is {_main.Speed}, expected {_expectedSpeed}");
+        }
+
+        if (_keyStep < speeds.Count)
+        {
+            Press(KeyBindings.Speed(_keyStep));
+            _expectedSpeed = speeds[_keyStep];
+        }
+        else if (_keyStep == speeds.Count)
+        {
+            Press(KeyBindings.Pause);
+            _expectedSpeed = 0;
+        }
+        else if (_keyStep == speeds.Count + 1)
+        {
+            Press(KeyBindings.Pause);
+            _expectedSpeed = speeds[^1];
+        }
+        else
+        {
+            Print($"speed keys OK ({string.Join(", ", speeds)}), pause key OK");
+            return true;
+        }
+
+        _keyStep++;
+        return false;
+    }
 
     private void Fail(string reason)
     {

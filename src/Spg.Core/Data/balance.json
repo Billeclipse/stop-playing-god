@@ -69,5 +69,9 @@
     "growthPopulation": 100, "growthWithinYears": 32,
     // Spiral goal: a typical run passes spiralChaos within [spiralMinMinutes, spiralMaxMinutes] real minutes at 1x.
     "ticksPerSecondAt1x": 2, "spiralChaos": 75, "spiralMinMinutes": 15, "spiralMaxMinutes": 25
+  },
+  "presentation": {
+    // Speeds the player can pick (multipliers of ticksPerSecondAt1x), their names, and the slow-down while aiming at a villager.
+    "speeds": [0.75, 1, 2, 4], "speedNames": ["Slow", "Normal", "Fast", "Fastest"], "defaultSpeedIndex": 1, "hoverSpeed": 0.6
   }
 }

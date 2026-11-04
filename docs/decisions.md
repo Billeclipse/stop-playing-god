@@ -453,3 +453,21 @@ Spiral after Group D (20 seeds):
   (S is now a pan key).
 - Legend (bottom-left, L toggles) and hover tooltips for villagers, houses (residents/capacity/crowding),
   building sites, temple, stockpile, plaza and fields – texts read Core state, no rules.
+
+### D51. Playtest round 2: gentler aiming, named speeds, legend, map viewport, key bindings
+- **Presentation config:** new `presentation` section in balance.json (`PresentationConfig`, validated):
+  `speeds` [0.75, 1, 2, 4] named "Slow · Normal · Fast · Fastest" (plus Pause), `defaultSpeedIndex`, and
+  `hoverSpeed` 0.6 – time runs at 0.6 × the chosen speed **only while the cursor is on a villager** (a tight,
+  body-sized radius ≥ 12 px; clicking keeps the generous ≥ 0.9-tile radius) and returns the moment it leaves.
+  The clock no longer shows the slow-down. Core rules never read this section.
+- **Legend:** sized from font metrics, collapsible by its "Legend (L) ▾/▸" header or the L key; expanded on the
+  very first run (recorded in `user://ui.cfg`), collapsed on later launches, and within a session it keeps the
+  player's choice across new worlds.
+- **Map viewport:** the world renders into a `SubViewport` that ends at the side panel's edge and below the top
+  bar, so nothing (e.g. the river) is permanently hidden; the camera frames the town in that area. Input is still
+  handled in `Main` and mapped into the viewport.
+- **Key bindings:** `KeyBindings` is the single list; `Main.HandleKey` handles exactly those keys and every hint
+  (HUD headings, tooltips, legend header, speed tooltips) is built from `KeyBindings.Name`. The smoke test now
+  presses the real keys through Godot's input pipeline (1–4 speeds, Space pause/resume, B Bless, X Smite) and fails
+  if a binding doesn't do what its hint says.
+- Camera keyboard panning is disabled while the Verdict screen is open (also review item G).

@@ -15,16 +15,12 @@ namespace StopPlayingGod;
 /// </summary>
 public sealed partial class Main : Node2D
 {
-    /// <summary>Selectable speeds (0 = paused).</summary>
-    public static readonly double[] Speeds = [0, 0.5, 1, 2, 4];
-
-    /// <summary>Time slows to this while the mouse hovers a villager, so they can be clicked.</summary>
-    public const double HoverSpeed = 0.25;
-
     private const int MaxTicksPerFrame = 64;
     private const float TileSize = 32;
 
     private readonly GameConfig _config = ConfigLoader.LoadDefault();
+    private SubViewportContainer _mapContainer = null!;
+    private SubViewport _mapViewport = null!;
     private Node2D _world = null!;
     private CameraRig _camera = null!;
     private TownView _town = null!;
@@ -37,7 +33,7 @@ public sealed partial class Main : Node2D
     private VerdictScreen _verdict = null!;
     private TileMapping _map = new(TileSize);
     private double _tickAccumulator;
-    private double _speedBeforePause = 1;
+    private double _speedBeforePause;
     private bool _dragging;
 
     /// <summary>
@@ -58,7 +54,7 @@ public sealed partial class Main : Node2D
     public float FxTimeScale { get; set; } = 1;
 
     /// <summary>The chosen speed (0 = paused).</summary>
-    public double Speed { get; private set; } = 1;
+    public double Speed { get; private set; }
 
     /// <summary>The speed time actually runs at this frame (slowed while hovering a villager).</summary>
     public double EffectiveSpeed { get; private set; } = 1;
@@ -77,19 +73,34 @@ public sealed partial class Main : Node2D
 
     public override void _Ready()
     {
+        Speed = _config.Presentation.Speeds[_config.Presentation.DefaultSpeedIndex];
+        _speedBeforePause = Speed;
+
+        // The map renders into its own viewport that ends at the side panel and below the top bar, so no part of
+        // the valley is ever hidden behind the HUD. Input is handled here and mapped into it (MouseFilter Ignore).
+        var mapLayer = new CanvasLayer { Name = "MapLayer", Layer = -1 };
+        AddChild(mapLayer);
+        _mapContainer = new SubViewportContainer { Name = "Map", Stretch = true, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _mapContainer.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _mapContainer.OffsetTop = Hud.TopBarHeight;
+        _mapContainer.OffsetRight = -Hud.SidePanelWidth;
+        mapLayer.AddChild(_mapContainer);
+        _mapViewport = new SubViewport { Name = "MapViewport", HandleInputLocally = false, RenderTargetUpdateMode = SubViewport.UpdateMode.Always };
+        _mapContainer.AddChild(_mapViewport);
+
         _world = new Node2D { Name = "World" };
-        AddChild(_world);
+        _mapViewport.AddChild(_world);
         _town = new TownView { Name = "TownView" };
         _worldFx = new FxLayer { Name = "WorldFx", TileSize = TileSize };
         _villagers = new VillagersLayer { Name = "Villagers" };
         _world.AddChild(_town);
         _world.AddChild(_villagers);
         _world.AddChild(_worldFx);
-        _camera = new CameraRig { Name = "Camera", HudInset = new Vector2(Hud.SidePanelWidth, Hud.TopBarHeight) };
-        AddChild(_camera);
+        _camera = new CameraRig { Name = "Camera", HudInset = Vector2.Zero };
+        _mapViewport.AddChild(_camera);
         _camera.MakeCurrent();
         _dayNight = new DayNight { Name = "DayNight" };
-        AddChild(_dayNight);
+        _mapViewport.AddChild(_dayNight);
 
         _hud = new Hud { Name = "Hud", Config = _config };
         AddChild(_hud);
@@ -164,12 +175,14 @@ public sealed partial class Main : Node2D
     {
         var sim = Sim;
         var mouse = GetViewport().GetMousePosition();
-        var worldMouse = _villagers.GetLocalMousePosition();
+        var worldMouse = MapPoint(mouse);
         var overMap = IsOverMap(mouse);
-        var hovered = overMap ? _villagers.HitTest(worldMouse, ClickRadius()) : null;
+
+        // Slow down only while the cursor is actually on a villager (tight radius); speed returns the moment it leaves.
+        var hovered = overMap ? _villagers.HitTest(worldMouse, HoverRadius()) : null;
         _villagers.HoveredId = hovered;
-        var hoverSlow = hovered is not null && Speed > HoverSpeed && TurboTicksPerFrame == 0;
-        EffectiveSpeed = TurboTicksPerFrame > 0 ? 8 : hoverSlow ? HoverSpeed : Speed;
+        var hoverSpeed = Speed * _config.Presentation.HoverSpeed;
+        EffectiveSpeed = TurboTicksPerFrame > 0 ? 8 : hovered is not null ? hoverSpeed : Speed;
 
         if (!sim.State.RunEnded)
         {
@@ -201,7 +214,8 @@ public sealed partial class Main : Node2D
         _villagers.TimeScale = (float)EffectiveSpeed;
         _dayNight.SetHour(sim.Clock.HourOfDay(sim.State.Tick) + _tickAccumulator);
         _hover.Show(overMap ? Describe(hovered, worldMouse) : null, mouse);
-        _hud.Refresh(sim, Speed, sim.Context.FindVillager(_villagers.SelectedId), hoverSlow);
+        _camera.InputEnabled = !_verdict.Showing;
+        _hud.Refresh(sim, Speed, sim.Context.FindVillager(_villagers.SelectedId));
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -213,11 +227,11 @@ public sealed partial class Main : Node2D
 
         switch (@event)
         {
-            case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp, Pressed: true } wheel:
-                _camera.ZoomAt(1.15f, wheel.Position);
+            case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp, Pressed: true } wheel when IsOverMap(wheel.Position):
+                _camera.ZoomAt(1.15f, ToMapViewport(wheel.Position));
                 break;
-            case InputEventMouseButton { ButtonIndex: MouseButton.WheelDown, Pressed: true } wheel:
-                _camera.ZoomAt(1 / 1.15f, wheel.Position);
+            case InputEventMouseButton { ButtonIndex: MouseButton.WheelDown, Pressed: true } wheel when IsOverMap(wheel.Position):
+                _camera.ZoomAt(1 / 1.15f, ToMapViewport(wheel.Position));
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right or MouseButton.Middle } drag:
                 _dragging = drag.Pressed;
@@ -225,8 +239,8 @@ public sealed partial class Main : Node2D
             case InputEventMouseMotion motion when _dragging:
                 _camera.PanBy(motion.Relative);
                 break;
-            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }:
-                _villagers.SelectAt(_villagers.GetLocalMousePosition(), ClickRadius());
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } click when IsOverMap(click.Position):
+                _villagers.SelectAt(MapPoint(click.Position), ClickRadius());
                 break;
             case InputEventKey { Pressed: true, Echo: false } key:
                 if (!HandleKey(key.Keycode))
@@ -242,21 +256,26 @@ public sealed partial class Main : Node2D
         GetViewport().SetInputAsHandled();
     }
 
+    /// <summary>Handles exactly the keys in <see cref="KeyBindings"/> (which every UI hint is built from).</summary>
     private bool HandleKey(Key key)
     {
+        var speeds = _config.Presentation.Speeds;
+        var speedIndex = KeyBindings.SpeedIndex(key);
+        if (speedIndex >= 0 && speedIndex < speeds.Count)
+        {
+            SetSpeed(speeds[speedIndex]);
+            return true;
+        }
+
         switch (key)
         {
-            case Key.Space: TogglePause(); break;
-            case Key.Key1: SetSpeed(0.5); break;
-            case Key.Key2: SetSpeed(1); break;
-            case Key.Key3: SetSpeed(2); break;
-            case Key.Key4: SetSpeed(4); break;
-            case Key.B: UseBless(); break;
-            case Key.X: UseSmite(); break;
-            case Key.I: UseInspire(); break;
-            case Key.C: _camera.ResumeAuto(); _camera.Frame(TownBounds(), instant: false); break;
-            case Key.L: _hud.ToggleLegend(); break;
-            case Key.Escape: _villagers.Select(null); break;
+            case KeyBindings.Pause: TogglePause(); break;
+            case KeyBindings.Bless: UseBless(); break;
+            case KeyBindings.Smite: UseSmite(); break;
+            case KeyBindings.Inspire: UseInspire(); break;
+            case KeyBindings.Recentre: _camera.ResumeAuto(); _camera.Frame(TownBounds(), instant: false); break;
+            case KeyBindings.Legend: _hud.ToggleLegend(); break;
+            case KeyBindings.Deselect: _villagers.Select(null); break;
             default: return false;
         }
 
@@ -286,14 +305,20 @@ public sealed partial class Main : Node2D
     private TilePos TargetTile() =>
         Sim.Context.FindVillager(_villagers.SelectedId)?.Tile ?? Sim.Layout.Plaza;
 
-    /// <summary>Generous click/hover radius: at least ~0.9 tile, and never less than ~24 screen pixels.</summary>
+    /// <summary>Generous click radius: at least ~0.9 tile, and never less than ~24 screen pixels.</summary>
     private float ClickRadius() => Mathf.Max(TileSize * 0.9f, 24 / _camera.Zoom.X);
 
-    private bool IsOverMap(Vector2 mouse)
-    {
-        var viewport = GetViewportRect().Size;
-        return !_verdict.Showing && mouse.X < viewport.X - Hud.SidePanelWidth && mouse.Y > Hud.TopBarHeight && !_hud.IsOverOverlay(mouse);
-    }
+    /// <summary>"On the villager": roughly their body, at least ~12 screen pixels – the area that slows time.</summary>
+    private float HoverRadius() => Mathf.Max(TileSize * 0.42f, 12 / _camera.Zoom.X);
+
+    private bool IsOverMap(Vector2 mouse) =>
+        !_verdict.Showing && _mapContainer.GetGlobalRect().HasPoint(mouse) && !_hud.IsOverOverlay(mouse);
+
+    /// <summary>Screen point → point inside the map viewport.</summary>
+    private Vector2 ToMapViewport(Vector2 screen) => screen - _mapContainer.GetGlobalRect().Position;
+
+    /// <summary>Screen point → world (tile-pixel) coordinates of the map.</summary>
+    private Vector2 MapPoint(Vector2 screen) => _mapViewport.GetCanvasTransform().AffineInverse() * ToMapViewport(screen);
 
     /// <summary>The built-up area plus a margin – what the camera keeps in view.</summary>
     private Rect2 TownBounds()

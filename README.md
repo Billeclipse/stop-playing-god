@@ -42,12 +42,12 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
 ### How to play
 - Two people become a town. Shape it with **laws** (right panel, free) and **divine powers** (cost Divine Power,
   which regenerates from your villagers' faith).
-- **Time:** Space pause · **1/2/3/4** = 0.5x / 1x / 2x / 4x (at 1x a day lasts ~12 s). Hovering a villager slows time
-  to ¼x so you can click them.
+- **Time:** Space pause · **1/2/3/4** = Slow / Normal / Fast / Fastest (0.75x / 1x / 2x / 4x; at Normal a day lasts
+  ~12 s). With the cursor on a villager, time runs a little slower so you can click them.
 - **Camera:** mouse wheel zoom · right-drag (or middle-drag) / WASD / arrows pan · **C** re-centre. The view pulls
   back by itself as the town grows.
 - **Powers:** click a villager to select · **B** bless · **X** smite the selected villager · **I** inspire · Esc deselect.
-- Hover anything for a tooltip; **L** shows/hides the legend.
+- Hover anything for a tooltip; **L** (or the legend's header) collapses/expands the legend.
 - Food is tight and dips every lean season; crowding, hunger and your laws weigh on happiness.
 - Chaos rises from the first minutes and always wins in the end – typically past 75 within 15–25 minutes at 1x.
   When you've had enough, click **THE RESET** twice. Only then are you judged.

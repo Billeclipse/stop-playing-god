@@ -38,6 +38,8 @@ public sealed record GameConfig
 
     public required TargetsConfig Targets { get; init; }
 
+    public required PresentationConfig Presentation { get; init; }
+
     /// <summary>Verdict tuning; loaded from verdict.json.</summary>
     public Judgment.VerdictConfig? Verdict { get; init; }
 

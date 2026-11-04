@@ -26,6 +26,9 @@ public sealed partial class CameraRig : Camera2D
 
     public bool Manual => Time.GetTicksMsec() / 1000.0 < _manualUntil;
 
+    /// <summary>Keyboard panning is off while a modal screen (the Verdict) is open.</summary>
+    public bool InputEnabled { get; set; } = true;
+
     /// <summary>
     /// Frames <paramref name="bounds"/> (world pixels) in the area not covered by the HUD. <paramref name="instant"/>
     /// snaps (new world). Otherwise it only pulls back when the town outgrows the view – it never zooms in by itself
@@ -91,11 +94,7 @@ public sealed partial class CameraRig : Camera2D
     public override void _Process(double delta)
     {
         var d = (float)delta;
-        var pan = Vector2.Zero;
-        if (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left)) pan.X -= 1;
-        if (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right)) pan.X += 1;
-        if (Input.IsKeyPressed(Key.W) || Input.IsKeyPressed(Key.Up)) pan.Y -= 1;
-        if (Input.IsKeyPressed(Key.S) || Input.IsKeyPressed(Key.Down)) pan.Y += 1;
+        var pan = InputEnabled ? KeyboardPan() : Vector2.Zero;
         if (pan != Vector2.Zero)
         {
             Position += pan.Normalized() * PanSpeed * d / Zoom.X;
@@ -119,6 +118,16 @@ public sealed partial class CameraRig : Camera2D
         {
             Offset = Vector2.Zero;
         }
+    }
+
+    private static Vector2 KeyboardPan()
+    {
+        var pan = Vector2.Zero;
+        if (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left)) pan.X -= 1;
+        if (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right)) pan.X += 1;
+        if (Input.IsKeyPressed(Key.W) || Input.IsKeyPressed(Key.Up)) pan.Y -= 1;
+        if (Input.IsKeyPressed(Key.S) || Input.IsKeyPressed(Key.Down)) pan.Y += 1;
+        return pan;
     }
 
     private void TakeControl()

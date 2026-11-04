@@ -578,6 +578,11 @@ Feedback: too fast to follow at 1x, the village felt distant, nobody understood 
 - Controls changed: speeds on keys 1–4 (0.5x, 1x, 2x, 4x); **Smite is X** now (S pans).
 - Not done: the 60 s video at 1x was skipped at the user's request (they will check in the editor).
 
+## Playtest round 2
+- Aiming slows time to 0.6× (config), only while the cursor is on a villager; speeds are Slow (0.75x) · Normal ·
+  Fast · Fastest; the legend fits its content and collapses (L / header); the map ends at the side panel; key hints
+  come from one binding list and the smoke test presses the real keys (X = Smite verified).
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but

@@ -60,26 +60,20 @@ public sealed partial class Hud : CanvasLayer
         root.AddChild(BuildTopBar());
         root.AddChild(BuildSidePanel());
 
-        _legend = new Legend { Name = "Legend" };
-        _legend.AnchorTop = 1;
-        _legend.AnchorBottom = 1;
-        _legend.OffsetLeft = 10;
-        _legend.OffsetTop = -_legend.CustomMinimumSize.Y - 10;
-        _legend.OffsetRight = 10 + _legend.CustomMinimumSize.X;
-        _legend.OffsetBottom = -10;
+        _legend = new Legend(UiSettings.LegendStartsExpanded()) { Name = "Legend" };
         root.AddChild(_legend);
     }
 
-    public void ToggleLegend() => _legend.Visible = !_legend.Visible;
+    public void ToggleLegend() => _legend.Expanded = !_legend.Expanded;
 
     /// <summary>True if <paramref name="screenPoint"/> is over a HUD overlay drawn on top of the map (the legend).</summary>
-    public bool IsOverOverlay(Vector2 screenPoint) => _legend.Visible && _legend.GetGlobalRect().HasPoint(screenPoint);
+    public bool IsOverOverlay(Vector2 screenPoint) => _legend.GetGlobalRect().HasPoint(screenPoint);
 
     /// <summary>
     /// Updates every widget from Core state. Called every frame, so it only touches a widget when its value
     /// actually changed and never creates Godot objects (the chaos bar's style box is cached and recoloured).
     /// </summary>
-    public void Refresh(Simulation sim, double speed, Villager? selected, bool hoverSlow)
+    public void Refresh(Simulation sim, double speed, Villager? selected)
     {
         var s = sim.State;
         var season = sim.Clock.Season(s.Tick, sim.Config.Work.HarvestSeasonAmplitude);
@@ -98,8 +92,7 @@ public sealed partial class Hud : CanvasLayer
         }
 
         var clock = sim.Clock;
-        var slowed = hoverSlow ? " · ¼x" : string.Empty;
-        SetText(_clock, $"Year {clock.YearAt(s.Tick) + 1}  Day {clock.DayOfYear(s.Tick) + 1}  {clock.HourOfDay(s.Tick):00}:00{slowed}");
+        SetText(_clock, $"Year {clock.YearAt(s.Tick) + 1}  Day {clock.DayOfYear(s.Tick) + 1}  {clock.HourOfDay(s.Tick):00}:00");
         foreach (var (value, button) in _speedButtons)
         {
             var modulate = value == speed ? Palette.Good : Colors.White;
@@ -189,9 +182,17 @@ public sealed partial class Hud : CanvasLayer
         row.AddChild(spacer);
         _clock = Ui.Label();
         row.AddChild(_clock);
-        foreach (var (label, value) in new[] { ("II", 0.0), ("½x", 0.5), ("1x", 1.0), ("2x", 2.0), ("4x", 4.0) })
+        var presentation = Config.Presentation;
+        var speeds = new List<(string Label, double Value, string Tip)> { ("Pause", 0.0, $"Pause / resume ({KeyBindings.Name(KeyBindings.Pause)})") };
+        for (var i = 0; i < presentation.Speeds.Count; i++)
         {
-            var b = Ui.Button(label, () => SpeedChosen?.Invoke(value), value == 0 ? "Pause (Space)" : $"Speed {label} (keys 1–4). Time slows to ¼ while you hover a villager.");
+            speeds.Add((presentation.SpeedNames[i], presentation.Speeds[i],
+                $"{presentation.SpeedNames[i]} ({KeyBindings.Name(KeyBindings.Speed(i))}). Time slows a little while the cursor is on a villager."));
+        }
+
+        foreach (var (label, value, tip) in speeds)
+        {
+            var b = Ui.Button(label, () => SpeedChosen?.Invoke(value), tip);
             _speedButtons[value] = b;
             row.AddChild(b);
         }
@@ -224,13 +225,13 @@ public sealed partial class Hud : CanvasLayer
         }
 
         col.AddChild(new HSeparator());
-        col.AddChild(Ui.Heading("Divine powers (keys B · X · I)"));
+        col.AddChild(Ui.Heading($"Divine powers (keys {KeyBindings.Name(KeyBindings.Bless)} · {KeyBindings.Name(KeyBindings.Smite)} · {KeyBindings.Name(KeyBindings.Inspire)})"));
         var dp = Config.DivinePower;
         _bless = Ui.Button($"Bless {dp.BlessCost:0}", () => BlessRequested?.Invoke(),
-            $"[B] Costs {dp.BlessCost:0} power. {dp.BlessFood:0} food + {dp.BlessFoodPerVillager:0.#} per villager for the stockpile, and joy within {dp.BlessRadius} tiles of the selected villager (or the plaza).");
-        _smite = Ui.Button($"Smite {dp.SmiteCost:0}", () => SmiteRequested?.Invoke(), $"[X] Costs {dp.SmiteCost:0} power. Kill the selected villager. The others will obey… for now.");
+            $"[{KeyBindings.Name(KeyBindings.Bless)}] Costs {dp.BlessCost:0} power. {dp.BlessFood:0} food + {dp.BlessFoodPerVillager:0.#} per villager for the stockpile, and joy within {dp.BlessRadius} tiles of the selected villager (or the plaza).");
+        _smite = Ui.Button($"Smite {dp.SmiteCost:0}", () => SmiteRequested?.Invoke(), $"[{KeyBindings.Name(KeyBindings.Smite)}] Costs {dp.SmiteCost:0} power. Kill the selected villager. The others will obey… for now.");
         _inspire = Ui.Button($"Inspire {dp.InspireCost:0}", () => InspireRequested?.Invoke(),
-            $"[I] Costs {dp.InspireCost:0} power. Raise obedience within {dp.InspireRadius} tiles of the selected villager (or the plaza) for {dp.InspireDurationHours / Config.Time.HoursPerDay:0.#} days.");
+            $"[{KeyBindings.Name(KeyBindings.Inspire)}] Costs {dp.InspireCost:0} power. Raise obedience within {dp.InspireRadius} tiles of the selected villager (or the plaza) for {dp.InspireDurationHours / Config.Time.HoursPerDay:0.#} days.");
         var grid = new GridContainer { Columns = 3 };
         grid.AddChild(_bless);
         grid.AddChild(_smite);

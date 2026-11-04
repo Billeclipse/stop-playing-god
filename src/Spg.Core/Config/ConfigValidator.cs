@@ -34,6 +34,7 @@ public sealed class ConfigValidator
         v.Chaos(c.Chaos);
         v.Power(c.DivinePower);
         v.Targets(c.Targets);
+        v.Presentation(c.Presentation);
         v.Names(c.Names);
         if (c.Verdict is { } verdict)
         {
@@ -291,6 +292,21 @@ public sealed class ConfigValidator
         Positive(t.TicksPerSecondAt1x);
         Check(t.SpiralChaos is > 0 and <= 100, "targets.spiralChaos must be in (0, 100]");
         Check(t.SpiralMinMinutes > 0 && t.SpiralMaxMinutes >= t.SpiralMinMinutes, "targets spiral window must be positive and min ≤ max");
+    }
+
+    private void Presentation(PresentationConfig p)
+    {
+        _section = "presentation";
+        Check(p.Speeds.Count > 0, "presentation.speeds must not be empty");
+        for (var i = 0; i < p.Speeds.Count; i++)
+        {
+            Check(p.Speeds[i] > 0, $"presentation.speeds[{i}] must be > 0");
+            Check(i == 0 || p.Speeds[i] > p.Speeds[i - 1], $"presentation.speeds must be strictly ascending (index {i})");
+        }
+
+        Check(p.SpeedNames.Count == p.Speeds.Count, "presentation.speedNames needs one name per speed");
+        Check(p.DefaultSpeedIndex >= 0 && p.DefaultSpeedIndex < p.Speeds.Count, "presentation.defaultSpeedIndex must index presentation.speeds");
+        Check(p.HoverSpeed is > 0 and <= 1, "presentation.hoverSpeed must be in (0, 1]");
     }
 
     private void Names(NamesConfig n) =>
