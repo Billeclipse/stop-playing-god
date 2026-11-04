@@ -16,6 +16,7 @@ public sealed record BlessCommand(TilePos Centre) : ICommand
 
         var food = cfg.BlessFood + (cfg.BlessFoodPerVillager * ctx.State.Villagers.Count);
         ctx.State.Food += food;
+        ctx.State.Unrest = Math.Max(0, ctx.State.Unrest - cfg.BlessUnrestRelief);
         var touched = 0;
         foreach (var v in ctx.VillagersNear(Centre, cfg.BlessRadius))
         {

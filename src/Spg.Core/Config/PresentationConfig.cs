@@ -16,6 +16,9 @@ public sealed record PresentationConfig
     /// <summary>Index into <see cref="Speeds"/> of the speed a new session starts at.</summary>
     public required int DefaultSpeedIndex { get; init; }
 
+    /// <summary>Names of the seasons shown in the HUD, one per <see cref="TimeConfig.SeasonsPerYear"/>.</summary>
+    public required IReadOnlyList<string> SeasonNames { get; init; }
+
     /// <summary>Speed multiplier applied while the cursor is on a villager (so they can be clicked).</summary>
     public required double HoverSpeed { get; init; }
 }

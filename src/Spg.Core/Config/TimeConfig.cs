@@ -12,7 +12,11 @@ public sealed record TimeConfig
 
     public required int DaysPerYear { get; init; }
 
-    public required int DaysPerWeek { get; init; }
+    /// <summary>
+    /// Seasons per year (4: spring, summer, autumn, winter). Seasons drive the harvest and the Rest Day, which falls
+    /// on the last day of each season – or once a year when a season is shorter than a day.
+    /// </summary>
+    public required int SeasonsPerYear { get; init; }
 
     /// <summary>Night is [NightStartHour, 24) ∪ [0, NightEndHour).</summary>
     public required int NightStartHour { get; init; }

@@ -28,7 +28,7 @@ public sealed class CommandTests
         new SetLawCommand(LawId.RestDay, true).Apply(w.Ctx);
         Assert.Equal(0.8, v.Traits.Faith, 6);
 
-        w.State.Tick += 5;
+        w.State.CommandBatch++; // a later decision
         new SetLawCommand(LawId.RestDay, false).Apply(w.Ctx);
         Assert.True(v.Traits.Faith < 0.8);
         Assert.True(w.EventsOf<LawChanged>().Last().FaithLost > 0);

@@ -1,7 +1,7 @@
 {
   // All balance numbers. Rates are per in-game hour unless the name says otherwise.
   // Calendar: 1x = 2 hours per real second (a day ≈ 12 s); a year is 3 days, so a generation passes in a few minutes.
-  "time": { "hoursPerTick": 1, "hoursPerDay": 24, "daysPerYear": 3, "daysPerWeek": 7, "nightStartHour": 22, "nightEndHour": 6 },
+  "time": { "hoursPerTick": 1, "hoursPerDay": 24, "daysPerYear": 3, "seasonsPerYear": 4, "nightStartHour": 22, "nightEndHour": 6 },
   "start": { "ageYears": 16, "food": 60, "hunger": 20, "energy": 80, "happiness": 70 },
   "layout": { "width": 28, "height": 22, "fieldBandWidth": 3, "houseSpacing": 2, "centreRadius": 3, "gatheringSpread": 1 },
   "needs": {
@@ -32,7 +32,7 @@
   "immigration": { "dailyChance": 0.25, "minAgeYears": 14, "maxAgeYears": 22, "maxPopulation": 40 },
   "reproduction": {
     "chancePerAttempt": 0.7, "minFertilityFactor": 0.5, "maxFertilityFactor": 1.5,
-    "fertileMaxAgeYears": 36, "cooldownDays": 1, "minFoodPerCapita": 2.5, "populationCap": 600
+    "fertileMaxAgeYears": 36, "cooldownHours": 24, "minFoodPerCapita": 2.5, "populationCap": 600
   },
   "death": { "oldAgeBaseDailyChance": 0.008, "oldAgeDailyChancePerYear": 0.005, "maxAgeYears": 68, "starvationHoursToDeath": 72 },
   "traits": { "inheritanceWeight": 0.6, "mutationSpread": 0.1 },
@@ -43,27 +43,27 @@
     "restDay":         { "baseChance": 0.02, "disobedienceWeight": 0.1, "faithlessnessWeight": 0.05, "greedWeight": 0.15, "unhappinessWeight": 0.05, "crowdingWeight": 0.02 },
     "worship":         { "baseChance": 0.01, "disobedienceWeight": 0.04, "faithlessnessWeight": 0.06, "greedWeight": 0.0, "unhappinessWeight": 0.05, "crowdingWeight": 0.01 },
     "extraChancePerActiveLaw": 0.01, "maxBreakChance": 0.9,
-    "childLimit": 4, "restDayOfWeek": 6, "restDayHappinessPerHour": 2, "worshipHour": 9,
+    "childLimit": 4, "restDayHappinessPerHour": 1, "worshipHour": 9,
     "stealMealMultiplier": 2.5, "greedStealThreshold": 0.6, "stealDesire": 0.3,
     "worshipFaithGain": 0.02, "worshipHappiness": 2,
-    "faithLossPerRecentChange": 0.03, "changePressureDecayPerDay": 0.15
+    "faithLossPerRecentChange": 0.03, "changePressureDecayPerDay": 0.35
   },
   "chaos": {
     "driftPerHour": 0.5, "sizeReferencePopulation": 300, "minSizeFactor": 0.65,
     "crowdingWeight": 80, "hungryLevel": 60, "hungerWeight": 120,
     "lawBreakWeight": 3.5, "lawBreakDecayPerHour": 0.01,
     "happinessComfort": 65, "unhappinessWeight": 40,
-    "thresholds": [25, 50, 75, 100], "unrestPerRiot": 0.3, "unrestPerFire": 1.5, "unrestPerDefiance": 2.5, "unrestDecayPerDay": 0.012, "unrestWeight": 1,
+    "thresholds": [25, 50, 75, 100], "unrestPerRiot": 0.3, "unrestPerFire": 1.5, "unrestPerDefiance": 2.5, "unrestDecayPerDay": 0.012, "unrestWeight": 1, "unrestMax": 60,
     "lostLevel": 100, "lostHysteresis": 15,
     "riot":     { "minChaos": 50, "dailyChance": 0.4, "happinessLoss": 25, "deathChance": 0.01, "foodLoss": 0.15 },
     "fire":     { "minChaos": 65, "dailyChance": 0.35, "happinessLoss": 30, "deathChance": 0.1, "foodLoss": 0.05 },
-    "defiance": { "minChaos": 80, "dailyChance": 0.5, "durationDays": 1, "breakChanceMultiplier": 2 }
+    "defiance": { "minChaos": 80, "dailyChance": 0.5, "durationHours": 24, "breakChanceMultiplier": 2 }
   },
   "divinePower": {
     "start": 50, "max": 100, "baseRegenPerHour": 0.8, "regenPerFaithPerHour": 0.008,
     "blessCost": 15, "blessFood": 40, "blessFoodPerVillager": 2, "blessHappiness": 15, "blessRadius": 4,
-    "smiteCost": 10, "smiteObedienceGain": 0.03, "smiteHappinessLoss": 8, "recentBreakWindowDays": 3,
-    "inspireCost": 20, "inspireRadius": 5, "inspireDurationHours": 72, "inspireObedienceBonus": 0.4
+    "smiteCost": 10, "smiteObedienceGain": 0.03, "smiteHappinessLoss": 8, "recentBreakWindowHours": 24,
+    "inspireCost": 20, "inspireRadius": 5, "inspireDurationHours": 24, "inspireObedienceBonus": 0.4, "blessUnrestRelief": 8, "inspireUnrestRelief": 5
   },
   "targets": {
     "growthPopulation": 100, "growthWithinYears": 32,
@@ -72,6 +72,7 @@
   },
   "presentation": {
     // Speeds the player can pick (multipliers of ticksPerSecondAt1x), their names, and the slow-down while aiming at a villager.
-    "speeds": [0.75, 1, 2, 4], "speedNames": ["Slow", "Normal", "Fast", "Fastest"], "defaultSpeedIndex": 1, "hoverSpeed": 0.6
+    "speeds": [0.75, 1, 2, 4], "speedNames": ["Slow", "Normal", "Fast", "Fastest"], "defaultSpeedIndex": 1, "hoverSpeed": 0.6,
+    "seasonNames": ["Spring", "Summer", "Autumn", "Winter"]
   }
 }

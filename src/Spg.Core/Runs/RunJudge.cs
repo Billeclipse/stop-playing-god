@@ -14,17 +14,20 @@ public sealed class RunJudge : IDisposable
     private readonly SimContext _ctx;
     private readonly VerdictEvaluator _evaluator;
     private readonly IReadOnlyCollection<string> _interventionKinds;
+    private readonly IReadOnlyCollection<string> _mergedKinds;
     private readonly List<IDisposable> _subscriptions = new();
 
     /// <summary>Starts recording the run behind <paramref name="ctx"/>.</summary>
-    public RunJudge(SimContext ctx, VerdictEvaluator evaluator, IReadOnlyCollection<string> interventionKinds)
+    public RunJudge(SimContext ctx, VerdictEvaluator evaluator, IReadOnlyCollection<string> interventionKinds, IReadOnlyCollection<string> mergedKinds)
     {
+        _mergedKinds = mergedKinds;
         _ctx = ctx;
         _evaluator = evaluator;
         _interventionKinds = interventionKinds;
         var bus = ctx.Events;
 
-        _subscriptions.Add(bus.Subscribe<LawChanged>(e => Player(e.Tick, TownActionKinds.Decree, TownActionKinds.LawName(e.Law), value: e.Enabled ? 1 : 0)));
+        _subscriptions.Add(bus.Subscribe<LawChanged>(e => _ctx.State.Log.Record(
+            new ActionRecord(e.Tick, ActionSource.Player, TownActionKinds.Decree, TownActionKinds.LawName(e.Law), null, e.Enabled ? 1 : 0, e.Batch))));
         _subscriptions.Add(bus.Subscribe<BlessingGiven>(e => Player(e.Tick, TownActionKinds.Bless, value: e.VillagersTouched)));
         _subscriptions.Add(bus.Subscribe<InspirationGiven>(e => Player(e.Tick, TownActionKinds.Inspire, value: e.VillagersTouched)));
         _subscriptions.Add(bus.Subscribe<VillagerSmitten>(OnSmitten));
@@ -132,7 +135,7 @@ public sealed class RunJudge : IDisposable
         var state = _ctx.State;
         var metrics = ComputeMetrics();
         var years = _ctx.Clock.HoursToYears(_ctx.Clock.HoursAt(state.Tick));
-        var record = new RunRecord(state.Log, years, _ctx.Clock.TicksPerDay, metrics);
+        var record = new RunRecord(state.Log, years, _ctx.Clock.TicksPerDay, _ctx.Clock.TicksPerYear, metrics);
         Verdict = _evaluator.Evaluate(record);
         Summary = new RunSummary
         {
@@ -146,7 +149,7 @@ public sealed class RunJudge : IDisposable
             Deaths = state.Stats.Deaths,
             DeathsByCause = new Dictionary<DeathCause, int>(state.Stats.DeathsByCause),
             LawsBroken = state.Stats.LawsBroken,
-            DivineActs = InterventionCounter.Count(state.Log, _interventionKinds),
+            DivineActs = InterventionCounter.Count(state.Log, _interventionKinds, _mergedKinds),
             PeakChaos = state.Stats.PeakChaos,
             AverageHappiness = metrics[RunMetrics.AverageHappiness],
             HousesBuilt = state.Stats.HousesBuilt,

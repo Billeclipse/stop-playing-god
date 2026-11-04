@@ -32,12 +32,15 @@ public sealed class ChaosEventSystem : ISimulationSystem
 
         if (Rolls(ctx, cfg.Defiance.MinChaos, cfg.Defiance.DailyChance) && ctx.Hour >= ctx.State.DefiantUntilHour)
         {
-            var until = ctx.Hour + (long)(cfg.Defiance.DurationDays * ctx.Clock.HoursPerDay);
+            var until = ctx.Hour + (long)cfg.Defiance.DurationHours;
             ctx.State.DefiantUntilHour = until;
-            ctx.State.Unrest += cfg.UnrestPerDefiance;
+            AddUnrest(ctx, cfg.UnrestPerDefiance);
             ctx.Publish(new DefianceSpread(ctx.Tick, until));
         }
     }
+
+    private static void AddUnrest(SimContext ctx, double amount) =>
+        ctx.State.Unrest = Math.Min(ctx.Config.Chaos.UnrestMax, ctx.State.Unrest + amount);
 
     private static bool Rolls(SimContext ctx, double minChaos, double dailyChance) =>
         ctx.State.Chaos >= minChaos && ctx.Random.Chance(dailyChance);
@@ -56,7 +59,7 @@ public sealed class ChaosEventSystem : ISimulationSystem
         }
 
         ctx.State.Food -= ctx.State.Food * e.FoodLoss;
-        ctx.State.Unrest += ctx.Config.Chaos.UnrestPerRiot;
+        AddUnrest(ctx, ctx.Config.Chaos.UnrestPerRiot);
         ctx.Publish(new RiotBroke(ctx.Tick, deaths));
     }
 
@@ -77,7 +80,7 @@ public sealed class ChaosEventSystem : ISimulationSystem
 
         ctx.State.Houses.Remove(house);
         ctx.State.Food -= ctx.State.Food * e.FoodLoss;
-        ctx.State.Unrest += ctx.Config.Chaos.UnrestPerFire;
+        AddUnrest(ctx, ctx.Config.Chaos.UnrestPerFire);
         ctx.Publish(new HouseBurned(ctx.Tick, house.Id, house.Tile, deaths));
     }
 }

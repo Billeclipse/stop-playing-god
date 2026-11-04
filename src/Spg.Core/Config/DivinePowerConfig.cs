@@ -30,14 +30,20 @@ public sealed record DivinePowerConfig
     /// <summary>…and everyone's happiness drops.</summary>
     public required double SmiteHappinessLoss { get; init; }
 
-    /// <summary>A smitten villager who broke a law within this many days counts as a punished rule-breaker.</summary>
-    public required double RecentBreakWindowDays { get; init; }
+    /// <summary>A smitten villager who broke a law within this many in-game hours counts as a punished rule-breaker.</summary>
+    public required double RecentBreakWindowHours { get; init; }
 
     public required double InspireCost { get; init; }
 
     public required int InspireRadius { get; init; }
 
     public required double InspireDurationHours { get; init; }
+
+    /// <summary>Unrest a blessing soothes (lasting scars of riots and fires fade with care).</summary>
+    public required double BlessUnrestRelief { get; init; }
+
+    /// <summary>Unrest an inspiration soothes.</summary>
+    public required double InspireUnrestRelief { get; init; }
 
     public required double InspireObedienceBonus { get; init; }
 }

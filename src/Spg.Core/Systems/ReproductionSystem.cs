@@ -46,7 +46,7 @@ public sealed class ReproductionSystem : ISimulationSystem
             father.ChildrenCount++;
             mother.ChildrenWithPartner++;
             father.ChildrenWithPartner++;
-            mother.FertileAfterHour = ctx.Hour + (long)(cfg.CooldownDays * ctx.Clock.HoursPerDay);
+            mother.FertileAfterHour = ctx.Hour + (long)cfg.CooldownHours;
             births.Add(child);
         }
 

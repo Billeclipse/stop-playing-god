@@ -332,7 +332,7 @@ public sealed partial class Main : Node2D
     {
         if (villagerId is { } id && Sim.Context.FindVillager(id) is { } v)
         {
-            return $"{v.FullName} – {Sim.Context.YearsOld(v):0} ({v.Stage})\n{ActivityText(v.Activity)}\nClick to select (time slows while you aim).";
+            return $"{v.FullName} – {Sim.Context.YearsOld(v):0} years ({v.Stage})\n{ActivityText(v.Activity)}\nClick to select (time slows while you aim).";
         }
 
         return _town.Describe(worldPoint);

@@ -66,6 +66,20 @@ public sealed class TestWorld
     /// <summary>Sets the tick to the given hour of the given day (0-based).</summary>
     public void SetTime(int day, int hour) => State.Tick = (day * Ctx.Clock.TicksPerDay) + (hour / Config.Time.HoursPerTick);
 
+    /// <summary>First day (0-based) that is / is not a Rest Day.</summary>
+    public int RestDay(bool rest = true)
+    {
+        for (var day = 0; day < 1000; day++)
+        {
+            if (Ctx.Clock.IsRestDay(day * Ctx.Clock.TicksPerDay) == rest)
+            {
+                return day;
+            }
+        }
+
+        throw new InvalidOperationException("no such day");
+    }
+
     public void Run(ISimulationSystem system)
     {
         Ctx.BeginTick();

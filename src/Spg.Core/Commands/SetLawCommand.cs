@@ -5,7 +5,7 @@ namespace Spg.Core.Commands;
 
 /// <summary>
 /// Decree: enable or disable a law. Free, but erratic decrees cost faith – each change within a short time of
-/// another costs everyone a little more faith. Several changes in the same tick count as one decree.
+/// another costs everyone a little more faith. Several changes in the same command batch (one tick, or one pause) count as one decree.
 /// </summary>
 public sealed record SetLawCommand(LawId Law, bool Enabled) : ICommand
 {
@@ -29,18 +29,18 @@ public sealed record SetLawCommand(LawId Law, bool Enabled) : ICommand
         }
 
         var faithLost = 0.0;
-        if (state.LastLawChangeTick != ctx.Tick)
+        if (state.LastLawChangeBatch != state.CommandBatch)
         {
             faithLost = ctx.Config.Laws.FaithLossPerRecentChange * state.LawChangePressure;
             state.LawChangePressure += 1;
-            state.LastLawChangeTick = ctx.Tick;
+            state.LastLawChangeBatch = state.CommandBatch;
             foreach (var v in state.Villagers)
             {
                 v.Traits.Faith = Math.Max(0, v.Traits.Faith - faithLost);
             }
         }
 
-        ctx.Publish(new LawChanged(ctx.Tick, Law, Enabled, faithLost));
+        ctx.Publish(new LawChanged(ctx.Tick, Law, Enabled, faithLost, state.CommandBatch));
         return true;
     }
 }

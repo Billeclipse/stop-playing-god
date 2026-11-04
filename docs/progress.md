@@ -583,6 +583,32 @@ Feedback: too fast to follow at 1x, the village felt distant, nobody understood 
   Fast · Fastest; the legend fits its content and collapses (L / header); the map ends at the side panel; key hints
   come from one binding list and the smoke test presses the real keys (X = Smite verified).
 
+## Review round 3 + calendar – work in progress (committed mid-way, continued outside the cloud session)
+Done in this commit (verify.sh green):
+- **A** Restraint counts every Bless/Smite/Inspire; only decrees merge, per *command batch* (`TownState.CommandBatch`,
+  `ActionRecord.Batch`, `restraint.mergedKinds`). **D** decrees are one decision per batch (all of one pause), not per
+  tick, so a paused decree and the first one after unpausing are separate.
+- **B** unrest capped (`chaos.unrestMax` 60, validated < lostLevel − lostHysteresis); Bless/Inspire relieve unrest.
+- **C / calendar** the 7-day week is gone: `time.seasonsPerYear` 4, Rest Day = last day of each season (once a year
+  while seasons are shorter than a day), validator rule; harvest peaks mid-summer; HUD shows "Year N · Season ·
+  Dawn/Day/Dusk/Night" (no day numbers); ages shown as "N years". Windows re-expressed: Smite "guilty" window 24 h,
+  defiance 24 h, inspire 24 h (was a whole year), birth cooldown 24 h, decree fickleness decays 0.35/day, Fairness
+  reversal window 0.5 year. Rest-day happiness bonus 2 → 1/h (rest day now 1 day in 3).
+- **E** `Simulation.Restore` throws for states produced with a non-stateful RNG (`TownState.RngStateValid`).
+- **F** no static mutable set in DecisionSystem. **G** camera keys disabled while the Verdict is open.
+
+Still open (not started or not finished):
+- Tests the reviewer asked for: spamming acts while paused (A), a lost town recovering with heavy intervention
+  while an untouched one stays spiralled (B), paused vs. unpaused decree batches (D), Restore throwing (E).
+- Decisions log entries for A–G and the calendar change (docs/decisions.md).
+- **Housing bug** (playtest): `HousingSystem.FillEmptyHouses` only fills *empty* houses, `PickMovers` never moves
+  teens/older children, `NeedsHousing` uses the *average* people per house, `houseCapacity` isn't a Core rule.
+  Planned fix: daily rebalancing of anyone in an over-capacity house to the least crowded house with room
+  (families together, adults 14+ alone, couples first); build when ANY house is over capacity or anyone is homeless;
+  crowding unhappiness/chaos from residents above capacity; keep pillar 1 via maxBuilders. Tests: a crowded house
+  splits; over-capacity triggers building with a low average; nobody moves into a full house; re-run the spiral report.
+- Re-run the spiral/minute reports after all of the above and update the numbers in this file.
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but

@@ -10,6 +10,9 @@ public sealed record RestraintConfig
 
     public required IReadOnlyList<string> InterventionKinds { get; init; }
 
+    /// <summary>Kinds whose records in one decision count as one act (decrees); every other act counts on its own.</summary>
+    public required IReadOnlyList<string> MergedKinds { get; init; }
+
     public required double BestPerYear { get; init; }
 
     public required double WorstPerYear { get; init; }

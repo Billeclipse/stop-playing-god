@@ -15,12 +15,12 @@ public sealed class DecisionSystem : ISimulationSystem
     {
         var cfg = ctx.Config.Decision;
         var night = ctx.Clock.IsNight(ctx.Tick);
-        var builders = NeedsHousing(ctx) ? PickBuilders(ctx) : NoBuilders;
+        var builders = NeedsHousing(ctx) ? PickBuilders(ctx) : null;
 
         foreach (var v in ctx.State.Villagers)
         {
             v.PreviousActivity = v.Activity;
-            v.Activity = Choose(ctx, v, night, builders.Contains(v.Id));
+            v.Activity = Choose(ctx, v, night, builders?.Contains(v.Id) == true);
         }
 
         if (!ctx.Clock.CoversHour(ctx.Tick, cfg.ReproduceHour))
@@ -111,8 +111,6 @@ public sealed class DecisionSystem : ISimulationSystem
         var room = ctx.State.Construction is not null || ctx.Layout.FreePlot(ctx.State) is not null;
         return crowded && room && ctx.Census.FoodPerCapita >= work.MinFoodPerCapitaToBuild;
     }
-
-    private static readonly HashSet<int> NoBuilders = new();
 
     /// <summary>
     /// The builders of this tick: ceil(builderShare × adults), at least 1, at most maxBuilders, chosen by a stable

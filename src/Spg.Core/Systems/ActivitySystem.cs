@@ -18,7 +18,7 @@ public sealed class ActivitySystem : ISimulationSystem
         var state = ctx.State;
 
         var season = ctx.Clock.Season(ctx.Tick, work.HarvestSeasonAmplitude);
-        var restDay = state.IsLawActive(LawId.RestDay) && ctx.Clock.DayOfWeek(ctx.Tick) == ctx.Config.Laws.RestDayOfWeek;
+        var restDay = state.IsLawActive(LawId.RestDay) && ctx.Clock.IsRestDay(ctx.Tick);
 
         foreach (var v in state.Villagers)
         {

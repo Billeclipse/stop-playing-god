@@ -38,7 +38,7 @@ public sealed class CriteriaTests
     {
         var f = new JudgmentFixture { Years = 10 };
         f.Player("Decree", 5, "A").Player("Decree", 5, "B").Player("Decree", 5, "C").Player("Bless", 5);
-        Assert.Equal(2, InterventionCounter.Count(f.Log, C.Restraint.InterventionKinds.ToList()));
+        Assert.Equal(2, InterventionCounter.Count(f.Log, C.Restraint.InterventionKinds.ToList(), C.Restraint.MergedKinds.ToList()));
         Assert.Contains("2 times", new RestraintCriterion(C.Restraint).Evaluate(f.Build()).Reasons[0]);
     }
 

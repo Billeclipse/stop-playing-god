@@ -7,7 +7,7 @@ public sealed class RestraintCriterion(RestraintConfig config) : IVerdictCriteri
 
     public CriterionResult Evaluate(IRunRecord run)
     {
-        var acts = InterventionCounter.Acts(run.Log, config.InterventionKinds.ToList());
+        var acts = InterventionCounter.Acts(run.Log, config.InterventionKinds.ToList(), config.MergedKinds.ToList());
         var count = acts.Count;
         var years = Math.Max(config.MinYears, run.DurationYears);
         var rate = count / years;

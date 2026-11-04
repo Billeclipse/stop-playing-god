@@ -12,6 +12,8 @@ public interface IRunRecord
 
     double TicksPerDay { get; }
 
+    double TicksPerYear { get; }
+
     /// <summary>A named metric, or <paramref name="fallback"/> if the host did not provide it.</summary>
     double Metric(string name, double fallback = 0);
 }

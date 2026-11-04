@@ -15,6 +15,7 @@ public sealed record InspireCommand(TilePos Centre) : ICommand
         }
 
         var until = ctx.Hour + (long)cfg.InspireDurationHours;
+        ctx.State.Unrest = Math.Max(0, ctx.State.Unrest - cfg.InspireUnrestRelief);
         var touched = 0;
         foreach (var v in ctx.VillagersNear(Centre, cfg.InspireRadius))
         {

@@ -6,7 +6,7 @@
   "maxReasons": 5,
   "restraint": {
     "weight": 1.0,
-    "interventionKinds": ["Bless", "Smite", "Inspire", "Decree"],
+    "interventionKinds": ["Bless", "Smite", "Inspire", "Decree"], "mergedKinds": ["Decree"],
     "bestPerYear": 0, "worstPerYear": 6, "minYears": 2,
     "lowMaxCount": 8, "dominantShare": 0.5,
     "kindPhrases": { "Bless": "blessing", "Smite": "smiting", "Inspire": "inspiring", "Decree": "decree" },
@@ -29,7 +29,7 @@
     "weight": 0.8,
     "ruleChangeKind": "Decree",
     "bestChangesPerYear": 0.1, "worstChangesPerYear": 1.5,
-    "flipFlopDays": 2, "flipFlopWeight": 1.0, "minYears": 2,
+    "flipFlopYears": 0.5, "flipFlopWeight": 1.0, "minYears": 2,
     "noRulesScore": 0,
     "noRulesText": "You never gave them a single law.",
     "steadyText": "You decreed {count} {count|time|times} and kept your word.",

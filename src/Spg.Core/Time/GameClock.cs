@@ -13,7 +13,7 @@ public sealed class GameClock
     /// <summary>Creates a clock for the given calendar.</summary>
     public GameClock(TimeConfig time)
     {
-        if (time.HoursPerTick <= 0 || time.HoursPerDay <= 0 || time.DaysPerYear <= 0 || time.DaysPerWeek <= 0)
+        if (time.HoursPerTick <= 0 || time.HoursPerDay <= 0 || time.DaysPerYear <= 0 || time.SeasonsPerYear <= 0)
         {
             throw new ArgumentException("Time config values must be positive.", nameof(time));
         }
@@ -35,17 +35,41 @@ public sealed class GameClock
 
     public int YearAt(long tick) => (int)(DayAt(tick) / _time.DaysPerYear);
 
-    public int DayOfWeek(long tick) => (int)(DayAt(tick) % _time.DaysPerWeek);
+    public int SeasonsPerYear => _time.SeasonsPerYear;
+
+    public double HoursPerSeason => HoursPerYear / (double)_time.SeasonsPerYear;
+
+    /// <summary>How far through the year this tick is, 0 (start) to just below 1.</summary>
+    public double YearFraction(long tick) => (HoursAt(tick) % HoursPerYear) / (double)HoursPerYear;
+
+    /// <summary>0-based season (0 = spring when there are four).</summary>
+    public int SeasonIndex(long tick) => Math.Min(_time.SeasonsPerYear - 1, (int)(YearFraction(tick) * _time.SeasonsPerYear));
+
+    /// <summary>
+    /// The Rest Day: the last day that starts within each season; if a season is shorter than a day, the last day
+    /// of each year. Either way it comes at least once a year.
+    /// </summary>
+    public bool IsRestDay(long tick)
+    {
+        if (HoursPerSeason < _time.HoursPerDay)
+        {
+            return DayAt(tick) % _time.DaysPerYear == _time.DaysPerYear - 1;
+        }
+
+        var dayStart = (HoursAt(tick) % HoursPerYear) - HourOfDay(tick);
+        var nextDayStart = dayStart + _time.HoursPerDay;
+        return nextDayStart >= HoursPerYear || (int)(nextDayStart / HoursPerSeason) > (int)(dayStart / HoursPerSeason);
+    }
 
     public int DayOfYear(long tick) => (int)(DayAt(tick) % _time.DaysPerYear);
 
     /// <summary>
     /// Seasonal multiplier 1 + amplitude·sin(…) over the year, smooth by the hour (years are only a few days long):
-    /// peaks a quarter into the year ("summer"), bottoms out at three quarters ("winter"). Shared by the
+    /// peaks in mid-summer (3/8 of the year), bottoms out in mid-winter (7/8). Shared by the
     /// harvest rule and the HUD so the player can see why food dips.
     /// </summary>
     public double Season(long tick, double amplitude) =>
-        1 + (amplitude * Math.Sin(2 * Math.PI * (HoursAt(tick) % HoursPerYear) / HoursPerYear));
+        1 + (amplitude * Math.Sin(2 * Math.PI * (YearFraction(tick) - 0.125)));
 
     /// <summary>True when the given hour of day falls within this tick.</summary>
     public bool CoversHour(long tick, int hourOfDay)

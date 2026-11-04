@@ -11,8 +11,8 @@ public sealed record FairnessConfig
 
     public required double WorstChangesPerYear { get; init; }
 
-    /// <summary>Changing the same rule again within this many days counts as a reversal.</summary>
-    public required double FlipFlopDays { get; init; }
+    /// <summary>Changing the same rule again within this fraction of an in-game year counts as a reversal.</summary>
+    public required double FlipFlopYears { get; init; }
 
     /// <summary>Each reversal counts as this many extra changes.</summary>
     public required double FlipFlopWeight { get; init; }

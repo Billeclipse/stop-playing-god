@@ -19,9 +19,6 @@ public sealed record LawsConfig
     /// <summary>Max children per couple under <c>LimitOfChildren</c>.</summary>
     public required int ChildLimit { get; init; }
 
-    /// <summary>Day of week (0-based) that is the rest day.</summary>
-    public required int RestDayOfWeek { get; init; }
-
     public required double RestDayHappinessPerHour { get; init; }
 
     public required int WorshipHour { get; init; }

@@ -35,6 +35,7 @@ public sealed class ConfigValidator
         v.Power(c.DivinePower);
         v.Targets(c.Targets);
         v.Presentation(c.Presentation);
+        v.Check(c.Presentation.SeasonNames.Count == c.Time.SeasonsPerYear, "presentation.seasonNames needs one name per season (time.seasonsPerYear)");
         v.Names(c.Names);
         if (c.Verdict is { } verdict)
         {
@@ -50,8 +51,10 @@ public sealed class ConfigValidator
         Positive(t.HoursPerTick);
         Positive(t.HoursPerDay);
         Positive(t.DaysPerYear);
-        Positive(t.DaysPerWeek);
+        Positive(t.SeasonsPerYear);
         Check(t.HoursPerTick > 0 && t.HoursPerDay % t.HoursPerTick == 0, "time.hoursPerDay must be a multiple of time.hoursPerTick");
+        Check(t.SeasonsPerYear >= 1 && t.SeasonsPerYear <= t.DaysPerYear * t.HoursPerDay,
+            "time.seasonsPerYear must be between 1 and the hours in a year (the Rest Day then comes at least once a year)");
         Hour(t.NightStartHour, t);
         Hour(t.NightEndHour, t);
     }
@@ -174,7 +177,7 @@ public sealed class ConfigValidator
         NonNegative(r.MinFertilityFactor);
         Check(r.MaxFertilityFactor >= r.MinFertilityFactor, "reproduction.maxFertilityFactor must be ≥ minFertilityFactor");
         Check(r.FertileMaxAgeYears > c.Aging.AdultAgeYears, "reproduction.fertileMaxAgeYears must be above aging.adultAgeYears");
-        NonNegative(r.CooldownDays);
+        NonNegative(r.CooldownHours);
         NonNegative(r.MinFoodPerCapita);
         Check(r.PopulationCap >= 2, "reproduction.populationCap must be at least 2");
 
@@ -207,7 +210,6 @@ public sealed class ConfigValidator
         NonNegative(l.ExtraChancePerActiveLaw);
         Probability(l.MaxBreakChance);
         NonNegative(l.ChildLimit);
-        Check(l.RestDayOfWeek >= 0 && l.RestDayOfWeek < c.Time.DaysPerWeek, "laws.restDayOfWeek must be a day of the week");
         NonNegative(l.RestDayHappinessPerHour);
         Hour(l.WorshipHour, c.Time);
         Check(l.StealMealMultiplier >= 1, "laws.stealMealMultiplier must be ≥ 1");
@@ -237,6 +239,7 @@ public sealed class ConfigValidator
         NonNegative(c.UnrestPerDefiance);
         Probability(c.UnrestDecayPerDay);
         NonNegative(c.UnrestWeight);
+        Check(c.UnrestMax >= 0 && c.UnrestMax < c.LostLevel - c.LostHysteresis, "chaos.unrestMax must be in [0, lostLevel − lostHysteresis) so a lost town can recover");
         Check(c.Thresholds.Count > 0, "chaos.thresholds must not be empty");
         for (var i = 0; i < c.Thresholds.Count; i++)
         {
@@ -258,7 +261,7 @@ public sealed class ConfigValidator
         Probability(c.Fire.FoodLoss);
         Percent(c.Defiance.MinChaos);
         Probability(c.Defiance.DailyChance);
-        NonNegative(c.Defiance.DurationDays);
+        NonNegative(c.Defiance.DurationHours);
         Check(c.Defiance.BreakChanceMultiplier >= 1, "chaos.defiance.breakChanceMultiplier must be ≥ 1");
     }
 
@@ -277,7 +280,9 @@ public sealed class ConfigValidator
         NonNegative(p.SmiteCost);
         Probability(p.SmiteObedienceGain);
         NonNegative(p.SmiteHappinessLoss);
-        NonNegative(p.RecentBreakWindowDays);
+        NonNegative(p.RecentBreakWindowHours);
+        NonNegative(p.BlessUnrestRelief);
+        NonNegative(p.InspireUnrestRelief);
         NonNegative(p.InspireCost);
         NonNegative(p.InspireRadius);
         NonNegative(p.InspireDurationHours);
@@ -307,6 +312,7 @@ public sealed class ConfigValidator
         Check(p.SpeedNames.Count == p.Speeds.Count, "presentation.speedNames needs one name per speed");
         Check(p.DefaultSpeedIndex >= 0 && p.DefaultSpeedIndex < p.Speeds.Count, "presentation.defaultSpeedIndex must index presentation.speeds");
         Check(p.HoverSpeed is > 0 and <= 1, "presentation.hoverSpeed must be in (0, 1]");
+        Check(p.SeasonNames.Count > 0, "presentation.seasonNames must not be empty");
     }
 
     private void Names(NamesConfig n) =>
@@ -330,7 +336,7 @@ public sealed class ConfigValidator
         NonNegative(v.Mercy.InnocentWeight);
         NonNegative(v.Mercy.GuiltyWeight);
         Check(v.Fairness.WorstChangesPerYear > v.Fairness.BestChangesPerYear, "verdict.fairness.worstChangesPerYear must be above bestChangesPerYear");
-        NonNegative(v.Fairness.FlipFlopDays);
+        Range(v.Fairness.FlipFlopYears, 0, 10);
         Range(v.Fairness.NoRulesScore, -1, 1);
         Check(Math.Abs(v.Wellbeing.Best - v.Wellbeing.Worst) > 1e-9, "verdict.wellbeing best and worst must differ");
         Check(Math.Abs(v.Timing.BestChaos - v.Timing.WorstChaos) > 1e-9, "verdict.timing bestChaos and worstChaos must differ");

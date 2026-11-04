@@ -45,5 +45,5 @@ public sealed class RestDayLaw : ILawRule
 
     private static bool WantsToWorkOnRestDay(SimContext ctx, Villager v) =>
         v.Activity is Activity.GatherFood or Activity.Build &&
-        ctx.Clock.DayOfWeek(ctx.Tick) == ctx.Config.Laws.RestDayOfWeek;
+        ctx.Clock.IsRestDay(ctx.Tick);
 }

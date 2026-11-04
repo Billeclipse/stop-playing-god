@@ -16,8 +16,8 @@ public sealed class FairnessCriterion(FairnessConfig config) : IVerdictCriterion
             return new CriterionResult(Id, config.NoRulesScore, config.Weight, [config.NoRulesText]);
         }
 
-        var decisions = changes.Select(r => r.Tick).Distinct().Count();
-        var flipFlops = CountFlipFlops(changes, config.FlipFlopDays * run.TicksPerDay);
+        var decisions = changes.Select(r => r.DecisionKey).Distinct().Count();
+        var flipFlops = CountFlipFlops(changes, config.FlipFlopYears * run.TicksPerYear);
         var years = Math.Max(config.MinYears, run.DurationYears);
         var rate = (decisions + (flipFlops * config.FlipFlopWeight)) / years;
         var score = ReasonText.Scale(rate, config.BestChangesPerYear, config.WorstChangesPerYear);

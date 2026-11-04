@@ -32,5 +32,5 @@ public sealed class JudgmentFixture
         return this;
     }
 
-    public RunRecord Build() => new(Log, Years, TicksPerDay, Metrics);
+    public RunRecord Build() => new(Log, Years, TicksPerDay, TicksPerDay * 3, Metrics);
 }

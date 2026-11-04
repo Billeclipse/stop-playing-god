@@ -24,7 +24,7 @@ public sealed record SmiteCommand(int VillagerId) : ICommand
             return false;
         }
 
-        var windowHours = cfg.RecentBreakWindowDays * ctx.Clock.HoursPerDay;
+        var windowHours = cfg.RecentBreakWindowHours;
         var recent = target.LastLawBrokenTick is { } t && ctx.Clock.HoursAt(ctx.Tick - t) <= windowHours;
         target.PendingDeath = DeathCause.Smitten;
 

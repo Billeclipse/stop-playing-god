@@ -38,7 +38,8 @@ public sealed class Simulation
         Context = new SimContext(config, State, random, events);
         _systems = SystemPipeline.CreateDefault();
         var verdictConfig = config.Verdict ?? throw new ArgumentException("Config has no verdict section (verdict.json).", nameof(config));
-        Judge = new Runs.RunJudge(Context, Judgment.VerdictEvaluator.CreateDefault(verdictConfig), verdictConfig.Restraint.InterventionKinds.ToList());
+        Judge = new Runs.RunJudge(Context, Judgment.VerdictEvaluator.CreateDefault(verdictConfig),
+            verdictConfig.Restraint.InterventionKinds.ToList(), verdictConfig.Restraint.MergedKinds.ToList());
         SaveRandomState();
         if (State.RunEnded)
         {
@@ -80,6 +81,12 @@ public sealed class Simulation
     public static Simulation Restore(GameConfig config, TownState state, IEventBus? events = null)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if (!state.RngStateValid)
+        {
+            throw new InvalidOperationException(
+                "This state was produced with a random generator whose state isn't saved (not IStatefulRandom); resuming it would silently diverge.");
+        }
+
         var random = new SeededRandom(state.Seed) { State = state.RngState };
         return new Simulation(config, random, events ?? new EventBus(), state);
     }
@@ -94,7 +101,7 @@ public sealed class Simulation
     /// <summary>
     /// Applies queued commands now, without advancing time (for hosts that let the god act while paused). Deaths
     /// the commands caused are resolved immediately. Commands applied in the same paused moment share one tick, so
-    /// several decrees count as one decision.
+    /// several decrees count as one decision; the first command after time moves again starts a new one.
     /// </summary>
     public void ApplyPendingCommands()
     {
@@ -104,6 +111,12 @@ public sealed class Simulation
         }
 
         Context.BeginTick();
+        if (!State.PausedBatchOpen)
+        {
+            State.CommandBatch++;
+            State.PausedBatchOpen = true;
+        }
+
         ApplyQueued();
         if (!State.RunEnded)
         {
@@ -126,6 +139,12 @@ public sealed class Simulation
         }
 
         Context.BeginTick();
+        State.PausedBatchOpen = false;
+        if (State.PendingCommands.Count > 0)
+        {
+            State.CommandBatch++;
+        }
+
         ApplyQueued();
 
         if (!State.RunEnded)
@@ -177,6 +196,11 @@ public sealed class Simulation
         if (Random is IStatefulRandom stateful)
         {
             State.RngState = stateful.State;
+            State.RngStateValid = true;
+        }
+        else
+        {
+            State.RngStateValid = false;
         }
     }
 }

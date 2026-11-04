@@ -92,7 +92,8 @@ public sealed partial class Hud : CanvasLayer
         }
 
         var clock = sim.Clock;
-        SetText(_clock, $"Year {clock.YearAt(s.Tick) + 1}  Day {clock.DayOfYear(s.Tick) + 1}  {clock.HourOfDay(s.Tick):00}:00");
+        var seasonName = sim.Config.Presentation.SeasonNames[clock.SeasonIndex(s.Tick)];
+        SetText(_clock, $"Year {clock.YearAt(s.Tick) + 1} · {seasonName} · {TimeOfDay(clock.HourOfDay(s.Tick))}");
         foreach (var (value, button) in _speedButtons)
         {
             var modulate = value == speed ? Palette.Good : Colors.White;
@@ -123,6 +124,14 @@ public sealed partial class Hud : CanvasLayer
 
         SetText(_inspector, selected is null ? "Click a villager to inspect them." : Describe(sim, selected));
     }
+
+    private static string TimeOfDay(int hour) => hour switch
+    {
+        >= 5 and < 8 => "Dawn",
+        >= 8 and < 17 => "Day",
+        >= 17 and < 21 => "Dusk",
+        _ => "Night",
+    };
 
     private static void SetText(Label label, string text)
     {
@@ -289,7 +298,9 @@ public sealed partial class Hud : CanvasLayer
     {
         LawId.LimitOfChildren => $"Couples may have at most {c.Laws.ChildLimit} children together. Slows growth – if they obey.",
         LawId.NoStealing => "Food is shared fairly. Greedy villagers may steal anyway.",
-        LawId.RestDay => $"Nobody works on day {c.Laws.RestDayOfWeek + 1} of each {c.Time.DaysPerWeek}-day week. Happier, less productive.",
+        LawId.RestDay => c.Time.DaysPerYear * c.Time.HoursPerDay / (double)c.Time.SeasonsPerYear >= c.Time.HoursPerDay
+            ? "Nobody works on the last day of each season. Happier, less productive."
+            : "Nobody works on the last day of each year. Happier, less productive.",
         LawId.Worship => $"Daily worship at {c.Laws.WorshipHour:00}:00 raises faith (and your Divine Power).",
         _ => string.Empty,
     };

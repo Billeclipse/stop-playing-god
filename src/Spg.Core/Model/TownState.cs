@@ -45,8 +45,18 @@ public sealed class TownState
     /// <summary>Decaying count of recent law changes (erratic decrees cost faith).</summary>
     public double LawChangePressure { get; set; }
 
-    /// <summary>Tick of the most recent law change (several changes in one tick count as one decree).</summary>
-    public long? LastLawChangeTick { get; set; }
+    /// <summary>
+    /// Identifies one batch of player commands: every tick that applies commands opens a new batch, and all
+    /// commands applied while paused (until time moves again) share one. A *decision* (e.g. one decree that changes
+    /// several laws) is "everything in one batch" – never "everything in one tick", which paused input would merge.
+    /// </summary>
+    public long CommandBatch { get; set; }
+
+    /// <summary>True while commands applied during a pause keep joining the current batch.</summary>
+    public bool PausedBatchOpen { get; set; }
+
+    /// <summary>Batch of the most recent law change (several changes in one batch count as one decree).</summary>
+    public long? LastLawChangeBatch { get; set; }
 
     /// <summary>Absolute hour until which mass defiance multiplies break chances.</summary>
     public long DefiantUntilHour { get; set; }
@@ -65,6 +75,9 @@ public sealed class TownState
 
     /// <summary>Full state of the run's random generator after the last tick (see <see cref="Randomness.IStatefulRandom"/>).</summary>
     public ulong RngState { get; set; }
+
+    /// <summary>False if the run used a generator whose state can't be saved – such a state cannot be resumed.</summary>
+    public bool RngStateValid { get; set; }
 
     /// <summary>Player commands queued for the next tick. Part of the state so a save taken mid-input resumes exactly.</summary>
     public List<ICommand> PendingCommands { get; set; } = new();

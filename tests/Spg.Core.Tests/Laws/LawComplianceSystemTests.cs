@@ -112,7 +112,7 @@ public sealed class LawComplianceSystemTests
     public void RestDay_DecisionHoldsForTheWholeDay()
     {
         var w = World(AlwaysBreak, LawId.RestDay);
-        w.SetTime(w.Config.Laws.RestDayOfWeek, 9);
+        w.SetTime(w.RestDay(), 9);
         var v = w.AddVillager(setup: x => x.Activity = Activity.GatherFood);
         w.Run(new LawComplianceSystem());
         w.State.Tick++;
@@ -126,7 +126,7 @@ public sealed class LawComplianceSystemTests
     public void RestDay_ObeyedOnce_KeepsResting()
     {
         var w = World(AlwaysObey, LawId.RestDay);
-        w.SetTime(w.Config.Laws.RestDayOfWeek, 9);
+        w.SetTime(w.RestDay(), 9);
         var v = w.AddVillager(setup: x => x.Activity = Activity.Build);
         w.Run(new LawComplianceSystem());
         Assert.Equal(Activity.Socialise, v.Activity);
@@ -150,8 +150,7 @@ public sealed class LawComplianceSystemTests
             {
                 var w = new TestWorld(random: new Spg.Core.Randomness.SeededRandom(seed));
                 w.State.ActiveLaws.AddRange(laws);
-                var restDay = w.Config.Laws.RestDayOfWeek;
-                w.SetTime((restDay + 1) % w.Config.Time.DaysPerWeek, w.Config.Laws.WorshipHour);
+                w.SetTime(w.RestDay(rest: false), w.Config.Laws.WorshipHour);
                 // 4 per house: no crowding, so break chances stay well below the cap and the law count can show.
                 var houses = Enumerable.Range(0, 25).Select(_ => w.AddHouse().Id).ToList();
                 for (var i = 0; i < 100; i++)
