@@ -41,6 +41,9 @@ public sealed record GameConfig
     /// <summary>Verdict tuning; loaded from verdict.json.</summary>
     public Judgment.VerdictConfig? Verdict { get; init; }
 
+    /// <summary>Range and consistency problems in this config (empty when valid). See <see cref="ConfigValidator"/>.</summary>
+    public IReadOnlyList<string> Validate() => ConfigValidator.Validate(this);
+
     /// <summary>Name pools; loaded from a separate file, so not part of balance.json.</summary>
     public NamesConfig Names { get; init; } = new() { Female = ["Ada"], Male = ["Bran"], Family = ["Stone"] };
 }

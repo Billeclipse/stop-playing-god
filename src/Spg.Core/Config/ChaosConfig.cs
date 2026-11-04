@@ -61,9 +61,9 @@ public sealed record ChaosConfig
     /// <summary>A lost town counts as recovered only once chaos falls this far below <see cref="LostLevel"/>.</summary>
     public required double LostHysteresis { get; init; }
 
-    public required ChaosEventConfig Riot { get; init; }
+    public required RiotConfig Riot { get; init; }
 
-    public required ChaosEventConfig Fire { get; init; }
+    public required FireConfig Fire { get; init; }
 
-    public required ChaosEventConfig Defiance { get; init; }
+    public required DefianceConfig Defiance { get; init; }
 }

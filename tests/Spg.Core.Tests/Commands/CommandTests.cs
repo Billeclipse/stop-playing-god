@@ -178,6 +178,9 @@ public sealed class CommandTests
                 sim.Tick();
             }
 
+            Assert.Equal(1, sim.State.Log.Count(Spg.Core.Runs.TownActionKinds.Smite));
+            Assert.Equal(1, sim.State.Stats.DeathsByCause.GetValueOrDefault(DeathCause.Smitten));
+            Assert.Equal(2, sim.State.Log.Count(Spg.Core.Runs.TownActionKinds.Decree));
             return TownStateSerializer.Serialize(sim.State);
         }
 

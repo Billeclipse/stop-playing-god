@@ -20,17 +20,17 @@ public sealed class ChaosEventSystem : ISimulationSystem
         }
 
         var cfg = ctx.Config.Chaos;
-        if (Rolls(ctx, cfg.Riot))
+        if (Rolls(ctx, cfg.Riot.MinChaos, cfg.Riot.DailyChance))
         {
             Riot(ctx, cfg.Riot);
         }
 
-        if (Rolls(ctx, cfg.Fire) && ctx.State.Houses.Count > 1)
+        if (Rolls(ctx, cfg.Fire.MinChaos, cfg.Fire.DailyChance) && ctx.State.Houses.Count > 1)
         {
             Fire(ctx, cfg.Fire);
         }
 
-        if (Rolls(ctx, cfg.Defiance) && ctx.Hour >= ctx.State.DefiantUntilHour)
+        if (Rolls(ctx, cfg.Defiance.MinChaos, cfg.Defiance.DailyChance) && ctx.Hour >= ctx.State.DefiantUntilHour)
         {
             var until = ctx.Hour + (long)(cfg.Defiance.DurationDays * ctx.Clock.HoursPerDay);
             ctx.State.DefiantUntilHour = until;
@@ -39,10 +39,10 @@ public sealed class ChaosEventSystem : ISimulationSystem
         }
     }
 
-    private static bool Rolls(SimContext ctx, ChaosEventConfig e) =>
-        ctx.State.Chaos >= e.MinChaos && ctx.Random.Chance(e.DailyChance);
+    private static bool Rolls(SimContext ctx, double minChaos, double dailyChance) =>
+        ctx.State.Chaos >= minChaos && ctx.Random.Chance(dailyChance);
 
-    private static void Riot(SimContext ctx, ChaosEventConfig e)
+    private static void Riot(SimContext ctx, RiotConfig e)
     {
         var deaths = 0;
         foreach (var v in ctx.State.Villagers)
@@ -60,7 +60,7 @@ public sealed class ChaosEventSystem : ISimulationSystem
         ctx.Publish(new RiotBroke(ctx.Tick, deaths));
     }
 
-    private static void Fire(SimContext ctx, ChaosEventConfig e)
+    private static void Fire(SimContext ctx, FireConfig e)
     {
         var house = ctx.Random.Pick(ctx.State.Houses);
         var deaths = 0;

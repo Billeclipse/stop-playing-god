@@ -344,3 +344,21 @@ VERDICT: Win – "The Gentle Hand" (hidden score 0.40)
 VERDICT: Lose – "The Impatient Destroyer" (hidden score -0.36)
 VERDICT: Ambiguous – "The Restless Hand" (hidden score 0.12)
 ```
+
+### D44. Config records per chaos event + validation (review Group C.8)
+- `ChaosEventConfig` (one record for riot/fire/defiance with fields each event ignored) is replaced by
+  `RiotConfig`, `FireConfig` and `DefianceConfig`; the unread JSON keys (`durationDays` / `breakChanceMultiplier` on
+  riot and fire, `happinessLoss` / `deathChance` / `foodLoss` on defiance) are gone. A scan for config properties
+  that no Core/tool/Godot code reads found only `targets.growthPopulation` / `growthWithinYears`, which are balance
+  goals read by the growth test – kept.
+- `ConfigValidator` (`GameConfig.Validate()`) checks ranges (chances in [0, 1], percentages in [0, 100], positive
+  sizes/costs), consistency (adult < elder < max age, hours within the day, rest day within the week, min ≤ max,
+  lose < win threshold) and strictly ascending chaos thresholds. `ConfigLoader` throws `InvalidDataException`
+  listing every problem by its JSON key (e.g. `work.builderShare = 1.5 must be in [0, 1]`).
+
+### D45. Stronger tests (review Group C.9)
+- Same law, same villagers, same opportunity: Worship is broken more often with four laws active than alone
+  (isolates the per-law effect from "more laws = more opportunities").
+- `Determinism_WithCommands` asserts the Smite (and both decrees) were actually applied.
+- The surprise tests assert *why*: the chaotic-town Win comes from restraint = 1, mercy = 1 and positive timing
+  (not wellbeing); the tidy-town Lose from mercy = −1 and negative timing, with smiting in the first reasons.

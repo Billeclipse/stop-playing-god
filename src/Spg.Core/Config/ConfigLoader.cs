@@ -47,6 +47,12 @@ public static class ConfigLoader
             config = config with { Verdict = verdict };
         }
 
+        var errors = config.Validate();
+        if (errors.Count > 0)
+        {
+            throw new InvalidDataException("Invalid balance config:\n  " + string.Join("\n  ", errors));
+        }
+
         return config;
     }
 

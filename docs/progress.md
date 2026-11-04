@@ -529,6 +529,12 @@ VERDICT: Ambiguous – "The Restless Hand" (hidden score 0.04)
 - Smite + Reset in the same tick keeps the smite; doomed villagers are not counted as wiped.
 - Reset-timing text has a middle band ("while the town was coming apart"), threshold in verdict.json.
 
+### Group C – config & tests
+- Separate `RiotConfig` / `FireConfig` / `DefianceConfig`; unread keys removed from balance.json.
+- `ConfigValidator` runs on every load (ranges, consistency, ascending thresholds); messages name the JSON key.
+- Stronger tests: same law with 1 vs 4 laws active; Smite in `Determinism_WithCommands` asserted; surprise
+  verdicts assert the criteria that drove them.
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but

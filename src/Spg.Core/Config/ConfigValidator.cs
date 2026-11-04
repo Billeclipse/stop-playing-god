@@ -1,0 +1,357 @@
+using System.Runtime.CompilerServices;
+using Spg.Core.Judgment;
+
+namespace Spg.Core.Config;
+
+/// <summary>
+/// Range and consistency checks run after loading, so a mistyped balance value (a chance of 1.5, thresholds out of
+/// order, an adult age above the elder age) fails loudly at startup instead of producing a strange town. Each
+/// message names the offending setting (taken from the checked expression).
+/// </summary>
+public sealed class ConfigValidator
+{
+    private readonly List<string> _errors = new();
+    private string _section = string.Empty;
+
+    private ConfigValidator()
+    {
+    }
+
+    /// <summary>All problems found in <paramref name="c"/> (empty when valid).</summary>
+    public static IReadOnlyList<string> Validate(GameConfig c)
+    {
+        var v = new ConfigValidator();
+        v.Time(c.Time);
+        v.Start(c);
+        v.Layout(c.Layout);
+        v.Needs(c.Needs);
+        v.Aging(c.Aging);
+        v.Decision(c);
+        v.Work(c);
+        v.Social(c);
+        v.Death(c);
+        v.Laws(c);
+        v.Chaos(c.Chaos);
+        v.Power(c.DivinePower);
+        v.Targets(c.Targets);
+        v.Names(c.Names);
+        if (c.Verdict is { } verdict)
+        {
+            v.Verdict(verdict);
+        }
+
+        return v._errors;
+    }
+
+    private void Time(TimeConfig t)
+    {
+        _section = "time";
+        Positive(t.HoursPerTick);
+        Positive(t.HoursPerDay);
+        Positive(t.DaysPerYear);
+        Positive(t.DaysPerWeek);
+        Check(t.HoursPerTick > 0 && t.HoursPerDay % t.HoursPerTick == 0, "time.hoursPerDay must be a multiple of time.hoursPerTick");
+        Hour(t.NightStartHour, t);
+        Hour(t.NightEndHour, t);
+    }
+
+    private void Start(GameConfig c)
+    {
+        _section = "start";
+        var s = c.Start;
+        Range(s.AgeYears, c.Aging.AdultAgeYears, c.Aging.ElderAgeYears);
+        NonNegative(s.Food);
+        Percent(s.Hunger);
+        Percent(s.Energy);
+        Percent(s.Happiness);
+    }
+
+    private void Layout(LayoutConfig l)
+    {
+        _section = "layout";
+        Positive(l.Width);
+        Positive(l.Height);
+        NonNegative(l.FieldBandWidth);
+        Check(2 * l.FieldBandWidth < l.Width, "layout.fieldBandWidth leaves no room for the town");
+        Positive(l.HouseSpacing);
+        NonNegative(l.CentreRadius);
+        NonNegative(l.GatheringSpread);
+    }
+
+    private void Needs(NeedsConfig n)
+    {
+        _section = "needs";
+        NonNegative(n.HungerPerHour);
+        Range(n.SleepingHungerFactor, 0, 1);
+        NonNegative(n.ChildHungerFactor);
+        NonNegative(n.EnergyDecayPerHour);
+        NonNegative(n.WorkingEnergyDecayPerHour);
+        Positive(n.SleepEnergyRegenPerHour);
+        Positive(n.HappinessDriftPerHour);
+        Percent(n.BaseHappiness);
+        Percent(n.HungryThreshold);
+        NonNegative(n.HungerUnhappinessPerPoint);
+        Percent(n.TiredThreshold);
+        NonNegative(n.TiredUnhappinessPerPoint);
+        Positive(n.ComfortablePeoplePerHouse);
+        NonNegative(n.CrowdingUnhappinessPerPerson);
+        NonNegative(n.LawBurdenPerLaw);
+        NonNegative(n.ChaosUnhappinessPerPoint);
+        NonNegative(n.HomelessUnhappiness);
+        NonNegative(n.FaithHappinessBonus);
+    }
+
+    private void Aging(AgingConfig a)
+    {
+        _section = "aging";
+        Positive(a.AdultAgeYears);
+        Check(a.ElderAgeYears > a.AdultAgeYears, "aging.elderAgeYears must be above aging.adultAgeYears");
+    }
+
+    private void Decision(GameConfig c)
+    {
+        _section = "decision";
+        var d = c.Decision;
+        Percent(d.EatThreshold);
+        NonNegative(d.EatWeight);
+        NonNegative(d.SleepWeight);
+        NonNegative(d.NightSleepBonus);
+        Percent(d.WakeEnergy);
+        NonNegative(d.ContinueSleepBonus);
+        NonNegative(d.WorkWeight);
+        Positive(d.FoodTargetPerCapita);
+        NonNegative(d.WorkUrgencyWeight);
+        Range(d.NightWorkFactor, 0, 1);
+        NonNegative(d.SocialiseWeight);
+        NonNegative(d.SocialiseBase);
+        NonNegative(d.Noise);
+        Hour(d.ReproduceHour, c.Time);
+        Percent(d.ReproduceMaxHunger);
+    }
+
+    private void Work(GameConfig c)
+    {
+        _section = "work";
+        var w = c.Work;
+        Positive(w.FoodPerMeal);
+        NonNegative(w.ChildMealFactor);
+        Positive(w.HungerReliefPerMeal);
+        NonNegative(w.GatherPerHour);
+        Range(w.HarvestSeasonAmplitude, 0, 0.99);
+        Probability(w.FoodSpoilagePerDay);
+        Probability(w.ElderEfficiency);
+        Range(w.ChildWorkAgeYears, 0, c.Aging.AdultAgeYears);
+        Probability(w.ChildEfficiency);
+        Positive(w.BuildPerHour);
+        Positive(w.HouseCost);
+        Positive(w.HouseCapacity);
+        Positive(w.BuildWhenPeoplePerHouseAbove);
+        Probability(w.BuilderShare);
+        Positive(w.MaxBuilders);
+        NonNegative(w.MinFoodPerCapitaToBuild);
+        NonNegative(w.SocialiseHappinessPerHour);
+        NonNegative(w.EatHappiness);
+        NonNegative(w.ReproduceHappiness);
+    }
+
+    private void Social(GameConfig c)
+    {
+        _section = "housing";
+        var h = c.Housing;
+        Probability(h.PairingChancePerDay);
+        Check(h.PairingMaxAgeYears > c.Aging.AdultAgeYears, "housing.pairingMaxAgeYears must be above aging.adultAgeYears");
+        Positive(h.PairingCandidates);
+
+        _section = "immigration";
+        var i = c.Immigration;
+        Probability(i.DailyChance);
+        Check(i.MinAgeYears >= c.Aging.AdultAgeYears && i.MaxAgeYears >= i.MinAgeYears, "immigration ages must be adult and min ≤ max");
+        NonNegative(i.MaxPopulation);
+
+        _section = "reproduction";
+        var r = c.Reproduction;
+        Probability(r.ChancePerAttempt);
+        NonNegative(r.MinFertilityFactor);
+        Check(r.MaxFertilityFactor >= r.MinFertilityFactor, "reproduction.maxFertilityFactor must be ≥ minFertilityFactor");
+        Check(r.FertileMaxAgeYears > c.Aging.AdultAgeYears, "reproduction.fertileMaxAgeYears must be above aging.adultAgeYears");
+        NonNegative(r.CooldownDays);
+        NonNegative(r.MinFoodPerCapita);
+        Check(r.PopulationCap >= 2, "reproduction.populationCap must be at least 2");
+
+        _section = "traits";
+        Probability(c.Traits.InheritanceWeight);
+        Probability(c.Traits.MutationSpread);
+    }
+
+    private void Death(GameConfig c)
+    {
+        _section = "death";
+        var d = c.Death;
+        Probability(d.OldAgeBaseDailyChance);
+        Probability(d.OldAgeDailyChancePerYear);
+        Check(d.MaxAgeYears > c.Aging.ElderAgeYears, "death.maxAgeYears must be above aging.elderAgeYears");
+        Positive(d.StarvationHoursToDeath);
+    }
+
+    private void Laws(GameConfig c)
+    {
+        _section = "laws";
+        var l = c.Laws;
+        foreach (var (name, rule) in new[] { ("limitOfChildren", l.LimitOfChildren), ("noStealing", l.NoStealing), ("restDay", l.RestDay), ("worship", l.Worship) })
+        {
+            Check(rule.BaseChance is >= 0 and <= 1, $"laws.{name}.baseChance must be in [0, 1]");
+            Check(rule.DisobedienceWeight >= 0 && rule.FaithlessnessWeight >= 0 && rule.GreedWeight >= 0 && rule.UnhappinessWeight >= 0 && rule.CrowdingWeight >= 0,
+                $"laws.{name} weights must be ≥ 0");
+        }
+
+        NonNegative(l.ExtraChancePerActiveLaw);
+        Probability(l.MaxBreakChance);
+        NonNegative(l.ChildLimit);
+        Check(l.RestDayOfWeek >= 0 && l.RestDayOfWeek < c.Time.DaysPerWeek, "laws.restDayOfWeek must be a day of the week");
+        NonNegative(l.RestDayHappinessPerHour);
+        Hour(l.WorshipHour, c.Time);
+        Check(l.StealMealMultiplier >= 1, "laws.stealMealMultiplier must be ≥ 1");
+        Probability(l.GreedStealThreshold);
+        Probability(l.StealDesire);
+        NonNegative(l.WorshipFaithGain);
+        NonNegative(l.WorshipHappiness);
+        NonNegative(l.FaithLossPerRecentChange);
+        Probability(l.ChangePressureDecayPerDay);
+    }
+
+    private void Chaos(ChaosConfig c)
+    {
+        _section = "chaos";
+        Positive(c.DriftPerHour);
+        Check(c.SizeReferencePopulation > 2, "chaos.sizeReferencePopulation must be above 2");
+        Probability(c.MinSizeFactor);
+        NonNegative(c.CrowdingWeight);
+        Percent(c.HungryLevel);
+        NonNegative(c.HungerWeight);
+        NonNegative(c.LawBreakWeight);
+        Probability(c.LawBreakDecayPerHour);
+        Check(c.HappinessComfort is > 0 and <= 100, "chaos.happinessComfort must be in (0, 100]");
+        NonNegative(c.UnhappinessWeight);
+        NonNegative(c.UnrestPerRiot);
+        NonNegative(c.UnrestPerFire);
+        NonNegative(c.UnrestPerDefiance);
+        Probability(c.UnrestDecayPerDay);
+        NonNegative(c.UnrestWeight);
+        Check(c.Thresholds.Count > 0, "chaos.thresholds must not be empty");
+        for (var i = 0; i < c.Thresholds.Count; i++)
+        {
+            Check(c.Thresholds[i] is > 0 and <= 100, $"chaos.thresholds[{i}] must be in (0, 100]");
+            Check(i == 0 || c.Thresholds[i] > c.Thresholds[i - 1], $"chaos.thresholds must be strictly ascending (index {i})");
+        }
+
+        Check(c.LostLevel is > 0 and <= 100, "chaos.lostLevel must be in (0, 100]");
+        Check(c.LostHysteresis >= 0 && c.LostHysteresis < c.LostLevel, "chaos.lostHysteresis must be in [0, lostLevel)");
+        Percent(c.Riot.MinChaos);
+        Probability(c.Riot.DailyChance);
+        NonNegative(c.Riot.HappinessLoss);
+        Probability(c.Riot.DeathChance);
+        Probability(c.Riot.FoodLoss);
+        Percent(c.Fire.MinChaos);
+        Probability(c.Fire.DailyChance);
+        NonNegative(c.Fire.HappinessLoss);
+        Probability(c.Fire.DeathChance);
+        Probability(c.Fire.FoodLoss);
+        Percent(c.Defiance.MinChaos);
+        Probability(c.Defiance.DailyChance);
+        NonNegative(c.Defiance.DurationDays);
+        Check(c.Defiance.BreakChanceMultiplier >= 1, "chaos.defiance.breakChanceMultiplier must be ≥ 1");
+    }
+
+    private void Power(DivinePowerConfig p)
+    {
+        _section = "divinePower";
+        Positive(p.Max);
+        Range(p.Start, 0, p.Max);
+        NonNegative(p.BaseRegenPerHour);
+        NonNegative(p.RegenPerFaithPerHour);
+        NonNegative(p.BlessCost);
+        NonNegative(p.BlessFood);
+        NonNegative(p.BlessFoodPerVillager);
+        NonNegative(p.BlessHappiness);
+        NonNegative(p.BlessRadius);
+        NonNegative(p.SmiteCost);
+        Probability(p.SmiteObedienceGain);
+        NonNegative(p.SmiteHappinessLoss);
+        NonNegative(p.RecentBreakWindowDays);
+        NonNegative(p.InspireCost);
+        NonNegative(p.InspireRadius);
+        NonNegative(p.InspireDurationHours);
+        Probability(p.InspireObedienceBonus);
+    }
+
+    private void Targets(TargetsConfig t)
+    {
+        _section = "targets";
+        Positive(t.GrowthPopulation);
+        Positive(t.GrowthWithinYears);
+        Positive(t.TicksPerSecondAt1x);
+        Check(t.SpiralChaos is > 0 and <= 100, "targets.spiralChaos must be in (0, 100]");
+        Check(t.SpiralMinMinutes > 0 && t.SpiralMaxMinutes >= t.SpiralMinMinutes, "targets spiral window must be positive and min ≤ max");
+    }
+
+    private void Names(NamesConfig n) =>
+        Check(n.Female.Count > 0 && n.Male.Count > 0 && n.Family.Count > 0, "names: every pool needs at least one name");
+
+    private void Verdict(VerdictConfig v)
+    {
+        _section = "verdict";
+        Check(v.LoseThreshold is >= -1 and <= 1 && v.WinThreshold is >= -1 and <= 1 && v.LoseThreshold < v.WinThreshold,
+            "verdict thresholds must be in [-1, 1] with loseThreshold < winThreshold");
+        Positive(v.MaxReasons);
+        foreach (var (name, weight) in new[] { ("restraint", v.Restraint.Weight), ("mercy", v.Mercy.Weight), ("fairness", v.Fairness.Weight), ("wellbeing", v.Wellbeing.Weight), ("timing", v.Timing.Weight) })
+        {
+            Check(weight >= 0, $"verdict.{name}.weight must be ≥ 0");
+        }
+
+        Check(v.Restraint.WorstPerYear > v.Restraint.BestPerYear, "verdict.restraint.worstPerYear must be above bestPerYear");
+        NonNegative(v.Restraint.LowMaxCount);
+        Probability(v.Restraint.DominantShare);
+        Positive(v.Mercy.WorstHarm);
+        NonNegative(v.Mercy.InnocentWeight);
+        NonNegative(v.Mercy.GuiltyWeight);
+        Check(v.Fairness.WorstChangesPerYear > v.Fairness.BestChangesPerYear, "verdict.fairness.worstChangesPerYear must be above bestChangesPerYear");
+        NonNegative(v.Fairness.FlipFlopDays);
+        Range(v.Fairness.NoRulesScore, -1, 1);
+        Check(Math.Abs(v.Wellbeing.Best - v.Wellbeing.Worst) > 1e-9, "verdict.wellbeing best and worst must differ");
+        Check(Math.Abs(v.Timing.BestChaos - v.Timing.WorstChaos) > 1e-9, "verdict.timing bestChaos and worstChaos must differ");
+        Range(v.Timing.NotChosenScore, -1, 1);
+        Percent(v.Timing.LateTextMinChaos);
+    }
+
+    private void Check(bool ok, string message)
+    {
+        if (!ok)
+        {
+            _errors.Add(message);
+        }
+    }
+
+    private void Range(double value, double min, double max, [CallerArgumentExpression(nameof(value))] string name = "") =>
+        Check(value >= min && value <= max, $"{Clean(name)} = {value} must be in [{min}, {max}]");
+
+    private void Probability(double value, [CallerArgumentExpression(nameof(value))] string name = "") => Range(value, 0, 1, name);
+
+    private void Percent(double value, [CallerArgumentExpression(nameof(value))] string name = "") => Range(value, 0, 100, name);
+
+    private void Positive(double value, [CallerArgumentExpression(nameof(value))] string name = "") =>
+        Check(value > 0, $"{Clean(name)} = {value} must be > 0");
+
+    private void NonNegative(double value, [CallerArgumentExpression(nameof(value))] string name = "") =>
+        Check(value >= 0, $"{Clean(name)} = {value} must be ≥ 0");
+
+    private void Hour(int hour, TimeConfig time, [CallerArgumentExpression(nameof(hour))] string name = "") =>
+        Check(hour >= 0 && hour < time.HoursPerDay, $"{Clean(name)} = {hour} must be an hour of the day");
+
+    /// <summary>"w.BuilderShare" in the work block → "work.builderShare" (the key as written in the JSON files).</summary>
+    private string Clean(string expression)
+    {
+        var parts = expression.Split('.').Skip(1).Where(p => !string.Equals(p, "Traits", StringComparison.Ordinal))
+            .Select(p => p.Length == 0 ? p : char.ToLowerInvariant(p[0]) + p[1..]);
+        return string.Join('.', parts.Prepend(_section));
+    }
+}

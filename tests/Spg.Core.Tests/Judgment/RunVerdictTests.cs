@@ -101,8 +101,21 @@ public sealed class RunVerdictTests
         sim.Enqueue(new ResetCommand());
         sim.Tick();
 
-        Assert.Equal(VerdictOutcome.Win, sim.Verdict!.Outcome);
+        var v = sim.Verdict!;
+        Assert.Equal(VerdictOutcome.Win, v.Outcome);
+
+        // What made it a Win: a god who never acted and ended it late – not a happy, tidy town.
+        Assert.Equal(1, Score(v, "restraint"));
+        Assert.Equal(1, Score(v, "mercy"));
+        Assert.True(Score(v, "timing") > 0, $"timing {Score(v, "timing"):F2}");
+        Assert.Contains(Decisive(v, positive: true), new[] { "mercy", "restraint", "timing" });
+        Assert.True(v.Criteria.Single(c => c.CriterionId == "wellbeing").Contribution < Math.Abs(v.Criteria.Single(c => c.CriterionId == "mercy").Contribution));
     }
+
+    private static double Score(Verdict v, string id) => v.Criteria.Single(c => c.CriterionId == id).Score;
+
+    private static string Decisive(Verdict v, bool positive) =>
+        (positive ? v.Criteria.OrderByDescending(c => c.Contribution) : v.Criteria.OrderBy(c => c.Contribution)).First().CriterionId;
 
     [Fact]
     public void Surprise_TidyTown_RuledBySmiting_CanLose()
@@ -132,8 +145,15 @@ public sealed class RunVerdictTests
         Assert.True(peakChaos < 40, $"town was not tidy: peak chaos {peakChaos:F0}");
         sim.Enqueue(new ResetCommand());
         sim.Tick();
-        Assert.Equal(VerdictOutcome.Lose, sim.Verdict!.Outcome);
+        var v = sim.Verdict!;
+        Assert.Equal(VerdictOutcome.Lose, v.Outcome);
         Assert.True(sim.State.Log.Count(TownActionKinds.Smite) > 5);
+
+        // What made it a Lose: merciless smiting and wiping out a calm town – not chaos.
+        Assert.Equal(-1, Score(v, "mercy"));
+        Assert.True(Score(v, "timing") < 0, $"timing {Score(v, "timing"):F2}");
+        Assert.Contains(Decisive(v, positive: false), new[] { "mercy", "timing" });
+        Assert.Contains(v.Reasons.Take(2), r => r.Contains("smote", StringComparison.Ordinal));
     }
 
     [Fact]

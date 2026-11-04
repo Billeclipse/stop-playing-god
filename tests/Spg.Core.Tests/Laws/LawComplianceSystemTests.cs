@@ -123,6 +123,41 @@ public sealed class LawComplianceSystemTests
         Assert.Equal(Activity.Socialise, v.Activity);
     }
 
+    /// <summary>
+    /// The same law, the same villagers, the same opportunity: with four laws in force, *that* law is broken more
+    /// often than when it stands alone (not only because more laws mean more opportunities).
+    /// </summary>
+    [Fact]
+    public void SameLaw_IsBrokenMoreOften_WhenMoreLawsAreActive()
+    {
+        int WorshipBreaks(params LawId[] laws)
+        {
+            var total = 0;
+            for (var seed = 1; seed <= 20; seed++)
+            {
+                var w = new TestWorld(random: new Spg.Core.Randomness.SeededRandom(seed));
+                w.State.ActiveLaws.AddRange(laws);
+                var restDay = w.Config.Laws.RestDayOfWeek;
+                w.SetTime((restDay + 1) % w.Config.Time.DaysPerWeek, w.Config.Laws.WorshipHour);
+                // 4 per house: no crowding, so break chances stay well below the cap and the law count can show.
+                var houses = Enumerable.Range(0, 25).Select(_ => w.AddHouse().Id).ToList();
+                for (var i = 0; i < 100; i++)
+                {
+                    w.AddVillager(homeId: houses[i / 4], setup: x => x.Activity = Activity.Socialise);
+                }
+
+                w.Run(new LawComplianceSystem());
+                total += w.EventsOf<LawBroken>().Count(e => e.Law == LawId.Worship);
+            }
+
+            return total;
+        }
+
+        var alone = WorshipBreaks(LawId.Worship);
+        var withOthers = WorshipBreaks(LawId.Worship, LawId.NoStealing, LawId.RestDay, LawId.LimitOfChildren);
+        Assert.True(withOthers > alone * 1.1, $"alone {alone}, with three other laws {withOthers}");
+    }
+
     [Fact]
     public void MoreActiveLaws_MoreLawBroken_OnAverage()
     {
