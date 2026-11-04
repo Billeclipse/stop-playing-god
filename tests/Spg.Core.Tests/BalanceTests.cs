@@ -61,6 +61,49 @@ public sealed class BalanceTests
         Assert.True(sim.State.Chaos >= config.Targets.SpiralChaos, $"chaos at minute 40: {sim.State.Chaos:F0}");
     }
 
+    /// <summary>
+    /// Review item B: unrest is capped below the recovery level, so a lost town is not lost for good – a god who
+    /// blesses whenever possible (each blessing relieves unrest) can bring it back, while the same town left alone
+    /// stays lost.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void LostTown_RecoversWithHeavyBlessing_WhileTheUntouchedCopyStaysLost(long seed)
+    {
+        var config = TestConfig.Default;
+        var origin = new Simulation(config, seed);
+        var limit = origin.Clock.TicksPerYear * 80;
+        while (!origin.State.IsLost && origin.State.Tick < limit)
+        {
+            origin.Tick();
+        }
+
+        Assert.True(origin.State.IsLost, "never got lost");
+        var saved = Serialization.TownStateSerializer.Serialize(origin.State);
+        var untouched = Simulation.Restore(config, Serialization.TownStateSerializer.Deserialize(saved));
+        var blessed = Simulation.Restore(config, Serialization.TownStateSerializer.Deserialize(saved));
+
+        var untouchedRecovered = false;
+        var blessedRecovered = false;
+        for (long t = 0; t < origin.Clock.TicksPerYear * 25 && !blessedRecovered; t++)
+        {
+            if (blessed.State.DivinePower >= config.DivinePower.BlessCost)
+            {
+                blessed.Enqueue(new BlessCommand(blessed.Layout.Plaza));
+            }
+
+            blessed.Tick();
+            untouched.Tick();
+            blessedRecovered = !blessed.State.IsLost;
+            untouchedRecovered |= !untouched.State.IsLost;
+        }
+
+        Assert.True(blessedRecovered, $"the blessed town never recovered (chaos {blessed.State.Chaos:F0}, unrest {blessed.State.Unrest:F0})");
+        Assert.False(untouchedRecovered, "the untouched town recovered on its own");
+        Assert.True(untouched.State.Unrest > blessed.State.Unrest);
+    }
+
     [Fact]
     public void FirstYear_GivesEnoughDivinePowerForSeveralActs()
     {

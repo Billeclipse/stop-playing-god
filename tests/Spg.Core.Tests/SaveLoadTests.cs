@@ -60,6 +60,28 @@ public sealed class SaveLoadTests
     }
 
     [Fact]
+    public void Restore_Throws_ForAStateFromANonStatefulRandom()
+    {
+        var sim = new Simulation(TestConfig.Default, new FixedRandom(0.5), new Spg.Core.Events.EventBus(), seed: 5);
+        sim.Run(50);
+        Assert.False(sim.State.RngStateValid);
+
+        // The flag survives saving, so a loaded copy is refused too instead of silently diverging.
+        var loaded = TownStateSerializer.Deserialize(TownStateSerializer.Serialize(sim.State));
+        var error = Assert.Throws<InvalidOperationException>(() => Simulation.Restore(TestConfig.Default, loaded));
+        Assert.Contains("IStatefulRandom", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Restore_Accepts_AStateFromTheSeededRandom()
+    {
+        var sim = new Simulation(TestConfig.Default, 5);
+        sim.Run(50);
+        Assert.True(sim.State.RngStateValid);
+        Assert.Equal(50, Simulation.Restore(TestConfig.Default, sim.State).State.Tick);
+    }
+
+    [Fact]
     public void RestoredEndedRun_HasTheSameVerdict()
     {
         var sim = new Simulation(TestConfig.Default, 22);

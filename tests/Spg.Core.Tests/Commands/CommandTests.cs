@@ -148,6 +148,44 @@ public sealed class CommandTests
     }
 
     [Fact]
+    public void PausedDecree_AndTheFirstOneAfterUnpausing_AreSeparateDecisions()
+    {
+        var sim = new Simulation(TestConfig.Default, 4);
+        sim.Run(100);
+        var changes = new List<LawChanged>();
+        sim.Events.Subscribe<LawChanged>(changes.Add);
+
+        sim.Enqueue(new SetLawCommand(LawId.Worship, true));
+        sim.ApplyPendingCommands();
+        sim.Enqueue(new SetLawCommand(LawId.RestDay, true));
+        sim.Tick();
+
+        // Both land on the same tick (the paused one doesn't advance time), yet they are two decisions.
+        Assert.Equal(2, changes.Count);
+        Assert.NotEqual(changes[0].Batch, changes[1].Batch);
+        Assert.Equal(0, changes[0].FaithLost);
+        Assert.True(changes[1].FaithLost > 0, "the second decision should cost faith as a recent change");
+        var decrees = sim.State.Log.OfKind(Spg.Core.Runs.TownActionKinds.Decree).ToList();
+        Assert.Single(decrees.Select(r => r.Tick).Distinct());
+        Assert.Equal(2, decrees.Select(r => r.DecisionKey).Distinct().Count());
+    }
+
+    [Fact]
+    public void DecreesInTwoSeparatePauses_AreTwoDecisions()
+    {
+        var sim = new Simulation(TestConfig.Default, 4);
+        sim.Run(100);
+        sim.Enqueue(new SetLawCommand(LawId.Worship, true));
+        sim.ApplyPendingCommands();
+        sim.Tick();
+        sim.Enqueue(new SetLawCommand(LawId.RestDay, true));
+        sim.ApplyPendingCommands();
+
+        var decrees = sim.State.Log.OfKind(Spg.Core.Runs.TownActionKinds.Decree).ToList();
+        Assert.Equal(2, decrees.Select(r => r.DecisionKey).Distinct().Count());
+    }
+
+    [Fact]
     public void PausedSmite_RemovesTheVillagerAtOnce()
     {
         var sim = new Simulation(TestConfig.Default, 4);

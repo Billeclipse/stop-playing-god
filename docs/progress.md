@@ -598,8 +598,11 @@ Done in this commit (verify.sh green):
 - **F** no static mutable set in DecisionSystem. **G** camera keys disabled while the Verdict is open.
 
 Still open (not started or not finished):
-- Tests the reviewer asked for: spamming acts while paused (A), a lost town recovering with heavy intervention
-  while an untouched one stays spiralled (B), paused vs. unpaused decree batches (D), Restore throwing (E).
+- ~~Tests the reviewer asked for~~ **done**: spamming acts while paused counts 3 blessings + 1 inspiration + 1 decree
+  as 5 (A, `RunVerdictTests`); a lost town blessed whenever possible recovers while its untouched copy stays lost
+  (B, `BalanceTests`, seeds 1 and 2); a paused decree and the first one after unpausing are separate decisions even on
+  the same tick, and so are decrees in two pauses (D, `CommandTests`); `Restore` throws for a non-stateful RNG, also
+  after a save/load round trip (E, `SaveLoadTests`).
 - Decisions log entries for A–G and the calendar change (docs/decisions.md).
 - ~~Housing bug~~ **done** (local session, decision D53): daily `RehousingSystem` (families together, 14+ alone,
   couples first, only oversized families split), capacity is the rule for moving, builders work on the morning's
