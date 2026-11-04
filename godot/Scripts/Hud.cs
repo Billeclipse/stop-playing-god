@@ -1,5 +1,6 @@
 using Godot;
 using Spg.Core;
+using Spg.Core.Config;
 using Spg.Core.Model;
 using Spg.Core.Runs;
 
@@ -43,6 +44,9 @@ public sealed partial class Hud : CanvasLayer
 
     public EventFeed Feed { get; private set; } = null!;
 
+    /// <summary>Balance data the HUD describes (costs, durations, thresholds). Set before the HUD enters the tree.</summary>
+    public GameConfig Config { get; set; } = null!;
+
     public const float SidePanelWidth = 300;
     public const float TopBarHeight = 44;
 
@@ -64,14 +68,15 @@ public sealed partial class Hud : CanvasLayer
     {
         var s = sim.State;
         var season = sim.Clock.Season(s.Tick, sim.Config.Work.HarvestSeasonAmplitude);
-        var harvest = season > 1.15 ? "  (good harvest)" : season < 0.85 ? "  (lean season)" : string.Empty;
+        var amplitude = sim.Config.Work.HarvestSeasonAmplitude;
+        var harvest = season > 1 + (amplitude / 2) ? "  (good harvest)" : season < 1 - (amplitude / 2) ? "  (lean season)" : string.Empty;
         SetText(_population, $"Population {s.Population}");
         SetText(_food, $"Food {s.Food:0}{harvest}");
         SetText(_power, $"Divine Power {s.DivinePower:0}");
         SetValue(_powerBar, Math.Round(s.DivinePower));
         SetValue(_chaosBar, Math.Round(s.Chaos));
         SetText(_chaosLabel, s.TownLost ? "CHAOS – TOWN LOST" : $"Chaos {s.Chaos:0}");
-        var chaosColour = ChaosColour(s.Chaos);
+        var chaosColour = ChaosColour(s.Chaos, sim.Config.Chaos.Thresholds);
         if (_chaosFill.BgColor != chaosColour)
         {
             _chaosFill.BgColor = chaosColour;
@@ -196,17 +201,20 @@ public sealed partial class Hud : CanvasLayer
         col.AddChild(Ui.Heading("Laws – decrees are free"));
         foreach (var law in Enum.GetValues<LawId>())
         {
-            var check = new CheckButton { Text = TownActionKinds.LawName(law), TooltipText = LawTooltip(law), FocusMode = Control.FocusModeEnum.None };
+            var check = new CheckButton { Text = TownActionKinds.LawName(law), TooltipText = LawTooltip(law, Config), FocusMode = Control.FocusModeEnum.None };
             check.Toggled += on => LawToggled?.Invoke(law, on);
             _lawButtons[law] = check;
             col.AddChild(check);
         }
 
         col.AddChild(new HSeparator());
-        col.AddChild(Ui.Heading("Divine powers"));
-        _bless = Ui.Button("Bless (B)", () => BlessRequested?.Invoke(), "Food for the stockpile and joy around the selected villager (or the plaza).");
-        _smite = Ui.Button("Smite (S)", () => SmiteRequested?.Invoke(), "Kill the selected villager. The others will obey… for now.");
-        _inspire = Ui.Button("Inspire (I)", () => InspireRequested?.Invoke(), "Raise obedience around the selected villager (or the plaza) for three days.");
+        col.AddChild(Ui.Heading("Divine powers (keys B · S · I)"));
+        var dp = Config.DivinePower;
+        _bless = Ui.Button($"Bless {dp.BlessCost:0}", () => BlessRequested?.Invoke(),
+            $"[B] Costs {dp.BlessCost:0} power. {dp.BlessFood:0} food + {dp.BlessFoodPerVillager:0.#} per villager for the stockpile, and joy within {dp.BlessRadius} tiles of the selected villager (or the plaza).");
+        _smite = Ui.Button($"Smite {dp.SmiteCost:0}", () => SmiteRequested?.Invoke(), $"[S] Costs {dp.SmiteCost:0} power. Kill the selected villager. The others will obey… for now.");
+        _inspire = Ui.Button($"Inspire {dp.InspireCost:0}", () => InspireRequested?.Invoke(),
+            $"[I] Costs {dp.InspireCost:0} power. Raise obedience within {dp.InspireRadius} tiles of the selected villager (or the plaza) for {dp.InspireDurationHours / Config.Time.HoursPerDay:0.#} days.");
         var grid = new GridContainer { Columns = 3 };
         grid.AddChild(_bless);
         grid.AddChild(_smite);
@@ -255,19 +263,34 @@ public sealed partial class Hud : CanvasLayer
                $"{v.Sex}, {sim.Context.YearsOld(v):0} years ({v.Stage}) – {v.Activity}\n" +
                $"Hunger {n.Hunger:0}  Energy {n.Energy:0}  Happiness {n.Happiness:0}\n" +
                $"Obedience {t.Obedience:0.00}  Faith {t.Faith:0.00}\nFertility {t.Fertility:0.00}  Greed {t.Greed:0.00}\n" +
-               $"Partner: {partner?.FullName ?? "none"}  Children: {v.ChildrenCount}\n" +
-               $"Home: {(v.HomeId is { } h ? $"house #{h}" : "homeless")}  Laws broken: {broken}";
+               $"Partner: {partner?.FullName ?? "none"}\n" +
+               $"Children: {v.ChildrenCount} ({v.ChildrenWithPartner} with partner)\n" +
+               $"Home: {(v.HomeId is { } h ? $"house #{h}" : "homeless")}\nLaws broken: {broken}";
     }
 
-    private static string LawTooltip(LawId law) => law switch
+    private static string LawTooltip(LawId law, GameConfig c) => law switch
     {
-        LawId.LimitOfChildren => "Couples may have only a few children. Slows growth – if they obey.",
+        LawId.LimitOfChildren => $"Couples may have at most {c.Laws.ChildLimit} children together. Slows growth – if they obey.",
         LawId.NoStealing => "Food is shared fairly. Greedy villagers may steal anyway.",
-        LawId.RestDay => "Nobody works on the seventh day. Happier, less productive.",
-        LawId.Worship => "Daily worship raises faith (and your Divine Power).",
+        LawId.RestDay => $"Nobody works on day {c.Laws.RestDayOfWeek + 1} of each {c.Time.DaysPerWeek}-day week. Happier, less productive.",
+        LawId.Worship => $"Daily worship at {c.Laws.WorshipHour:00}:00 raises faith (and your Divine Power).",
         _ => string.Empty,
     };
 
-    private static Color ChaosColour(double chaos) =>
-        chaos < 25 ? Palette.Good : chaos < 50 ? Palette.Ambiguous : chaos < 75 ? new Color(1f, 0.6f, 0.25f) : Palette.Warning;
+    private static readonly Color[] ChaosBands = [Palette.Good, Palette.Ambiguous, new Color(1f, 0.6f, 0.25f), Palette.Warning];
+
+    /// <summary>Colour by how many of the configured chaos thresholds have been passed.</summary>
+    private static Color ChaosColour(double chaos, IReadOnlyList<double> thresholds)
+    {
+        var band = 0;
+        foreach (var t in thresholds)
+        {
+            if (chaos >= t)
+            {
+                band++;
+            }
+        }
+
+        return ChaosBands[Math.Min(band, ChaosBands.Length - 1)];
+    }
 }

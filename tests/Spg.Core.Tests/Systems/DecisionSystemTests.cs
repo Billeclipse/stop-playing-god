@@ -112,6 +112,18 @@ public sealed class DecisionSystemTests
     }
 
     [Fact]
+    public void HungryPartner_IsNotPulledAwayFromAMeal()
+    {
+        var w = new TestWorld(food: 1000);
+        w.SetTime(0, w.Config.Decision.ReproduceHour);
+        var (woman, man) = w.AddCouple(w.AddHouse().Id);
+        man.Needs.Hunger = 75;
+        w.Run(new DecisionSystem());
+        Assert.True(man.Activity is Activity.Eat or Activity.StealFood, $"partner did {man.Activity}");
+        Assert.NotEqual(Activity.Reproduce, woman.Activity);
+    }
+
+    [Fact]
     public void Couple_WithoutFood_DoesNotTry()
     {
         var w = new TestWorld(food: 0);

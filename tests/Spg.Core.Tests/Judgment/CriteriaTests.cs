@@ -34,6 +34,15 @@ public sealed class CriteriaTests
     }
 
     [Fact]
+    public void OneDecreeChangingThreeLaws_IsOneAct()
+    {
+        var f = new JudgmentFixture { Years = 10 };
+        f.Player("Decree", 5, "A").Player("Decree", 5, "B").Player("Decree", 5, "C").Player("Bless", 5);
+        Assert.Equal(2, InterventionCounter.Count(f.Log, C.Restraint.InterventionKinds.ToList()));
+        Assert.Contains("2 times", new RestraintCriterion(C.Restraint).Evaluate(f.Build()).Reasons[0]);
+    }
+
+    [Fact]
     public void Restraint_Tie_NamesNoDominantKind()
     {
         var f = new JudgmentFixture { Years = 4 }.Repeat(1, "Bless").Repeat(1, "Smite");

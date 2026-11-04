@@ -41,6 +41,29 @@ public sealed class TownLayout
     /// <summary>Plot for the house with the given 0-based build index (reuses the last ring if the map fills up).</summary>
     public TilePos HousePlot(int index) => _housePlots[Math.Min(index, _housePlots.Count - 1)];
 
+    /// <summary>
+    /// The plot closest to the centre that no house (or construction site) uses – burned-down plots are rebuilt,
+    /// and houses never stack once the map's plots run out (null means the valley is full).
+    /// </summary>
+    public TilePos? FreePlot(TownState state)
+    {
+        var taken = new HashSet<TilePos>(state.Houses.Select(h => h.Tile));
+        if (state.Construction is { } site)
+        {
+            taken.Add(site.Tile);
+        }
+
+        foreach (var plot in _housePlots)
+        {
+            if (!taken.Contains(plot))
+            {
+                return plot;
+            }
+        }
+
+        return null;
+    }
+
     public bool IsField(TilePos tile) => tile.X < _layout.FieldBandWidth || tile.X >= _layout.Width - _layout.FieldBandWidth;
 
     /// <summary>A random tile inside one of the two field bands.</summary>

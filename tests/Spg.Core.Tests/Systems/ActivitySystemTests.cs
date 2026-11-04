@@ -71,6 +71,47 @@ public sealed class ActivitySystemTests
     }
 
     [Fact]
+    public void BurnedPlot_IsRebuilt_BeforeNewPlotsFurtherOut()
+    {
+        var w = new TestWorld();
+        var plots = w.Ctx.Layout.HousePlots;
+        for (var i = 0; i < 4; i++)
+        {
+            w.State.Houses.Add(new House { Id = w.State.NextHouseId++, Tile = plots[i], Capacity = 5 });
+        }
+
+        w.State.Houses.RemoveAt(1); // plot 1 burned down
+        w.AddVillager(setup: x => x.Activity = Activity.Build);
+        w.Run(new ActivitySystem());
+        Assert.Equal(plots[1], w.State.Construction!.Tile);
+    }
+
+    [Fact]
+    public void FullValley_HasNoFreePlot_AndNobodyBuilds()
+    {
+        bool AnyoneBuilds(bool valleyFull)
+        {
+            var w = new TestWorld(food: 100_000);
+            var plots = w.Ctx.Layout.HousePlots;
+            foreach (var plot in valleyFull ? plots : plots.Take(1))
+            {
+                w.State.Houses.Add(new House { Id = w.State.NextHouseId++, Tile = plot, Capacity = 5 });
+            }
+
+            // Homeless villagers always demand housing; only a free plot decides whether anyone builds.
+            w.SetTime(0, 12);
+            var people = Enumerable.Range(0, 20)
+                .Select(_ => w.AddVillager(setup: x => { x.Needs.Energy = 100; x.Needs.Hunger = 0; x.Needs.Happiness = 100; }))
+                .ToList();
+            w.Run(new DecisionSystem());
+            return people.Exists(v => v.Activity == Activity.Build);
+        }
+
+        Assert.True(AnyoneBuilds(valleyFull: false));
+        Assert.False(AnyoneBuilds(valleyFull: true));
+    }
+
+    [Fact]
     public void SwitchingActivity_MovesVillager()
     {
         var w = new TestWorld();

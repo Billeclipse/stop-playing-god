@@ -38,36 +38,38 @@ public sealed class HousingSystem : ISimulationSystem
 
         ctx.Random.Shuffle(women);
         var lonely = 0;
+        var compatible = new List<Villager>();
         foreach (var woman in women)
         {
-            Villager? match = null;
-            var anyPossible = false;
-            for (var i = 0; i < cfg.PairingCandidates && men.Count > 0; i++)
+            // Exact, not sampled: whether anyone could pair with her decides loneliness (and so wanderers).
+            compatible.Clear();
+            foreach (var man in men)
             {
-                var man = ctx.Random.Pick(men);
                 if (FamilyRules.CanPair(woman, man))
                 {
-                    anyPossible = true;
-                    match = man;
-                    break;
+                    compatible.Add(man);
                 }
             }
 
-            if (!anyPossible)
+            if (compatible.Count == 0)
             {
                 lonely++;
+                continue;
             }
 
-            if (match is null || !ctx.Random.Chance(cfg.PairingChancePerDay))
+            if (!ctx.Random.Chance(cfg.PairingChancePerDay))
             {
                 continue;
             }
 
+            var match = ctx.Random.Pick(compatible);
             men.Remove(match);
             woman.PartnerId = match.Id;
             match.PartnerId = woman.Id;
             match.HomeId = woman.HomeId ?? match.HomeId;
             woman.HomeId ??= match.HomeId;
+            woman.ChildrenWithPartner = 0;
+            match.ChildrenWithPartner = 0;
             ctx.State.Stats.CouplesFormed++;
             ctx.Publish(new CoupleFormed(ctx.Tick, woman.Id, match.Id));
         }

@@ -78,11 +78,24 @@ public sealed class LawComplianceSystemTests
     {
         var w = World(AlwaysObey, LawId.LimitOfChildren);
         var (woman, man) = w.AddCouple(w.AddHouse().Id);
-        woman.ChildrenCount = w.Config.Laws.ChildLimit;
+        woman.ChildrenWithPartner = w.Config.Laws.ChildLimit;
         woman.Activity = man.Activity = Activity.Reproduce;
         w.Run(new LawComplianceSystem());
         Assert.Equal(Activity.Socialise, woman.Activity);
         Assert.Equal(Activity.Socialise, man.Activity);
+    }
+
+    [Fact]
+    public void LimitOfChildren_CountsOnlyTheCouplesSharedChildren()
+    {
+        var w = World(AlwaysObey, LawId.LimitOfChildren);
+        var (woman, man) = w.AddCouple(w.AddHouse().Id);
+        woman.ChildrenCount = w.Config.Laws.ChildLimit + 3; // from an earlier partner
+        woman.ChildrenWithPartner = 0;
+        woman.Activity = man.Activity = Activity.Reproduce;
+        w.Run(new LawComplianceSystem());
+        Assert.Equal(Activity.Reproduce, woman.Activity);
+        Assert.Empty(w.EventsOf<LawBroken>());
     }
 
     [Fact]

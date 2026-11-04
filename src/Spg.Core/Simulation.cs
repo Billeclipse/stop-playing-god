@@ -38,7 +38,7 @@ public sealed class Simulation
         Context = new SimContext(config, State, random, events);
         _systems = SystemPipeline.CreateDefault();
         var verdictConfig = config.Verdict ?? throw new ArgumentException("Config has no verdict section (verdict.json).", nameof(config));
-        Judge = new Runs.RunJudge(Context, Judgment.VerdictEvaluator.CreateDefault(verdictConfig));
+        Judge = new Runs.RunJudge(Context, Judgment.VerdictEvaluator.CreateDefault(verdictConfig), verdictConfig.Restraint.InterventionKinds.ToList());
         SaveRandomState();
         if (State.RunEnded)
         {

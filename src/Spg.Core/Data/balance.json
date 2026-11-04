@@ -27,7 +27,7 @@
     "buildWhenPeoplePerHouseAbove": 5, "builderShare": 0.3, "maxBuilders": 2, "minFoodPerCapitaToBuild": 1.5,
     "socialiseHappinessPerHour": 3, "eatHappiness": 2, "reproduceHappiness": 3
   },
-  "housing": { "pairingChancePerDay": 0.15, "pairingMaxAgeYears": 50, "pairingCandidates": 6 },
+  "housing": { "pairingChancePerDay": 0.15, "pairingMaxAgeYears": 50 },
   "immigration": { "dailyChance": 0.08, "minAgeYears": 17, "maxAgeYears": 28, "maxPopulation": 40 },
   "reproduction": {
     "chancePerAttempt": 0.28, "minFertilityFactor": 0.5, "maxFertilityFactor": 1.5,

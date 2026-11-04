@@ -66,7 +66,7 @@ public sealed partial class Main : Node2D
         _world.AddChild(_town);
         _world.AddChild(_villagers);
 
-        _hud = new Hud { Name = "Hud" };
+        _hud = new Hud { Name = "Hud", Config = _config };
         AddChild(_hud);
         _fx = new ScreenFx { Name = "ScreenFx" };
         AddChild(_fx);

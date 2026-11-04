@@ -92,7 +92,7 @@ public sealed partial class VerdictScreen : CanvasLayer
         _stats.Text =
             $"{summary.Years:0.0} years  ·  peak population {summary.PeakPopulation}  ·  {summary.PopulationAtEnd} alive at the end\n" +
             $"{summary.Births} born  ·  {summary.Deaths - summary.DeathsByCause.GetValueOrDefault(DeathCause.Reset)} died before the end ({smitten} by your hand)  ·  " +
-            $"{summary.LawsBroken} laws broken  ·  {summary.PlayerActions} divine acts  ·  peak chaos {summary.PeakChaos:0}\n" +
+            $"{summary.LawsBroken} laws broken  ·  {summary.DivineActs} divine acts  ·  peak chaos {summary.PeakChaos:0}\n" +
             $"Seed {summary.Seed}  ·  {(summary.EndReason == RunEndReason.Reset ? "ended by THE RESET" : "the town died out")}";
         Visible = true;
     }

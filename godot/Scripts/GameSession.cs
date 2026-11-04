@@ -15,7 +15,10 @@ public sealed class GameSession : IDisposable
     public GameSession(GameConfig config, long seed)
     {
         Seed = seed;
-        Simulation = new Simulation(config, seed);
+
+        // A broken visual handler must never break the simulation: report it and keep going.
+        var bus = new EventBus((ex, e) => Godot.GD.PushError($"Event handler for {e.GetType().Name} failed: {ex}"));
+        Simulation = new Simulation(config, new Spg.Core.Randomness.SeededRandom(seed), bus, seed);
     }
 
     public long Seed { get; }

@@ -80,7 +80,16 @@ public sealed class ActivitySystem : ISimulationSystem
     private static void Build(SimContext ctx, double amount)
     {
         var state = ctx.State;
-        state.Construction ??= new ConstructionSite { Tile = ctx.Layout.HousePlot(state.NextHouseId - 1) };
+        if (state.Construction is null)
+        {
+            if (ctx.Layout.FreePlot(state) is not { } plot)
+            {
+                return;
+            }
+
+            state.Construction = new ConstructionSite { Tile = plot };
+        }
+
         state.Construction.Progress += amount;
         if (state.Construction.Progress < ctx.Config.Work.HouseCost)
         {
@@ -109,7 +118,7 @@ public sealed class ActivitySystem : ISimulationSystem
             Activity.Sleep or Activity.Reproduce or Activity.Idle => home,
             Activity.Eat or Activity.StealFood => layout.Near(layout.Stockpile, ctx.Random),
             Activity.GatherFood => layout.RandomFieldTile(ctx.Random),
-            Activity.Build => ctx.State.Construction?.Tile ?? layout.HousePlot(ctx.State.NextHouseId - 1),
+            Activity.Build => ctx.State.Construction?.Tile ?? layout.FreePlot(ctx.State) ?? home,
             Activity.Worship => layout.Near(layout.Temple, ctx.Random),
             Activity.Socialise => layout.Near(layout.Plaza, ctx.Random),
             _ => home,

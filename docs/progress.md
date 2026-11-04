@@ -535,6 +535,17 @@ VERDICT: Ambiguous – "The Restless Hand" (hidden score 0.04)
 - Stronger tests: same law with 1 vs 4 laws active; Smite in `Determinism_WithCommands` asserted; surprise
   verdicts assert the criteria that drove them.
 
+### Group D – low-severity items 12–18
+- Event handlers isolated with try/catch (Godot logs, tools rethrow after delivery); partner meals respected;
+  exact pairing/loneliness (no more sampling); Limit of Children counts the couple's shared children; HUD numbers
+  from config; burned house plots reused, no stacking; one divine-act count for Restraint and the summary.
+- See decisions D46 for how each one-line item was interpreted.
+
+### Deferred: review items 10 and 11 (next-iteration refactors)
+- **Review item 10** – deferred as requested. *Its text was not included in the request that listed the fixes;
+  copy the item from the review here.*
+- **Review item 11** – deferred as requested. *Same: copy the item from the review here.*
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but

@@ -73,6 +73,23 @@ public sealed class RunVerdictTests
     }
 
     [Fact]
+    public void SummaryDivineActs_MatchesTheRestraintReason()
+    {
+        var sim = new Simulation(TestConfig.Default, 16);
+        sim.Enqueue(new SetLawCommand(LawId.Worship, true));
+        sim.Enqueue(new SetLawCommand(LawId.RestDay, true));
+        sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
+        sim.Run(200);
+        sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
+        sim.Run(200);
+        sim.Enqueue(new ResetCommand());
+        sim.Tick();
+
+        Assert.Equal(3, sim.Summary!.DivineActs); // one decree (two laws), two blessings; the Reset is not an act
+        Assert.Contains(sim.Verdict!.Reasons, r => r.Contains("3 times", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Extinction_AlsoProducesAVerdict()
     {
         var sim = new Simulation(TestConfig.Default, 12);

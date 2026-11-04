@@ -362,3 +362,35 @@ VERDICT: Ambiguous – "The Restless Hand" (hidden score 0.12)
 - `Determinism_WithCommands` asserts the Smite (and both decrees) were actually applied.
 - The surprise tests assert *why*: the chaotic-town Win comes from restraint = 1, mercy = 1 and positive timing
   (not wellbeing); the tidy-town Lose from mercy = −1 and negative timing, with smiting in the first reasons.
+
+### D46. Low-severity review items 12–18 (review Group D)
+The review items were received as one-line summaries; this is how each was read and fixed.
+- **12 – event handlers:** `EventBus` wraps each handler in try/catch, so one throwing subscriber can neither starve
+  the others nor abort a tick halfway. With an error callback (Godot: `GD.PushError`, which `verify.sh` treats as a
+  failure) delivery continues; without one, delivery completes and the exception is rethrown (strict for
+  tests/tools). `HandlerErrors` counts them.
+- **13 – partner meal:** the evening "try for a child" no longer overrides a partner who is eating/stealing food;
+  `FamilyRules.CanTryForChild` also requires the partner's hunger ≤ `decision.reproduceMaxHunger`.
+- **14 – immigration sampling:** pairing used to sample `pairingCandidates` men *with replacement* and called a
+  woman "lonely" (which summons wanderers) if the sample happened to hold only relatives. Now the compatible set is
+  computed exactly and the partner is picked uniformly from it; `housing.pairingCandidates` is removed.
+- **15 – per-couple children:** `Villager.ChildrenWithPartner` (reset to 0 when a couple forms, +1 for both
+  parents per birth) is what Limit of Children counts; `ChildrenCount` stays as a lifetime statistic. A widow who
+  remarries starts again at zero with her new partner.
+- **16 – UI numbers from config:** power buttons show their costs, tooltips quote costs, food, radii, durations,
+  the child limit, the rest day and the worship hour from config; the chaos-meter colours follow
+  `chaos.thresholds`; "good harvest / lean season" uses ±amplitude/2; the stockpile bar is full at
+  2 × `decision.foodTargetPerCapita`.
+- **17 – house plot reuse:** `TownLayout.FreePlot(state)` returns the free plot closest to the centre, so burned
+  plots are rebuilt and houses never stack on the last plot when indices ran past the map (the old
+  `HousePlot(NextHouseId − 1)` did). A full valley means nobody builds (`NeedsHousing` requires room).
+- **18 – divine-act count:** `InterventionCounter` is the single definition – player records of an intervention kind,
+  one act per (tick, kind) so a decree changing three laws is one act. Restraint and `RunSummary.DivineActs`
+  (renamed from `PlayerActions`, which also counted the Reset and each law separately) both use it, so the Verdict
+  screen and the reasons agree.
+
+Spiral after Group D (20 seeds):
+```
+--laws none: median 20.6 min (min 19.2, max 21.7); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 18.2 min (min 16.3, max 21.9); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```

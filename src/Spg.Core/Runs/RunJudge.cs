@@ -13,13 +13,15 @@ public sealed class RunJudge : IDisposable
 {
     private readonly SimContext _ctx;
     private readonly VerdictEvaluator _evaluator;
+    private readonly IReadOnlyCollection<string> _interventionKinds;
     private readonly List<IDisposable> _subscriptions = new();
 
     /// <summary>Starts recording the run behind <paramref name="ctx"/>.</summary>
-    public RunJudge(SimContext ctx, VerdictEvaluator evaluator)
+    public RunJudge(SimContext ctx, VerdictEvaluator evaluator, IReadOnlyCollection<string> interventionKinds)
     {
         _ctx = ctx;
         _evaluator = evaluator;
+        _interventionKinds = interventionKinds;
         var bus = ctx.Events;
 
         _subscriptions.Add(bus.Subscribe<LawChanged>(e => Player(e.Tick, TownActionKinds.Decree, TownActionKinds.LawName(e.Law), value: e.Enabled ? 1 : 0)));
@@ -144,7 +146,7 @@ public sealed class RunJudge : IDisposable
             Deaths = state.Stats.Deaths,
             DeathsByCause = new Dictionary<DeathCause, int>(state.Stats.DeathsByCause),
             LawsBroken = state.Stats.LawsBroken,
-            PlayerActions = state.Log.BySource(ActionSource.Player).Count(),
+            DivineActs = InterventionCounter.Count(state.Log, _interventionKinds),
             PeakChaos = state.Stats.PeakChaos,
             AverageHappiness = metrics[RunMetrics.AverageHappiness],
             HousesBuilt = state.Stats.HousesBuilt,

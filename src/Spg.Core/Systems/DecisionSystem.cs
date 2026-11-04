@@ -30,13 +30,22 @@ public sealed class DecisionSystem : ISimulationSystem
 
         foreach (var woman in ctx.State.Villagers)
         {
-            if (FamilyRules.CanTryForChild(ctx, woman) && woman.Activity != Activity.Eat)
+            if (!FamilyRules.CanTryForChild(ctx, woman) || IsEating(woman))
+            {
+                continue;
+            }
+
+            // Don't pull a hungry partner away from a meal.
+            var partner = ctx.FindVillager(woman.PartnerId)!;
+            if (!IsEating(partner))
             {
                 woman.Activity = Activity.Reproduce;
-                ctx.FindVillager(woman.PartnerId)!.Activity = Activity.Reproduce;
+                partner.Activity = Activity.Reproduce;
             }
         }
     }
+
+    private static bool IsEating(Villager v) => v.Activity is Activity.Eat or Activity.StealFood;
 
     private static Activity Choose(SimContext ctx, Villager v, bool night, bool isBuilder)
     {
@@ -99,7 +108,8 @@ public sealed class DecisionSystem : ISimulationSystem
     {
         var work = ctx.Config.Work;
         var crowded = ctx.Census.PeoplePerHouse > work.BuildWhenPeoplePerHouseAbove || ctx.Census.Homeless > 0;
-        return crowded && ctx.Census.FoodPerCapita >= work.MinFoodPerCapitaToBuild;
+        var room = ctx.State.Construction is not null || ctx.Layout.FreePlot(ctx.State) is not null;
+        return crowded && room && ctx.Census.FoodPerCapita >= work.MinFoodPerCapitaToBuild;
     }
 
     private static readonly HashSet<int> NoBuilders = new();

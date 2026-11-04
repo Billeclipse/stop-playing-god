@@ -55,9 +55,9 @@ public sealed partial class TownView : Node2D
         var state = _sim!.State;
         var rect = _map.Rect(tile, 1);
         DrawRect(rect, Palette.HouseOutline);
-        // Bar height: food per villager relative to a comfortable 10 meals each.
+        // Bar height: food per villager; full at twice the store the villagers aim for (decision.foodTargetPerCapita).
         var perCapita = state.Population == 0 ? 0 : state.Food / state.Population;
-        var fill = Mathf.Clamp((float)(perCapita / 10.0), 0, 1);
+        var fill = Mathf.Clamp((float)(perCapita / (2 * _sim.Config.Decision.FoodTargetPerCapita)), 0, 1);
         var bar = new Rect2(rect.Position.X + 2, rect.End.Y - 2 - ((rect.Size.Y - 4) * fill), rect.Size.X - 4, (rect.Size.Y - 4) * fill);
         DrawRect(bar, Palette.Stockpile);
     }

@@ -28,6 +28,37 @@ public sealed class HousingSystemTests
     }
 
     [Fact]
+    public void TheOnlyCompatibleMan_AmongManyBrothers_IsFound()
+    {
+        var w = new TestWorld(AlwaysPair());
+        var home = w.AddHouse().Id;
+        var woman = w.AddVillager(Sex.Female, homeId: home, setup: x => x.MotherId = 99);
+        for (var i = 0; i < 30; i++)
+        {
+            w.AddVillager(Sex.Male, homeId: home, setup: x => x.MotherId = 99);
+        }
+
+        var stranger = w.AddVillager(Sex.Male, homeId: home, setup: x => x.MotherId = 77);
+        w.SetTime(1, 0);
+        w.Run(new HousingSystem());
+        Assert.Equal(stranger.Id, woman.PartnerId);
+    }
+
+    [Fact]
+    public void NewCouple_StartsCountingSharedChildrenFromZero()
+    {
+        var w = new TestWorld(AlwaysPair());
+        var home = w.AddHouse().Id;
+        var a = w.AddVillager(Sex.Female, homeId: home, setup: x => { x.ChildrenCount = 5; x.ChildrenWithPartner = 5; });
+        var b = w.AddVillager(Sex.Male, homeId: home);
+        w.SetTime(1, 0);
+        w.Run(new HousingSystem());
+        Assert.Equal(b.Id, a.PartnerId);
+        Assert.Equal(0, a.ChildrenWithPartner);
+        Assert.Equal(5, a.ChildrenCount);
+    }
+
+    [Fact]
     public void Siblings_DoNotPair()
     {
         var w = new TestWorld(AlwaysPair());

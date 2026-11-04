@@ -38,6 +38,7 @@ public static class FamilyRules
         }
 
         var partner = ctx.FindVillager(woman.PartnerId);
-        return partner is not null && partner.PendingDeath is null && partner.Stage != LifeStage.Child;
+        return partner is not null && partner.PendingDeath is null && partner.Stage != LifeStage.Child &&
+               partner.Needs.Hunger <= ctx.Config.Decision.ReproduceMaxHunger;
     }
 }

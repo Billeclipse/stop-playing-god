@@ -7,7 +7,7 @@ public sealed class RestraintCriterion(RestraintConfig config) : IVerdictCriteri
 
     public CriterionResult Evaluate(IRunRecord run)
     {
-        var acts = run.Log.BySource(ActionSource.Player).Where(r => config.InterventionKinds.Contains(r.Kind)).ToList();
+        var acts = InterventionCounter.Acts(run.Log, config.InterventionKinds.ToList());
         var count = acts.Count;
         var years = Math.Max(config.MinYears, run.DurationYears);
         var rate = count / years;
@@ -27,7 +27,7 @@ public sealed class RestraintCriterion(RestraintConfig config) : IVerdictCriteri
     }
 
     /// <summary>", most often by smiting" when one kind makes up enough of the acts; otherwise empty.</summary>
-    private string Dominant(List<ActionRecord> acts)
+    private string Dominant(IReadOnlyList<ActionRecord> acts)
     {
         if (acts.Count < 2)
         {

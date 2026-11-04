@@ -31,7 +31,8 @@ public sealed record RunSummary
 
     public required int LawsBroken { get; init; }
 
-    public required int PlayerActions { get; init; }
+    /// <summary>Divine acts as the Restraint criterion counts them (<see cref="InterventionCounter"/>; Reset excluded).</summary>
+    public required int DivineActs { get; init; }
 
     public required double PeakChaos { get; init; }
 

@@ -41,6 +41,9 @@ public sealed class Villager
 
     public int ChildrenCount { get; set; }
 
+    /// <summary>Children with the current partner (reset when a new couple forms) – what Limit of Children counts.</summary>
+    public int ChildrenWithPartner { get; set; }
+
     /// <summary>Absolute in-game hour before which this villager cannot conceive again.</summary>
     public long FertileAfterHour { get; set; }
 

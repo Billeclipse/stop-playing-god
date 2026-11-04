@@ -160,7 +160,6 @@ public sealed class ConfigValidator
         var h = c.Housing;
         Probability(h.PairingChancePerDay);
         Check(h.PairingMaxAgeYears > c.Aging.AdultAgeYears, "housing.pairingMaxAgeYears must be above aging.adultAgeYears");
-        Positive(h.PairingCandidates);
 
         _section = "immigration";
         var i = c.Immigration;

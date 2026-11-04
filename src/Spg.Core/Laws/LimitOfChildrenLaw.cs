@@ -3,7 +3,10 @@ using Spg.Core.Model;
 
 namespace Spg.Core.Laws;
 
-/// <summary>Couples who already have the allowed number of children must not try for another.</summary>
+/// <summary>
+/// Couples who already have the allowed number of children *together* must not try for another (a widow who
+/// remarries starts again at zero with her new partner).
+/// </summary>
 public sealed class LimitOfChildrenLaw : ILawRule
 {
     public LawId Id => LawId.LimitOfChildren;
@@ -12,7 +15,7 @@ public sealed class LimitOfChildrenLaw : ILawRule
 
     /// <summary>Rolled on the woman of the couple, for both of them.</summary>
     public bool IsRelevant(SimContext ctx, Villager v) =>
-        v.Sex == Sex.Female && v.Activity == Activity.Reproduce && v.ChildrenCount >= ctx.Config.Laws.ChildLimit;
+        v.Sex == Sex.Female && v.Activity == Activity.Reproduce && v.ChildrenWithPartner >= ctx.Config.Laws.ChildLimit;
 
     public void Obey(SimContext ctx, Villager v)
     {
