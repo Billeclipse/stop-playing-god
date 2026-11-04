@@ -8,8 +8,13 @@
     "weight": 1.0,
     "interventionKinds": ["Bless", "Smite", "Inspire", "Decree"],
     "bestPerYear": 0, "worstPerYear": 6, "minYears": 2,
-    "lowText": "You intervened {count} times in {years} years – the town mostly ran itself.",
-    "highText": "You meddled {count} times in {years} years ({rate} times a year)."
+    "lowMaxCount": 8, "dominantShare": 0.5,
+    "kindPhrases": { "Bless": "blessing", "Smite": "smiting", "Inspire": "inspiring", "Decree": "decree" },
+    "dominantText": ", most often by {phrase}",
+    "noneText": "You never intervened in {years} years – the town ran itself.",
+    "lowText": "You stepped in only {count} times in {years} years{mostly} – otherwise the town ran itself.",
+    "midText": "You intervened {count} times in {years} years{mostly}.",
+    "highText": "You meddled {count} times in {years} years ({rate} a year){mostly}."
   },
   "mercy": {
     "weight": 1.5,
@@ -57,7 +62,7 @@
     { "outcome": "Lose", "criterion": "fairness", "title": "The Fickle Lawgiver" },
     { "outcome": "Lose", "criterion": "wellbeing", "title": "The Shepherd of Sorrow" },
     { "outcome": "Lose", "criterion": "timing", "title": "The Impatient Destroyer" },
-    { "outcome": "Ambiguous", "criterion": "restraint", "title": "The Distant Watcher" },
+    { "outcome": "Ambiguous", "criterion": "restraint", "title": "The Restless Hand" },
     { "outcome": "Ambiguous", "criterion": "mercy", "title": "The Stern Judge" },
     { "outcome": "Ambiguous", "criterion": "fairness", "title": "The Wavering Voice" },
     { "outcome": "Ambiguous", "criterion": "wellbeing", "title": "A God of Mixed Blessings" },

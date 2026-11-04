@@ -12,7 +12,41 @@ public sealed class CriteriaTests
     {
         var r = new RestraintCriterion(C.Restraint).Evaluate(new JudgmentFixture().Build());
         Assert.Equal(1, r.Score);
-        Assert.Contains("0 times", r.Reasons[0]);
+        Assert.Contains("never intervened", r.Reasons[0]);
+    }
+
+    [Fact]
+    public void Restraint_ManySmitesAtALowRate_AreNotDescribedAsAQuietTown()
+    {
+        var f = new JudgmentFixture { Years = 45 }.Repeat(45, "Smite");
+        var r = new RestraintCriterion(C.Restraint).Evaluate(f.Build());
+        Assert.True(r.Score > 0, "the rate is still low");
+        Assert.DoesNotContain("ran itself", r.Reasons[0]);
+        Assert.Equal("You intervened 45 times in 45 years, most often by smiting.", r.Reasons[0]);
+    }
+
+    [Fact]
+    public void Restraint_FewActs_StillReadAsRestraint_AndNameTheDominantKind()
+    {
+        var f = new JudgmentFixture { Years = 40 }.Repeat(3, "Bless").Repeat(1, "Smite");
+        var r = new RestraintCriterion(C.Restraint).Evaluate(f.Build());
+        Assert.Equal("You stepped in only 4 times in 40 years, most often by blessing – otherwise the town ran itself.", r.Reasons[0]);
+    }
+
+    [Fact]
+    public void Restraint_Tie_NamesNoDominantKind()
+    {
+        var f = new JudgmentFixture { Years = 4 }.Repeat(1, "Bless").Repeat(1, "Smite");
+        var r = new RestraintCriterion(C.Restraint).Evaluate(f.Build());
+        Assert.Equal("You stepped in only 2 times in 4 years – otherwise the town ran itself.", r.Reasons[0]);
+    }
+
+    [Fact]
+    public void Restraint_MixedActs_NameNoDominantKind()
+    {
+        var f = new JudgmentFixture { Years = 40 }.Repeat(5, "Bless").Repeat(5, "Smite").Repeat(5, "Decree");
+        var r = new RestraintCriterion(C.Restraint).Evaluate(f.Build());
+        Assert.Equal("You intervened 15 times in 40 years.", r.Reasons[0]);
     }
 
     [Fact]

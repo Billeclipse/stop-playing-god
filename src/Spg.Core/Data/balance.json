@@ -12,7 +12,7 @@
     "comfortablePeoplePerHouse": 4, "crowdingUnhappinessPerPerson": 4,
     "homelessUnhappiness": 15, "faithHappinessBonus": 10
   },
-  "aging": { "adultAgeYears": 15, "elderAgeYears": 55 },
+  "aging": { "adultAgeYears": 14, "elderAgeYears": 55 },
   "decision": {
     "eatThreshold": 50, "eatWeight": 1.6,
     "sleepWeight": 1.0, "nightSleepBonus": 0.6, "wakeEnergy": 90, "continueSleepBonus": 0.8,
@@ -22,7 +22,7 @@
   },
   "work": {
     "foodPerMeal": 1, "childMealFactor": 0.6, "hungerReliefPerMeal": 50,
-    "gatherPerHour": 0.3, "foodSpoilagePerDay": 0.02, "elderEfficiency": 0.6, "childWorkAgeYears": 8, "childEfficiency": 0.5,
+    "gatherPerHour": 0.3, "foodSpoilagePerDay": 0.02, "elderEfficiency": 0.6, "childWorkAgeYears": 7, "childEfficiency": 0.5,
     "buildPerHour": 1, "houseCost": 120, "houseCapacity": 5,
     "buildWhenPeoplePerHouseAbove": 4, "builderShare": 0.3, "maxBuilders": 2, "minFoodPerCapitaToBuild": 3,
     "socialiseHappinessPerHour": 3, "eatHappiness": 2, "reproduceHappiness": 3
@@ -30,19 +30,19 @@
   "housing": { "pairingChancePerDay": 0.15, "pairingMaxAgeYears": 50, "pairingCandidates": 6 },
   "immigration": { "dailyChance": 0.08, "minAgeYears": 17, "maxAgeYears": 28, "maxPopulation": 40 },
   "reproduction": {
-    "chancePerAttempt": 0.25, "minFertilityFactor": 0.5, "maxFertilityFactor": 1.5,
+    "chancePerAttempt": 0.28, "minFertilityFactor": 0.5, "maxFertilityFactor": 1.5,
     "fertileMaxAgeYears": 45, "cooldownDays": 7, "minFoodPerCapita": 4, "populationCap": 600
   },
   "death": { "oldAgeBaseDailyChance": 0.002, "oldAgeDailyChancePerYear": 0.001, "maxAgeYears": 85, "starvationHoursToDeath": 72 },
   "traits": { "inheritanceWeight": 0.6, "mutationSpread": 0.1 },
   "laws": {
     // Break chance per opportunity = base + weights x (1-obedience, 1-faith, greed, 1-happiness/100, crowding above comfort)
-    "limitOfChildren": { "baseChance": 0.03, "disobedienceWeight": 0.25, "faithlessnessWeight": 0.05, "greedWeight": 0.0, "unhappinessWeight": 0.1, "crowdingWeight": 0.02 },
+    "limitOfChildren": { "baseChance": 0.03, "disobedienceWeight": 0.35, "faithlessnessWeight": 0.05, "greedWeight": 0.0, "unhappinessWeight": 0.1, "crowdingWeight": 0.08 },
     "noStealing":      { "baseChance": 0.02, "disobedienceWeight": 0.15, "faithlessnessWeight": 0.05, "greedWeight": 0.25, "unhappinessWeight": 0.1, "crowdingWeight": 0.02 },
     "restDay":         { "baseChance": 0.02, "disobedienceWeight": 0.1, "faithlessnessWeight": 0.05, "greedWeight": 0.15, "unhappinessWeight": 0.05, "crowdingWeight": 0.02 },
     "worship":         { "baseChance": 0.01, "disobedienceWeight": 0.04, "faithlessnessWeight": 0.06, "greedWeight": 0.0, "unhappinessWeight": 0.05, "crowdingWeight": 0.01 },
     "extraChancePerActiveLaw": 0.01, "maxBreakChance": 0.9,
-    "childLimit": 3, "restDayOfWeek": 6, "restDayHappinessPerHour": 2, "worshipHour": 9,
+    "childLimit": 4, "restDayOfWeek": 6, "restDayHappinessPerHour": 2, "worshipHour": 9,
     "stealMealMultiplier": 2.5, "greedStealThreshold": 0.6, "stealDesire": 0.3,
     "worshipFaithGain": 0.02, "worshipHappiness": 2,
     "faithLossPerRecentChange": 0.03, "changePressureDecayPerDay": 0.15
@@ -58,10 +58,14 @@
     "defiance": { "minChaos": 80, "dailyChance": 0.15, "happinessLoss": 0, "deathChance": 0, "foodLoss": 0, "durationDays": 4, "breakChanceMultiplier": 2 }
   },
   "divinePower": {
-    "start": 30, "max": 100, "baseRegenPerHour": 0.05, "regenPerFaithPerHour": 0.002,
+    "start": 50, "max": 100, "baseRegenPerHour": 0.2, "regenPerFaithPerHour": 0.002,
     "blessCost": 15, "blessFood": 40, "blessHappiness": 15, "blessRadius": 4,
     "smiteCost": 10, "smiteObedienceGain": 0.03, "smiteHappinessLoss": 8, "recentBreakWindowDays": 3,
     "inspireCost": 20, "inspireRadius": 5, "inspireDurationHours": 72, "inspireObedienceBonus": 0.4
   },
-  "targets": { "growthPopulation": 100, "growthWithinYears": 40 }
+  "targets": {
+    "growthPopulation": 100, "growthWithinYears": 40,
+    // Spiral goal: a typical run passes spiralChaos within [spiralMinMinutes, spiralMaxMinutes] real minutes at 1x.
+    "ticksPerSecondAt1x": 10, "spiralChaos": 75, "spiralMinMinutes": 15, "spiralMaxMinutes": 25
+  }
 }

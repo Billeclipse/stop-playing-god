@@ -43,13 +43,11 @@ public sealed class VerdictEvaluator
 
     private string PickTitle(VerdictOutcome outcome, List<CriterionResult> results)
     {
-        // Most extreme score in the outcome's direction; ties go to the earlier criterion (stable sort).
-        var decisive = outcome switch
-        {
-            VerdictOutcome.Win => results.OrderByDescending(r => r.Score).First(),
-            VerdictOutcome.Lose => results.OrderBy(r => r.Score).First(),
-            _ => results.OrderByDescending(r => Math.Abs(r.Contribution)).First(),
-        };
+        // Win: the best score explains the praise. Lose and Ambiguous: the worst score is what held the god back.
+        // Ties go to the earlier criterion (stable sort).
+        var decisive = outcome == VerdictOutcome.Win
+            ? results.OrderByDescending(r => r.Score).First()
+            : results.OrderBy(r => r.Score).First();
 
         var rule = _config.Titles.FirstOrDefault(t => t.Outcome == outcome && t.Criterion == decisive.CriterionId);
         return rule?.Title ?? outcome switch

@@ -28,9 +28,12 @@ public sealed partial class Main : Node2D
     private double _tickAccumulator;
     private int _speedBeforePause = 1;
 
-    /// <summary>In-game hours per real second at 1x (each tick is one hour).</summary>
+    /// <summary>
+    /// In-game hours per real second at 1x (each tick is one hour). 0 = use <c>targets.ticksPerSecondAt1x</c>
+    /// from balance.json, which is what the spiral timing is balanced against.
+    /// </summary>
     [Export]
-    public double TicksPerSecondAt1x { get; set; } = 8;
+    public double TicksPerSecondAt1x { get; set; }
 
     /// <summary>0 = a new random seed per world; otherwise always this seed (handy for debugging).</summary>
     [Export]
@@ -141,7 +144,8 @@ public sealed partial class Main : Node2D
             }
             else if (Speed > 0)
             {
-                _tickAccumulator += delta * TicksPerSecondAt1x * Speed;
+                var perSecond = TicksPerSecondAt1x > 0 ? TicksPerSecondAt1x : _config.Targets.TicksPerSecondAt1x;
+                _tickAccumulator += delta * perSecond * Speed;
                 ticks = Math.Min((int)_tickAccumulator, MaxTicksPerFrame);
                 _tickAccumulator = Math.Min(_tickAccumulator - ticks, 1);
             }

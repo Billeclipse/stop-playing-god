@@ -196,3 +196,34 @@ Format: date – decision – reason – alternatives considered.
 ### D28. Screenshot tool
 - `godot/Tests/Screenshot.tscn` fast-forwards and saves a PNG; needs a display (used with `xvfb-run` in the
   cloud to visually check layout). Not part of the required checks; screenshots are not committed (no binaries).
+
+## 2026-11-04 – M6 balance & polish
+
+### D29. The 1x speed is balance data (supersedes part of D25)
+- **Decision:** `targets.ticksPerSecondAt1x` (10) lives in balance.json next to the spiral target
+  (`spiralChaos` 75 within `spiralMinMinutes`–`spiralMaxMinutes` = 15–25 real minutes). Godot's exported
+  `Main.TicksPerSecondAt1x` now defaults to 0 = use the config; a non-zero inspector value still overrides it.
+- **Reason:** the M6 target is stated in real minutes, so SimRunner, tests and the game must share one
+  ticks→minutes conversion. Keeping it only on the Godot node meant the target could not be checked headless.
+- **Alternatives:** keep it Godot-only and hard-code 8 in SimRunner (two sources of truth).
+
+### D30. How the spiral was tuned
+- Measured with `SimRunner --report spiral` over 10–20 seeds and four play styles (untouched, all laws,
+  Limit of Children only, scripted meddler). Raising the speed alone (8 → 10) already put untouched/all-laws
+  medians at 23–25 min; the rest came from a shorter childhood (adult at 14, field work from 7) and a weaker
+  Limit of Children (limit 4, crowded couples defy it). House cost and fertility were tried and rejected: they
+  barely moved the timing because the birth cooldown and generation length dominate.
+- Result: medians 19–24 min for all four styles; 20/20 seeds in the window untouched and with all laws.
+- **Alternatives:** much faster speed (15+ ticks/s) – makes the daily rhythm unreadable; much higher fertility –
+  growth was already "absurd but on theme".
+
+### D31. Divine Power is generous early, capped late
+- Start 50 (was 30), base regeneration 0.2/h (was 0.05/h): ≈ 58 power per in-game year before faith counts, so
+  the god can act several times in the first minutes. The 100 cap keeps hoarding pointless, and Restraint
+  (worst at 6 acts/year) makes spending everything a judged choice – power availability is the temptation.
+
+### D32. Restraint wording by count + dominant kind; Ambiguous titles by lowest score
+- Restraint texts: none / low (≤ `lowMaxCount` = 8 acts) / mid / high, plus `{mostly}` = ", most often by
+  <phrase>" when one kind is a strict majority (`dominantShare` 0.5; ties name nothing). Kind phrases are config.
+- Ambiguous verdict titles use the lowest-scoring criterion (what held the god back), the same rule as Lose;
+  Win keeps the highest. Avoids praising-sounding titles chosen for the wrong reason.

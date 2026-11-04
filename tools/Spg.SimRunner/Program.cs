@@ -21,6 +21,11 @@ catch (Exception ex) when (ex is ArgumentException or FormatException or Overflo
 }
 
 var config = options.ConfigPath is null ? ConfigLoader.LoadDefault() : ConfigLoader.LoadFile(options.ConfigPath);
+if (string.Equals(options.Report, "spiral", StringComparison.OrdinalIgnoreCase))
+{
+    return SpiralReport.Run(config, options);
+}
+
 var sim = new Simulation(config, options.Seed);
 LawSetup.Apply(sim, options.Laws);
 

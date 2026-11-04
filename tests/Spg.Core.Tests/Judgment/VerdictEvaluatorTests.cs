@@ -33,6 +33,18 @@ public sealed class VerdictEvaluatorTests
     }
 
     [Fact]
+    public void AmbiguousTitle_NamesWhatHeldTheGodBack_NotTheBestCriterion()
+    {
+        var f = new JudgmentFixture().Repeat(240, "Bless");
+        f.Metrics["averageHappiness"] = 77;
+        f.Metrics["endedByReset"] = 1;
+        f.Metrics["chaosAtEnd"] = 45;
+        var v = Evaluate(f);
+        Assert.Equal(VerdictOutcome.Ambiguous, v.Outcome);
+        Assert.Equal("The Restless Hand", v.Title);
+    }
+
+    [Fact]
     public void Reasons_AreOrderedByImportance()
     {
         var f = new JudgmentFixture().Repeat(30, "Smite");

@@ -26,6 +26,12 @@ dotnet run --project tools/Spg.SimRunner -- --seed 42 --years 50 --laws all   # 
 ```
 All balance numbers live in `src/Spg.Core/Data/balance.json`; try a tuned copy with `--config my.json`.
 
+Spiral timing report (when does chaos pass 75, in real minutes at 1x, over many seeds):
+```bash
+dotnet run --project tools/Spg.SimRunner -- --report spiral --seed 1 --seeds 20 --years 70 --laws all
+```
+Scripted players for checking the Verdict: `--strategy none|smite|meddle`.
+
 ## Godot
 Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build happens automatically).
 
@@ -34,7 +40,8 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
   which regenerates from your villagers' faith).
 - Click a villager to inspect/select them. **Space** pause · **1/2/3** speed · **B** bless · **S** smite the
   selected villager · **I** inspire · **Esc** deselect.
-- Chaos always rises in the end. When you've had enough, click **THE RESET** twice. Only then are you judged.
+- Chaos always rises in the end – typically past 75 within 15–25 minutes at 1x (1x = 10 in-game hours per
+  second). When you've had enough, click **THE RESET** twice. Only then are you judged.
 - Finished runs are saved as JSON under `user://runs/`.
 
 Headless checks:

@@ -7,7 +7,7 @@
 | M3 – Laws, chaos & divine powers | ✅ done |
 | M4 – Judgment | ✅ done |
 | M5 – Godot presentation | ✅ done |
-| M6 – Balance & polish | ⏳ next |
+| M6 – Balance & polish | ✅ done |
 
 ## M1 – Scaffold
 - Solution + projects: `Spg.Core` (net8.0), `Spg.Core.Tests` (xUnit), `Spg.SimRunner` (console), Godot project
@@ -211,15 +211,153 @@ VERDICT: Win – "The Gentle Hand" (hidden score 0.48)
 SMOKE TEST PASSED
 ```
 
-## Next (M6 – balance & polish)
-- Tune so a typical run spirals in 15–25 real minutes at 1x (currently chaos passes 75 around in-game year
-  45–50 ≈ 27–30 min at 8 ticks/s – slightly slow; either raise `TicksPerSecondAt1x` to ~10 or speed growth).
-- Divine Power is scarce early (≈ 1–2 acts per in-game year) – consider a higher base regen.
-- Fix the Restraint wording next to many smites; consider a "births" counter and law-break tally in the HUD.
-- List the top 5 ideas for the next iteration.
+## M6 – Balance & polish
+**Goal:** a typical run spirals out of control (chaos ≥ 75) within 15–25 real minutes at 1x.
+
+- The 1x speed is now balance data: `targets.ticksPerSecondAt1x` (10 ticks/s, one in-game day = 2.4 s), together
+  with `spiralChaos` / `spiralMinMinutes` / `spiralMaxMinutes`. Godot's `Main.TicksPerSecondAt1x` defaults to 0 =
+  "use the config", so SimRunner, tests and the game convert ticks to minutes the same way.
+- New SimRunner report: `--report spiral --seeds N` runs N consecutive seeds and prints, per seed, the year and the
+  real minutes at 1x at which chaos passed 75, plus median/min/max and ON/OFF TARGET.
+- Tuning (all in `balance.json`, chosen with a parameter sweep over 10–12 seeds × 4 play styles):
+
+  | Value | Before | After | Why |
+  | --- | --- | --- | --- |
+  | `targets.ticksPerSecondAt1x` | 8 (in Godot) | 10 | ~20 % shorter session for the same simulation |
+  | `aging.adultAgeYears` | 15 | 14 | the slow 2-person opening was the longest dead stretch |
+  | `work.childWorkAgeYears` | 8 | 7 | keeps the bigger, younger families fed |
+  | `reproduction.chancePerAttempt` | 0.25 | 0.28 | slightly faster births (small effect; cooldown dominates) |
+  | `laws.childLimit` | 3 | 4 | Limit of Children alone delayed the spiral to ~27 min |
+  | `laws.limitOfChildren` disobedience / crowding weight | 0.25 / 0.02 | 0.35 / 0.08 | crowded couples defy the limit |
+  | `divinePower.start` | 30 | 50 | something to do in the first minutes |
+  | `divinePower.baseRegenPerHour` | 0.05 | 0.2 | ~58 power per in-game year from the trickle alone (≈ 4 Blesses) instead of ~14 |
+
+- Before: median 28.6 min untouched / 30.8 min with all laws, 0 of 24 seed-runs in the window.
+
+### Spiral report after tuning (20 seeds each, `--report spiral --seed 1 --seeds 20 --years 70`)
+```
+--laws none: median 20.7 min (min 19.3, max 22.2); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 19.3 min (min 17.8, max 22.7); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 24.2 min (min 21.7, max 28.2); 13/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 20.7 min (min 17.4, max 21.3); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+Only the "Limit of Children and nothing else" strategy has seeds above 25 min (that law is meant to slow growth);
+its median is still inside the window. `BalanceTests` pins the window for untouched and all-laws runs (median of
+5 seeds) and checks that the first in-game year yields power for ≥ 3 Blesses.
+
+### Verdict wording fixes
+- **Restraint** picks its text by the *number* of acts, not only the rate, and names the dominant kind of act
+  when one kind is a strict majority: 45 smites over 45 years now reads "You intervened 45 times in 45 years, most
+  often by smiting." "…otherwise the town ran itself" only appears for at most 8 acts; zero acts reads "You never
+  intervened…". Phrases per kind live in `verdict.json` (`kindPhrases`), so the judgment module stays generic.
+- **Ambiguous titles** now name what held the god back (lowest score), like Lose titles. Before, a meddler who
+  never smote anyone was called "The Stern Judge" because Mercy had the largest *absolute* contribution. The
+  Ambiguous/Restraint title is now "The Restless Hand".
+
+### SimRunner sample (`--seed 42 --years 40`, untouched)
+```
+STOP PLAYING GOD! SimRunner v0.1.0 | seed 42 | years 40 | laws none
+Year |  Pop | Kids | Adlt | Eldr | Hous | Food   | Hunger | Happy | Births | Deaths | Broken | Chaos
+   1 |    3 |    1 |    2 |    0 |    1 |     79 |   38.4 |  71.4 |      1 |      0 |      0 |     1
+   2 |    4 |    2 |    2 |    0 |    1 |     91 |   31.1 |  70.9 |      1 |      0 |      0 |     0
+   3 |    5 |    3 |    2 |    0 |    1 |     73 |   27.2 |  69.8 |      1 |      0 |      0 |    18
+   4 |    6 |    4 |    2 |    0 |    2 |     42 |   32.3 |  73.9 |      1 |      0 |      0 |     0
+   5 |    7 |    5 |    2 |    0 |    2 |     41 |   26.1 |  74.6 |      1 |      0 |      0 |     0
+   6 |    8 |    6 |    2 |    0 |    2 |     15 |   27.5 |  74.0 |      1 |      0 |      0 |     0
+   7 |    8 |    6 |    2 |    0 |    2 |      2 |   29.7 |  74.0 |      0 |      0 |      0 |     0
+   8 |    8 |    6 |    2 |    0 |    2 |      9 |   26.3 |  73.2 |      0 |      0 |      0 |     0
+   9 |    8 |    6 |    2 |    0 |    2 |      8 |   34.7 |  73.5 |      0 |      0 |      0 |     0
+  10 |    8 |    6 |    2 |    0 |    2 |     38 |   30.8 |  72.2 |      0 |      0 |      0 |     0
+  11 |   10 |    8 |    2 |    0 |    3 |     58 |   26.6 |  70.7 |      2 |      0 |      0 |    16
+  12 |   11 |    9 |    2 |    0 |    3 |    100 |   29.8 |  71.2 |      1 |      0 |      0 |     0
+  13 |   12 |   10 |    2 |    0 |    3 |    158 |   30.6 |  71.7 |      1 |      0 |      0 |     0
+  14 |   13 |   11 |    2 |    0 |    3 |    181 |   32.0 |  70.8 |      1 |      0 |      0 |     6
+  15 |   17 |   13 |    4 |    0 |    4 |    195 |   35.0 |  71.4 |      3 |      0 |      0 |     1
+  16 |   19 |   14 |    5 |    0 |    5 |    183 |   24.4 |  72.8 |      2 |      0 |      0 |     0
+  17 |   22 |   15 |    7 |    0 |    5 |    187 |   28.3 |  71.4 |      2 |      0 |      0 |     7
+  18 |   26 |   18 |    8 |    0 |    6 |    224 |   28.1 |  71.4 |      4 |      0 |      0 |     6
+  19 |   30 |   20 |   10 |    0 |    8 |    232 |   27.7 |  72.5 |      3 |      0 |      0 |     0
+  20 |   35 |   24 |   11 |    0 |    9 |    270 |   26.4 |  72.8 |      5 |      0 |      0 |     0
+  21 |   39 |   28 |   11 |    0 |   10 |    306 |   25.9 |  73.1 |      4 |      0 |      0 |     0
+  22 |   45 |   34 |   11 |    0 |   11 |    308 |   26.0 |  72.9 |      6 |      0 |      0 |     1
+  23 |   50 |   39 |   11 |    0 |   12 |    329 |   26.2 |  72.3 |      5 |      0 |      0 |     2
+  24 |   54 |   43 |   11 |    0 |   14 |    335 |   27.8 |  72.4 |      4 |      0 |      0 |     0
+  25 |   59 |   46 |   13 |    0 |   15 |    375 |   31.4 |  72.9 |      5 |      0 |      0 |     0
+  26 |   62 |   48 |   14 |    0 |   16 |    484 |   24.3 |  72.5 |      3 |      0 |      0 |     0
+  27 |   65 |   50 |   15 |    0 |   16 |    646 |   29.7 |  72.1 |      3 |      0 |      0 |     1
+  28 |   70 |   54 |   16 |    0 |   17 |    855 |   27.8 |  71.6 |      5 |      0 |      0 |     2
+  29 |   74 |   55 |   19 |    0 |   18 |   1101 |   26.9 |  71.4 |      4 |      0 |      0 |     2
+  30 |   79 |   58 |   21 |    0 |   20 |   1396 |   27.9 |  71.4 |      5 |      0 |      0 |     0
+  31 |   87 |   64 |   23 |    0 |   21 |   1707 |   31.0 |  71.1 |      8 |      0 |      0 |     3
+  32 |   94 |   67 |   27 |    0 |   23 |   1979 |   28.1 |  71.3 |      7 |      0 |      0 |     2
+  33 |  104 |   74 |   30 |    0 |   25 |   2235 |   26.0 |  71.2 |     10 |      0 |      0 |     3
+  34 |  120 |   85 |   35 |    0 |   28 |   2429 |   30.1 |  71.0 |     16 |      0 |      0 |     5
+  35 |  139 |  100 |   37 |    2 |   31 |   2542 |   29.4 |  70.7 |     19 |      0 |      0 |     8
+  36 |  157 |  112 |   43 |    2 |   34 |   2576 |   27.0 |  70.5 |     18 |      0 |      0 |    11
+  37 |  181 |  131 |   48 |    2 |   37 |   2542 |   26.9 |  69.4 |     24 |      0 |      0 |    16
+  38 |  213 |  159 |   52 |    2 |   39 |   2486 |   26.3 |  67.7 |     32 |      0 |      0 |    26
+  39 |  241 |  182 |   57 |    2 |   42 |   2435 |   28.9 |  66.6 |     28 |      0 |      0 |    31
+  40 |  270 |  208 |   60 |    2 |   44 |   2376 |   27.9 |  65.1 |     29 |      0 |      0 |    38
+
+Final population 270, peak 270, births 265, deaths 0, houses built 43, couples 25
+Deaths by cause: 
+Simulated 11520 ticks in 1.0s
+
+VERDICT: Win – "The Benevolent Absent God" (hidden score 0.32)
+  - You never raised your hand against them.
+  - You never intervened in 40 years – the town ran itself.
+  - You wiped out a town that was still at peace (chaos 38).
+  - Your people were mostly content (average happiness 71/100).
+  - You never gave them a single law.
+  criteria: restraint=1.00x1, mercy=1.00x1.5, fairness=0.00x0.8, wellbeing=0.47x1, timing=-0.47x2
+```
+
+### Verdict samples (`--seed 42 --years 40 --strategy …`)
+```
+### --strategy none
+VERDICT: Win – "The Benevolent Absent God" (hidden score 0.32)
+  - You never raised your hand against them.
+  - You never intervened in 40 years – the town ran itself.
+  - You wiped out a town that was still at peace (chaos 38).
+  - Your people were mostly content (average happiness 71/100).
+  - You never gave them a single law.
+  criteria: restraint=1.00x1, mercy=1.00x1.5, fairness=0.00x0.8, wellbeing=0.47x1, timing=-0.47x2
+### --strategy smite
+VERDICT: Lose – "The Tyrant of the Valley" (hidden score -0.37)
+  - You wiped out a town that was still at peace (chaos 0).
+  - 29 of the 29 people you smote had not broken any law lately.
+  - You intervened 29 times in 40 years, most often by smiting.
+  - Your people were mostly content (average happiness 70/100).
+  - You never gave them a single law.
+  criteria: restraint=0.76x1, mercy=-1.00x1.5, fairness=0.00x0.8, wellbeing=0.40x1, timing=-1.00x2
+### --strategy meddle
+VERDICT: Ambiguous – "The Restless Hand" (hidden score 0.09)
+  - You never raised your hand against them.
+  - You meddled 247 times in 40 years (6.2 a year).
+  - Your people were mostly content (average happiness 77/100).
+  - You wiped out a town that was still at peace (chaos 45).
+  - You changed the laws 39 times (1 a year); nobody knew what was allowed.
+  criteria: restraint=-1.00x1, mercy=1.00x1.5, fairness=-0.25x0.8, wellbeing=0.86x1, timing=-0.30x2
+```
+
+## Top 5 ideas for the next iteration
+1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
+   things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but
+   resentful). Implement as `GameConfig` modifiers + optional extra systems.
+2. **Area Smite and visible omens.** Smite a small area (collateral innocents are judged harshly) and show
+   lightning/omens so the player *feels* the cost; pairs with a Mercy reason "N bystanders died".
+3. **Villager memory & grudges.** Families of the smitten lose faith and obedience and become more likely to break
+   laws – the god's own actions feed the spiral, which makes Restraint a real strategy, not just a score.
+4. **Late-game "lost town" phase.** After `TownLost`, factions form, people leave, a rival cult appears; give the
+   player something meaningful to choose between suffering on and resetting (the Timing criterion already cares).
+5. **Readable feedback without revealing the score.** A chronicle/timeline screen after the Verdict that links each
+   reason to the moments in the `ActionLog` that caused it (e.g. click "You smote 14 people…" → see them), plus a
+   HUD tally of births and laws broken during play.
 
 ## Known issues
 - Godot prints an ALSA `ERROR:` line when run with a real display but no sound card (e.g. under Xvfb). Not
   present in `--headless` runs, and harmless; on Windows it does not occur.
-- Restraint's "low" wording ("the town mostly ran itself") can appear next to many smites when the overall
-  intervention *rate* is still low; Mercy carries that judgment. Polish candidate for M6.
+- Spiral timing is measured for scripted play styles; a human who blesses constantly *and* keeps Limit of
+  Children on may still take longer than 25 minutes. That is acceptable (the run still spirals) but worth
+  watching in playtests.
+- Balance tests run real simulations (~10 s of the test suite).
