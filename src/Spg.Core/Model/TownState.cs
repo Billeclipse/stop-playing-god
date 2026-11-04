@@ -27,8 +27,40 @@ public sealed class TownState
 
     public TownStats Stats { get; set; } = new();
 
+    /// <summary>Laws currently in force, kept sorted so serialization is stable.</summary>
+    public List<LawId> ActiveLaws { get; set; } = new();
+
+    /// <summary>Town-level disorder 0–100. Never shown as a score; it is the visible symptom of the spiral.</summary>
+    public double Chaos { get; set; }
+
+    /// <summary>Divine Power available for blessings, smiting and inspiration.</summary>
+    public double DivinePower { get; set; }
+
+    /// <summary>Decaying count of recent law breaks (feeds chaos).</summary>
+    public double LawBreakPressure { get; set; }
+
+    /// <summary>Decaying count of recent law changes (erratic decrees cost faith).</summary>
+    public double LawChangePressure { get; set; }
+
+    /// <summary>Tick of the most recent law change (several changes in one tick count as one decree).</summary>
+    public long? LastLawChangeTick { get; set; }
+
+    /// <summary>Absolute hour until which mass defiance multiplies break chances.</summary>
+    public long DefiantUntilHour { get; set; }
+
+    /// <summary>Index of the highest chaos threshold currently reached (-1 = none).</summary>
+    public int ChaosBand { get; set; } = -1;
+
+    /// <summary>Tick at which chaos first hit the "lost" level, if ever.</summary>
+    public long? TownLostAtTick { get; set; }
+
     /// <summary>True once the run has ended (Reset or extinction). A finished run ignores further ticks.</summary>
     public bool RunEnded { get; set; }
+
+    [JsonIgnore]
+    public bool TownLost => TownLostAtTick is not null;
+
+    public bool IsLawActive(LawId law) => ActiveLaws.Contains(law);
 
     /// <summary>Population count (alive villagers).</summary>
     [JsonIgnore]

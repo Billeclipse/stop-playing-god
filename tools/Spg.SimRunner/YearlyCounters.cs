@@ -21,6 +21,6 @@ public sealed class YearlyCounters(Simulation sim)
         var happy = v.Count == 0 ? 0 : v.Average(x => x.Needs.Happiness);
         var broken = sim.State.Stats.LawsBroken - _lawsBrokenAtLastRow;
         _lawsBrokenAtLastRow = sim.State.Stats.LawsBroken;
-        return $"{year,4} | {v.Count,4} | {kids,4} | {adults,4} | {elders,4} | {sim.State.Houses.Count,4} | {sim.State.Food,6:F0} | {hunger,6:F1} | {happy,5:F1} | {births,6} | {deaths,6} | {broken,6} | {0,5:F0}";
+        return $"{year,4} | {v.Count,4} | {kids,4} | {adults,4} | {elders,4} | {sim.State.Houses.Count,4} | {sim.State.Food,6:F0} | {hunger,6:F1} | {happy,5:F1} | {births,6} | {deaths,6} | {broken,6} | {sim.State.Chaos,5:F0}";
     }
 }

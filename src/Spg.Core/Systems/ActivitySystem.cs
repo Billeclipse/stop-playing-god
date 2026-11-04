@@ -17,6 +17,8 @@ public sealed class ActivitySystem : ISimulationSystem
         double h = ctx.HoursPerTick;
         var state = ctx.State;
 
+        var restDay = state.IsLawActive(LawId.RestDay) && ctx.Clock.DayOfWeek(ctx.Tick) == ctx.Config.Laws.RestDayOfWeek;
+
         foreach (var v in state.Villagers)
         {
             var n = v.Needs;
@@ -41,7 +43,8 @@ public sealed class ActivitySystem : ISimulationSystem
                     Build(ctx, work.BuildPerHour * h * efficiency);
                     break;
                 case Activity.Socialise:
-                    n.Happiness = Math.Min(100, n.Happiness + (work.SocialiseHappinessPerHour * h));
+                    var bonus = restDay ? ctx.Config.Laws.RestDayHappinessPerHour : 0;
+                    n.Happiness = Math.Min(100, n.Happiness + ((work.SocialiseHappinessPerHour + bonus) * h));
                     break;
                 case Activity.Worship:
                     v.Traits.Faith = Math.Min(1, v.Traits.Faith + (ctx.Config.Laws.WorshipFaithGain * h));

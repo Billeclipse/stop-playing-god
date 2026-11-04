@@ -4,8 +4,8 @@
 | --- | --- |
 | M1 – Scaffold | ✅ done |
 | M2 – Core simulation | ✅ done |
-| M3 – Laws, chaos & divine powers | ⏳ next |
-| M4 – Judgment | – |
+| M3 – Laws, chaos & divine powers | ✅ done |
+| M4 – Judgment | ⏳ next |
 | M5 – Godot presentation | – |
 | M6 – Balance & polish | – |
 
@@ -74,6 +74,77 @@ Final population 331, peak 331, births 323, deaths 0, houses built 81, couples 3
 Deaths by cause: 
 Simulated 11520 ticks in 1.5s
 ```
+
+## M3 – Laws, chaos & divine powers
+- Four laws as `ILawRule`s + `LawComplianceSystem` (between Decision and Activity), `BreakChanceModel`.
+- `ChaosSystem` (target from crowding/hunger/law breaks/unhappiness, thresholds, TownLost) and `ChaosEventSystem`
+  (riots, fires, mass defiance). `DivinePowerSystem` (faith-based regen).
+- Commands: `SetLawCommand`, `BlessCommand`, `SmiteCommand`, `InspireCommand`, `ResetCommand`.
+- SimRunner `--laws none|all|RestDay,Worship`; table now shows laws broken and chaos.
+- 91 tests (adds per-law compliance, "more laws → more breaks" over 5 seeds, chaos thresholds, chaos events,
+  power economy, every command, Reset → population 0 + `RunEnded` once, determinism with commands).
+
+### SimRunner sample (`--seed 42 --years 50 --laws all`)
+```
+STOP PLAYING GOD! SimRunner v0.1.0 | seed 42 | years 50 | laws all
+Year |  Pop | Kids | Adlt | Eldr | Hous | Food   | Hunger | Happy | Births | Deaths | Broken | Chaos
+   1 |    3 |    1 |    2 |    0 |    1 |     87 |   21.7 |  73.6 |      1 |      0 |      7 |     1
+   2 |    5 |    3 |    2 |    0 |    1 |     81 |   26.9 |  72.4 |      2 |      0 |     11 |    14
+   3 |    6 |    4 |    2 |    0 |    2 |     44 |   24.6 |  82.5 |      1 |      0 |     13 |     2
+   4 |    6 |    4 |    2 |    0 |    2 |     42 |   26.1 |  78.0 |      0 |      0 |     20 |     3
+   5 |    6 |    4 |    2 |    0 |    2 |     35 |   30.7 |  78.5 |      0 |      0 |     15 |     2
+   6 |    6 |    4 |    2 |    0 |    2 |     27 |   26.5 |  78.8 |      0 |      0 |     12 |     2
+   7 |    6 |    4 |    2 |    0 |    2 |     22 |   31.5 |  92.2 |      0 |      0 |     14 |     2
+   8 |    6 |    4 |    2 |    0 |    2 |     20 |   30.4 |  78.2 |      0 |      0 |     16 |     3
+   9 |    6 |    4 |    2 |    0 |    2 |     24 |   30.8 |  77.5 |      0 |      0 |     10 |     1
+  10 |    6 |    4 |    2 |    0 |    2 |     51 |   25.5 |  77.0 |      0 |      0 |     15 |     2
+  11 |    7 |    5 |    2 |    0 |    2 |    109 |   33.1 |  75.9 |      1 |      0 |     22 |     3
+  12 |    8 |    6 |    2 |    0 |    2 |    150 |   34.3 |  76.1 |      1 |      0 |     18 |     2
+  13 |    8 |    6 |    2 |    0 |    2 |    168 |   29.9 |  76.5 |      0 |      0 |     19 |     3
+  14 |    9 |    7 |    2 |    0 |    2 |    176 |   25.0 |  95.7 |      1 |      0 |     23 |     9
+  15 |   10 |    8 |    2 |    0 |    3 |    156 |   27.3 |  77.0 |      1 |      0 |     23 |     3
+  16 |   13 |    9 |    4 |    0 |    3 |    159 |   31.4 |  76.2 |      2 |      0 |     27 |     6
+  17 |   15 |    8 |    7 |    0 |    4 |    157 |   30.4 |  80.1 |      1 |      0 |     39 |     7
+  18 |   21 |   12 |    9 |    0 |    5 |    172 |   24.1 |  76.6 |      5 |      0 |     44 |     9
+  19 |   24 |   14 |   10 |    0 |    6 |    194 |   25.3 |  77.3 |      2 |      0 |     51 |    10
+  20 |   28 |   18 |   10 |    0 |    7 |    190 |   27.6 |  77.5 |      4 |      0 |     56 |    10
+  21 |   32 |   22 |   10 |    0 |    8 |    155 |   27.8 |  93.1 |      4 |      0 |     80 |    16
+  22 |   35 |   25 |   10 |    0 |    9 |    136 |   25.5 |  77.4 |      3 |      0 |     72 |    12
+  23 |   35 |   25 |   10 |    0 |    9 |    136 |   25.6 |  78.0 |      0 |      0 |     61 |    12
+  24 |   39 |   29 |   10 |    0 |    9 |    129 |   29.2 |  81.4 |      4 |      0 |     76 |    16
+  25 |   41 |   31 |   10 |    0 |   10 |    173 |   25.9 |  77.9 |      2 |      0 |     61 |    13
+  26 |   43 |   32 |   11 |    0 |   11 |    187 |   27.9 |  77.4 |      2 |      0 |     77 |    13
+  27 |   43 |   31 |   12 |    0 |   11 |    278 |   27.8 |  77.1 |      0 |      0 |    104 |    19
+  28 |   44 |   32 |   12 |    0 |   11 |    433 |   31.7 |  91.5 |      1 |      0 |    102 |    20
+  29 |   45 |   32 |   13 |    0 |   12 |    615 |   26.4 |  76.7 |      1 |      0 |     88 |    15
+  30 |   48 |   34 |   14 |    0 |   12 |    778 |   29.2 |  76.4 |      3 |      0 |    105 |    18
+  31 |   48 |   32 |   16 |    0 |   12 |    956 |   26.0 |  78.4 |      0 |      0 |    101 |    21
+  32 |   49 |   32 |   17 |    0 |   12 |   1186 |   29.7 |  75.8 |      1 |      0 |    101 |    21
+  33 |   51 |   29 |   22 |    0 |   13 |   1342 |   31.2 |  76.2 |      2 |      0 |    106 |    18
+  34 |   58 |   34 |   24 |    0 |   14 |   1497 |   29.6 |  75.8 |      7 |      0 |    118 |    21
+  35 |   66 |   38 |   26 |    2 |   16 |   1599 |   25.5 |  92.1 |      8 |      0 |    133 |    27
+  36 |   74 |   43 |   30 |    1 |   18 |   1673 |   24.2 |  76.6 |      9 |      1 |    133 |    22
+  37 |   82 |   48 |   33 |    1 |   20 |   1644 |   25.6 |  77.0 |      8 |      0 |    160 |    30
+  38 |   93 |   59 |   33 |    1 |   22 |   1558 |   27.7 |  80.1 |     11 |      0 |    176 |    33
+  39 |  102 |   64 |   37 |    1 |   24 |   1556 |   27.1 |  76.8 |      9 |      0 |    202 |    39
+  40 |  111 |   71 |   39 |    1 |   26 |   1406 |   28.3 |  76.9 |      9 |      0 |    239 |    42
+  41 |  120 |   78 |   41 |    1 |   28 |   1278 |   27.1 |  77.0 |      9 |      0 |    246 |    44
+  42 |  130 |   88 |   41 |    1 |   30 |   1166 |   28.2 |  93.3 |     10 |      0 |    266 |    55
+  43 |  133 |   90 |   42 |    1 |   32 |   1280 |   27.0 |  77.0 |      3 |      0 |    262 |    50
+  44 |  143 |   99 |   43 |    1 |   35 |   1374 |   30.5 |  76.7 |     10 |      0 |    296 |    51
+  45 |  152 |  105 |   46 |    1 |   37 |   1522 |   27.5 |  80.1 |      9 |      0 |    289 |    48
+  46 |  161 |  115 |   43 |    3 |   39 |   1707 |   28.7 |  76.7 |     10 |      1 |    300 |    52
+  47 |  166 |  119 |   44 |    3 |   41 |   1569 |   27.9 |  76.7 |      5 |      0 |    316 |    55
+  48 |  176 |  127 |   46 |    3 |   43 |   1761 |   29.0 |  76.6 |     10 |      0 |    382 |    66
+  49 |  183 |  128 |   53 |    2 |   44 |   1988 |   27.3 |  93.8 |      8 |      1 |    365 |    62
+  50 |  195 |  135 |   57 |    3 |   47 |   2208 |   28.0 |  76.1 |     15 |      3 |    371 |    64
+
+Final population 195, peak 195, births 195, deaths 6, houses built 46, couples 29
+Deaths by cause: OldAge=2, Riot=4
+Simulated 14400 ticks in 1.4s
+```
+Untouched (`--laws none`) the same seed reaches ~560 people and chaos ~56 by year 50; with all laws chaos
+reaches 100 around year 50 with ~200 people. Spiral timing is tuned in M6.
 
 ## Known issues
 - none

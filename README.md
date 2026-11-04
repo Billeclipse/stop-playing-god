@@ -22,7 +22,9 @@ whether you were a good god. See [`docs/plan.md`](docs/plan.md) for the full des
 dotnet build StopPlayingGod.sln
 dotnet test StopPlayingGod.sln
 dotnet run --project tools/Spg.SimRunner -- --seed 42 --years 40
+dotnet run --project tools/Spg.SimRunner -- --seed 42 --years 50 --laws all   # or --laws RestDay,Worship
 ```
+All balance numbers live in `src/Spg.Core/Data/balance.json`; try a tuned copy with `--config my.json`.
 
 ## Godot
 Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build happens automatically).

@@ -50,7 +50,7 @@ public sealed class TestWorld
             Traits = new Traits { Obedience = 0.5, Faith = 0.5, Fertility = 0.5, Greed = 0.5 },
         };
         setup?.Invoke(v);
-        State.Villagers.Add(v);
+        Ctx.AddVillager(v);
         return v;
     }
 

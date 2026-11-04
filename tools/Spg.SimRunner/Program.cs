@@ -14,7 +14,7 @@ try
 {
     options = RunnerOptions.Parse(args);
 }
-catch (Exception ex) when (ex is ArgumentException or FormatException)
+catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException)
 {
     Console.Error.WriteLine(ex.Message);
     return 2;

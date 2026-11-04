@@ -16,11 +16,17 @@ public sealed class DecisionSystem : ISimulationSystem
         var cfg = ctx.Config.Decision;
         var night = ctx.Clock.IsNight(ctx.Tick);
         var needsHousing = NeedsHousing(ctx);
+        var builders = 0;
 
         foreach (var v in ctx.State.Villagers)
         {
             v.PreviousActivity = v.Activity;
-            v.Activity = Choose(ctx, v, night, needsHousing);
+            var canBuild = needsHousing && builders < ctx.Config.Work.MaxBuilders;
+            v.Activity = Choose(ctx, v, night, canBuild);
+            if (v.Activity == Activity.Build)
+            {
+                builders++;
+            }
         }
 
         if (!ctx.Clock.CoversHour(ctx.Tick, cfg.ReproduceHour))
@@ -38,7 +44,7 @@ public sealed class DecisionSystem : ISimulationSystem
         }
     }
 
-    private static Activity Choose(SimContext ctx, Villager v, bool night, bool needsHousing)
+    private static Activity Choose(SimContext ctx, Villager v, bool night, bool canBuild)
     {
         var cfg = ctx.Config.Decision;
         var n = v.Needs;
@@ -72,7 +78,7 @@ public sealed class DecisionSystem : ISimulationSystem
         var work = cfg.WorkWeight * (night ? cfg.NightWorkFactor : 1);
         if (v.Stage != LifeStage.Child)
         {
-            Consider(IsBuilder(ctx, v, needsHousing) ? Activity.Build : Activity.GatherFood, work);
+            Consider(IsBuilder(ctx, v, canBuild) ? Activity.Build : Activity.GatherFood, work);
         }
         else if (ctx.YearsOld(v) >= ctx.Config.Work.ChildWorkAgeYears)
         {
@@ -80,6 +86,16 @@ public sealed class DecisionSystem : ISimulationSystem
         }
 
         Consider(Activity.Socialise, cfg.SocialiseBase + (cfg.SocialiseWeight * (100 - n.Happiness) / 100));
+
+        // Greedy villagers sometimes want more than their share. Whether that is theft depends on the laws.
+        var laws = ctx.Config.Laws;
+        if (best == Activity.Eat && v.Traits.Greed > laws.GreedStealThreshold &&
+            ctx.State.Food >= mealCost * laws.StealMealMultiplier &&
+            ctx.Random.Chance(v.Traits.Greed * laws.StealDesire))
+        {
+            best = Activity.StealFood;
+        }
+
         return best;
     }
 
@@ -91,9 +107,9 @@ public sealed class DecisionSystem : ISimulationSystem
     }
 
     /// <summary>A stable per-villager role (no randomness) so builders don't flicker between jobs each hour.</summary>
-    private static bool IsBuilder(SimContext ctx, Villager v, bool needsHousing)
+    private static bool IsBuilder(SimContext ctx, Villager v, bool canBuild)
     {
-        if (!needsHousing)
+        if (!canBuild)
         {
             return false;
         }

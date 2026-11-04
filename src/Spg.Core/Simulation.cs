@@ -29,6 +29,7 @@ public sealed class Simulation
         Random = random;
         Events = events;
         State = TownSetup.CreateInitialState(config, random, seed);
+        State.DivinePower = config.DivinePower.Start;
         Context = new SimContext(config, State, random, events);
         _systems = SystemPipeline.CreateDefault();
     }
@@ -81,7 +82,7 @@ public sealed class Simulation
 
             if (State.Villagers.Count == 0)
             {
-                EndRun(RunEndReason.Extinction);
+                Context.EndRun(RunEndReason.Extinction);
             }
         }
 
@@ -95,11 +96,5 @@ public sealed class Simulation
         {
             Tick();
         }
-    }
-
-    private void EndRun(RunEndReason reason)
-    {
-        State.RunEnded = true;
-        Events.Publish(new RunEnded(State.Tick, reason));
     }
 }

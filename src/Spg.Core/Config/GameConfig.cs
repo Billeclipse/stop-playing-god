@@ -32,6 +32,10 @@ public sealed record GameConfig
 
     public required LawsConfig Laws { get; init; }
 
+    public required ChaosConfig Chaos { get; init; }
+
+    public required DivinePowerConfig DivinePower { get; init; }
+
     public required TargetsConfig Targets { get; init; }
 
     /// <summary>Name pools; loaded from a separate file, so not part of balance.json.</summary>

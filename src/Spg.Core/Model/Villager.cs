@@ -50,6 +50,19 @@ public sealed class Villager
     /// <summary>Absolute in-game hour until which this villager is inspired (temporary obedience boost).</summary>
     public long InspiredUntilHour { get; set; }
 
+    /// <summary>How many times this villager broke a law.</summary>
+    public int LawsBroken { get; set; }
+
+    public LawId? LastLawBroken { get; set; }
+
+    public long? LastLawBrokenTick { get; set; }
+
+    /// <summary>Day on which this villager last decided whether to obey the Rest Day law.</summary>
+    public long? RestDayDecisionDay { get; set; }
+
+    /// <summary>True if that decision was to work anyway.</summary>
+    public bool RestDayDefiant { get; set; }
+
     /// <summary>Set when something decided this villager dies this tick; the death system resolves it.</summary>
     public DeathCause? PendingDeath { get; set; }
 

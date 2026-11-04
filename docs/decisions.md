@@ -79,3 +79,44 @@ Format: date – decision – reason – alternatives considered.
 
 ### D15. RNG state is not part of `TownState` yet
 - `SeededRandom.State` is public so save/load (out of scope) can persist it next to `TownState`.
+
+## 2026-11-04 – M3 laws, chaos & divine powers
+
+### D16. Laws judge *intentions*
+- Each law is an `ILawRule` (`Laws/`): `IsRelevant` (does the villager's intended activity matter to this law?),
+  `Obey` (rewrite to the lawful activity), optional `OnBroken` / `ApplyStandingDecision`.
+  - *Limit of Children*: a couple at `childLimit` intending `Reproduce` → obey = socialise.
+  - *No Stealing*: greedy villagers sometimes intend `StealFood` (2.5 meals). Without the law that is legal
+    hoarding (no event); with it, obey = a normal meal.
+  - *Rest Day*: intended work on the rest day → obey = socialise (+happiness). Decided **once per villager per
+    rest day** (hourly rolls made one villager break the law ten times a day).
+  - *Worship*: at the worship hour every awake, non-eating villager → obey = worship (faith +).
+- Break chance (`BreakChanceModel`) = base + weights × (1−obedience, 1−faith, greed, unhappiness, crowding) +
+  `extraChancePerActiveLaw` × (active laws − 1), ×2 during mass defiance, inspiration adds obedience, clamped.
+  **More laws = more opportunities and a higher chance per opportunity.**
+
+### D17. Chaos is a smoothed target
+- target = crowding above comfort × w + hunger above comfort × w + `LawBreakPressure` × w + unhappiness × w.
+  `LawBreakPressure` is +1 per break with exponential decay (half-life ≈ 3 days). Chaos drifts toward the target
+  at `driftPerHour`, so it reads as a tide.
+- Law pressure is an *absolute* count, so the same per-person lawlessness causes more chaos in a bigger town –
+  growth itself is the enemy.
+- Thresholds 25/50/75/100 publish `ChaosThresholdCrossed` (rising and falling). At 100 → `TownLost` (once,
+  sticky `TownLostAtTick`); the run does **not** end.
+- Daily chaos events: riot (≥50: happiness crash, few deaths, food loss), fire (≥65: a house burns, residents
+  homeless, some die), mass defiance (≥80: break chances ×2 for 4 days).
+
+### D18. Housing throughput is capped (`work.maxBuilders`)
+- At most 2 villagers build at once and a house costs 120 work-hours, so houses grow roughly linearly while people
+  grow exponentially → crowding is the inevitable long-term chaos driver even with no laws (pillar 1).
+
+### D19. Divine Power & commands
+- Power regenerates from total faith plus a trickle, capped at 100. Bless 15, Smite 10, Inspire 20, Decree and
+  Reset free. Insufficient power → `CommandRejected` event, command returns false.
+- Smite makes witnesses more obedient (fear) and everyone slightly unhappier; `VillagerSmitten` records whether
+  the victim broke a law in the last 3 days (for the Mercy criterion).
+- Decrees: law changes in the same tick count as one decree; each decree costs everyone
+  `faithLossPerRecentChange × recent-change pressure` faith (first change in a while is free).
+- Reset publishes `ResetInvoked` (population, chaos, happiness at that moment), kills everyone with cause `Reset`
+  and ends the run; `RunEnded` fires exactly once (`SimContext.EndRun` is idempotent).
+- Area powers (Bless/Inspire) take a centre tile; Godot uses the selected villager's tile or the plaza.

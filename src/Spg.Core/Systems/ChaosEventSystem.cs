@@ -1,0 +1,80 @@
+using Spg.Core.Config;
+using Spg.Core.Events;
+using Spg.Core.Model;
+using Spg.Core.Randomness;
+
+namespace Spg.Core.Systems;
+
+/// <summary>
+/// Escalating consequences of chaos, rolled once a day: riots (happiness crash), house fires, and mass
+/// defiance (everyone breaks laws more for a while). Each one feeds back into chaos – that is the spiral.
+/// </summary>
+public sealed class ChaosEventSystem : ISimulationSystem
+{
+    /// <inheritdoc />
+    public void Update(SimContext ctx)
+    {
+        if (!ctx.Clock.IsStartOfDay(ctx.Tick) || ctx.State.Villagers.Count == 0)
+        {
+            return;
+        }
+
+        var cfg = ctx.Config.Chaos;
+        if (Rolls(ctx, cfg.Riot))
+        {
+            Riot(ctx, cfg.Riot);
+        }
+
+        if (Rolls(ctx, cfg.Fire) && ctx.State.Houses.Count > 1)
+        {
+            Fire(ctx, cfg.Fire);
+        }
+
+        if (Rolls(ctx, cfg.Defiance) && ctx.Hour >= ctx.State.DefiantUntilHour)
+        {
+            var until = ctx.Hour + (long)(cfg.Defiance.DurationDays * ctx.Clock.HoursPerDay);
+            ctx.State.DefiantUntilHour = until;
+            ctx.Publish(new DefianceSpread(ctx.Tick, until));
+        }
+    }
+
+    private static bool Rolls(SimContext ctx, ChaosEventConfig e) =>
+        ctx.State.Chaos >= e.MinChaos && ctx.Random.Chance(e.DailyChance);
+
+    private static void Riot(SimContext ctx, ChaosEventConfig e)
+    {
+        var deaths = 0;
+        foreach (var v in ctx.State.Villagers)
+        {
+            v.Needs.Happiness = Math.Max(0, v.Needs.Happiness - e.HappinessLoss);
+            if (v.PendingDeath is null && v.Stage != LifeStage.Child && ctx.Random.Chance(e.DeathChance))
+            {
+                v.PendingDeath = DeathCause.Riot;
+                deaths++;
+            }
+        }
+
+        ctx.State.Food -= ctx.State.Food * e.FoodLoss;
+        ctx.Publish(new RiotBroke(ctx.Tick, deaths));
+    }
+
+    private static void Fire(SimContext ctx, ChaosEventConfig e)
+    {
+        var house = ctx.Random.Pick(ctx.State.Houses);
+        var deaths = 0;
+        foreach (var v in ctx.State.Villagers.Where(v => v.HomeId == house.Id))
+        {
+            v.HomeId = null;
+            v.Needs.Happiness = Math.Max(0, v.Needs.Happiness - e.HappinessLoss);
+            if (v.PendingDeath is null && ctx.Random.Chance(e.DeathChance))
+            {
+                v.PendingDeath = DeathCause.Fire;
+                deaths++;
+            }
+        }
+
+        ctx.State.Houses.Remove(house);
+        ctx.State.Food -= ctx.State.Food * e.FoodLoss;
+        ctx.Publish(new HouseBurned(ctx.Tick, house.Id, house.Tile, deaths));
+    }
+}

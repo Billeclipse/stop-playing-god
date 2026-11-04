@@ -82,6 +82,35 @@ public sealed class SimContext
 
     public void Publish(IDomainEvent domainEvent) => Events.Publish(domainEvent);
 
+    /// <summary>Ends the run (once). Further ticks do nothing.</summary>
+    public void EndRun(RunEndReason reason)
+    {
+        if (State.RunEnded)
+        {
+            return;
+        }
+
+        State.RunEnded = true;
+        Publish(new RunEnded(State.Tick, reason));
+    }
+
+    /// <summary>Spends Divine Power, or publishes a rejection and returns false.</summary>
+    public bool TrySpendPower(double cost, string command)
+    {
+        if (State.DivinePower + 1e-9 < cost)
+        {
+            Publish(new CommandRejected(Tick, command, $"Needs {cost:0} Divine Power, has {State.DivinePower:0}."));
+            return false;
+        }
+
+        State.DivinePower = Math.Max(0, State.DivinePower - cost);
+        return true;
+    }
+
+    /// <summary>Villagers within <paramref name="radius"/> tiles (Chebyshev) of <paramref name="centre"/>.</summary>
+    public IEnumerable<Villager> VillagersNear(TilePos centre, int radius) =>
+        State.Villagers.Where(v => Math.Max(Math.Abs(v.Tile.X - centre.X), Math.Abs(v.Tile.Y - centre.Y)) <= radius);
+
     public double YearsOld(Villager villager) => Clock.HoursToYears(villager.AgeHours);
 
     private void RebuildIndex()
