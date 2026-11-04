@@ -23,18 +23,18 @@
   },
   "work": {
     "foodPerMeal": 1, "childMealFactor": 0.6, "hungerReliefPerMeal": 50,
-    "gatherPerHour": 0.3, "harvestSeasonAmplitude": 0.4, "foodSpoilagePerDay": 0.05, "elderEfficiency": 0.6, "childWorkAgeYears": 6, "childEfficiency": 0.5,
-    "buildPerHour": 1, "houseCost": 30, "houseCapacity": 5,
+    "gatherPerHour": 0.27, "harvestSeasonAmplitude": 0.4, "foodSpoilagePerDay": 0.05, "elderEfficiency": 0.6, "childWorkAgeYears": 6, "childEfficiency": 0.5,
+    "buildPerHour": 1, "houseCost": 100, "houseCapacity": 5,
     "builderShare": 0.3, "maxBuilders": 2, "minFoodPerCapitaToBuild": 1.5,
     "socialiseHappinessPerHour": 3, "eatHappiness": 2, "reproduceHappiness": 3
   },
-  "housing": { "pairingChancePerDay": 0.5, "pairingMaxAgeYears": 40, "moveOutAloneAgeYears": 14 },
-  "immigration": { "dailyChance": 0.25, "minAgeYears": 14, "maxAgeYears": 22, "maxPopulation": 40 },
+  "housing": { "pairingChancePerDay": 1, "pairingMaxAgeYears": 40, "moveOutAloneAgeYears": 14 },
+  "immigration": { "dailyChance": 1, "minAgeYears": 14, "maxAgeYears": 22, "maxPopulation": 60 },
   "reproduction": {
-    "chancePerAttempt": 0.7, "minFertilityFactor": 0.5, "maxFertilityFactor": 1.5,
-    "fertileMaxAgeYears": 36, "cooldownHours": 24, "minFoodPerCapita": 2.5, "populationCap": 600
+    "chancePerAttempt": 1, "minFertilityFactor": 0.5, "maxFertilityFactor": 1.5,
+    "fertileMaxAgeYears": 36, "cooldownYears": 1.5, "minFoodPerCapita": 2.5, "populationCap": 600
   },
-  "death": { "oldAgeBaseDailyChance": 0.008, "oldAgeDailyChancePerYear": 0.005, "maxAgeYears": 68, "starvationHoursToDeath": 72 },
+  "death": { "oldAgeChancePerYear": 0.024, "oldAgeChanceIncreasePerYear": 0.0135, "maxAgeYears": 68, "starvationHoursToDeath": 72 },
   "traits": { "inheritanceWeight": 0.6, "mutationSpread": 0.1 },
   "laws": {
     // Break chance per opportunity = base + weights x (1-obedience, 1-faith, greed, 1-happiness/100, crowding above comfort)

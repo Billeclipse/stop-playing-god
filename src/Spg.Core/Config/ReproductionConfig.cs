@@ -14,8 +14,12 @@ public sealed record ReproductionConfig
 
     public required double FertileMaxAgeYears { get; init; }
 
-    /// <summary>In-game hours a mother rests after a birth before the couple can conceive again.</summary>
-    public required double CooldownHours { get; init; }
+    /// <summary>
+    /// In-game years a mother rests after a birth before the couple can conceive again. In years, not hours, because
+    /// it has to be weighed against life stages (children stay home until <c>housing.moveOutAloneAgeYears</c>) and the
+    /// compressed calendar makes a year only a few days long.
+    /// </summary>
+    public required double CooldownYears { get; init; }
 
     /// <summary>Stockpile per villager required to even try (people hold off on children while food is short).</summary>
     public required double MinFoodPerCapita { get; init; }

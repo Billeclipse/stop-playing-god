@@ -588,3 +588,34 @@ Spiral after Group D (20 seeds):
   logical 1280×720 (`canvas_items` stretch), so 1920×1080 shows the same layout scaled; fitting 1280 covers both.
 - **Alternatives:** a second row (eats map height); smaller fonts everywhere (hurts readability); ellipsis on each
   label (needs a width per label, more layout code for the same result).
+
+### D62. Birth cooldown and old-age death in years; time-unit audit
+- **Decision:** `reproduction.cooldownHours` 24 → `reproduction.cooldownYears` 1.5 (converted with the clock;
+  validated > 0 and shorter than the fertile years). `death.oldAgeBaseDailyChance`/`oldAgeDailyChancePerYear` →
+  `death.oldAgeChancePerYear` 0.024 / `oldAgeChanceIncreasePerYear` 0.0135, still rolled once a day as the equivalent
+  daily chance `1 − (1 − p)^(1/daysPerYear)` (≈ the old numbers at 3-day years, but lifespans no longer depend on the
+  days in a year).
+- **Interim tuning so the commit stays green** (final tuning is D65): `reproduction.chancePerAttempt` 0.7 → 1,
+  `housing.pairingChancePerDay` 0.5 → 1, `immigration.dailyChance` 0.25 → 1 and `maxPopulation` 40 → 60,
+  `work.houseCost` 30 → 100, `work.gatherPerHour` 0.3 → 0.27.
+- **Reason:** with 3-day years a 24-hour cooldown let a mother have ~2–3 children a year while they stay home until
+  14 – one family outgrew a 5-person house in about two years (a playtest mother had 27 children). With 1.5 years the
+  birth interval is set by the cooldown, so growth was slower than the 100-people-in-32-years target and the spiral
+  moved to ~33 min: conception and pairing are now near-certain once allowed (the cooldown is the brake), wanderers
+  arrive faster (the founders' children are all siblings and can only pair with newcomers), and houses cost more so
+  housing falls behind the growth instead of keeping up.
+- **Time-unit audit** (every other hour/day value in balance.json and verdict.json):
+  - Changed: `reproduction.cooldownYears`, `death.oldAgeChancePerYear` (both about life stages).
+  - Fine as hours – short, within-a-day or event windows: `hungerPerHour`, `energyDecayPerHour`,
+    `workingEnergyDecayPerHour`, `sleepEnergyRegenPerHour`, `happinessDriftPerHour`, `gatherPerHour`, `buildPerHour`,
+    `socialiseHappinessPerHour`, `restDayHappinessPerHour`, `chaos.driftPerHour`, `lawBreakDecayPerHour`,
+    `baseRegenPerHour`, `regenPerFaithPerHour`, `starvationHoursToDeath` (72 h = one year: starving is not a life
+    stage), `defiance.durationHours`, `recentBreakWindowHours`, `inspireDurationHours`; clock hours `reproduceHour`,
+    `worshipHour`, `nightStartHour`/`nightEndHour`.
+  - Fine as days – once-a-day rolls and decays, where "per day" is how often the rule runs: `pairingChancePerDay`,
+    `immigration.dailyChance`, `riot`/`fire`/`defiance.dailyChance`, `foodSpoilagePerDay`, `unrestDecayPerDay`,
+    `changePressureDecayPerDay`.
+  - Already in years: `aging.*`, `maxAgeYears`, `fertileMaxAgeYears`, `pairingMaxAgeYears`, `moveOutAloneAgeYears`,
+    `immigration.min/maxAgeYears`, `childWorkAgeYears`, `targets.growthWithinYears`, `fairness.flipFlopYears`.
+- **Alternatives:** keep hours and set 36 h (still tied to the calendar's day length); a cooldown of ~1 year (meets
+  the targets with fewer other changes, but the playtest asked for ~1.5).

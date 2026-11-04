@@ -35,8 +35,9 @@ public sealed class DeathSystem : ISimulationSystem
             }
             else if (dailyRoll && v.Stage == LifeStage.Elder)
             {
-                var chance = cfg.OldAgeBaseDailyChance + ((years - ctx.Config.Aging.ElderAgeYears) * cfg.OldAgeDailyChancePerYear);
-                if (ctx.Random.Chance(chance))
+                var perYear = Math.Min(1, cfg.OldAgeChancePerYear + ((years - ctx.Config.Aging.ElderAgeYears) * cfg.OldAgeChanceIncreasePerYear));
+                var perDay = 1 - Math.Pow(1 - perYear, 1.0 / ctx.Config.Time.DaysPerYear);
+                if (ctx.Random.Chance(perDay))
                 {
                     v.PendingDeath = DeathCause.OldAge;
                 }

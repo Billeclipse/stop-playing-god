@@ -177,7 +177,8 @@ public sealed class ConfigValidator
         NonNegative(r.MinFertilityFactor);
         Check(r.MaxFertilityFactor >= r.MinFertilityFactor, "reproduction.maxFertilityFactor must be ≥ minFertilityFactor");
         Check(r.FertileMaxAgeYears > c.Aging.AdultAgeYears, "reproduction.fertileMaxAgeYears must be above aging.adultAgeYears");
-        NonNegative(r.CooldownHours);
+        Check(r.CooldownYears > 0 && r.CooldownYears < r.FertileMaxAgeYears - c.Aging.AdultAgeYears,
+            "reproduction.cooldownYears must be above 0 and shorter than the fertile years (fertileMaxAgeYears − aging.adultAgeYears)");
         NonNegative(r.MinFoodPerCapita);
         Check(r.PopulationCap >= 2, "reproduction.populationCap must be at least 2");
 
@@ -190,8 +191,8 @@ public sealed class ConfigValidator
     {
         _section = "death";
         var d = c.Death;
-        Probability(d.OldAgeBaseDailyChance);
-        Probability(d.OldAgeDailyChancePerYear);
+        Probability(d.OldAgeChancePerYear);
+        Probability(d.OldAgeChanceIncreasePerYear);
         Check(d.MaxAgeYears > c.Aging.ElderAgeYears, "death.maxAgeYears must be above aging.elderAgeYears");
         Positive(d.StarvationHoursToDeath);
     }

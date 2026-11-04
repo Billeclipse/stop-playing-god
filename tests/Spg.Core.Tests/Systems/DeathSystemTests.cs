@@ -32,6 +32,20 @@ public sealed class DeathSystemTests
         Assert.Empty(w.State.Villagers);
     }
 
+    [Theory]
+    [InlineData(0.99, true)]
+    [InlineData(1.01, false)]
+    public void Elders_DieAtTheConfiguredChancePerYear_RolledOnceADay(double rollFactor, bool dies)
+    {
+        var config = TestConfig.Default;
+        var perDay = 1 - Math.Pow(1 - config.Death.OldAgeChancePerYear, 1.0 / config.Time.DaysPerYear);
+        var w = new TestWorld(random: new FixedRandom(perDay * rollFactor));
+        w.AddVillager(ageYears: config.Aging.ElderAgeYears);
+        w.SetTime(1, 0);
+        w.Run(new DeathSystem());
+        Assert.Equal(dies, w.State.Villagers.Count == 0 || w.State.Villagers[0].PendingDeath is not null);
+    }
+
     [Fact]
     public void HealthyAdult_Survives()
     {

@@ -28,6 +28,19 @@ public sealed class ReproductionSystemTests
     }
 
     [Fact]
+    public void AfterABirth_TheMotherRestsForTheConfiguredYears()
+    {
+        var w = new TestWorld(random: new FixedRandom(0));
+        var (woman, man) = w.AddCouple(w.AddHouse().Id);
+        woman.Activity = man.Activity = Activity.Reproduce;
+        w.Run(new ReproductionSystem());
+
+        var rest = woman.FertileAfterHour - w.Ctx.Hour;
+        Assert.Equal(w.Ctx.Clock.YearsToHours(w.Config.Reproduction.CooldownYears), rest);
+        Assert.True(rest > w.Ctx.Clock.YearsToHours(1), "a mother should rest more than a year between children");
+    }
+
+    [Fact]
     public void PartnerNotTrying_NoChild()
     {
         var w = new TestWorld(random: new FixedRandom(0));

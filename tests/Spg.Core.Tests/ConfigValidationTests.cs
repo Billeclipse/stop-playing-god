@@ -47,6 +47,15 @@ public sealed class ConfigValidationTests
         Assert.Contains(c.Validate(), e => e.Contains("housing.moveOutAloneAgeYears", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(30)]
+    public void BirthCooldownOutsideTheFertileYears_IsReported(double years)
+    {
+        var c = TestConfig.Default with { Reproduction = TestConfig.Default.Reproduction with { CooldownYears = years } };
+        Assert.Contains(c.Validate(), e => e.Contains("reproduction.cooldownYears", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void Loader_RejectsAnInvalidFile()
     {
