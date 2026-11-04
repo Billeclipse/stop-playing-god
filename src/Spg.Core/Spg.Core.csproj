@@ -3,6 +3,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <RootNamespace>Spg.Core</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591 (undocumented members) is off: plan requires docs on every public *type*, which a test enforces. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <!-- Default balance config ships next to the assembly AND as an embedded resource,

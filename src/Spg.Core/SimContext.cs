@@ -1,0 +1,95 @@
+using Spg.Core.Config;
+using Spg.Core.Events;
+using Spg.Core.Model;
+using Spg.Core.Randomness;
+using Spg.Core.Time;
+using Spg.Core.World;
+
+namespace Spg.Core;
+
+/// <summary>
+/// Everything a system or command may touch during a tick, bundled so system signatures stay tiny and so
+/// there is exactly one way to reach state, randomness and events (no globals).
+/// </summary>
+public sealed class SimContext
+{
+    private readonly Dictionary<int, Villager> _villagersById = new();
+
+    /// <summary>Creates a context over an existing state.</summary>
+    public SimContext(GameConfig config, TownState state, IRandom random, IEventBus events)
+    {
+        Config = config;
+        State = state;
+        Random = random;
+        Events = events;
+        Clock = new GameClock(config.Time);
+        Layout = new TownLayout(config.Layout);
+        Factory = new VillagerFactory(config, random);
+        RebuildIndex();
+    }
+
+    public GameConfig Config { get; }
+
+    public TownState State { get; }
+
+    public IRandom Random { get; }
+
+    public IEventBus Events { get; }
+
+    public GameClock Clock { get; }
+
+    public TownLayout Layout { get; }
+
+    public VillagerFactory Factory { get; }
+
+    public TownCensus Census { get; } = new();
+
+    /// <summary>The tick being processed.</summary>
+    public long Tick => State.Tick;
+
+    /// <summary>Absolute in-game hour at the start of the current tick.</summary>
+    public long Hour => Clock.HoursAt(State.Tick);
+
+    /// <summary>In-game hours that pass during one tick (multiply per-hour rates by this).</summary>
+    public int HoursPerTick => Clock.HoursPerTick;
+
+    /// <summary>Prepares derived data at the start of a tick.</summary>
+    public void BeginTick()
+    {
+        RebuildIndex();
+        Census.Refresh(State);
+    }
+
+    public Villager? FindVillager(int? id) =>
+        id is { } key && _villagersById.TryGetValue(key, out var v) ? v : null;
+
+    public House? FindHouse(int? id) => id is null ? null : State.Houses.Find(h => h.Id == id);
+
+    /// <summary>Adds a villager (birth or arrival) to the town and the lookup index.</summary>
+    public void AddVillager(Villager villager)
+    {
+        State.Villagers.Add(villager);
+        _villagersById[villager.Id] = villager;
+        State.Stats.PeakPopulation = Math.Max(State.Stats.PeakPopulation, State.Villagers.Count);
+    }
+
+    /// <summary>Removes a villager from the town and the index (deaths only – use the death system).</summary>
+    public void RemoveVillager(Villager villager)
+    {
+        State.Villagers.Remove(villager);
+        _villagersById.Remove(villager.Id);
+    }
+
+    public void Publish(IDomainEvent domainEvent) => Events.Publish(domainEvent);
+
+    public double YearsOld(Villager villager) => Clock.HoursToYears(villager.AgeHours);
+
+    private void RebuildIndex()
+    {
+        _villagersById.Clear();
+        foreach (var v in State.Villagers)
+        {
+            _villagersById[v.Id] = v;
+        }
+    }
+}

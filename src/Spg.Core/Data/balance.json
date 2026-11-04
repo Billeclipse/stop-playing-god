@@ -1,0 +1,40 @@
+{
+  // All balance numbers. Rates are per in-game hour unless the name says otherwise.
+  "time": { "hoursPerTick": 1, "hoursPerDay": 24, "daysPerYear": 12, "daysPerWeek": 7, "nightStartHour": 22, "nightEndHour": 6 },
+  "start": { "ageYears": 20, "food": 60, "hunger": 20, "energy": 80, "happiness": 70 },
+  "layout": { "width": 48, "height": 30, "fieldBandWidth": 6, "houseSpacing": 2, "centreRadius": 3, "gatheringSpread": 1 },
+  "needs": {
+    "hungerPerHour": 4, "sleepingHungerFactor": 0.5, "childHungerFactor": 0.8,
+    "energyDecayPerHour": 3, "workingEnergyDecayPerHour": 5, "sleepEnergyRegenPerHour": 12,
+    "happinessDriftPerHour": 2, "baseHappiness": 65,
+    "hungryThreshold": 60, "hungerUnhappinessPerPoint": 1,
+    "tiredThreshold": 25, "tiredUnhappinessPerPoint": 0.5,
+    "comfortablePeoplePerHouse": 4, "crowdingUnhappinessPerPerson": 4,
+    "homelessUnhappiness": 15, "faithHappinessBonus": 10
+  },
+  "aging": { "adultAgeYears": 15, "elderAgeYears": 55 },
+  "decision": {
+    "eatThreshold": 50, "eatWeight": 1.6,
+    "sleepWeight": 1.0, "nightSleepBonus": 0.6, "wakeEnergy": 90, "continueSleepBonus": 0.8,
+    "workWeight": 0.7, "nightWorkFactor": 0.3,
+    "socialiseWeight": 0.6, "socialiseBase": 0.1,
+    "noise": 0.15, "reproduceHour": 21, "reproduceMaxHunger": 80
+  },
+  "work": {
+    "foodPerMeal": 1, "childMealFactor": 0.6, "hungerReliefPerMeal": 50,
+    "gatherPerHour": 0.3, "foodSpoilagePerDay": 0.02, "elderEfficiency": 0.6, "childWorkAgeYears": 8, "childEfficiency": 0.5,
+    "buildPerHour": 1, "houseCost": 60, "houseCapacity": 5,
+    "buildWhenPeoplePerHouseAbove": 4, "builderShare": 0.3, "minFoodPerCapitaToBuild": 3,
+    "socialiseHappinessPerHour": 3, "eatHappiness": 2, "reproduceHappiness": 3
+  },
+  "housing": { "pairingChancePerDay": 0.15, "pairingMaxAgeYears": 50, "pairingCandidates": 6 },
+  "immigration": { "dailyChance": 0.08, "minAgeYears": 17, "maxAgeYears": 28, "maxPopulation": 40 },
+  "reproduction": {
+    "chancePerAttempt": 0.25, "minFertilityFactor": 0.5, "maxFertilityFactor": 1.5,
+    "fertileMaxAgeYears": 45, "cooldownDays": 7, "minFoodPerCapita": 4, "populationCap": 600
+  },
+  "death": { "oldAgeBaseDailyChance": 0.002, "oldAgeDailyChancePerYear": 0.001, "maxAgeYears": 85, "starvationHoursToDeath": 72 },
+  "traits": { "inheritanceWeight": 0.6, "mutationSpread": 0.1 },
+  "laws": { "stealMealMultiplier": 2.5, "worshipFaithGain": 0.01, "worshipHappiness": 2 },
+  "targets": { "growthPopulation": 100, "growthWithinYears": 40 }
+}

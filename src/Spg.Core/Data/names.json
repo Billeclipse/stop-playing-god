@@ -1,0 +1,17 @@
+{
+  "female": [
+    "Mira", "Tova", "Liss", "Annet", "Brin", "Cela", "Dara", "Elske", "Fenna", "Greta", "Hilde", "Ilse", "Juna",
+    "Kesta", "Lune", "Maren", "Nella", "Orla", "Pella", "Quin", "Rosk", "Saffi", "Tilde", "Una", "Vesna", "Wren",
+    "Yara", "Zelie", "Aino", "Bettle", "Cora", "Delphi", "Edda", "Fia", "Gwen", "Hesta", "Ivy", "Jorun", "Kaia", "Lotte"
+  ],
+  "male": [
+    "Arno", "Bram", "Cael", "Dov", "Edric", "Falk", "Gorm", "Hale", "Ivo", "Jory", "Kell", "Lorn", "Mads", "Nils",
+    "Odo", "Per", "Quill", "Rune", "Sten", "Tobin", "Ulf", "Vale", "Wim", "Yorick", "Zeno", "Aldo", "Benno", "Cosmo",
+    "Dirk", "Emil", "Finn", "Gus", "Hob", "Ian", "Jan", "Kip", "Lev", "Milo", "Noll", "Otto"
+  ],
+  "family": [
+    "Alder", "Brook", "Cotter", "Dunmore", "Ellery", "Fallow", "Gristle", "Hollow", "Ivers", "Juniper", "Kettle",
+    "Lark", "Millward", "Nettle", "Oakes", "Pike", "Quarry", "Rook", "Sedge", "Thatcher", "Umber", "Vetch",
+    "Wicker", "Yarrow"
+  ]
+}

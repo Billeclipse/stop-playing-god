@@ -1,0 +1,59 @@
+using System.Text.Json.Serialization;
+
+namespace Spg.Core.Model;
+
+/// <summary>
+/// One person in the town. Plain data only (ECS-lite): every rule that changes a villager lives in a system.
+/// Ages are stored in in-game hours so the time scale stays configurable.
+/// </summary>
+public sealed class Villager
+{
+    public int Id { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+
+    public string FamilyName { get; set; } = string.Empty;
+
+    public Sex Sex { get; set; }
+
+    public long AgeHours { get; set; }
+
+    public LifeStage Stage { get; set; }
+
+    public Needs Needs { get; set; } = new();
+
+    public Traits Traits { get; set; } = new();
+
+    public Activity Activity { get; set; }
+
+    /// <summary>Activity of the previous tick; lets the activity system move villagers only when they switch tasks.</summary>
+    public Activity PreviousActivity { get; set; }
+
+    public TilePos Tile { get; set; }
+
+    public int? HomeId { get; set; }
+
+    public int? PartnerId { get; set; }
+
+    public int? MotherId { get; set; }
+
+    public int? FatherId { get; set; }
+
+    public int ChildrenCount { get; set; }
+
+    /// <summary>Absolute in-game hour before which this villager cannot conceive again.</summary>
+    public long FertileAfterHour { get; set; }
+
+    /// <summary>Consecutive hours spent at maximum hunger; starvation kills when it reaches the configured limit.</summary>
+    public double StarvingHours { get; set; }
+
+    /// <summary>Absolute in-game hour until which this villager is inspired (temporary obedience boost).</summary>
+    public long InspiredUntilHour { get; set; }
+
+    /// <summary>Set when something decided this villager dies this tick; the death system resolves it.</summary>
+    public DeathCause? PendingDeath { get; set; }
+
+    /// <summary>Display name, e.g. "Mira Alder".</summary>
+    [JsonIgnore]
+    public string FullName => $"{Name} {FamilyName}";
+}

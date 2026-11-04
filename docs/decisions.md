@@ -33,3 +33,49 @@ Format: date – decision – reason – alternatives considered.
 
 ### D6. `tools/verify.sh`
 - One script runs every check in plan section 6 and fails on Godot `ERROR:` lines. Used after each milestone.
+
+## 2026-11-04 – M2 core simulation
+
+### D7. Short years: 12 days per year, 1 tick = 1 hour
+- **Reason:** plan wants 2 → 200 people in 30–40 in-game years *and* a 15–25 minute session. 40 years × 12 days ×
+  24 h = 11,520 ticks ≈ 24 min at 8 ticks/s. Real-length years would need 350k ticks.
+- **Alternatives:** 365-day years with very fast ticks (huge tick counts, nothing visible happens per tick).
+
+### D8. System order: Needs → Aging → Decision → Activity → FoodSpoilage → Housing → Reproduction → Death → Stats
+- The plan's order (Needs → Aging → Work → Reproduction → LawCompliance → Chaos → Death) is kept in spirit, but
+  "Work" is split into **Decision** (utility AI picks an intention) and **Activity** (carries it out). In M3
+  **LawCompliance runs between Decision and Activity**, because a law can only be obeyed or broken *before* the act
+  happens (e.g. Rest Day turns intended work into rest). Chaos and Divine Power run after Reproduction, Death last.
+- Defined once in `SystemPipeline`.
+
+### D9. Hunger direction
+- `Hunger` 0 = full, 100 = starving (matches the word); `Energy`/`Happiness` 100 = best. Documented on `Needs`.
+
+### D10. Reproduction model
+- Eligible couples choose the `Reproduce` activity once a day (at `decision.reproduceHour`); `ReproductionSystem`
+  rolls `chancePerAttempt × fertility factor`. No pregnancy phase; a per-mother cooldown instead.
+- Couples hold off while the stockpile is below `minFoodPerCapita × population` – this stops early famines that
+  killed the First Two in some seeds.
+- A hard `populationCap` (600) protects frame rate; normal play should never reach it.
+- **Why an activity and not a hidden daily roll:** the *Limit of Children* law (M3) needs an intention to forbid.
+
+### D11. Wanderers (immigration)
+- The First Two's children are all siblings and siblings may not pair (cousins may). Without outsiders the town
+  dies with the second generation. Wanderers arrive (daily chance) **only** while a single adult has no possible
+  partner and population < `immigration.maxPopulation`.
+- **Alternatives:** allow sibling pairs (no), spawn more founders (breaks "starts with just two people").
+
+### D12. Child labour and food spoilage
+- Children from `work.childWorkAgeYears` (8) gather at half efficiency – otherwise every large family starved.
+- 2 % of the stockpile rots daily, so a good economy doesn't make food (and Bless) meaningless forever.
+
+### D13. Stable builder roles
+- Whether a worker builds or gathers is a hash of their id (`work.builderShare`), not a per-tick roll, so villagers
+  don't teleport between field and building site every hour. Building happens only when people/house exceeds
+  `work.buildWhenPeoplePerHouseAbove` and food per capita is fine. One construction site at a time.
+
+### D14. Houses never move people out when a single couple lives there
+- Empty houses take the youngest couple (+ their children) from the most crowded house, or a single adult.
+
+### D15. RNG state is not part of `TownState` yet
+- `SeededRandom.State` is public so save/load (out of scope) can persist it next to `TownState`.
