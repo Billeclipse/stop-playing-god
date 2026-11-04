@@ -15,18 +15,12 @@ public sealed class DecisionSystem : ISimulationSystem
     {
         var cfg = ctx.Config.Decision;
         var night = ctx.Clock.IsNight(ctx.Tick);
-        var needsHousing = NeedsHousing(ctx);
-        var builders = 0;
+        var builders = NeedsHousing(ctx) ? PickBuilders(ctx) : NoBuilders;
 
         foreach (var v in ctx.State.Villagers)
         {
             v.PreviousActivity = v.Activity;
-            var canBuild = needsHousing && builders < ctx.Config.Work.MaxBuilders;
-            v.Activity = Choose(ctx, v, night, canBuild);
-            if (v.Activity == Activity.Build)
-            {
-                builders++;
-            }
+            v.Activity = Choose(ctx, v, night, builders.Contains(v.Id));
         }
 
         if (!ctx.Clock.CoversHour(ctx.Tick, cfg.ReproduceHour))
@@ -44,7 +38,7 @@ public sealed class DecisionSystem : ISimulationSystem
         }
     }
 
-    private static Activity Choose(SimContext ctx, Villager v, bool night, bool canBuild)
+    private static Activity Choose(SimContext ctx, Villager v, bool night, bool isBuilder)
     {
         var cfg = ctx.Config.Decision;
         var n = v.Needs;
@@ -75,10 +69,12 @@ public sealed class DecisionSystem : ISimulationSystem
 
         Consider(Activity.Sleep, sleep);
 
-        var work = cfg.WorkWeight * (night ? cfg.NightWorkFactor : 1);
+        // Scarcity makes people work harder: food hovers around the target instead of piling up or collapsing.
+        var shortage = Math.Clamp(1 - (ctx.Census.FoodPerCapita / cfg.FoodTargetPerCapita), 0, 1);
+        var work = (cfg.WorkWeight + (cfg.WorkUrgencyWeight * shortage)) * (night ? cfg.NightWorkFactor : 1);
         if (v.Stage != LifeStage.Child)
         {
-            Consider(IsBuilder(ctx, v, canBuild) ? Activity.Build : Activity.GatherFood, work);
+            Consider(isBuilder ? Activity.Build : Activity.GatherFood, work);
         }
         else if (ctx.YearsOld(v) >= ctx.Config.Work.ChildWorkAgeYears)
         {
@@ -106,15 +102,23 @@ public sealed class DecisionSystem : ISimulationSystem
         return crowded && ctx.Census.FoodPerCapita >= work.MinFoodPerCapitaToBuild;
     }
 
-    /// <summary>A stable per-villager role (no randomness) so builders don't flicker between jobs each hour.</summary>
-    private static bool IsBuilder(SimContext ctx, Villager v, bool canBuild)
-    {
-        if (!canBuild)
-        {
-            return false;
-        }
+    private static readonly HashSet<int> NoBuilders = new();
 
-        var hash = unchecked((uint)v.Id * 2654435761u) % 1000u;
-        return hash < ctx.Config.Work.BuilderShare * 1000;
+    /// <summary>
+    /// The builders of this tick: ceil(builderShare × adults), at least 1, at most maxBuilders, chosen by a stable
+    /// hash of their id. Stable (no randomness) so builders don't flicker between jobs each hour, and never zero, so
+    /// the First Two always get a second house instead of depending on a lucky id.
+    /// </summary>
+    private static HashSet<int> PickBuilders(SimContext ctx)
+    {
+        var work = ctx.Config.Work;
+        var adults = ctx.State.Villagers.Where(v => v.Stage != LifeStage.Child).ToList();
+        var count = Math.Min(work.MaxBuilders, Math.Max(1, (int)Math.Ceiling(work.BuilderShare * adults.Count)));
+        return adults
+            .OrderBy(v => unchecked((uint)v.Id * 2654435761u))
+            .ThenBy(v => v.Id)
+            .Take(count)
+            .Select(v => v.Id)
+            .ToHashSet();
     }
 }

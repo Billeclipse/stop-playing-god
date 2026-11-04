@@ -227,3 +227,65 @@ Format: date – decision – reason – alternatives considered.
   <phrase>" when one kind is a strict majority (`dominantShare` 0.5; ties name nothing). Kind phrases are config.
 - Ambiguous verdict titles use the lowest-scoring criterion (what held the god back), the same rule as Lose;
   Win keeps the highest. Avoids praising-sounding titles chosen for the wrong reason.
+
+## 2026-11-04 – Pacing & stability pass (after M6)
+
+### D33. Chaos is pressure from the first minutes, not a late cliff
+- **Problem (playtest of M6 numbers):** chaos ≈ 0 for the first ~15 real minutes, then a spike; food per villager
+  swung between 1 and 30 (thousands in store), average hunger and happiness were flat (~28 / ~72).
+- **Decision – chaos formula:**
+  - crowding enters as `crowdingWeight × ln(people per house / comfortable)` and law breaks as
+    `lawBreakWeight × √pressure`. Both quantities grow exponentially with population; diminishing curves turn steady
+    exponential growth into steadily rising chaos.
+  - crowding, hunger and unhappiness are multiplied by a **size factor**: `minSizeFactor` (0.65) for the First Two,
+    rising on a log scale to 1 at `sizeReferencePopulation` (300). A hamlet's troubles are small problems, a city's
+    are disorder. Law pressure is already an absolute count and is not scaled.
+  - hunger enters as the **share of hungry villagers** (hunger ≥ `hungryLevel` 60) instead of average hunger:
+    averages hide shortages because people eat at 50.
+- **Alternatives:** a pure population term (not one of the plan's chaos sources), slower drift (only delays spikes),
+  higher fertility (makes the late cliff steeper).
+
+### D34. Food is a tight homeostat with seasons
+- Harvest swings ±40 % over the in-game year (`work.harvestSeasonAmplitude`, `GameClock.Season`); spoilage 5 %/day.
+- Scarcity makes people work: work score + `decision.workUrgencyWeight × shortage`, where shortage = how far food per
+  villager is below `decision.foodTargetPerCapita` (4). Food hovers around a few days of meals and dips every winter
+  instead of piling up or collapsing. Without this homeostat every tighter setting either starved the First Two or
+  went back to surplus.
+- Couples hold off below 2.5 food per villager (was 4); builders need only 1.5 per villager (was 3), otherwise tight
+  food blocked the second house forever.
+- Bless scales with the town: `blessFood + blessFoodPerVillager × population` (40 + 2/villager), so it still matters
+  when the stockpile is a few days deep.
+- The HUD shows "(lean season)" / "(good harvest)" next to food so dips are explainable.
+
+### D35. Happiness reacts to the town
+- Crowding now uses the villager's **own house** (so the first house feels it), −3 per person above comfort.
+- Laws chafe: −3 per active law × (1 − obedience). Fear: −0.1 per point of chaos (a stable feedback loop that turns
+  trouble into a spiral; 0.25 made happiness collapse to ~0). Hunger hurts from 40 (was 60). Base 70 (was 65).
+
+### D36. Builders are ranked, never zero
+- Builders are the ceil(builderShare × adults) adults with the lowest id-hash (≥ 1, ≤ maxBuilders). Before, each
+  villager's role came from its own hash, so in some seeds neither founder could ever build and the opening differed
+  wildly between seeds. Houses are built when people per house exceeds 5 (was 4).
+
+### D37. Pacing is measured per real minute
+- `SimRunner --report minutes` prints, per real minute at 1x, the median across seeds of population, food per
+  villager, hunger, hungry share, happiness, laws broken and chaos. `PacingTests` pins: median chaos during minute 5
+  > 10 and the medians of minutes 5–9 < 10–14 < 15–19, for untouched and all-laws runs (7 seeds); and food per
+  villager never exceeds 25 while dipping below 4.
+- Verdict weights were deliberately **not** changed. Note: happiness now averages ~45–55, so Wellbeing scores
+  negative in most runs (an untouched run still Wins; see progress.md). Revisit with the Verdict.
+
+### D38. Reason templates pluralize
+- `ReasonText` supports `{key|singular|plural}`; the word agrees with how the number is printed ("1 person",
+  "2 people", "1.5 people"). Every `{count}`/`{years}` template uses it; the innocent-victims text no longer says
+  "1 of the 1 people". A reflection-driven test renders every template with 1 and 2.
+
+### D39. No per-frame Godot allocations; a long soak run guards it
+- VillagerDot and ScreenFx animate with timers driven from `_Process` (no Tween objects); the HUD caches the chaos
+  bar's StyleBoxFlat and only touches widgets whose value changed; EventFeed and VerdictScreen reuse fixed label
+  pools; TownView reuses its occupancy dictionary.
+- `Tests/LongRun.tscn` (≈ 50 in-game years, all laws, Bless/Inspire/Smite, Reset + Verdict, a second world, quit)
+  runs in verify.sh as `godot --headless --path godot --fixed-fps 30 res://Tests/LongRun.tscn` and fails on any
+  `leaked` / `ERROR` / `FATAL` line. `--fixed-fps 30` at 8 ticks per frame is what reproduced the old bug headless
+  (20,046 "Leaked unsafe reference" lines and an abort at quit with the M6 scripts; 0 with the fix). Without fixed
+  fps, or with faster fast-forwarding, the old code also passed – so those settings matter.

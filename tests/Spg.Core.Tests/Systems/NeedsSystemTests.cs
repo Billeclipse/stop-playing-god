@@ -36,6 +36,40 @@ public sealed class NeedsSystemTests
         Assert.Equal(2 * w.Config.Time.HoursPerTick, v.StarvingHours);
     }
 
+    private static double HappinessAfterADay(Action<TestWorld, Villager> setup)
+    {
+        var w = new TestWorld();
+        var v = w.AddVillager(homeId: w.AddHouse().Id, setup: x => { x.Needs.Happiness = 60; x.Traits.Obedience = 0; });
+        setup(w, v);
+        for (var i = 0; i < 24; i++)
+        {
+            v.Needs.Hunger = 0;
+            v.Needs.Energy = 80;
+            w.Run(new NeedsSystem());
+        }
+
+        return v.Needs.Happiness;
+    }
+
+    [Fact]
+    public void CrowdedOwnHouse_LawsAndChaos_EachLowerHappiness()
+    {
+        var calm = HappinessAfterADay((_, _) => { });
+        var crowded = HappinessAfterADay((w, v) =>
+        {
+            for (var i = 0; i < 8; i++)
+            {
+                w.AddVillager(homeId: v.HomeId);
+            }
+        });
+        var ruled = HappinessAfterADay((w, _) => w.State.ActiveLaws.AddRange(Enum.GetValues<LawId>()));
+        var fearful = HappinessAfterADay((w, _) => w.State.Chaos = 90);
+
+        Assert.True(crowded < calm - 5, $"crowded {crowded:F1} vs calm {calm:F1}");
+        Assert.True(ruled < calm - 5, $"ruled {ruled:F1} vs calm {calm:F1}");
+        Assert.True(fearful < calm - 5, $"fearful {fearful:F1} vs calm {calm:F1}");
+    }
+
     [Fact]
     public void Homeless_StarvingVillager_BecomesUnhappy()
     {

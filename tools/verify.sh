@@ -11,9 +11,10 @@ step() { echo; echo "=== $* ==="; }
 
 check_godot_log() {
   local log="$1"
-  if grep -E "(^|[^A-Z_])(SCRIPT )?ERROR:" "$log" >/dev/null; then
-    echo "Godot reported errors:"
-    grep -E "(SCRIPT )?ERROR:" "$log" | head -40
+  # ERROR: / SCRIPT ERROR: lines, FATAL conditions and "Leaked ..." object reports at shutdown all count as failures.
+  if grep -iE "(^|[^A-Z_])(SCRIPT )?ERROR:|FATAL|leaked" "$log" >/dev/null; then
+    echo "Godot reported errors ($(grep -ciE "ERROR:|FATAL|leaked" "$log") lines):"
+    grep -iE "(SCRIPT )?ERROR:|FATAL|leaked" "$log" | head -40
     exit 1
   fi
 }
@@ -48,5 +49,15 @@ tail -n 25 "$LOG_DIR/smoke.log"
 check_godot_log "$LOG_DIR/smoke.log"
 grep -q "SMOKE TEST PASSED" "$LOG_DIR/smoke.log" || { echo "SMOKE TEST PASSED not printed"; exit 1; }
 [ "$code" -eq 0 ] || { echo "Godot exited with $code"; exit 1; }
+
+step "Godot long run (decades at max speed, then quit – no leaks allowed)"
+set +e
+godot --headless --path godot --fixed-fps 30 res://Tests/LongRun.tscn >"$LOG_DIR/longrun.log" 2>&1
+code=$?
+set -e
+grep -E "\[long\]|LONG RUN" "$LOG_DIR/longrun.log" || true
+check_godot_log "$LOG_DIR/longrun.log"
+grep -q "LONG RUN PASSED" "$LOG_DIR/longrun.log" || { echo "LONG RUN PASSED not printed"; tail -n 20 "$LOG_DIR/longrun.log"; exit 1; }
+[ "$code" -eq 0 ] || { echo "Godot long run exited with $code"; exit 1; }
 
 echo; echo "ALL CHECKS PASSED"

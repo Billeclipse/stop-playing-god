@@ -13,7 +13,8 @@ public sealed class NeedsSystem : ISimulationSystem
     {
         var cfg = ctx.Config.Needs;
         double h = ctx.HoursPerTick;
-        var crowdingPenalty = Math.Max(0, ctx.Census.PeoplePerHouse - cfg.ComfortablePeoplePerHouse) * cfg.CrowdingUnhappinessPerPerson;
+        var fear = ctx.State.Chaos * cfg.ChaosUnhappinessPerPoint;
+        var activeLaws = ctx.State.ActiveLaws.Count;
 
         foreach (var v in ctx.State.Villagers)
         {
@@ -30,11 +31,15 @@ public sealed class NeedsSystem : ISimulationSystem
                 : -(working ? cfg.WorkingEnergyDecayPerHour : cfg.EnergyDecayPerHour);
             n.Energy = Math.Clamp(n.Energy + (energyDelta * h), 0, 100);
 
+            var home = ctx.FindHouse(v.HomeId);
+            var crowding = home is null ? 0 : Math.Max(0, ctx.Census.Occupancy(home.Id) - cfg.ComfortablePeoplePerHouse) * cfg.CrowdingUnhappinessPerPerson;
             var target = cfg.BaseHappiness
                          - (Math.Max(0, n.Hunger - cfg.HungryThreshold) * cfg.HungerUnhappinessPerPoint)
                          - (Math.Max(0, cfg.TiredThreshold - n.Energy) * cfg.TiredUnhappinessPerPoint)
-                         - crowdingPenalty
-                         - (ctx.FindHouse(v.HomeId) is null ? cfg.HomelessUnhappiness : 0)
+                         - crowding
+                         - (home is null ? cfg.HomelessUnhappiness : 0)
+                         - (activeLaws * cfg.LawBurdenPerLaw * (1 - v.Traits.Obedience))
+                         - fear
                          + (v.Traits.Faith * cfg.FaithHappinessBonus);
             target = Math.Clamp(target, 0, 100);
             var step = cfg.HappinessDriftPerHour * h;

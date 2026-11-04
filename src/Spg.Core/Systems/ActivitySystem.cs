@@ -17,6 +17,7 @@ public sealed class ActivitySystem : ISimulationSystem
         double h = ctx.HoursPerTick;
         var state = ctx.State;
 
+        var season = ctx.Clock.Season(ctx.Tick, work.HarvestSeasonAmplitude);
         var restDay = state.IsLawActive(LawId.RestDay) && ctx.Clock.DayOfWeek(ctx.Tick) == ctx.Config.Laws.RestDayOfWeek;
 
         foreach (var v in state.Villagers)
@@ -37,7 +38,7 @@ public sealed class ActivitySystem : ISimulationSystem
                     Eat(ctx, v, ctx.Config.Laws.StealMealMultiplier);
                     break;
                 case Activity.GatherFood:
-                    state.Food += work.GatherPerHour * h * efficiency;
+                    state.Food += work.GatherPerHour * h * efficiency * season;
                     break;
                 case Activity.Build:
                     Build(ctx, work.BuildPerHour * h * efficiency);

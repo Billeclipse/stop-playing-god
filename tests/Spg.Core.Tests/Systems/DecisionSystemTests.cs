@@ -47,6 +47,50 @@ public sealed class DecisionSystemTests
     }
 
     [Fact]
+    public void Scarcity_MakesMorePeopleWork()
+    {
+        int Workers(double food)
+        {
+            var w = new TestWorld(food: food);
+            w.SetTime(0, 12);
+            var home = w.AddHouse().Id;
+            var people = Enumerable.Range(0, 30)
+                .Select(_ => w.AddVillager(homeId: home, setup: x => { x.Needs.Energy = 90; x.Needs.Happiness = 10; x.Needs.Hunger = 0; }))
+                .ToList();
+            w.Run(new DecisionSystem());
+            return people.Count(v => v.Activity is Activity.GatherFood or Activity.Build);
+        }
+
+        var plenty = Workers(100_000);
+        var none = Workers(0);
+        Assert.Equal(30, none);
+        Assert.True(plenty < none, $"{plenty} worked with plenty of food");
+    }
+
+    [Fact]
+    public void TheFirstTwo_AlwaysHaveABuilder_WhenHousingIsNeeded()
+    {
+        var w = new TestWorld(food: 1000);
+        w.SetTime(0, 12);
+        var home = w.AddHouse().Id;
+        var (a, b) = w.AddCouple(home);
+        for (var i = 0; i < 6; i++)
+        {
+            w.AddVillager(ageYears: 2, homeId: home);
+        }
+
+        foreach (var v in new[] { a, b })
+        {
+            v.Needs.Energy = 100;
+            v.Needs.Happiness = 100;
+            v.Needs.Hunger = 0;
+        }
+
+        w.Run(new DecisionSystem());
+        Assert.Contains(Activity.Build, new[] { a.Activity, b.Activity });
+    }
+
+    [Fact]
     public void YoungChild_NeverWorks()
     {
         var w = new TestWorld();

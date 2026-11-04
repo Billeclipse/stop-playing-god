@@ -3,12 +3,21 @@ using Spg.Core.Model;
 
 namespace StopPlayingGod;
 
-/// <summary>One villager on screen: a coloured circle (by age group) that glides between tiles.</summary>
+/// <summary>
+/// One villager on screen: a coloured circle (by age group) that glides between tiles and flashes red when it
+/// breaks a law. Animated with plain timers advanced by <see cref="VillagersLayer"/> – no Tween objects, so a
+/// town of hundreds allocates nothing per move or flash.
+/// </summary>
 public sealed partial class VillagerDot : Node2D
 {
     private const float MoveSeconds = 0.6f;
-    private Tween? _move;
+    private const float FlashSeconds = 0.5f;
+    private static readonly Color FlashColour = Palette.LawBroken * 1.6f;
+
+    private Vector2 _from;
     private Vector2 _target;
+    private float _move = 1;
+    private float _flash;
     private Color _colour = Palette.Adult;
     private bool _selected;
     private float _radius = 4;
@@ -20,7 +29,9 @@ public sealed partial class VillagerDot : Node2D
         VillagerId = villager.Id;
         _radius = radius;
         Position = position;
+        _from = position;
         _target = position;
+        _move = 1;
         _colour = Palette.ForStage(villager.Stage);
     }
 
@@ -38,10 +49,26 @@ public sealed partial class VillagerDot : Node2D
             return;
         }
 
+        _from = Position;
         _target = target;
-        _move?.Kill();
-        _move = CreateTween();
-        _move.TweenProperty(this, "position", target, MoveSeconds).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _move = 0;
+    }
+
+    /// <summary>Advances movement and flash; called once per frame by the layer.</summary>
+    public void Advance(float delta)
+    {
+        if (_move < 1)
+        {
+            _move = Mathf.Min(1, _move + (delta / MoveSeconds));
+            var eased = (1 - Mathf.Cos(Mathf.Pi * _move)) / 2;
+            Position = _from.Lerp(_target, eased);
+        }
+
+        if (_flash > 0)
+        {
+            _flash = Mathf.Max(0, _flash - delta);
+            Modulate = Colors.White.Lerp(FlashColour, _flash / FlashSeconds);
+        }
     }
 
     public bool Selected
@@ -58,12 +85,7 @@ public sealed partial class VillagerDot : Node2D
     }
 
     /// <summary>Red flash when this villager breaks a law.</summary>
-    public void FlashLawBroken()
-    {
-        Modulate = Palette.LawBroken * 1.6f;
-        var tween = CreateTween();
-        tween.TweenProperty(this, "modulate", Colors.White, 0.5f);
-    }
+    public void FlashLawBroken() => _flash = FlashSeconds;
 
     public override void _Draw()
     {

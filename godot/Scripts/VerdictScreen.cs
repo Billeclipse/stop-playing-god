@@ -10,6 +10,7 @@ public sealed partial class VerdictScreen : CanvasLayer
 {
     private Label _outcome = null!;
     private Label _title = null!;
+    private readonly Label[] _reasonLines = new Label[8];
     private VBoxContainer _reasons = null!;
     private Label _stats = null!;
 
@@ -50,6 +51,14 @@ public sealed partial class VerdictScreen : CanvasLayer
         _reasons = new VBoxContainer();
         _reasons.AddThemeConstantOverride("separation", 6);
         col.AddChild(_reasons);
+        for (var i = 0; i < _reasonLines.Length; i++)
+        {
+            var label = Ui.Label(string.Empty, 16);
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            label.CustomMinimumSize = new Vector2(660, 0);
+            _reasons.AddChild(label);
+            _reasonLines[i] = label;
+        }
         col.AddChild(new HSeparator());
         _stats = Ui.Label(size: 13, colour: Palette.TextDim);
         _stats.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -72,18 +81,11 @@ public sealed partial class VerdictScreen : CanvasLayer
         _outcome.AddThemeColorOverride("font_color", colour);
         _title.Text = verdict.Title;
 
-        foreach (var child in _reasons.GetChildren())
+        for (var i = 0; i < _reasonLines.Length; i++)
         {
-            _reasons.RemoveChild(child);
-            child.QueueFree();
-        }
-
-        foreach (var reason in verdict.Reasons)
-        {
-            var label = Ui.Label("•  " + reason, 16);
-            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            label.CustomMinimumSize = new Vector2(660, 0);
-            _reasons.AddChild(label);
+            var has = i < verdict.Reasons.Count;
+            _reasonLines[i].Text = has ? "•  " + verdict.Reasons[i] : string.Empty;
+            _reasonLines[i].Visible = has;
         }
 
         var smitten = summary.DeathsByCause.GetValueOrDefault(DeathCause.Smitten);

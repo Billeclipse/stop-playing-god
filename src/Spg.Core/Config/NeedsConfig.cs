@@ -30,7 +30,14 @@ public sealed record NeedsConfig
 
     public required double ComfortablePeoplePerHouse { get; init; }
 
+    /// <summary>Happiness lost per person above comfort in the villager's *own* house (so the first house feels it).</summary>
     public required double CrowdingUnhappinessPerPerson { get; init; }
+
+    /// <summary>Happiness lost per active law, scaled by (1 − obedience): rules chafe, more for the defiant.</summary>
+    public required double LawBurdenPerLaw { get; init; }
+
+    /// <summary>Happiness lost per point of town chaos (fear) – the feedback loop that turns trouble into a spiral.</summary>
+    public required double ChaosUnhappinessPerPoint { get; init; }
 
     public required double HomelessUnhappiness { get; init; }
 

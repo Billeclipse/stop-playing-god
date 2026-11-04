@@ -15,11 +15,14 @@ public sealed record RunnerOptions
     /// <summary>Scripted god behaviour: none, smite, meddle (see <see cref="Strategies"/>).</summary>
     public string Strategy { get; init; } = "none";
 
-    /// <summary>"table" (yearly table, default) or "spiral" (multi-seed spiral timing report).</summary>
+    /// <summary>"table" (yearly table, default), "spiral" (multi-seed spiral timing) or "minutes" (chaos per real minute).</summary>
     public string Report { get; init; } = "table";
 
     /// <summary>Number of consecutive seeds (starting at <see cref="Seed"/>) for the spiral report.</summary>
     public int Seeds { get; init; } = 10;
+
+    /// <summary>Real minutes at 1x covered by the minute report.</summary>
+    public int Minutes { get; init; } = 25;
 
     /// <summary>Issue a Reset after the last year and print the Verdict.</summary>
     public bool ResetAtEnd { get; init; } = true;
@@ -41,6 +44,7 @@ public sealed record RunnerOptions
                 "--no-reset" => options with { ResetAtEnd = false },
                 "--report" => options with { Report = Next() },
                 "--seeds" => options with { Seeds = int.Parse(Next()) },
+                "--minutes" => options with { Minutes = int.Parse(Next()) },
                 "--help" or "-h" => throw new ArgumentException(Usage),
                 _ => throw new ArgumentException($"Unknown argument '{args[i]}'.\n{Usage}"),
             };
@@ -49,5 +53,5 @@ public sealed record RunnerOptions
         return options;
     }
 
-    public const string Usage = "Usage: Spg.SimRunner [--seed 42] [--years 40] [--laws none|all|Law1,Law2] [--strategy none|smite|meddle] [--no-reset] [--report table|spiral] [--seeds 10] [--config balance.json]";
+    public const string Usage = "Usage: Spg.SimRunner [--seed 42] [--years 40] [--laws none|all|Law1,Law2] [--strategy none|smite|meddle] [--no-reset] [--report table|spiral|minutes] [--seeds 10] [--minutes 25] [--config balance.json]";
 }

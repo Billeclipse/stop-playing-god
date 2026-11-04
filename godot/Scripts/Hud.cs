@@ -20,6 +20,7 @@ public sealed partial class Hud : CanvasLayer
     private ProgressBar _powerBar = null!;
     private Label _chaosLabel = null!;
     private ProgressBar _chaosBar = null!;
+    private StyleBoxFlat _chaosFill = null!;
     private Label _clock = null!;
     private Label _inspector = null!;
     private Button _bless = null!;
@@ -55,41 +56,82 @@ public sealed partial class Hud : CanvasLayer
         root.AddChild(BuildSidePanel());
     }
 
+    /// <summary>
+    /// Updates every widget from Core state. Called every frame, so it only touches a widget when its value
+    /// actually changed and never creates Godot objects (the chaos bar's style box is cached and recoloured).
+    /// </summary>
     public void Refresh(Simulation sim, int speed, Villager? selected)
     {
         var s = sim.State;
-        _population.Text = $"Population {s.Population}";
-        _food.Text = $"Food {s.Food:0}";
-        _power.Text = $"Divine Power {s.DivinePower:0}";
-        _powerBar.Value = s.DivinePower;
-        _chaosBar.Value = s.Chaos;
-        _chaosLabel.Text = s.TownLost ? "CHAOS – TOWN LOST" : $"Chaos {s.Chaos:0}";
-        Ui.SetBarColour(_chaosBar, ChaosColour(s.Chaos));
+        var season = sim.Clock.Season(s.Tick, sim.Config.Work.HarvestSeasonAmplitude);
+        var harvest = season > 1.15 ? "  (good harvest)" : season < 0.85 ? "  (lean season)" : string.Empty;
+        SetText(_population, $"Population {s.Population}");
+        SetText(_food, $"Food {s.Food:0}{harvest}");
+        SetText(_power, $"Divine Power {s.DivinePower:0}");
+        SetValue(_powerBar, Math.Round(s.DivinePower));
+        SetValue(_chaosBar, Math.Round(s.Chaos));
+        SetText(_chaosLabel, s.TownLost ? "CHAOS – TOWN LOST" : $"Chaos {s.Chaos:0}");
+        var chaosColour = ChaosColour(s.Chaos);
+        if (_chaosFill.BgColor != chaosColour)
+        {
+            _chaosFill.BgColor = chaosColour;
+        }
 
         var clock = sim.Clock;
-        _clock.Text = $"Year {clock.YearAt(s.Tick) + 1}  Day {(clock.DayAt(s.Tick) % sim.Config.Time.DaysPerYear) + 1}  {clock.HourOfDay(s.Tick):00}:00";
+        SetText(_clock, $"Year {clock.YearAt(s.Tick) + 1}  Day {clock.DayOfYear(s.Tick) + 1}  {clock.HourOfDay(s.Tick):00}:00");
         foreach (var (value, button) in _speedButtons)
         {
-            button.Modulate = value == speed ? Palette.Good : Colors.White;
+            var modulate = value == speed ? Palette.Good : Colors.White;
+            if (button.Modulate != modulate)
+            {
+                button.Modulate = modulate;
+            }
         }
 
         foreach (var (law, button) in _lawButtons)
         {
-            button.SetPressedNoSignal(s.IsLawActive(law));
+            if (button.ButtonPressed != s.IsLawActive(law))
+            {
+                button.SetPressedNoSignal(s.IsLawActive(law));
+            }
         }
 
         var dp = sim.Config.DivinePower;
-        _bless.Disabled = s.DivinePower < dp.BlessCost || s.RunEnded;
-        _inspire.Disabled = s.DivinePower < dp.InspireCost || s.RunEnded;
-        _smite.Disabled = s.DivinePower < dp.SmiteCost || selected is null || s.RunEnded;
-        _reset.Disabled = s.RunEnded;
+        SetDisabled(_bless, s.DivinePower < dp.BlessCost || s.RunEnded);
+        SetDisabled(_inspire, s.DivinePower < dp.InspireCost || s.RunEnded);
+        SetDisabled(_smite, s.DivinePower < dp.SmiteCost || selected is null || s.RunEnded);
+        SetDisabled(_reset, s.RunEnded);
         if (_resetArmedUntil > 0 && Time.GetTicksMsec() / 1000.0 > _resetArmedUntil)
         {
             _resetArmedUntil = 0;
             _reset.Text = "THE RESET";
         }
 
-        _inspector.Text = selected is null ? "Click a villager to inspect them." : Describe(sim, selected);
+        SetText(_inspector, selected is null ? "Click a villager to inspect them." : Describe(sim, selected));
+    }
+
+    private static void SetText(Label label, string text)
+    {
+        if (label.Text != text)
+        {
+            label.Text = text;
+        }
+    }
+
+    private static void SetValue(Godot.Range bar, double value)
+    {
+        if (Math.Abs(bar.Value - value) > 0.001)
+        {
+            bar.Value = value;
+        }
+    }
+
+    private static void SetDisabled(BaseButton button, bool disabled)
+    {
+        if (button.Disabled != disabled)
+        {
+            button.Disabled = disabled;
+        }
     }
 
     private Control BuildTopBar()
@@ -116,7 +158,7 @@ public sealed partial class Hud : CanvasLayer
 
         var chaosBox = new HBoxContainer();
         _chaosLabel = Ui.Label();
-        _chaosBar = Ui.Bar(Palette.Good);
+        (_chaosBar, _chaosFill) = Ui.BarWithFill(Palette.Good);
         _chaosBar.CustomMinimumSize = new Vector2(150, 14);
         chaosBox.AddChild(_chaosLabel);
         chaosBox.AddChild(_chaosBar);

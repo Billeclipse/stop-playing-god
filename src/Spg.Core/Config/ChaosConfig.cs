@@ -8,12 +8,26 @@ public sealed record ChaosConfig
 {
     public required double DriftPerHour { get; init; }
 
+    /// <summary>
+    /// Population at which crowding, hunger and unhappiness count fully toward chaos. Smaller towns count less
+    /// (log scale): a hamlet's troubles stay small problems, a city's become disorder. Because population grows
+    /// exponentially, this makes pressure rise steadily over time instead of spiking late.
+    /// </summary>
+    public required double SizeReferencePopulation { get; init; }
+
+    /// <summary>Size factor for the smallest town (the First Two).</summary>
+    public required double MinSizeFactor { get; init; }
+
+    /// <summary>Chaos per unit of ln(people per house / comfortable).</summary>
     public required double CrowdingWeight { get; init; }
 
-    public required double HungerComfort { get; init; }
+    /// <summary>Hunger at or above which a villager counts as hungry.</summary>
+    public required double HungryLevel { get; init; }
 
+    /// <summary>Chaos when every villager is hungry (scaled by the hungry share). Shortages show up, averages don't.</summary>
     public required double HungerWeight { get; init; }
 
+    /// <summary>Chaos per √(recent law-break pressure).</summary>
     public required double LawBreakWeight { get; init; }
 
     public required double LawBreakDecayPerHour { get; init; }

@@ -6,32 +6,32 @@
   "needs": {
     "hungerPerHour": 4, "sleepingHungerFactor": 0.5, "childHungerFactor": 0.8,
     "energyDecayPerHour": 3, "workingEnergyDecayPerHour": 5, "sleepEnergyRegenPerHour": 12,
-    "happinessDriftPerHour": 2, "baseHappiness": 65,
-    "hungryThreshold": 60, "hungerUnhappinessPerPoint": 1,
+    "happinessDriftPerHour": 2, "baseHappiness": 70,
+    "hungryThreshold": 40, "hungerUnhappinessPerPoint": 1,
     "tiredThreshold": 25, "tiredUnhappinessPerPoint": 0.5,
-    "comfortablePeoplePerHouse": 4, "crowdingUnhappinessPerPerson": 4,
+    "comfortablePeoplePerHouse": 4, "crowdingUnhappinessPerPerson": 3, "lawBurdenPerLaw": 3, "chaosUnhappinessPerPoint": 0.1,
     "homelessUnhappiness": 15, "faithHappinessBonus": 10
   },
   "aging": { "adultAgeYears": 14, "elderAgeYears": 55 },
   "decision": {
     "eatThreshold": 50, "eatWeight": 1.6,
     "sleepWeight": 1.0, "nightSleepBonus": 0.6, "wakeEnergy": 90, "continueSleepBonus": 0.8,
-    "workWeight": 0.7, "nightWorkFactor": 0.3,
+    "workWeight": 0.7, "foodTargetPerCapita": 4, "workUrgencyWeight": 0.8, "nightWorkFactor": 0.3,
     "socialiseWeight": 0.6, "socialiseBase": 0.1,
     "noise": 0.15, "reproduceHour": 21, "reproduceMaxHunger": 80
   },
   "work": {
     "foodPerMeal": 1, "childMealFactor": 0.6, "hungerReliefPerMeal": 50,
-    "gatherPerHour": 0.3, "foodSpoilagePerDay": 0.02, "elderEfficiency": 0.6, "childWorkAgeYears": 7, "childEfficiency": 0.5,
+    "gatherPerHour": 0.3, "harvestSeasonAmplitude": 0.4, "foodSpoilagePerDay": 0.05, "elderEfficiency": 0.6, "childWorkAgeYears": 7, "childEfficiency": 0.5,
     "buildPerHour": 1, "houseCost": 120, "houseCapacity": 5,
-    "buildWhenPeoplePerHouseAbove": 4, "builderShare": 0.3, "maxBuilders": 2, "minFoodPerCapitaToBuild": 3,
+    "buildWhenPeoplePerHouseAbove": 5, "builderShare": 0.3, "maxBuilders": 2, "minFoodPerCapitaToBuild": 1.5,
     "socialiseHappinessPerHour": 3, "eatHappiness": 2, "reproduceHappiness": 3
   },
   "housing": { "pairingChancePerDay": 0.15, "pairingMaxAgeYears": 50, "pairingCandidates": 6 },
   "immigration": { "dailyChance": 0.08, "minAgeYears": 17, "maxAgeYears": 28, "maxPopulation": 40 },
   "reproduction": {
     "chancePerAttempt": 0.28, "minFertilityFactor": 0.5, "maxFertilityFactor": 1.5,
-    "fertileMaxAgeYears": 45, "cooldownDays": 7, "minFoodPerCapita": 4, "populationCap": 600
+    "fertileMaxAgeYears": 45, "cooldownDays": 7, "minFoodPerCapita": 2.5, "populationCap": 600
   },
   "death": { "oldAgeBaseDailyChance": 0.002, "oldAgeDailyChancePerYear": 0.001, "maxAgeYears": 85, "starvationHoursToDeath": 72 },
   "traits": { "inheritanceWeight": 0.6, "mutationSpread": 0.1 },
@@ -48,10 +48,10 @@
     "faithLossPerRecentChange": 0.03, "changePressureDecayPerDay": 0.15
   },
   "chaos": {
-    "driftPerHour": 0.5,
-    "crowdingWeight": 18, "hungerComfort": 35, "hungerWeight": 40,
-    "lawBreakWeight": 0.5, "lawBreakDecayPerHour": 0.01,
-    "happinessComfort": 60, "unhappinessWeight": 40,
+    "driftPerHour": 0.5, "sizeReferencePopulation": 300, "minSizeFactor": 0.65,
+    "crowdingWeight": 80, "hungryLevel": 60, "hungerWeight": 120,
+    "lawBreakWeight": 3.5, "lawBreakDecayPerHour": 0.01,
+    "happinessComfort": 65, "unhappinessWeight": 40,
     "thresholds": [25, 50, 75, 100], "lostLevel": 100,
     "riot":     { "minChaos": 50, "dailyChance": 0.12, "happinessLoss": 25, "deathChance": 0.01, "foodLoss": 0.15, "durationDays": 0, "breakChanceMultiplier": 1 },
     "fire":     { "minChaos": 65, "dailyChance": 0.10, "happinessLoss": 30, "deathChance": 0.1, "foodLoss": 0.05, "durationDays": 0, "breakChanceMultiplier": 1 },
@@ -59,7 +59,7 @@
   },
   "divinePower": {
     "start": 50, "max": 100, "baseRegenPerHour": 0.2, "regenPerFaithPerHour": 0.002,
-    "blessCost": 15, "blessFood": 40, "blessHappiness": 15, "blessRadius": 4,
+    "blessCost": 15, "blessFood": 40, "blessFoodPerVillager": 2, "blessHappiness": 15, "blessRadius": 4,
     "smiteCost": 10, "smiteObedienceGain": 0.03, "smiteHappinessLoss": 8, "recentBreakWindowDays": 3,
     "inspireCost": 20, "inspireRadius": 5, "inspireDurationHours": 72, "inspireObedienceBonus": 0.4
   },

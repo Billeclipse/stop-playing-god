@@ -45,6 +45,35 @@ public sealed class ChaosSystemTests
     }
 
     [Fact]
+    public void SizeFactor_GrowsWithTheTown()
+    {
+        var cfg = TestConfig.Default.Chaos;
+        Assert.Equal(cfg.MinSizeFactor, ChaosSystem.SizeFactor(cfg, 2), 6);
+        Assert.True(ChaosSystem.SizeFactor(cfg, 20) < ChaosSystem.SizeFactor(cfg, 100));
+        Assert.Equal(1, ChaosSystem.SizeFactor(cfg, (int)cfg.SizeReferencePopulation * 2), 6);
+    }
+
+    [Fact]
+    public void HungryVillagers_RaiseChaos_ButAverageHungerAlone_DoesNot()
+    {
+        double Target(double hungerOfHalf)
+        {
+            var w = new TestWorld();
+            var house = w.AddHouse().Id;
+            for (var i = 0; i < 4; i++)
+            {
+                w.AddVillager(homeId: house, setup: v => { v.Needs.Hunger = i < 2 ? hungerOfHalf : 0; v.Needs.Happiness = 90; });
+            }
+
+            w.Ctx.BeginTick();
+            return ChaosSystem.Target(w.Ctx);
+        }
+
+        Assert.Equal(0, Target(50), 6);
+        Assert.True(Target(90) > 10);
+    }
+
+    [Fact]
     public void ComfortableTown_HasNoChaos()
     {
         var w = new TestWorld();

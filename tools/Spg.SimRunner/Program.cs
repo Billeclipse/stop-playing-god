@@ -26,6 +26,11 @@ if (string.Equals(options.Report, "spiral", StringComparison.OrdinalIgnoreCase))
     return SpiralReport.Run(config, options);
 }
 
+if (string.Equals(options.Report, "minutes", StringComparison.OrdinalIgnoreCase))
+{
+    return MinuteReport.Run(config, options);
+}
+
 var sim = new Simulation(config, options.Seed);
 LawSetup.Apply(sim, options.Laws);
 

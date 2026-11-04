@@ -30,6 +30,10 @@ Spiral timing report (when does chaos pass 75, in real minutes at 1x, over many 
 ```bash
 dotnet run --project tools/Spg.SimRunner -- --report spiral --seed 1 --seeds 20 --years 70 --laws all
 ```
+Pacing report (what the player sees each real minute at 1x, medians over seeds):
+```bash
+dotnet run --project tools/Spg.SimRunner -- --report minutes --seed 1 --seeds 9 --minutes 25 --laws none
+```
 Scripted players for checking the Verdict: `--strategy none|smite|meddle`.
 
 ## Godot
@@ -40,7 +44,8 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
   which regenerates from your villagers' faith).
 - Click a villager to inspect/select them. **Space** pause · **1/2/3** speed · **B** bless · **S** smite the
   selected villager · **I** inspire · **Esc** deselect.
-- Chaos always rises in the end – typically past 75 within 15–25 minutes at 1x (1x = 10 in-game hours per
+- Food is tight and dips every lean season; crowding, hunger and your laws weigh on happiness.
+- Chaos rises from the first minutes and always wins in the end – typically past 75 within 15–25 minutes at 1x (1x = 10 in-game hours per
   second). When you've had enough, click **THE RESET** twice. Only then are you judged.
 - Finished runs are saved as JSON under `user://runs/`.
 
@@ -49,6 +54,10 @@ Headless checks:
 godot --headless --path godot --import
 dotnet build godot/StopPlayingGod.Godot.csproj
 godot --headless --path godot res://Tests/SmokeTest.tscn --quit-after 600
+```
+Long soak run (decades at max speed, then quit; must print no `leaked` / `ERROR` / `FATAL` lines):
+```bash
+godot --headless --path godot --fixed-fps 30 res://Tests/LongRun.tscn
 ```
 Or run everything at once: `tools/verify.sh`.
 

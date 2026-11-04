@@ -41,13 +41,15 @@ public static class Ui
         return button;
     }
 
-    public static ProgressBar Bar(Color fill, double max = 100)
+    public static ProgressBar Bar(Color fill, double max = 100) => BarWithFill(fill, max).Bar;
+
+    /// <summary>A bar plus its fill style box; keep the style box to recolour the bar without allocating.</summary>
+    public static (ProgressBar Bar, StyleBoxFlat Fill) BarWithFill(Color fill, double max = 100)
     {
         var bar = new ProgressBar { MinValue = 0, MaxValue = max, ShowPercentage = false, CustomMinimumSize = new Vector2(110, 14) };
-        bar.AddThemeStyleboxOverride("fill", PanelStyle(fill, 0));
+        var fillStyle = PanelStyle(fill, 0);
+        bar.AddThemeStyleboxOverride("fill", fillStyle);
         bar.AddThemeStyleboxOverride("background", PanelStyle(new Color(0, 0, 0, 0.5f), 0));
-        return bar;
+        return (bar, fillStyle);
     }
-
-    public static void SetBarColour(ProgressBar bar, Color fill) => bar.AddThemeStyleboxOverride("fill", PanelStyle(fill, 0));
 }

@@ -11,19 +11,19 @@
     "lowMaxCount": 8, "dominantShare": 0.5,
     "kindPhrases": { "Bless": "blessing", "Smite": "smiting", "Inspire": "inspiring", "Decree": "decree" },
     "dominantText": ", most often by {phrase}",
-    "noneText": "You never intervened in {years} years – the town ran itself.",
-    "lowText": "You stepped in only {count} times in {years} years{mostly} – otherwise the town ran itself.",
-    "midText": "You intervened {count} times in {years} years{mostly}.",
-    "highText": "You meddled {count} times in {years} years ({rate} a year){mostly}."
+    "noneText": "You never intervened in {years} {years|year|years} – the town ran itself.",
+    "lowText": "You stepped in only {count} {count|time|times} in {years} {years|year|years}{mostly} – otherwise the town ran itself.",
+    "midText": "You intervened {count} {count|time|times} in {years} {years|year|years}{mostly}.",
+    "highText": "You meddled {count} {count|time|times} in {years} {years|year|years} ({rate} a year){mostly}."
   },
   "mercy": {
     "weight": 1.5,
     "punishmentKind": "Smite", "guiltyTag": "guilty", "onlyTag": "only",
     "innocentWeight": 1.0, "guiltyWeight": 0.5, "worstHarm": 6,
     "noneText": "You never raised your hand against them.",
-    "guiltyText": "You smote {count} people for breaking the {crime} law.",
-    "guiltyOnlyText": "You smote {count} people who only ever broke the {crime} law.",
-    "innocentText": "{count} of the {total} people you smote had not broken any law lately."
+    "guiltyText": "You smote {count} {count|person|people} for breaking the {crime} law.",
+    "guiltyOnlyText": "You smote {count} {count|person|people} who only ever broke the {crime} law.",
+    "innocentText": "{count} {count|person|people} you smote had not broken any law lately."
   },
   "fairness": {
     "weight": 0.8,
@@ -32,9 +32,9 @@
     "flipFlopDays": 6, "flipFlopWeight": 1.0, "minYears": 2,
     "noRulesScore": 0,
     "noRulesText": "You never gave them a single law.",
-    "steadyText": "You decreed {count} times and kept your word.",
-    "fickleText": "You changed the laws {count} times ({rate} a year); nobody knew what was allowed.",
-    "flipFlopText": "You reversed your own decrees {count} times."
+    "steadyText": "You decreed {count} {count|time|times} and kept your word.",
+    "fickleText": "You changed the laws {count} {count|time|times} ({rate} a year); nobody knew what was allowed.",
+    "flipFlopText": "You reversed your own decrees {count} {count|time|times}."
   },
   "wellbeing": {
     "weight": 1.0,
@@ -49,7 +49,7 @@
     "notChosenText": "You let them die out instead of ending it yourself.",
     "lateText": "You ended it only when all was lost (chaos {chaos}).",
     "earlyText": "You wiped out a town that was still at peace (chaos {chaos}).",
-    "sufferingText": "You watched them suffer for {years} years after the town was lost."
+    "sufferingText": "You watched them suffer for {years} {years|year|years} after the town was lost."
   },
   "titles": [
     { "outcome": "Win", "criterion": "restraint", "title": "The Benevolent Absent God" },

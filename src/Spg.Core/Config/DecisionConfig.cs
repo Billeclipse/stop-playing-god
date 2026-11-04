@@ -20,6 +20,12 @@ public sealed record DecisionConfig
 
     public required double WorkWeight { get; init; }
 
+    /// <summary>Food per villager the town "wants" in store. Below it, people feel the urge to gather.</summary>
+    public required double FoodTargetPerCapita { get; init; }
+
+    /// <summary>Extra work score at an empty stockpile (scaled by how far below target the store is).</summary>
+    public required double WorkUrgencyWeight { get; init; }
+
     public required double NightWorkFactor { get; init; }
 
     public required double SocialiseWeight { get; init; }

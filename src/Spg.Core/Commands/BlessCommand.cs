@@ -14,7 +14,8 @@ public sealed record BlessCommand(TilePos Centre) : ICommand
             return false;
         }
 
-        ctx.State.Food += cfg.BlessFood;
+        var food = cfg.BlessFood + (cfg.BlessFoodPerVillager * ctx.State.Villagers.Count);
+        ctx.State.Food += food;
         var touched = 0;
         foreach (var v in ctx.VillagersNear(Centre, cfg.BlessRadius))
         {
@@ -22,7 +23,7 @@ public sealed record BlessCommand(TilePos Centre) : ICommand
             touched++;
         }
 
-        ctx.Publish(new BlessingGiven(ctx.Tick, Centre, touched, cfg.BlessFood));
+        ctx.Publish(new BlessingGiven(ctx.Tick, Centre, touched, food));
         return true;
     }
 }

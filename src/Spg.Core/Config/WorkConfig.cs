@@ -11,6 +11,12 @@ public sealed record WorkConfig
 
     public required double GatherPerHour { get; init; }
 
+    /// <summary>
+    /// Harvest swings with the seasons: gathering yields ×(1 ± amplitude) over the year. This is what makes food
+    /// dip every winter instead of piling up.
+    /// </summary>
+    public required double HarvestSeasonAmplitude { get; init; }
+
     /// <summary>Fraction of the stockpile that rots each day; stops food from piling up forever.</summary>
     public required double FoodSpoilagePerDay { get; init; }
 

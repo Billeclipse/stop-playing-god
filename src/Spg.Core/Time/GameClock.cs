@@ -37,6 +37,15 @@ public sealed class GameClock
 
     public int DayOfWeek(long tick) => (int)(DayAt(tick) % _time.DaysPerWeek);
 
+    public int DayOfYear(long tick) => (int)(DayAt(tick) % _time.DaysPerYear);
+
+    /// <summary>
+    /// Seasonal multiplier 1 + amplitude·sin(…): peaks mid-"summer", bottoms out mid-"winter". Shared by the
+    /// harvest rule and the HUD so the player can see why food dips.
+    /// </summary>
+    public double Season(long tick, double amplitude) =>
+        1 + (amplitude * Math.Sin(2 * Math.PI * (DayOfYear(tick) + 0.5) / _time.DaysPerYear));
+
     /// <summary>True when the given hour of day falls within this tick.</summary>
     public bool CoversHour(long tick, int hourOfDay)
     {

@@ -7,6 +7,7 @@ namespace StopPlayingGod;
 public sealed partial class TownView : Node2D
 {
     private Simulation? _sim;
+    private readonly Dictionary<int, int> _occupancy = new();
     private TileMapping _map = new(20);
 
     public void Bind(Simulation sim, TileMapping map)
@@ -63,7 +64,8 @@ public sealed partial class TownView : Node2D
 
     private void DrawHouses()
     {
-        var occupancy = new Dictionary<int, int>();
+        var occupancy = _occupancy;
+        occupancy.Clear();
         foreach (var v in _sim!.State.Villagers)
         {
             if (v.HomeId is { } id)

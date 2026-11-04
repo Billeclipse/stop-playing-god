@@ -33,7 +33,24 @@ public sealed class ActivitySystemTests
         var w = new TestWorld(food: 0);
         w.AddVillager(setup: x => x.Activity = Activity.GatherFood);
         w.Run(new ActivitySystem());
-        Assert.Equal(w.Config.Work.GatherPerHour * w.Config.Time.HoursPerTick, w.State.Food, 6);
+        var season = w.Ctx.Clock.Season(w.State.Tick, w.Config.Work.HarvestSeasonAmplitude);
+        Assert.Equal(w.Config.Work.GatherPerHour * w.Config.Time.HoursPerTick * season, w.State.Food, 6);
+    }
+
+    [Fact]
+    public void Harvest_IsBetterInSummerThanInWinter()
+    {
+        double Yield(int day)
+        {
+            var w = new TestWorld(food: 0);
+            w.SetTime(day, 12);
+            w.AddVillager(setup: x => x.Activity = Activity.GatherFood);
+            w.Run(new ActivitySystem());
+            return w.State.Food;
+        }
+
+        var days = TestConfig.Default.Time.DaysPerYear;
+        Assert.True(Yield(days / 4) > Yield(3 * days / 4) * 1.5);
     }
 
     [Fact]

@@ -15,6 +15,9 @@ public sealed record DivinePowerConfig
 
     public required double BlessFood { get; init; }
 
+    /// <summary>Extra food per villager, so a blessing still matters in a big, hungry town.</summary>
+    public required double BlessFoodPerVillager { get; init; }
+
     public required double BlessHappiness { get; init; }
 
     public required int BlessRadius { get; init; }

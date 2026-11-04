@@ -42,7 +42,7 @@ public sealed class CommandTests
         var near = w.AddVillager(setup: x => { x.Tile = new TilePos(10, 10); x.Needs.Happiness = 50; });
         var far = w.AddVillager(setup: x => { x.Tile = new TilePos(40, 40); x.Needs.Happiness = 50; });
         Assert.True(new BlessCommand(new TilePos(10, 10)).Apply(w.Ctx));
-        Assert.Equal(w.Config.DivinePower.BlessFood, w.State.Food);
+        Assert.Equal(w.Config.DivinePower.BlessFood + (2 * w.Config.DivinePower.BlessFoodPerVillager), w.State.Food, 6);
         Assert.True(near.Needs.Happiness > 50);
         Assert.Equal(50, far.Needs.Happiness);
         Assert.Equal(100 - w.Config.DivinePower.BlessCost, w.State.DivinePower, 6);

@@ -9,6 +9,7 @@ namespace Spg.Core;
 public sealed class TownCensus
 {
     private readonly Dictionary<int, int> _occupancy = new();
+    private readonly List<double> _hungers = new();
 
     public int Population { get; private set; }
 
@@ -29,10 +30,31 @@ public sealed class TownCensus
 
     public int Occupancy(int houseId) => _occupancy.GetValueOrDefault(houseId);
 
+    /// <summary>Share of villagers whose hunger is at least <paramref name="level"/>.</summary>
+    public double ShareAtOrAboveHunger(double level)
+    {
+        if (_hungers.Count == 0)
+        {
+            return 0;
+        }
+
+        var count = 0;
+        foreach (var h in _hungers)
+        {
+            if (h >= level)
+            {
+                count++;
+            }
+        }
+
+        return (double)count / _hungers.Count;
+    }
+
     /// <summary>Recomputes everything from <paramref name="state"/>.</summary>
     public void Refresh(TownState state)
     {
         _occupancy.Clear();
+        _hungers.Clear();
         foreach (var house in state.Houses)
         {
             _occupancy[house.Id] = 0;
@@ -53,6 +75,7 @@ public sealed class TownCensus
 
             happiness += v.Needs.Happiness;
             hunger += v.Needs.Hunger;
+            _hungers.Add(v.Needs.Hunger);
             faith += v.Traits.Faith;
         }
 

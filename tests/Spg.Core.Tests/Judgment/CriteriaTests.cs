@@ -102,7 +102,7 @@ public sealed class CriteriaTests
         f.Player("Decree", 5, "A").Player("Decree", 5, "B").Player("Decree", 5, "C");
         var r = new FairnessCriterion(C.Fairness).Evaluate(f.Build());
         Assert.True(r.Score > 0.5);
-        Assert.Contains("1 times", r.Reasons[0]);
+        Assert.Contains("1 time and", r.Reasons[0]);
     }
 
     [Fact]

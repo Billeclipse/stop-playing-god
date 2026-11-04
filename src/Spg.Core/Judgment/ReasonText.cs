@@ -1,25 +1,28 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace Spg.Core.Judgment;
 
 /// <summary>
-/// Fills "{name}" placeholders in reason templates. Templates live in config so the wording (and later,
-/// translations) can change without code changes.
+/// Fills placeholders in reason templates. Templates live in config so the wording (and later, translations) can
+/// change without code changes. Two forms:
+/// <c>{name}</c> → the value; <c>{name|singular|plural}</c> → the word that agrees with that value
+/// (singular when it prints as "1"), e.g. "You smote {count} {count|person|people}".
 /// </summary>
-public static class ReasonText
+public static partial class ReasonText
 {
     public static string Format(string template, params (string Key, object Value)[] values)
     {
-        var text = template;
-        foreach (var (key, value) in values)
+        var formatted = values.ToDictionary(v => v.Key, v => FormatValue(v.Value), StringComparer.Ordinal);
+
+        var text = PluralPattern().Replace(template, m =>
+            formatted.TryGetValue(m.Groups["key"].Value, out var value)
+                ? (value == "1" ? m.Groups["one"].Value : m.Groups["many"].Value)
+                : m.Value);
+
+        foreach (var (key, value) in formatted)
         {
-            var formatted = value switch
-            {
-                double d => d.ToString(Math.Abs(d - Math.Round(d)) < 0.05 ? "0" : "0.0", CultureInfo.InvariantCulture),
-                IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
-                _ => value.ToString() ?? string.Empty,
-            };
-            text = text.Replace("{" + key + "}", formatted, StringComparison.Ordinal);
+            text = text.Replace("{" + key + "}", value, StringComparison.Ordinal);
         }
 
         return text;
@@ -36,4 +39,14 @@ public static class ReasonText
         var t = (value - worst) / (best - worst);
         return Math.Clamp((t * 2) - 1, -1, 1);
     }
+
+    private static string FormatValue(object value) => value switch
+    {
+        double d => d.ToString(Math.Abs(d - Math.Round(d)) < 0.05 ? "0" : "0.0", CultureInfo.InvariantCulture),
+        IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
+        _ => value.ToString() ?? string.Empty,
+    };
+
+    [GeneratedRegex(@"\{(?<key>\w+)\|(?<one>[^|{}]*)\|(?<many>[^|{}]*)\}")]
+    private static partial Regex PluralPattern();
 }

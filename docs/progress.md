@@ -340,6 +340,180 @@ VERDICT: Ambiguous – "The Restless Hand" (hidden score 0.09)
   criteria: restraint=-1.00x1, mercy=1.00x1.5, fairness=-0.25x0.8, wellbeing=0.86x1, timing=-0.30x2
 ```
 
+## Pacing & stability pass (after M6)
+Playtest feedback: the first ~15 minutes were flat, food piled up, hunger and happiness never moved, the HUD
+allocated every frame (thousands of "leaked" objects at quit), and reasons said "1 people".
+
+### Pacing – before → after
+
+**untouched** (median of seeds 1–9; before → after)
+
+| Real minute at 1x | Population | Food per villager | Happiness | Chaos |
+| --- | --- | --- | --- | --- |
+| 1 | 5 → 5 | 16.6 → 12.0 | 69.8 → 74.0 | 18.0 → 12.7 |
+| 3 | 9 → 8 | 1.2 → 1.3 | 72.8 → 61.9 | 9.0 → 11.4 |
+| 5 | 11 → 12 | 9.5 → 5.6 | 72.7 → 50.9 | 0.0 → 13.5 |
+| 8 | 22 → 23 | 13.8 → 8.4 | 72.5 → 48.7 | 2.6 → 19.1 |
+| 10 | 52 → 43 | 10.1 → 6.6 | 72.9 → 52.9 | 2.5 → 22.5 |
+| 12 | 75 → 70 | 4.8 → 3.2 | 73.7 → 46.1 | 1.0 → 25.5 |
+| 15 | 126 → 104 | 16.2 → 11.1 | 72.3 → 39.1 | 1.2 → 30.9 |
+| 18 | 273 → 216 | 13.1 → 8.0 | 67.0 → 47.2 | 32.9 → 44.2 |
+| 20 | 455 → 375 | 5.5 → 3.4 | 58.6 → 45.6 | 66.3 → 66.7 |
+| 22 | 600 → 542 | 7.3 → 3.0 | 51.8 → 39.3 | 98.9 → 89.2 |
+
+**all four laws from the start** (median of seeds 1–9; before → after)
+
+| Real minute at 1x | Population | Food per villager | Happiness | Chaos |
+| --- | --- | --- | --- | --- |
+| 1 | 5 → 5 | 14.3 → 11.2 | 72.3 → 68.8 | 19.8 → 17.6 |
+| 3 | 7 → 6 | 2.0 → 2.7 | 79.0 → 68.0 | 1.7 → 7.6 |
+| 5 | 8 → 8 | 12.7 → 10.2 | 76.0 → 58.7 | 1.8 → 10.4 |
+| 8 | 16 → 18 | 19.0 → 7.9 | 75.6 → 62.4 | 6.4 → 25.4 |
+| 10 | 32 → 38 | 10.5 → 2.9 | 76.9 → 58.2 | 12.2 → 36.1 |
+| 12 | 50 → 51 | 6.6 → 2.8 | 77.5 → 52.2 | 13.4 → 43.1 |
+| 15 | 75 → 75 | 18.1 → 10.1 | 76.5 → 47.7 | 20.6 → 49.0 |
+| 18 | 149 → 146 | 11.8 → 4.0 | 74.9 → 52.1 | 54.2 → 63.5 |
+| 20 | 221 → 204 | 4.3 → 3.6 | 69.2 → 48.9 | 100.0 → 100.0 |
+| 22 | 320 → 303 | 5.7 → 3.3 | 63.1 → 44.8 | 100.0 → 100.0 |
+
+
+"Steady pressure from the first minutes" now means: crowding in the first house and the first winter shortages in
+minutes 1–5 (chaos ~10–20), rising through ~20–30 at minute 10 and ~30–50 at minute 15 to the spiral at ~19–21.
+Food per villager stays at 2–10 (a few days of meals) with dips every lean season instead of 10–30; happiness moves
+between ~40 and ~75 with crowding, hunger, laws and fear instead of sitting at 72.
+
+### Minute report after the pass (`--report minutes --seed 1 --seeds 9`, untouched)
+```
+Minute report | seeds 1..9 | laws none | strategy none | 1x = 10 ticks/s | medians across seeds
+ Min | Year |  Pop | Food/pop | Hunger | Hungry% | Happy | Broken/min | Chaos | Chaos range
+   1 |  2.1 |    5 |     12.0 |   23.4 |       0 |  74.0 |          0 |  12.7 |     0-24   
+   2 |  4.2 |    7 |      2.3 |   28.7 |       0 |  69.0 |          0 |   0.5 |     0-24   
+   3 |  6.2 |    8 |      1.3 |   32.5 |      10 |  61.9 |          0 |  11.4 |     0-27   
+   4 |  8.3 |   10 |      3.6 |   29.2 |       0 |  60.3 |          0 |   8.8 |     4-28   
+   5 | 10.4 |   12 |      5.6 |   27.5 |       0 |  50.9 |          0 |  13.5 |     6-24   
+   6 | 12.5 |   15 |      8.7 |   29.5 |       0 |  42.8 |          0 |  24.4 |     7-27   
+   7 | 14.6 |   18 |      8.5 |   28.8 |       0 |  41.7 |          0 |  21.7 |    17-29   
+   8 | 16.7 |   23 |      8.4 |   28.9 |       0 |  48.7 |          0 |  19.1 |    14-27   
+   9 | 18.8 |   31 |      9.4 |   29.4 |       0 |  52.1 |          0 |  22.1 |    16-33   
+  10 | 20.8 |   43 |      6.6 |   28.4 |       0 |  52.9 |          0 |  22.5 |    16-25   
+  11 | 22.9 |   56 |      3.4 |   28.2 |       0 |  47.5 |          0 |  23.1 |    21-34   
+  12 | 25.0 |   70 |      3.2 |   29.3 |       0 |  46.1 |          0 |  25.5 |    22-30   
+  13 | 27.1 |   81 |      4.2 |   28.8 |       0 |  43.1 |          0 |  27.3 |    22-29   
+  14 | 29.2 |   93 |      7.0 |   28.0 |       0 |  38.0 |          0 |  27.8 |    24-33   
+  15 | 31.2 |  104 |     11.1 |   29.0 |       0 |  39.1 |          0 |  30.9 |    29-35   
+  16 | 33.3 |  126 |     11.5 |   29.6 |       0 |  39.3 |          0 |  34.0 |    30-38   
+  17 | 35.4 |  164 |     10.5 |   28.3 |       0 |  43.3 |          0 |  35.2 |    29-43   
+  18 | 37.5 |  216 |      8.0 |   29.1 |       0 |  47.2 |          0 |  44.2 |    32-57   
+  19 | 39.6 |  293 |      4.7 |   28.3 |       0 |  47.6 |          0 |  55.4 |    41-63   
+  20 | 41.7 |  375 |      3.4 |   28.8 |       0 |  45.6 |          0 |  66.7 |    54-74   
+  21 | 43.8 |  451 |      3.2 |   29.5 |       1 |  43.4 |          0 |  78.6 |    59-85   
+  22 | 45.8 |  542 |      3.0 |   30.0 |       2 |  39.3 |          0 |  89.2 |    65-99   
+  23 | 47.9 |  600 |      3.6 |   29.4 |       0 |  40.2 |          0 |  90.3 |    73-100  
+  24 | 50.0 |  600 |      7.2 |   29.0 |       0 |  40.1 |          0 |  85.9 |    82-94   
+  25 | 52.1 |  600 |     12.4 |   29.7 |       0 |  41.4 |          0 |  83.9 |    78-92   
+```
+
+### Spiral report after the pass (20 seeds each)
+```
+--laws none: median 20.4 min (min 19.2, max 23.4); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 18.7 min (min 17.3, max 20.8); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 21.9 min (min 19.6, max 25.7); 19/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 17.5 min (min 16.9, max 20.8); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+
+### SimRunner sample (`--seed 42 --years 40`, untouched)
+```
+STOP PLAYING GOD! SimRunner v0.1.0 | seed 42 | years 40 | laws none
+Year |  Pop | Kids | Adlt | Eldr | Hous | Food   | Hunger | Happy | Births | Deaths | Broken | Chaos
+   1 |    4 |    2 |    2 |    0 |    1 |     58 |   23.4 |  77.3 |      2 |      0 |      0 |     0
+   2 |    5 |    3 |    2 |    0 |    1 |     34 |   20.3 |  74.0 |      1 |      0 |      0 |    13
+   3 |    6 |    4 |    2 |    0 |    1 |     10 |   36.3 |  65.8 |      1 |      0 |      0 |    25
+   4 |    6 |    4 |    2 |    0 |    2 |      6 |   28.3 |  65.9 |      0 |      0 |      0 |     7
+   5 |    7 |    5 |    2 |    0 |    2 |      9 |   35.5 |  64.2 |      1 |      0 |      0 |     4
+   6 |    7 |    5 |    2 |    0 |    2 |      4 |   35.7 |  62.7 |      0 |      0 |      0 |    12
+   7 |    7 |    5 |    2 |    0 |    2 |      4 |   26.7 |  63.9 |      0 |      0 |      0 |     8
+   8 |    8 |    6 |    2 |    0 |    2 |     11 |   34.4 |  58.2 |      1 |      0 |      0 |    10
+   9 |    9 |    7 |    2 |    0 |    2 |     31 |   24.3 |  61.1 |      1 |      0 |      0 |     9
+  10 |   10 |    8 |    2 |    0 |    2 |     49 |   25.9 |  57.8 |      1 |      0 |      0 |    16
+  11 |   12 |   10 |    2 |    0 |    3 |     31 |   32.7 |  50.9 |      2 |      0 |      0 |     9
+  12 |   12 |   10 |    2 |    0 |    3 |     53 |   27.6 |  51.1 |      0 |      0 |      0 |     6
+  13 |   14 |   12 |    2 |    0 |    3 |     55 |   26.7 |  47.8 |      2 |      0 |      0 |    13
+  14 |   15 |   13 |    2 |    0 |    3 |     48 |   24.1 |  42.1 |      1 |      0 |      0 |    25
+  15 |   17 |   12 |    5 |    0 |    4 |     33 |   39.0 |  44.6 |      1 |      0 |      0 |    33
+  16 |   21 |   14 |    7 |    0 |    4 |     78 |   28.4 |  51.3 |      3 |      0 |      0 |    24
+  17 |   24 |   16 |    8 |    0 |    5 |    104 |   29.7 |  58.1 |      3 |      0 |      0 |    13
+  18 |   29 |   20 |    9 |    0 |    6 |    128 |   28.5 |  57.1 |      4 |      0 |      0 |    14
+  19 |   37 |   26 |   11 |    0 |    7 |    135 |   29.1 |  57.5 |      7 |      0 |      0 |    21
+  20 |   43 |   32 |   11 |    0 |    9 |    117 |   30.3 |  55.8 |      6 |      0 |      0 |    17
+  21 |   50 |   39 |   11 |    0 |   10 |    107 |   35.9 |  48.9 |      7 |      0 |      0 |    27
+  22 |   54 |   42 |   12 |    0 |   11 |     97 |   33.9 |  48.3 |      4 |      0 |      0 |    31
+  23 |   59 |   46 |   13 |    0 |   12 |    115 |   35.0 |  47.1 |      5 |      0 |      0 |    31
+  24 |   64 |   50 |   14 |    0 |   13 |    124 |   29.3 |  46.2 |      5 |      0 |      0 |    32
+  25 |   69 |   53 |   16 |    0 |   14 |    172 |   35.2 |  46.5 |      5 |      0 |      0 |    27
+  26 |   75 |   59 |   16 |    0 |   15 |    237 |   27.3 |  45.6 |      6 |      0 |      0 |    26
+  27 |   80 |   62 |   18 |    0 |   16 |    329 |   28.1 |  44.4 |      5 |      0 |      0 |    27
+  28 |   84 |   65 |   19 |    0 |   17 |    479 |   28.9 |  42.3 |      4 |      0 |      0 |    27
+  29 |   91 |   71 |   20 |    0 |   18 |    599 |   27.6 |  38.8 |      7 |      0 |      0 |    31
+  30 |   97 |   74 |   23 |    0 |   20 |    697 |   25.9 |  38.0 |      6 |      0 |      0 |    29
+  31 |  106 |   80 |   26 |    0 |   21 |    821 |   26.8 |  36.7 |      9 |      0 |      0 |    33
+  32 |  118 |   88 |   30 |    0 |   23 |    887 |   29.6 |  34.9 |     12 |      0 |      0 |    35
+  33 |  134 |   97 |   37 |    0 |   25 |    964 |   27.7 |  41.0 |     16 |      0 |      0 |    35
+  34 |  158 |  115 |   43 |    0 |   28 |    986 |   29.9 |  43.2 |     24 |      0 |      0 |    37
+  35 |  180 |  130 |   48 |    2 |   31 |    952 |   28.6 |  46.8 |     22 |      0 |      0 |    38
+  36 |  212 |  158 |   52 |    2 |   33 |    877 |   28.3 |  48.6 |     32 |      0 |      0 |    44
+  37 |  246 |  187 |   57 |    2 |   36 |    763 |   29.1 |  49.9 |     34 |      0 |      0 |    50
+  38 |  283 |  219 |   62 |    2 |   39 |    681 |   31.9 |  46.6 |     37 |      0 |      0 |    62
+  39 |  310 |  244 |   65 |    1 |   41 |    604 |   34.7 |  43.7 |     30 |      3 |      0 |    70
+  40 |  336 |  264 |   71 |    1 |   42 |    693 |   35.1 |  43.2 |     27 |      1 |      0 |    77
+
+Final population 336, peak 337, births 334, deaths 4, houses built 44, couples 36
+Deaths by cause: OldAge=1, Fire=1, Riot=2
+Simulated 11520 ticks in 1.2s
+
+VERDICT: Win – "The Benevolent Absent God" (hidden score 0.50)
+  - You never raised your hand against them.
+  - You ended it only when all was lost (chaos 77).
+  - You never intervened in 40 years – the town ran itself.
+  - Your people were mostly miserable (average happiness 51/100).
+  - You never gave them a single law.
+  criteria: restraint=1.00x1, mercy=1.00x1.5, fairness=0.00x0.8, wellbeing=-0.66x1, timing=0.64x2
+```
+
+### Verdict samples (`--seed 42 --years 40 --strategy …`) – Verdict weights unchanged
+```
+### --strategy none
+VERDICT: Win – "The Benevolent Absent God" (hidden score 0.50)
+  - You never raised your hand against them.
+  - You ended it only when all was lost (chaos 77).
+  - You never intervened in 40 years – the town ran itself.
+  - Your people were mostly miserable (average happiness 51/100).
+  - You never gave them a single law.
+  criteria: restraint=1.00x1, mercy=1.00x1.5, fairness=0.00x0.8, wellbeing=-0.66x1, timing=0.64x2
+### --strategy smite
+VERDICT: Lose – "The Tyrant of the Valley" (hidden score -0.36)
+  - You wiped out a town that was still at peace (chaos 0).
+  - 46 people you smote had not broken any law lately.
+  - You intervened 46 times in 40 years, most often by smiting.
+  - Your people were mostly content (average happiness 73/100).
+  - You never gave them a single law.
+  criteria: restraint=0.62x1, mercy=-1.00x1.5, fairness=0.00x0.8, wellbeing=0.61x1, timing=-1.00x2
+### --strategy meddle
+VERDICT: Ambiguous – "The Restless Hand" (hidden score 0.04)
+  - You never raised your hand against them.
+  - You meddled 237 times in 40 years (5.9 a year).
+  - Your people were mostly miserable (average happiness 57/100).
+  - You ended it only when all was lost (chaos 59).
+  - You changed the laws 39 times (1 a year); nobody knew what was allowed.
+  criteria: restraint=-0.97x1, mercy=1.00x1.5, fairness=-0.25x0.8, wellbeing=-0.31x1, timing=0.11x2
+```
+
+### Bug fixes
+- **Per-frame allocations / leaks at quit** – see decisions D39. `verify.sh` now runs `Tests/LongRun.tscn`
+  (headless, `--fixed-fps 30`) and fails on `leaked` / `ERROR` / `FATAL`. Reproduced with the M6 scripts:
+  20,046 leak lines + abort; after the fix: 0.
+- **Pluralization** – `{key|singular|plural}` in reason templates; every template is rendered with 1 and 2 in
+  `ReasonTemplateTests`.
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but
@@ -360,4 +534,7 @@ VERDICT: Ambiguous – "The Restless Hand" (hidden score 0.09)
 - Spiral timing is measured for scripted play styles; a human who blesses constantly *and* keeps Limit of
   Children on may still take longer than 25 minutes. That is acceptable (the run still spirals) but worth
   watching in playtests.
-- Balance tests run real simulations (~10 s of the test suite).
+- Balance and pacing tests run real simulations (~15 s of the test suite).
+- With the new happiness pressures, Wellbeing is negative in most runs; the Verdict weights were left unchanged on
+  purpose and should be revisited.
+- The Limit-of-Children-only strategy still has the occasional seed just above 25 minutes (19/20 in the window).

@@ -11,6 +11,7 @@ public sealed partial class VillagersLayer : Node2D
 {
     private readonly Dictionary<int, VillagerDot> _dots = new();
     private readonly HashSet<int> _alive = new();
+    private readonly List<int> _gone = new();
     private TileMapping _map = new(20);
     private int? _selectedId;
 
@@ -55,7 +56,16 @@ public sealed partial class VillagersLayer : Node2D
             return;
         }
 
-        foreach (var id in _dots.Keys.Where(id => !_alive.Contains(id)).ToList())
+        _gone.Clear();
+        foreach (var id in _dots.Keys)
+        {
+            if (!_alive.Contains(id))
+            {
+                _gone.Add(id);
+            }
+        }
+
+        foreach (var id in _gone)
         {
             _dots[id].QueueFree();
             _dots.Remove(id);
@@ -67,6 +77,15 @@ public sealed partial class VillagersLayer : Node2D
     }
 
     public VillagerDot? Dot(int id) => _dots.GetValueOrDefault(id);
+
+    public override void _Process(double delta)
+    {
+        var d = (float)delta;
+        foreach (var dot in _dots.Values)
+        {
+            dot.Advance(d);
+        }
+    }
 
     /// <summary>Selects the dot nearest to <paramref name="localPoint"/> (within a small radius), or clears selection.</summary>
     public int? SelectAt(Vector2 localPoint)
