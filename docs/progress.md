@@ -603,7 +603,7 @@ Still open (not started or not finished):
   (B, `BalanceTests`, seeds 1 and 2); a paused decree and the first one after unpausing are separate decisions even on
   the same tick, and so are decrees in two pauses (D, `CommandTests`); `Restore` throws for a non-stateful RNG, also
   after a save/load round trip (E, `SaveLoadTests`).
-- Decisions log entries for A–G and the calendar change (docs/decisions.md).
+- ~~Decisions log entries for A–G and the calendar change~~ **done**: D54–D60 in docs/decisions.md.
 - ~~Housing bug~~ **done** (local session, decision D53): daily `RehousingSystem` (families together, 14+ alone,
   couples first, only oversized families split), capacity is the rule for moving, builders work on the morning's
   `HousingShortage` instead of the average. Deviations from the plan, with reasons in D53: the trigger is the

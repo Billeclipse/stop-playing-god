@@ -513,3 +513,65 @@ Spiral after Group D (20 seeds):
 - **Alternatives:** build when any house is over capacity (the original plan – see (1)); make unhappiness start at
   capacity (would remove even more mid-game pressure); retune `maxBuilders`/`houseCost` to restore the old pressure
   (tried maxBuilders 1, houseCost 45/60: no clear gain while the trigger was too eager; left for a playtest).
+
+### D54. Restraint counts every act; only decrees merge, per command batch (review round 3, A)
+- **Decision:** every player Bless, Smite and Inspire is one act, even ten in one paused moment. Only kinds listed in
+  `restraint.mergedKinds` (`Decree`) merge, and they merge per *command batch* (`ActionRecord.Batch`, falling back to
+  the tick), not per tick. `InterventionCounter` is the one definition, used by the Restraint criterion and the run
+  summary, so the Verdict screen and its reasons agree.
+- **Reason:** merging everything per tick let a player pause and spam blessings for "one" intervention, which made
+  Restraint meaningless; a decree that flips three laws in one click (or one pause), however, is one decision.
+- **Alternatives:** merge per tick (the old exploit); count every law change (punishes setting up laws in one go);
+  weight acts by cost (harder to explain in a reason).
+
+### D55. Unrest is capped below the recovery level; Bless/Inspire relieve it (review round 3, B)
+- **Decision:** `chaos.unrestMax` 60, validated to be < `lostLevel − lostHysteresis` (85); `divinePower.blessUnrestRelief`
+  8 and `inspireUnrestRelief` 5.
+- **Reason:** unrest decays slowly and only grows in a lost town (riots, fires, defiance), so uncapped it alone kept a
+  town above 100 forever – no amount of divine help could bring it back, which made intervening after the fall
+  pointless. Capped, a god who keeps blessing can pull a lost town back (tested); left alone it stays lost.
+- **Alternatives:** faster unrest decay (would also soften the spiral for passive players); let a Reset be the only
+  way out (removes the "suffer on or help" choice the Timing criterion cares about).
+
+### D56. Seasons replace the 7-day week; windows in hours or fractions of a year (review round 3, C)
+- **Decision:** `time.daysPerWeek` and `laws.restDayOfWeek` are gone; `time.seasonsPerYear` 4 with
+  `presentation.seasonNames`. The Rest Day is the last day that starts in each season, or – while a season is shorter
+  than a day, as with 3-day years – the last day of each year (validated: at least once a year). Harvest peaks in
+  mid-summer (3/8 of the year). The HUD shows "Year N · Season · Dawn/Day/Dusk/Night" and ages as "N years", no day
+  numbers. Windows that were in days are now hours (Smite "guilty" 24 h, defiance 24 h, inspiration 24 h – it was a
+  whole year –, birth cooldown 24 h) or fractions of a year (Fairness reversal `flipFlopYears` 0.5); decree fickleness
+  decays 0.35/day; rest-day happiness 2 → 1/h, because the Rest Day is now one day in three.
+- **Reason:** with a year of 3 days a 7-day week spans more than two years, so "every seventh day" and "within 3
+  days" read as nonsense next to ages in years; seasons fit the compressed calendar and the harvest cycle.
+- **Alternatives:** longer years (would slow generations, and the spiral, far beyond the 15–25 minute target);
+  keep the week but hide it (the Rest Day law would still fire every 2⅓ years).
+
+### D57. Decisions are command batches, not ticks (review round 3, D)
+- **Decision:** `TownState.CommandBatch` increments once per paused moment (`ApplyPendingCommands`, held open by
+  `PausedBatchOpen` until time moves) and once per tick that applies queued commands. Decree fickleness
+  (`LastLawChangeBatch`) and decree merging use the batch.
+- **Reason:** commands applied while paused don't advance the tick, so a paused decree and the first one after
+  unpausing shared a tick and were wrongly treated as one decision (no faith cost, one act). All clicks of one pause,
+  however, are one decision. Tested both ways.
+- **Alternatives:** advance a sub-tick counter on every pause (same effect, a second clock to keep in sync); treat
+  every command as its own decision (one decree changing three laws would cost faith three times).
+
+### D58. `Simulation.Restore` refuses states from a non-stateful RNG (review round 3, E)
+- **Decision:** `TownState.RngStateValid` records whether the RNG state was saved; `Restore` throws
+  `InvalidOperationException` when it is false.
+- **Reason:** a run made with an injected `IRandom` that isn't `IStatefulRandom` (e.g. a test fake) has no RNG state
+  to save; restoring it with a fresh seeded generator would silently diverge from the original run.
+- **Alternatives:** restore anyway with a warning (silent divergence is what determinism is meant to prevent);
+  require `IStatefulRandom` everywhere (breaks simple test fakes).
+
+### D59. No static mutable state in `DecisionSystem` (review round 3, F)
+- **Decision:** the shared static empty `HashSet` for "no builders" is replaced by `null`.
+- **Reason:** plan §3 forbids static mutable state in Core; a shared set could be mutated by mistake and leak
+  between simulations.
+- **Alternatives:** `FrozenSet`/`ImmutableHashSet.Empty` (fine too, but null says "nobody builds" just as clearly).
+
+### D60. Camera keys are ignored while the Verdict is open (review round 3, G)
+- **Decision:** `Main` sets `CameraRig.InputEnabled = false` while the Verdict screen is showing (see also D51).
+- **Reason:** WASD/arrow keys still panned the map behind the Verdict screen while the player was reading it.
+- **Alternatives:** have the Verdict screen swallow all input (also blocks keys it may want later); pause the camera
+  node's processing (affects its auto-framing too).
