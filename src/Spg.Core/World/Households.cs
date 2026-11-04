@@ -86,6 +86,10 @@ public static class Households
         return couples;
     }
 
+    /// <summary>True for a household that is one child who can't live alone (a lodger or a split-off child).</summary>
+    public static bool IsLoneChild(SimContext ctx, Household household) =>
+        household.Members.Count == 1 && !CanLiveAlone(ctx, household.Members[0]);
+
     private static void AddDependents(SimContext ctx, IReadOnlyList<Villager> residents, List<Villager> members, HashSet<int> assigned)
     {
         // Parents are members[0] (and members[1] for a couple); only their own children who can't live alone follow.

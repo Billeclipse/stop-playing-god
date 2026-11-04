@@ -29,10 +29,10 @@
     "socialiseHappinessPerHour": 3, "eatHappiness": 2, "reproduceHappiness": 3
   },
   "housing": { "pairingChancePerDay": 1, "pairingMaxAgeYears": 40, "moveOutAloneAgeYears": 14 },
-  "immigration": { "dailyChance": 1, "minAgeYears": 14, "maxAgeYears": 22, "maxPopulation": 60 },
+  "immigration": { "dailyChance": 1, "minAgeYears": 14, "maxAgeYears": 22, "maxPopulation": 80 },
   "reproduction": {
     "chancePerAttempt": 1, "minFertilityFactor": 0.5, "maxFertilityFactor": 1.5,
-    "fertileMaxAgeYears": 36, "cooldownYears": 1.5, "minFoodPerCapita": 2.5, "populationCap": 600
+    "fertileMaxAgeYears": 36, "cooldownYears": 1.5, "minFoodPerCapita": 2.5, "maxHomeCrowding": 2, "populationCap": 600
   },
   "death": { "oldAgeChancePerYear": 0.024, "oldAgeChanceIncreasePerYear": 0.0135, "maxAgeYears": 68, "starvationHoursToDeath": 72 },
   "traits": { "inheritanceWeight": 0.6, "mutationSpread": 0.1 },
@@ -49,9 +49,9 @@
     "faithLossPerRecentChange": 0.03, "changePressureDecayPerDay": 0.35
   },
   "chaos": {
-    "driftPerHour": 0.3, "sizeReferencePopulation": 300, "minSizeFactor": 0.4,
+    "driftPerHour": 0.3, "sizeReferencePopulation": 300, "minSizeFactor": 0.2,
     "crowdingWeight": 100, "hungryLevel": 60, "hungerWeight": 120,
-    "lawBreakWeight": 2, "lawBreakDecayPerHour": 0.01,
+    "lawBreakWeight": 1.5, "lawBreakDecayPerHour": 0.01,
     "happinessComfort": 65, "unhappinessWeight": 40,
     "thresholds": [25, 50, 75, 100], "unrestPerRiot": 0.3, "unrestPerFire": 1.5, "unrestPerDefiance": 2.5, "unrestDecayPerDay": 0.012, "unrestWeight": 1, "unrestMax": 60,
     "lostLevel": 100, "lostHysteresis": 15,

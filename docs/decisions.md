@@ -641,3 +641,27 @@ Spiral after Group D (20 seeds):
   unrest lower, and at least one blessed town recovers (seeds 1 and 6 do).
 - **Alternatives:** exponent 1 (plateau, above); a lower `builderShare` cap with exponent 1 (also a plateau, the cap
   only binds at extreme crowding); diminishing output per extra builder on the one site (same effect, a second rule).
+
+### D64. Children never end up alone; couples hold off on children in a packed house
+- **Decision:** a child below `housing.moveOutAloneAgeYears` who moves on their own (a lodger whose parents live
+  elsewhere, or a child split off an oversized family) goes to a parent's house with room first (mother, then father),
+  else to the least crowded house with room *that already has people in it* – never into an empty house, and empty
+  houses never take a lone child. Homeless children are housed after the adults, with a parent if possible.
+  `HousingShortage` now counts only overflow a new, empty house would take (households that may live alone), so
+  builders aren't called for houses young children couldn't move into. New rule
+  `reproduction.maxHomeCrowding` 2: couples don't try for a child while their house holds ≥ 2 × its capacity.
+- **Interim tuning so the commit stays green** (final check in D65): `immigration.maxPopulation` 60 → 80,
+  `chaos.minSizeFactor` 0.4 → 0.2, `chaos.lawBreakWeight` 2 → 1.5.
+- **Reason:** playtest – rehousing sent young children alone into empty houses. Forbidding that has a consequence:
+  the founders' children can't leave home until the eldest is 14, so one family kept growing in one house (15 people
+  by year 14) and the town spiralled at ~15 villagers in minute 8. The brake is the household version of the
+  existing "no children while food is short" rule: a family stops at ~10 in a 5-person house until its eldest move
+  out. A lower size factor lets a small town's crowding weigh less, so that crowded first house is felt (chaos ~50
+  around minute 8) without ending the game. More wanderers keep growth on target (the founders' children can only
+  pair with newcomers).
+- **Test change:** the pillar-1 test asserted that an untouched town reaches the 600 population cap and stays
+  spiralled there. With the brake, a lost town's births stall at ~10 per house long before 600 (seed 1 stays at
+  chaos 100 with 130–210 people), so the test now checks that once a town is lost its chaos never falls below 60.
+- **Alternatives:** let siblings move together into an empty house (still children alone); move out alone from the
+  adult age 11 (helps less: the peak is at years 6–12); no brake and a lower crowding weight (also mutes the mid-game
+  pressure item 5 asks for).

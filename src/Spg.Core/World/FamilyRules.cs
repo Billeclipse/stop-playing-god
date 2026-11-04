@@ -37,6 +37,11 @@ public static class FamilyRules
             return false;
         }
 
+        if (ctx.FindHouse(woman.HomeId) is { } home && ctx.Census.Occupancy(home.Id) >= home.Capacity * cfg.MaxHomeCrowding)
+        {
+            return false;
+        }
+
         var partner = ctx.FindVillager(woman.PartnerId);
         return partner is not null && partner.PendingDeath is null && partner.Stage != LifeStage.Child &&
                partner.Needs.Hunger <= ctx.Config.Decision.ReproduceMaxHunger;

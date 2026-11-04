@@ -180,6 +180,7 @@ public sealed class ConfigValidator
         Check(r.CooldownYears > 0 && r.CooldownYears < r.FertileMaxAgeYears - c.Aging.AdultAgeYears,
             "reproduction.cooldownYears must be above 0 and shorter than the fertile years (fertileMaxAgeYears − aging.adultAgeYears)");
         NonNegative(r.MinFoodPerCapita);
+        Check(r.MaxHomeCrowding >= 1, "reproduction.maxHomeCrowding must be at least 1 (a full house may still have children)");
         Check(r.PopulationCap >= 2, "reproduction.populationCap must be at least 2");
 
         _section = "traits";

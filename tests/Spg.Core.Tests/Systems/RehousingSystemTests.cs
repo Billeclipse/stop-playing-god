@@ -88,11 +88,11 @@ public sealed class RehousingSystemTests
         Assert.Equal(crowded.Id, son.HomeId);
         Assert.Equal(7, Residents(w, crowded));
         Assert.Equal(full.Capacity, Residents(w, full));
-        Assert.Equal(2, w.State.HousingShortage);
+        Assert.Equal(1, w.State.HousingShortage); // only the 15-year-old could move into a new house
     }
 
     [Fact]
-    public void AFamilyTooBigForAnyHouse_SendsItsOldestChildrenNextDoor()
+    public void AFamilyTooBigForAnyHouse_SendsItsOldestChildrenToTheNeighbours()
     {
         var w = new TestWorld();
         var home = w.AddHouse();
@@ -100,17 +100,97 @@ public sealed class RehousingSystemTests
         var kids = Enumerable.Range(0, 6)
             .Select(i => w.AddVillager(ageYears: 1 + i, homeId: home.Id, setup: x => x.MotherId = mother.Id))
             .ToList();
-        var fresh = w.AddHouse();
+        var neighbours = w.AddHouse();
+        AddPeople(w, neighbours, 1);
 
         w.SetTime(1, 0);
         w.Run(new RehousingSystem());
 
         Assert.Equal(home.Capacity, Residents(w, home));
-        Assert.Equal(fresh.Id, kids[5].HomeId);
-        Assert.Equal(fresh.Id, kids[4].HomeId);
-        Assert.Equal(fresh.Id, kids[3].HomeId);
-        Assert.Equal(mother.HomeId, home.Id);
+        Assert.All(new[] { kids[5], kids[4], kids[3] }, k => Assert.Equal(neighbours.Id, k.HomeId));
         Assert.Equal(0, w.State.HousingShortage);
+    }
+
+    [Fact]
+    public void AChild_IsNeverMovedAloneIntoAnEmptyHouse()
+    {
+        var w = new TestWorld();
+        var home = w.AddHouse();
+        var (mother, _) = w.AddCouple(home.Id, ageYears: 35);
+        for (var i = 0; i < 6; i++)
+        {
+            w.AddVillager(ageYears: 1 + i, homeId: home.Id, setup: x => x.MotherId = mother.Id);
+        }
+
+        var empty = w.AddHouse();
+
+        w.SetTime(1, 0);
+        w.Run(new RehousingSystem());
+
+        Assert.Equal(0, Residents(w, empty));
+        Assert.Equal(8, Residents(w, home));
+        Assert.Equal(0, w.State.HousingShortage); // a new house wouldn't help either: young children stay with parents
+    }
+
+    [Fact]
+    public void AChildLivingApart_GoesBackToAParentWithRoom_BeforeAnyOtherHouse()
+    {
+        var w = new TestWorld();
+        var parents = w.AddHouse();
+        var (mother, _) = w.AddCouple(parents.Id, ageYears: 35);
+        AddPeople(w, parents, 1);                 // 3 of 5: room for the child
+        var crowded = w.AddHouse();
+        var (hostMother, _) = w.AddCouple(crowded.Id, ageYears: 40);
+        for (var i = 0; i < 3; i++)
+        {
+            w.AddVillager(ageYears: 2 + i, homeId: crowded.Id, setup: x => x.MotherId = hostMother.Id);
+        }
+
+        var child = w.AddVillager(ageYears: 6, homeId: crowded.Id, setup: x => x.MotherId = mother.Id);
+        var roomier = w.AddHouse();
+        AddPeople(w, roomier, 1);                 // less crowded than the parents' house
+
+        w.SetTime(1, 0);
+        w.Run(new RehousingSystem());
+
+        Assert.Equal(parents.Id, child.HomeId);
+        Assert.Equal(5, Residents(w, crowded));
+    }
+
+    [Fact]
+    public void AnEmptyHouse_NeverTakesALoneChild()
+    {
+        var w = new TestWorld();
+        var home = w.AddHouse();
+        var (mother, _) = w.AddCouple(home.Id, ageYears: 35);
+        w.AddVillager(ageYears: 4, homeId: home.Id, setup: x => x.MotherId = 777); // a lodger whose parents are gone
+        w.AddVillager(ageYears: 3, homeId: home.Id, setup: x => x.MotherId = mother.Id);
+        var empty = w.AddHouse();
+
+        w.SetTime(1, 0);
+        w.Run(new RehousingSystem());
+
+        Assert.Equal(0, Residents(w, empty));
+    }
+
+    [Fact]
+    public void HomelessChildren_FollowTheirParents()
+    {
+        var w = new TestWorld();
+        var a = w.AddHouse();
+        var b = w.AddHouse();
+        AddPeople(w, a, 4);
+        var (mother, father) = w.AddCouple(null, ageYears: 30); // e.g. after a fire
+        var kids = Enumerable.Range(0, 2)
+            .Select(i => w.AddVillager(ageYears: 2 + i, homeId: null, setup: x => x.MotherId = mother.Id))
+            .ToList();
+
+        w.SetTime(0, 5);
+        w.Run(new RehousingSystem());
+
+        Assert.NotNull(mother.HomeId);
+        Assert.All(kids, k => Assert.Equal(mother.HomeId, k.HomeId));
+        Assert.Equal(b.Id, father.HomeId);
     }
 
     [Fact]

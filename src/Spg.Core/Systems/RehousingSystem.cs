@@ -20,7 +20,7 @@ public sealed class RehousingSystem : ISimulationSystem
             var occupancy = HouseChoice.Occupancy(ctx.State);
             RelieveOvercrowding(ctx, occupancy);
             FillEmptyHouses(ctx, occupancy);
-            ctx.State.HousingShortage = ctx.State.Houses.Sum(h => Math.Max(0, occupancy[h.Id] - h.Capacity));
+            ctx.State.HousingShortage = Shortage(ctx, occupancy);
         }
 
         HouseHomeless(ctx);
@@ -67,9 +67,11 @@ public sealed class RehousingSystem : ISimulationSystem
         foreach (var household in Households.Movable(ctx, residents, from.Capacity))
         {
             var size = household.Members.Count;
-            var to = target is null
-                ? HouseChoice.LeastCrowdedWithRoom(ctx.State, occupancy, size, except: from.Id)
-                : occupancy[target.Id] + size <= target.Capacity ? target : null;
+            var to = Households.IsLoneChild(ctx, household)
+                ? LoneChildTarget(ctx, household.Members[0], from, occupancy, target)
+                : target is null
+                    ? HouseChoice.LeastCrowdedWithRoom(ctx.State, occupancy, size, except: from.Id)
+                    : occupancy[target.Id] + size <= target.Capacity ? target : null;
             if (to is null)
             {
                 continue;
@@ -88,22 +90,62 @@ public sealed class RehousingSystem : ISimulationSystem
         return false;
     }
 
-    private static void HouseHomeless(SimContext ctx)
+    /// <summary>
+    /// People still above capacity whom a new, empty house would take: per crowded house, the overflow up to the size
+    /// of its movable households that aren't a lone child. Children who may not live alone don't call builders.
+    /// </summary>
+    private static int Shortage(SimContext ctx, Dictionary<int, int> occupancy)
     {
-        Dictionary<int, int>? occupancy = null;
-        foreach (var v in ctx.State.Villagers)
+        var shortage = 0;
+        foreach (var house in ctx.State.Houses)
         {
-            if (ctx.FindHouse(v.HomeId) is not null)
+            var over = occupancy[house.Id] - house.Capacity;
+            if (over <= 0)
             {
                 continue;
             }
 
-            occupancy ??= HouseChoice.Occupancy(ctx.State);
-            var home = HouseChoice.ForNewcomer(ctx.State, occupancy);
-            v.HomeId = home?.Id;
-            if (home is not null)
+            var residents = ctx.State.Villagers.Where(v => v.HomeId == house.Id).ToList();
+            var placeable = Households.Movable(ctx, residents, house.Capacity)
+                .Where(h => !Households.IsLoneChild(ctx, h))
+                .Sum(h => h.Members.Count);
+            shortage += Math.Min(over, placeable);
+        }
+
+        return shortage;
+    }
+
+    /// <summary>A child moving alone goes to a parent or to people, never into an empty house (<paramref name="target"/> included).</summary>
+    private static House? LoneChildTarget(SimContext ctx, Villager child, House from, Dictionary<int, int> occupancy, House? target)
+    {
+        if (target is null)
+        {
+            return HouseChoice.ForLoneChild(ctx, child, occupancy, except: from.Id);
+        }
+
+        return occupancy[target.Id] > 0 && occupancy[target.Id] + 1 <= target.Capacity ? target : null;
+    }
+
+    /// <summary>Adults first, so that homeless children can then follow their parents.</summary>
+    private static void HouseHomeless(SimContext ctx)
+    {
+        Dictionary<int, int>? occupancy = null;
+        foreach (var children in new[] { false, true })
+        {
+            foreach (var v in ctx.State.Villagers)
             {
-                occupancy[home.Id]++;
+                if (ctx.FindHouse(v.HomeId) is not null || Households.CanLiveAlone(ctx, v) == children)
+                {
+                    continue;
+                }
+
+                occupancy ??= HouseChoice.Occupancy(ctx.State);
+                var home = children ? HouseChoice.ForHomelessChild(ctx, v, occupancy) : HouseChoice.ForNewcomer(ctx.State, occupancy);
+                v.HomeId = home?.Id;
+                if (home is not null)
+                {
+                    occupancy[home.Id]++;
+                }
             }
         }
     }

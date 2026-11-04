@@ -27,37 +27,32 @@ public sealed class BalanceTests
     }
 
     /// <summary>
-    /// Pillar 1: an untouched town that spiralled must not calm down again – not even at the population cap,
-    /// where births stop and houses and food catch up.
+    /// Pillar 1: an untouched town that was lost must not calm down again – not when births stop (at the population
+    /// cap, or because every home is too crowded for more children) and houses and food catch up.
     /// </summary>
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public void UntouchedTown_StaysSpiralled_EvenAtThePopulationCap(long seed)
+    public void UntouchedTown_StaysSpiralled_OnceLost(long seed)
     {
         var config = TestConfig.Default;
         var sim = new Simulation(config, seed);
         var ticksPerMinute = (long)(config.Targets.TicksPerSecondAt1x * 60);
-        var spiralled = false;
-        var atCap = false;
-        var lowestAtCap = 100.0;
+        var lowestAfterLost = 100.0;
         for (var minute = 0; minute < 40; minute++)
         {
             for (long t = 0; t < ticksPerMinute; t++)
             {
                 sim.Tick();
-                spiralled |= sim.State.Chaos >= config.Targets.SpiralChaos;
-                atCap |= sim.State.Population >= config.Reproduction.PopulationCap * 0.95;
-                if (atCap)
+                if (sim.State.FirstLostTick is not null)
                 {
-                    lowestAtCap = Math.Min(lowestAtCap, sim.State.Chaos);
+                    lowestAfterLost = Math.Min(lowestAfterLost, sim.State.Chaos);
                 }
             }
         }
 
-        Assert.True(spiralled, "never spiralled");
-        Assert.True(atCap, $"never reached the population cap (population {sim.State.Population})");
-        Assert.True(lowestAtCap >= config.Targets.SpiralChaos - 15, $"chaos fell back to {lowestAtCap:F0} at the population cap");
+        Assert.NotNull(sim.State.FirstLostTick);
+        Assert.True(lowestAfterLost >= config.Targets.SpiralChaos - 15, $"chaos fell back to {lowestAfterLost:F0} after the town was lost");
         Assert.True(sim.State.Chaos >= config.Targets.SpiralChaos, $"chaos at minute 40: {sim.State.Chaos:F0}");
     }
 

@@ -40,8 +40,9 @@ public sealed class TownState
     public double Unrest { get; set; }
 
     /// <summary>
-    /// Residents the morning rehousing could not fit into any house with room (still above capacity). Builders work
-    /// while this is above zero, so a baby born into a full house doesn't call them out when there is room next door.
+    /// Residents the morning rehousing could not fit into any house with room (still above capacity) and whom a new
+    /// house would take – not children who may not live alone. Builders work while this is above zero, so a baby born
+    /// into a full house doesn't call them out when there is room next door.
     /// </summary>
     public int HousingShortage { get; set; }
 
