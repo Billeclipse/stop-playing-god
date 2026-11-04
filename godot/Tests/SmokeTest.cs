@@ -80,6 +80,7 @@ public sealed partial class SmokeTest : Node
                 }
 
                 _main.TurboTicksPerFrame = 1;
+                CheckTopBarFits();
                 Print($"after {Years} years: population {sim.State.Population}, food {sim.State.Food:0}, power {sim.State.DivinePower:0}, chaos {sim.State.Chaos:0}");
                 _keyStep = 0;
                 _phase = Phase.CheckingKeys;
@@ -146,6 +147,26 @@ public sealed partial class SmokeTest : Node
                 GetTree().Quit(0);
                 break;
         }
+    }
+
+    /// <summary>The top bar must fit the base 1280×720 viewport (1920×1080 scales the same layout up).</summary>
+    private void CheckTopBarFits()
+    {
+        const float baseWidth = 1280;
+        var viewport = GetViewport().GetVisibleRect().Size.X;
+        var bar = _main.Hud.TopBar;
+        var minimum = bar.GetCombinedMinimumSize().X;
+        if (minimum > baseWidth || minimum > viewport)
+        {
+            throw new InvalidOperationException($"top bar needs {minimum:0} px but the viewport is {viewport:0} px (base {baseWidth:0})");
+        }
+
+        if (bar.GetGlobalRect().End.X > viewport + 0.5f)
+        {
+            throw new InvalidOperationException($"top bar ends at {bar.GetGlobalRect().End.X:0} px, past the {viewport:0} px viewport");
+        }
+
+        Print($"top bar fits: minimum width {minimum:0} px of {viewport:0} px");
     }
 
     private static void Print(string text) => GD.Print("[smoke] " + text);

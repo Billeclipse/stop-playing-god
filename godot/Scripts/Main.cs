@@ -69,6 +69,8 @@ public sealed partial class Main : Node2D
 
     public VillagersLayer Villagers => _villagers;
 
+    public Hud Hud => _hud;
+
     private double HoursPerSecondAt1x => TicksPerSecondAt1x > 0 ? TicksPerSecondAt1x : _config.Targets.TicksPerSecondAt1x;
 
     public override void _Ready()

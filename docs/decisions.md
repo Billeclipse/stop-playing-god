@@ -575,3 +575,16 @@ Spiral after Group D (20 seeds):
 - **Reason:** WASD/arrow keys still panned the map behind the Verdict screen while the player was reading it.
 - **Alternatives:** have the Verdict screen swallow all input (also blocks keys it may want later); pause the camera
   node's processing (affects its auto-framing too).
+
+## 2026-11-05 – Playtest round 3
+
+### D61. Top bar fits 1280×720: short speed labels, stats clip
+- **Decision:** speed buttons read `⏸ ¾× 1× 2× 4×` (`Hud.SpeedLabel`, from `presentation.speeds`); the full name,
+  multiplier and key are in each tooltip; the selected speed keeps its green highlight. The stats (population, food,
+  power, chaos) sit in a plain clipping `Control` with no minimum width, so they are cut off on a narrow window
+  instead of pushing the clock and speed buttons past the edge. The smoke test asserts the bar's minimum width ≤ the
+  viewport width (base 1280) and that the bar ends inside it (523 px minimum at the time of writing).
+- **Reason:** playtest – at normal window widths the speed buttons were cut off on the right. The project renders at a
+  logical 1280×720 (`canvas_items` stretch), so 1920×1080 shows the same layout scaled; fitting 1280 covers both.
+- **Alternatives:** a second row (eats map height); smaller fonts everywhere (hurts readability); ellipsis on each
+  label (needs a width per label, more layout code for the same result).

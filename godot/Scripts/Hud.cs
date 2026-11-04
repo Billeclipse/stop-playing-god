@@ -45,6 +45,9 @@ public sealed partial class Hud : CanvasLayer
 
     public EventFeed Feed { get; private set; } = null!;
 
+    /// <summary>The top bar; the smoke test checks that its minimum width fits a 1280-wide viewport.</summary>
+    public Control TopBar { get; private set; } = null!;
+
     /// <summary>Balance data the HUD describes (costs, durations, thresholds). Set before the HUD enters the tree.</summary>
     public GameConfig Config { get; set; } = null!;
 
@@ -57,7 +60,8 @@ public sealed partial class Hud : CanvasLayer
         var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
-        root.AddChild(BuildTopBar());
+        TopBar = BuildTopBar();
+        root.AddChild(TopBar);
         root.AddChild(BuildSidePanel());
 
         _legend = new Legend(UiSettings.LegendStartsExpanded()) { Name = "Legend" };
@@ -157,6 +161,10 @@ public sealed partial class Hud : CanvasLayer
         }
     }
 
+    /// <summary>
+    /// Title · stats · clock · speed buttons. The stats sit in a clipping box with no minimum width, so on a narrow
+    /// window they are cut off instead of pushing the bar (and the speed buttons) past the right edge.
+    /// </summary>
     private Control BuildTopBar()
     {
         var bar = Ui.Panel(margin: 6);
@@ -167,46 +175,75 @@ public sealed partial class Hud : CanvasLayer
         bar.AddChild(row);
 
         row.AddChild(Ui.Label(CoreInfo.GameName, 16, Palette.Ambiguous));
+
+        // A plain Control (not a container) reports no minimum size of its own: the stats can only shrink.
+        var statsClip = new Control { ClipContents = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
+        row.AddChild(statsClip);
+        var stats = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        stats.AddThemeConstantOverride("separation", 10);
+        stats.SetAnchorsPreset(Control.LayoutPreset.LeftWide);
+        statsClip.AddChild(stats);
+
         _population = Ui.Label();
         _food = Ui.Label();
-        row.AddChild(_population);
-        row.AddChild(_food);
+        stats.AddChild(_population);
+        stats.AddChild(_food);
 
         var powerBox = new HBoxContainer();
         _power = Ui.Label();
         _powerBar = Ui.Bar(new Color(0.6f, 0.75f, 1f));
+        _powerBar.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         powerBox.AddChild(_power);
         powerBox.AddChild(_powerBar);
-        row.AddChild(powerBox);
+        stats.AddChild(powerBox);
 
         var chaosBox = new HBoxContainer();
         _chaosLabel = Ui.Label();
         (_chaosBar, _chaosFill) = Ui.BarWithFill(Palette.Good);
         _chaosBar.CustomMinimumSize = new Vector2(110, 14);
+        _chaosBar.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         chaosBox.AddChild(_chaosLabel);
         chaosBox.AddChild(_chaosBar);
-        row.AddChild(chaosBox);
+        stats.AddChild(chaosBox);
 
-        var spacer = new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        row.AddChild(spacer);
         _clock = Ui.Label();
         row.AddChild(_clock);
+
+        // Short labels; the full name and key are in the tooltip.
         var presentation = Config.Presentation;
-        var speeds = new List<(string Label, double Value, string Tip)> { ("Pause", 0.0, $"Pause / resume ({KeyBindings.Name(KeyBindings.Pause)})") };
+        var speedRow = new HBoxContainer();
+        speedRow.AddThemeConstantOverride("separation", 2);
+        row.AddChild(speedRow);
+        AddSpeedButton(speedRow, "⏸", 0.0, $"Pause / resume ({KeyBindings.Name(KeyBindings.Pause)})");
         for (var i = 0; i < presentation.Speeds.Count; i++)
         {
-            speeds.Add((presentation.SpeedNames[i], presentation.Speeds[i],
-                $"{presentation.SpeedNames[i]} ({KeyBindings.Name(KeyBindings.Speed(i))}). Time slows a little while the cursor is on a villager."));
-        }
-
-        foreach (var (label, value, tip) in speeds)
-        {
-            var b = Ui.Button(label, () => SpeedChosen?.Invoke(value), tip);
-            _speedButtons[value] = b;
-            row.AddChild(b);
+            AddSpeedButton(speedRow, SpeedLabel(presentation.Speeds[i]), presentation.Speeds[i],
+                $"{presentation.SpeedNames[i]} – {presentation.Speeds[i]:0.##}× ({KeyBindings.Name(KeyBindings.Speed(i))}). Time slows a little while the cursor is on a villager.");
         }
 
         return bar;
+    }
+
+    private void AddSpeedButton(Container parent, string label, double value, string tip)
+    {
+        var b = Ui.Button(label, () => SpeedChosen?.Invoke(value), tip);
+        b.CustomMinimumSize = new Vector2(34, 0);
+        _speedButtons[value] = b;
+        parent.AddChild(b);
+    }
+
+    /// <summary>"¾×", "1×", "1½×", "2×" – a speed multiplier as a short button label.</summary>
+    public static string SpeedLabel(double speed)
+    {
+        var whole = Math.Floor(speed);
+        var fraction = speed - whole;
+        var glyph = Math.Abs(fraction - 0.25) < 1e-9 ? "¼" : Math.Abs(fraction - 0.5) < 1e-9 ? "½" : Math.Abs(fraction - 0.75) < 1e-9 ? "¾" : null;
+        if (fraction < 1e-9)
+        {
+            return $"{whole:0}×";
+        }
+
+        return glyph is null ? $"{speed:0.##}×" : whole == 0 ? $"{glyph}×" : $"{whole:0}{glyph}×";
     }
 
     private Control BuildSidePanel()
