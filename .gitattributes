@@ -1,0 +1,8 @@
+# Normalise text files to LF in the repository; the working tree follows the platform (core.autocrlf / eol).
+* text=auto
+
+# Shell scripts must stay LF everywhere, or bash fails on "set -euo pipefail\r" (e.g. Git Bash on Windows).
+*.sh text eol=lf
+
+# Visual Studio solution files are conventionally CRLF in the working tree.
+*.sln text eol=crlf

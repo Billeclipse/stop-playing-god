@@ -471,3 +471,17 @@ Spiral after Group D (20 seeds):
   presses the real keys through Godot's input pipeline (1–4 speeds, Space pause/resume, B Bless, X Smite) and fails
   if a binding doesn't do what its hint says.
 - Camera keyboard panning is disabled while the Verdict screen is open (also review item G).
+
+## 2026-11-04 – Local Windows continuation (review round 3)
+
+### D52. LF line endings for shell scripts; GODOT override in verify.sh
+- **Decision:** add `.gitattributes` (`* text=auto`, `*.sh text eol=lf`, `*.sln text eol=crlf`) and renormalise
+  the repository. `tools/verify.sh` reads the Godot binary from `GODOT`: if `GODOT` is set and can't be run the
+  script exits 1 before any other step; if it is unset and `godot` isn't on PATH the Godot checks are skipped and
+  the run ends with `PARTIAL: Godot checks skipped` (exit 0) instead of `ALL CHECKS PASSED`.
+- **Reason:** with `core.autocrlf=true` (Git for Windows' default) `verify.sh` was checked out with CRLF, and bash
+  then fails on `set -euo pipefail\r`. The Godot binary on Windows is usually not on PATH (and the GUI exe gives no
+  console output), so it must be configurable; a mistyped path silently skipping half the checks would look like a
+  green run. Renormalising only changed the two `.sln` files' index line endings (CRLF → LF; no content change).
+- **Alternatives:** `*.sln -text` (keeps the odd CRLF-in-index state); a `--godot` CLI flag (an env var is easier
+  to set once per shell); failing whenever Godot is missing (would break dotnet-only machines/CI).
