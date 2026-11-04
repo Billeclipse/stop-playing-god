@@ -542,9 +542,26 @@ VERDICT: Ambiguous – "The Restless Hand" (hidden score 0.04)
 - See decisions D46 for how each one-line item was interpreted.
 
 ### Deferred: review items 10 and 11 (next-iteration refactors)
-- **Review item 10** – deferred as requested. *Its text was not included in the request that listed the fixes;
-  copy the item from the review here.*
-- **Review item 11** – deferred as requested. *Same: copy the item from the review here.*
+Not implemented yet – planned for the next iteration.
+
+**10. Adding a law touches six places.** Today a new law needs: a `LawId` value, a `LawsConfig` property
+(`LawsConfig.cs:6-12`), an entry in `LawRegistry`, a case in `TownActionKinds.LawName` (`:29`), a case in the HUD's
+description switch, and a block in `balance.json`.
+- *Refactor:* key law configs by id in a dictionary (`laws.rules: { "restDay": {...}, ... }`); put each law's display
+  name and description on `ILawRule` or in JSON; make the law registry a **per-run instance** (built from config)
+  instead of a static list – which also makes unlocking laws between runs possible (meta-progression).
+- *Done when:* a new law is one `ILawRule` class plus one JSON entry; HUD, reasons and logs pick it up without edits.
+
+**11. Weak meta-progression hook** (`RunSummary.cs`, `RunArchive.cs`). The saved summary has no schema version, no
+Core version, no config hash, no run id, and no record of which laws and powers were used. Files are named from the
+system clock, and Core has no reader for the run history.
+- *Refactor:* add `SchemaVersion`, `CoreVersion` (`CoreInfo.Version`), a hash of the balance/verdict config, a stable
+  run id (e.g. seed + start time supplied by the host, or a GUID), and per-law / per-power usage counts to
+  `RunSummary`; name files by run id; add a Core-side `RunHistory` reader (parse a folder of summaries, skip or
+  migrate old schema versions) that a future skill tree consumes. Keep Core free of file I/O by passing it the JSON
+  strings, with Godot doing the directory listing.
+- *Done when:* summaries from older builds are recognised (or migrated) by version, and a test reads a history of
+  saved summaries back into typed records.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

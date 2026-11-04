@@ -394,3 +394,14 @@ Spiral after Group D (20 seeds):
 --laws none: median 20.6 min (min 19.2, max 21.7); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
 --laws all: median 18.2 min (min 16.3, max 21.9); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
 ```
+
+### D47. Review items 12–18 checked against the full review text (2026-11-04)
+- The full wording of items 12–18 was compared with the readings in D46; all seven match what the review asked
+  for, so no further code changes were made:
+  12 handler exceptions escaping mid-tick – fixed in `EventBus` itself (per-handler try/catch) rather than by
+  wrapping each `GameSession.On` handler; GameSession's bus reports through an error callback, so every handler
+  registered via `GameSession.On` is covered (and Core subscribers too). 13 partner skipping a meal, 14 sampling with
+  replacement / false loneliness, 15 lifetime vs. shared children, 16 hard-coded chaos colours (25/50/75) and the
+  food bar's `/ 10`, 17 stacking on the last plot / burned plots never reused, 18 divine acts including the Reset
+  – each fixed as described in D46.
+- Items 10 and 11 are recorded in progress.md as next-iteration refactors (not implemented).
