@@ -1,0 +1,31 @@
+namespace Spg.Core.Judgment;
+
+/// <summary>Timing of the end: ending it at peak chaos is judged differently from wiping out a happy town.</summary>
+public sealed record ResetTimingConfig
+{
+    public required double Weight { get; init; }
+
+    /// <summary>Metric that is 1 if the player chose to end the run, 0 otherwise.</summary>
+    public required string EndedByChoiceMetric { get; init; }
+
+    public required string ChaosMetric { get; init; }
+
+    public required string SufferingYearsMetric { get; init; }
+
+    public required double BestChaos { get; init; }
+
+    public required double WorstChaos { get; init; }
+
+    public required double SufferingPenaltyPerYear { get; init; }
+
+    /// <summary>Score when the run ended without the player choosing (e.g. extinction).</summary>
+    public required double NotChosenScore { get; init; }
+
+    public required string NotChosenText { get; init; }
+
+    public required string LateText { get; init; }
+
+    public required string EarlyText { get; init; }
+
+    public required string SufferingText { get; init; }
+}

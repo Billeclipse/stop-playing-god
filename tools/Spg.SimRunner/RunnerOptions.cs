@@ -12,6 +12,12 @@ public sealed record RunnerOptions
 
     public string? ConfigPath { get; init; }
 
+    /// <summary>Scripted god behaviour: none, smite, meddle (see <see cref="Strategies"/>).</summary>
+    public string Strategy { get; init; } = "none";
+
+    /// <summary>Issue a Reset after the last year and print the Verdict.</summary>
+    public bool ResetAtEnd { get; init; } = true;
+
     /// <summary>Parses <c>--seed N --years N --laws X --config path</c>.</summary>
     public static RunnerOptions Parse(string[] args)
     {
@@ -25,6 +31,8 @@ public sealed record RunnerOptions
                 "--years" => options with { Years = int.Parse(Next()) },
                 "--laws" => options with { Laws = Next() },
                 "--config" => options with { ConfigPath = Next() },
+                "--strategy" => options with { Strategy = Next() },
+                "--no-reset" => options with { ResetAtEnd = false },
                 "--help" or "-h" => throw new ArgumentException(Usage),
                 _ => throw new ArgumentException($"Unknown argument '{args[i]}'.\n{Usage}"),
             };
@@ -33,5 +41,5 @@ public sealed record RunnerOptions
         return options;
     }
 
-    public const string Usage = "Usage: Spg.SimRunner [--seed 42] [--years 40] [--laws none|all|Law1,Law2] [--config balance.json]";
+    public const string Usage = "Usage: Spg.SimRunner [--seed 42] [--years 40] [--laws none|all|Law1,Law2] [--strategy none|smite|meddle] [--no-reset] [--config balance.json]";
 }

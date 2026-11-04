@@ -5,8 +5,8 @@
 | M1 – Scaffold | ✅ done |
 | M2 – Core simulation | ✅ done |
 | M3 – Laws, chaos & divine powers | ✅ done |
-| M4 – Judgment | ⏳ next |
-| M5 – Godot presentation | – |
+| M4 – Judgment | ✅ done |
+| M5 – Godot presentation | ⏳ next |
 | M6 – Balance & polish | – |
 
 ## M1 – Scaffold
@@ -146,5 +146,43 @@ Simulated 14400 ticks in 1.4s
 Untouched (`--laws none`) the same seed reaches ~560 people and chaos ~56 by year 50; with all laws chaos
 reaches 100 around year 50 with ~200 people. Spiral timing is tuned in M6.
 
+## M4 – Judgment
+- `Spg.Core.Judgment`: `ActionLog`, `ActionRecord`, `IRunRecord`, `IVerdictCriterion`, five criteria (Restraint,
+  Mercy, Fairness, Wellbeing, Reset timing), `VerdictEvaluator`, `Verdict`; tuning + texts in `verdict.json`.
+- `Spg.Core.Runs`: `RunJudge` (event → log adapter, metrics, verdict on `RunEnded`), `RunSummary`.
+- SimRunner `--strategy none|smite|meddle` scripts a god and prints the Verdict at the end (`--no-reset` to skip).
+- 116 tests, including the two required surprises on real simulated runs: a chaotic town left alone (chaos ≥ 75)
+  **wins**; a tidy town (peak chaos < 40) ruled by smiting **loses**. Also: judgment isolation (reflection),
+  each criterion's edge cases, title/reason selection, Reset/extinction → exactly one verdict, `RunSummary` JSON.
+
+### Verdict samples (`--seed 42 --years 45 --strategy …`)
+```
+### --strategy none
+VERDICT: Win – "The Benevolent Absent God" (hidden score 0.53)
+  - You never raised your hand against them.
+  - You intervened 0 times in 45 years – the town mostly ran itself.
+  - Your people were mostly content (average happiness 71/100).
+  - You wiped out a town that was still at peace (chaos 49).
+  - You never gave them a single law.
+  criteria: restraint=1.00x1, mercy=1.00x1.5, fairness=0.00x0.8, wellbeing=0.46x1, timing=-0.17x1
+### --strategy smite
+VERDICT: Lose – "The Tyrant of the Valley" (hidden score -0.26)
+  - 45 of the 45 people you smote had not broken any law lately.
+  - You wiped out a town that was still at peace (chaos 0).
+  - You intervened 45 times in 45 years – the town mostly ran itself.
+  - Your people were mostly content (average happiness 70/100).
+  - You never gave them a single law.
+  criteria: restraint=0.67x1, mercy=-1.00x1.5, fairness=0.00x0.8, wellbeing=0.45x1, timing=-1.00x1
+### --strategy meddle
+VERDICT: Win – "The Gentle Hand" (hidden score 0.48)
+  - You never raised your hand against them.
+  - Your people were mostly content (average happiness 77/100).
+  - You ended it only when all was lost (chaos 100).
+  - You meddled 186 times in 45 years (4.1 times a year).
+  - You changed the laws 44 times (1 a year); nobody knew what was allowed.
+  criteria: restraint=-0.38x1, mercy=1.00x1.5, fairness=-0.25x0.8, wellbeing=0.82x1, timing=0.78x1
+```
+
 ## Known issues
-- none
+- Restraint's "low" wording ("the town mostly ran itself") can appear next to many smites when the overall
+  intervention *rate* is still low; Mercy carries that judgment. Polish candidate for M6.

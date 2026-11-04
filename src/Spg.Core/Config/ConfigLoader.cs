@@ -17,14 +17,18 @@ public static class ConfigLoader
     /// <summary>Embedded resource name of the default names file.</summary>
     public const string NamesResource = "Spg.Core.Data.names.json";
 
+    /// <summary>Embedded resource name of the default verdict file.</summary>
+    public const string VerdictResource = "Spg.Core.Data.verdict.json";
+
     /// <summary>Serializer options used for all config files.</summary>
     public static JsonSerializerOptions JsonOptions { get; } = CreateOptions();
 
     /// <summary>Loads the built-in default configuration.</summary>
-    public static GameConfig LoadDefault() => Load(ReadResource(BalanceResource), ReadResource(NamesResource));
+    public static GameConfig LoadDefault() =>
+        Load(ReadResource(BalanceResource), ReadResource(NamesResource), ReadResource(VerdictResource));
 
     /// <summary>Parses a balance JSON document (and optional names JSON).</summary>
-    public static GameConfig Load(string balanceJson, string? namesJson = null)
+    public static GameConfig Load(string balanceJson, string? namesJson = null, string? verdictJson = null)
     {
         var config = JsonSerializer.Deserialize<GameConfig>(balanceJson, JsonOptions)
             ?? throw new InvalidDataException("balance.json is empty.");
@@ -36,12 +40,19 @@ public static class ConfigLoader
             config = config with { Names = names };
         }
 
+        if (verdictJson is not null)
+        {
+            var verdict = JsonSerializer.Deserialize<Judgment.VerdictConfig>(verdictJson, JsonOptions)
+                ?? throw new InvalidDataException("verdict.json is empty.");
+            config = config with { Verdict = verdict };
+        }
+
         return config;
     }
 
     /// <summary>Loads a balance file from disk (e.g. a tuned copy passed to SimRunner).</summary>
     public static GameConfig LoadFile(string balancePath) =>
-        Load(File.ReadAllText(balancePath), ReadResource(NamesResource));
+        Load(File.ReadAllText(balancePath), ReadResource(NamesResource), ReadResource(VerdictResource));
 
     /// <summary>Reads one of the embedded default JSON files.</summary>
     public static string ReadResource(string name)

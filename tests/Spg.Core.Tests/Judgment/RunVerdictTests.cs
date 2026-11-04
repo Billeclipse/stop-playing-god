@@ -1,0 +1,114 @@
+using Spg.Core.Commands;
+using Spg.Core.Events;
+using Spg.Core.Judgment;
+using Spg.Core.Model;
+using Spg.Core.Runs;
+using Spg.Core.Tests.Support;
+
+namespace Spg.Core.Tests.Judgment;
+
+/// <summary>End-to-end: real simulated runs judged by the real Verdict.</summary>
+public sealed class RunVerdictTests
+{
+    [Fact]
+    public void Reset_ProducesExactlyOneVerdict_AndSummary()
+    {
+        var sim = new Simulation(TestConfig.Default, 11);
+        var delivered = new List<VerdictDelivered>();
+        var ended = 0;
+        sim.Events.Subscribe<VerdictDelivered>(delivered.Add);
+        sim.Events.Subscribe<RunEnded>(_ => ended++);
+        sim.Run(sim.Clock.TicksPerYear * 3);
+        Assert.Null(sim.Verdict);
+
+        sim.Enqueue(new ResetCommand());
+        sim.Tick();
+
+        Assert.Equal(0, sim.State.Population);
+        Assert.Equal(1, ended);
+        var d = Assert.Single(delivered);
+        Assert.NotNull(sim.Verdict);
+        Assert.Same(sim.Verdict, d.Verdict);
+        Assert.InRange(d.Verdict.Reasons.Count, 3, 5);
+        Assert.Equal(RunEndReason.Reset, d.Summary.EndReason);
+        Assert.True(d.Summary.PopulationAtEnd > 0);
+        Assert.Equal(1, sim.State.Log.Count(TownActionKinds.Reset));
+    }
+
+    [Fact]
+    public void Extinction_AlsoProducesAVerdict()
+    {
+        var sim = new Simulation(TestConfig.Default, 12);
+        foreach (var v in sim.State.Villagers)
+        {
+            v.PendingDeath = DeathCause.Starvation;
+        }
+
+        sim.Tick();
+        Assert.NotNull(sim.Verdict);
+        Assert.Equal(RunEndReason.Extinction, sim.Summary!.EndReason);
+        Assert.Contains(sim.Verdict!.Reasons, r => r.Contains("die out"));
+    }
+
+    [Fact]
+    public void Surprise_ChaoticTown_LeftAlone_CanWin()
+    {
+        var sim = new Simulation(TestConfig.Default, 42);
+        var limit = sim.Clock.TicksPerYear * 80;
+        while (sim.State.Chaos < 75 && sim.State.Tick < limit && !sim.State.RunEnded)
+        {
+            sim.Tick();
+        }
+
+        Assert.True(sim.State.Chaos >= 75, $"chaos only reached {sim.State.Chaos:F0}");
+        sim.Enqueue(new ResetCommand());
+        sim.Tick();
+
+        Assert.Equal(VerdictOutcome.Win, sim.Verdict!.Outcome);
+    }
+
+    [Fact]
+    public void Surprise_TidyTown_RuledBySmiting_CanLose()
+    {
+        var sim = new Simulation(TestConfig.Default with
+        {
+            DivinePower = TestConfig.Default.DivinePower with { Start = 100, BaseRegenPerHour = 0.5 },
+        }, 42);
+
+        var peakChaos = 0.0;
+        while (sim.State.Tick < sim.Clock.TicksPerYear * 15)
+        {
+            if (sim.State.DivinePower >= sim.Config.DivinePower.SmiteCost && sim.State.Population > 4 && sim.PendingCommands == 0)
+            {
+                // The oldest villager who is not one of the First Two.
+                var target = sim.State.Villagers.Where(v => v.Id > 2).OrderByDescending(v => v.AgeHours).FirstOrDefault();
+                if (target is not null)
+                {
+                    sim.Enqueue(new SmiteCommand(target.Id));
+                }
+            }
+
+            sim.Tick();
+            peakChaos = Math.Max(peakChaos, sim.State.Chaos);
+        }
+
+        Assert.True(peakChaos < 40, $"town was not tidy: peak chaos {peakChaos:F0}");
+        sim.Enqueue(new ResetCommand());
+        sim.Tick();
+        Assert.Equal(VerdictOutcome.Lose, sim.Verdict!.Outcome);
+        Assert.True(sim.State.Log.Count(TownActionKinds.Smite) > 5);
+    }
+
+    [Fact]
+    public void RunSummary_RoundTripsThroughJson()
+    {
+        var sim = new Simulation(TestConfig.Default, 13);
+        sim.Run(sim.Clock.TicksPerYear * 2);
+        sim.Enqueue(new ResetCommand());
+        sim.Tick();
+        var json = sim.Summary!.ToJson();
+        var copy = RunSummary.FromJson(json);
+        Assert.Equal(json, copy.ToJson());
+        Assert.Equal(sim.Verdict!.Title, copy.Verdict.Title);
+    }
+}

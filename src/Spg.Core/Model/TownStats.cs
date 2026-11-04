@@ -19,6 +19,8 @@ public sealed class TownStats
 
     public int LawsBroken { get; set; }
 
+    public double PeakChaos { get; set; }
+
     /// <summary>Sum of average happiness sampled once per in-game day, used for run-wide averages.</summary>
     public double HappinessDailySum { get; set; }
 

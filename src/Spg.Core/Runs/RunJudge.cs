@@ -1,0 +1,143 @@
+using Spg.Core.Events;
+using Spg.Core.Judgment;
+using Spg.Core.Model;
+
+namespace Spg.Core.Runs;
+
+/// <summary>
+/// Adapter between this town game and the generic judgment module: translates domain events into
+/// <see cref="ActionRecord"/>s, and when the run ends computes metrics, asks the <see cref="VerdictEvaluator"/>,
+/// builds the <see cref="RunSummary"/> and publishes <see cref="VerdictDelivered"/>.
+/// </summary>
+public sealed class RunJudge : IDisposable
+{
+    private readonly SimContext _ctx;
+    private readonly VerdictEvaluator _evaluator;
+    private readonly List<IDisposable> _subscriptions = new();
+    private ResetInvoked? _reset;
+
+    /// <summary>Starts recording the run behind <paramref name="ctx"/>.</summary>
+    public RunJudge(SimContext ctx, VerdictEvaluator evaluator)
+    {
+        _ctx = ctx;
+        _evaluator = evaluator;
+        var bus = ctx.Events;
+
+        _subscriptions.Add(bus.Subscribe<LawChanged>(e => Player(e.Tick, TownActionKinds.Decree, TownActionKinds.LawName(e.Law), value: e.Enabled ? 1 : 0)));
+        _subscriptions.Add(bus.Subscribe<BlessingGiven>(e => Player(e.Tick, TownActionKinds.Bless, value: e.VillagersTouched)));
+        _subscriptions.Add(bus.Subscribe<InspirationGiven>(e => Player(e.Tick, TownActionKinds.Inspire, value: e.VillagersTouched)));
+        _subscriptions.Add(bus.Subscribe<VillagerSmitten>(OnSmitten));
+        _subscriptions.Add(bus.Subscribe<ResetInvoked>(e =>
+        {
+            _reset = e;
+            Player(e.Tick, TownActionKinds.Reset, value: e.PopulationWiped);
+        }));
+
+        _subscriptions.Add(bus.Subscribe<ChaosThresholdCrossed>(e => World(e.Tick, e.Rising ? TownActionKinds.ChaosRose : TownActionKinds.ChaosFell, e.Level)));
+        _subscriptions.Add(bus.Subscribe<TownLost>(e => World(e.Tick, TownActionKinds.TownLost, 0)));
+        _subscriptions.Add(bus.Subscribe<RiotBroke>(e => World(e.Tick, TownActionKinds.Riot, e.Deaths)));
+        _subscriptions.Add(bus.Subscribe<HouseBurned>(e => World(e.Tick, TownActionKinds.Fire, e.Deaths)));
+        _subscriptions.Add(bus.Subscribe<DefianceSpread>(e => World(e.Tick, TownActionKinds.Defiance, 0)));
+        _subscriptions.Add(bus.Subscribe<RunEnded>(OnRunEnded));
+    }
+
+    /// <summary>Available once the run has ended.</summary>
+    public Verdict? Verdict { get; private set; }
+
+    public RunSummary? Summary { get; private set; }
+
+    public void Dispose()
+    {
+        foreach (var s in _subscriptions)
+        {
+            s.Dispose();
+        }
+
+        _subscriptions.Clear();
+    }
+
+    /// <summary>The run metrics criteria can read, computed from the current state.</summary>
+    public Dictionary<string, double> ComputeMetrics()
+    {
+        var state = _ctx.State;
+        var stats = state.Stats;
+        var averageHappiness = stats.HappinessSamples == 0 ? 0 : stats.HappinessDailySum / stats.HappinessSamples;
+        var suffering = state.TownLostAtTick is { } lost ? _ctx.Clock.HoursToYears(_ctx.Clock.HoursAt(state.Tick - lost)) : 0;
+        var currentHappiness = state.Villagers.Count == 0 ? 0 : state.Villagers.Average(v => v.Needs.Happiness);
+
+        return new Dictionary<string, double>
+        {
+            [RunMetrics.AverageHappiness] = averageHappiness,
+            [RunMetrics.ChaosAtEnd] = _reset?.ChaosAtReset ?? state.Chaos,
+            [RunMetrics.HappinessAtEnd] = _reset?.AverageHappinessAtReset ?? currentHappiness,
+            [RunMetrics.EndedByReset] = _reset is null ? 0 : 1,
+            [RunMetrics.YearsSufferingAfterLost] = suffering,
+            [RunMetrics.PeakPopulation] = stats.PeakPopulation,
+            [RunMetrics.PopulationAtEnd] = _reset?.PopulationWiped ?? state.Villagers.Count,
+            [RunMetrics.LawsBroken] = stats.LawsBroken,
+            [RunMetrics.PeakChaos] = stats.PeakChaos,
+        };
+    }
+
+    private void OnSmitten(VillagerSmitten e)
+    {
+        string? onlyCrime = e.LawsBrokenKinds.Count == 1 ? TownActionKinds.LawName(e.LawsBrokenKinds[0]) : null;
+        string? crime = onlyCrime ?? (e.LastLawBroken is { } last ? TownActionKinds.LawName(last) : null);
+        var tags = new List<string>();
+        if (e.BrokeLawRecently)
+        {
+            tags.Add(TownActionKinds.GuiltyTag);
+        }
+
+        if (onlyCrime is not null)
+        {
+            tags.Add(TownActionKinds.OnlyCrimeTag);
+        }
+
+        _ctx.State.Log.Record(new ActionRecord(e.Tick, ActionSource.Player, TownActionKinds.Smite, crime, tags, e.LawsBroken));
+    }
+
+    private void OnRunEnded(RunEnded e)
+    {
+        if (Verdict is not null)
+        {
+            return;
+        }
+
+        if (e.Reason == RunEndReason.Extinction)
+        {
+            World(e.Tick, TownActionKinds.Extinction, 0);
+        }
+
+        var state = _ctx.State;
+        var metrics = ComputeMetrics();
+        var years = _ctx.Clock.HoursToYears(_ctx.Clock.HoursAt(state.Tick));
+        var record = new RunRecord(state.Log, years, _ctx.Clock.TicksPerDay, metrics);
+        Verdict = _evaluator.Evaluate(record);
+        Summary = new RunSummary
+        {
+            Seed = state.Seed,
+            EndReason = e.Reason,
+            Ticks = state.Tick,
+            Years = years,
+            PeakPopulation = state.Stats.PeakPopulation,
+            PopulationAtEnd = (int)metrics[RunMetrics.PopulationAtEnd],
+            Births = state.Stats.Births,
+            Deaths = state.Stats.Deaths,
+            DeathsByCause = new Dictionary<DeathCause, int>(state.Stats.DeathsByCause),
+            LawsBroken = state.Stats.LawsBroken,
+            PlayerActions = state.Log.BySource(ActionSource.Player).Count(),
+            PeakChaos = state.Stats.PeakChaos,
+            AverageHappiness = metrics[RunMetrics.AverageHappiness],
+            HousesBuilt = state.Stats.HousesBuilt,
+            Verdict = Verdict,
+        };
+        _ctx.Publish(new VerdictDelivered(e.Tick, Verdict, Summary));
+    }
+
+    private void Player(long tick, string kind, string? subject = null, double value = 0) =>
+        _ctx.State.Log.Record(new ActionRecord(tick, ActionSource.Player, kind, subject, null, value));
+
+    private void World(long tick, string kind, double value) =>
+        _ctx.State.Log.Record(new ActionRecord(tick, ActionSource.World, kind, null, null, value));
+}

@@ -55,6 +55,9 @@ public sealed class Villager
 
     public LawId? LastLawBroken { get; set; }
 
+    /// <summary>Distinct laws this villager ever broke, sorted (lets the Verdict say "who only broke X").</summary>
+    public List<LawId> LawsBrokenKinds { get; set; } = new();
+
     public long? LastLawBrokenTick { get; set; }
 
     /// <summary>Day on which this villager last decided whether to obey the Rest Day law.</summary>

@@ -49,7 +49,7 @@
   },
   "chaos": {
     "driftPerHour": 0.5,
-    "crowdingWeight": 12, "hungerComfort": 35, "hungerWeight": 40,
+    "crowdingWeight": 18, "hungerComfort": 35, "hungerWeight": 40,
     "lawBreakWeight": 0.5, "lawBreakDecayPerHour": 0.01,
     "happinessComfort": 60, "unhappinessWeight": 40,
     "thresholds": [25, 50, 75, 100], "lostLevel": 100,
@@ -60,7 +60,7 @@
   "divinePower": {
     "start": 30, "max": 100, "baseRegenPerHour": 0.05, "regenPerFaithPerHour": 0.002,
     "blessCost": 15, "blessFood": 40, "blessHappiness": 15, "blessRadius": 4,
-    "smiteCost": 10, "smiteObedienceGain": 0.03, "smiteHappinessLoss": 4, "recentBreakWindowDays": 3,
+    "smiteCost": 10, "smiteObedienceGain": 0.03, "smiteHappinessLoss": 8, "recentBreakWindowDays": 3,
     "inspireCost": 20, "inspireRadius": 5, "inspireDurationHours": 72, "inspireObedienceBonus": 0.4
   },
   "targets": { "growthPopulation": 100, "growthWithinYears": 40 }

@@ -11,6 +11,7 @@ public sealed class StatsSystem : ISimulationSystem
     {
         var state = ctx.State;
         state.Stats.PeakPopulation = Math.Max(state.Stats.PeakPopulation, state.Villagers.Count);
+        state.Stats.PeakChaos = Math.Max(state.Stats.PeakChaos, state.Chaos);
 
         if (ctx.Clock.IsStartOfDay(ctx.Tick) && state.Villagers.Count > 0)
         {

@@ -38,6 +38,9 @@ public sealed record GameConfig
 
     public required TargetsConfig Targets { get; init; }
 
+    /// <summary>Verdict tuning; loaded from verdict.json.</summary>
+    public Judgment.VerdictConfig? Verdict { get; init; }
+
     /// <summary>Name pools; loaded from a separate file, so not part of balance.json.</summary>
     public NamesConfig Names { get; init; } = new() { Female = ["Ada"], Male = ["Bran"], Family = ["Stone"] };
 }

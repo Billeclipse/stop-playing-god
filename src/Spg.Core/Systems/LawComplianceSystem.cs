@@ -41,6 +41,12 @@ public sealed class LawComplianceSystem : ISimulationSystem
                 {
                     v.LawsBroken++;
                     v.LastLawBroken = rule.Id;
+                    if (!v.LawsBrokenKinds.Contains(rule.Id))
+                    {
+                        v.LawsBrokenKinds.Add(rule.Id);
+                        v.LawsBrokenKinds.Sort();
+                    }
+
                     v.LastLawBrokenTick = ctx.Tick;
                     state.Stats.LawsBroken++;
                     state.LawBreakPressure += 1;

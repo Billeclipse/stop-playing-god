@@ -32,6 +32,8 @@ public sealed class Simulation
         State.DivinePower = config.DivinePower.Start;
         Context = new SimContext(config, State, random, events);
         _systems = SystemPipeline.CreateDefault();
+        var verdictConfig = config.Verdict ?? throw new ArgumentException("Config has no verdict section (verdict.json).", nameof(config));
+        Judge = new Runs.RunJudge(Context, Judgment.VerdictEvaluator.CreateDefault(verdictConfig));
     }
 
     public GameConfig Config { get; }
@@ -44,6 +46,14 @@ public sealed class Simulation
 
     /// <summary>Shared tick context (clock, layout, census). Read-only use outside Core is fine.</summary>
     public SimContext Context { get; }
+
+    /// <summary>Records the run and produces the Verdict when it ends.</summary>
+    public Runs.RunJudge Judge { get; }
+
+    /// <summary>The Verdict, once the run has ended (null during play – by design).</summary>
+    public Judgment.Verdict? Verdict => Judge.Verdict;
+
+    public Runs.RunSummary? Summary => Judge.Summary;
 
     public Time.GameClock Clock => Context.Clock;
 

@@ -120,3 +120,49 @@ Format: date – decision – reason – alternatives considered.
 - Reset publishes `ResetInvoked` (population, chaos, happiness at that moment), kills everyone with cause `Reset`
   and ends the run; `RunEnded` fires exactly once (`SimContext.EndRun` is idempotent).
 - Area powers (Bless/Inspire) take a centre tile; Godot uses the selected villager's tile or the plaza.
+
+## 2026-11-04 – M4 judgment
+
+### D20. Generic judgment module + town adapter
+- `Spg.Core.Judgment` knows only `ActionLog` / `ActionRecord` (tick, source, kind string, subject, tags, value),
+  `IRunRecord` (log, duration, named metrics), `IVerdictCriterion`, `VerdictEvaluator`, `Verdict` and its config
+  records. A reflection test enforces that no Judgment type references any other Spg.Core type.
+- `Spg.Core.Runs.RunJudge` is the town-specific adapter: it subscribes to domain events, writes `ActionRecord`s
+  into `TownState.Log`, computes metrics (`RunMetrics`) at `RunEnded`, evaluates, builds `RunSummary` and publishes
+  `VerdictDelivered`. The vocabulary (`TownActionKinds`) is referenced from `verdict.json`, so the criteria are
+  configured, not coded, for this game. A second game writes its own adapter + vocabulary.
+- Not every `LawBroken` is logged (tens of thousands per run); law-breaking enters via metrics instead.
+
+### D21. Criteria scoring
+- Every criterion scores in [-1, 1]; weighted mean → Win ≥ 0.2, Lose ≤ −0.2, else Ambiguous.
+- Restraint and Fairness are **per in-game year** (with a 2-year floor); Mercy is **absolute** (a life taken weighs
+  the same in a short run); innocent smites weigh double. Several decrees in one tick are one decision; changing
+  the same law again within 6 days is a "reversal".
+- Reset timing: chaos at reset mapped 20 → −1 … 90 → +1, minus 0.15 per year the town spent "lost" before the
+  Reset. Extinction (no Reset) scores −0.4.
+- Title = rule (outcome, decisive criterion) from verdict.json; decisive = most extreme score in the outcome's
+  direction, ties go to the earlier criterion (so an untouched run reads "The Benevolent Absent God").
+- All reason texts are templates in verdict.json (`{count}`, `{crime}`, …) – wording and future localisation need
+  no code changes.
+
+### D22. `RunSummary` is the meta-progression hook
+- Serializable record (seed, end reason, years, population, deaths by cause, laws broken, player actions, peak
+  chaos, Verdict). Godot saves one JSON per run under `user://runs/`; a future skill tree reads that history.
+
+### D23. Crowding weight raised (12 → 18)
+- With the population cap an untouched town plateaued and chaos *receded*; now crowding alone takes it past 75
+  around year 50.
+
+## Where out-of-scope features plug in (plan §4.7)
+- **Skill trees / meta-progression:** read the saved `RunSummary` history at the start of a run and translate
+  unlocks into a modified `GameConfig` (`with` expressions) and/or extra `ICommand`s / `ISimulationSystem`s.
+- **Exploration / god avatar:** a new presentation scene plus an avatar position in `TownState`; powers become
+  commands with a range check. No change to existing systems.
+- **Save/load UI:** `TownStateSerializer` + `SeededRandom.State` already round-trip; add a `Simulation` constructor
+  that takes a loaded state (and re-attach `RunJudge`).
+- **Audio:** subscribe to the same domain events the visuals use (`GodotEventBridge` in Godot).
+- **Real art:** replace the `_Draw` code in `TownView` / sprite nodes; Core is untouched.
+- **Localisation:** reason/title templates already live in verdict.json; HUD strings would move to Godot
+  translation CSVs.
+- **Multiplayer:** commands are already data and applied at tick boundaries (lockstep-ready); out of scope.
+- **Judging the player in a second game:** reuse `Spg.Core.Judgment` with a new adapter and verdict.json.

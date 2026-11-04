@@ -54,6 +54,9 @@ public sealed class TownState
     /// <summary>Tick at which chaos first hit the "lost" level, if ever.</summary>
     public long? TownLostAtTick { get; set; }
 
+    /// <summary>What the god did and how the world reacted – the evidence for the Verdict.</summary>
+    public Judgment.ActionLog Log { get; set; } = new();
+
     /// <summary>True once the run has ended (Reset or extinction). A finished run ignores further ticks.</summary>
     public bool RunEnded { get; set; }
 
