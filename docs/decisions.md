@@ -665,3 +665,36 @@ Spiral after Group D (20 seeds):
 - **Alternatives:** let siblings move together into an empty house (still children alone); move out alone from the
   adult age 11 (helps less: the peak is at years 6–12); no brake and a lower crowding weight (also mutes the mid-game
   pressure item 5 asks for).
+
+### D65. Final retune for playtest round 3; minute report shows crowding
+- **Decision:** on top of D62–D64: `chaos.minSizeFactor` 0.2 → 0.1 and `chaos.sizeReferencePopulation` 300 → 200.
+  Net change for the round (vs commit 961724f):
+
+  | Setting | Before | After | Lever |
+  | --- | --- | --- | --- |
+  | `reproduction.cooldownHours` → `cooldownYears` | 24 h (⅓ year) | 1.5 years | item 2 |
+  | `reproduction.chancePerAttempt` | 0.7 | 1 | chance |
+  | `reproduction.maxHomeCrowding` (new) | – | 2 | fertility (brake) |
+  | `housing.pairingChancePerDay` | 0.5 | 1 | chance |
+  | `immigration.dailyChance` / `maxPopulation` | 0.25 / 40 | 1 / 80 | growth |
+  | `work.houseCost` | 30 | 90 | houseCost |
+  | `work.maxBuilders` → `builderGrowthExponent` | 2 | 0.35 | item 3 |
+  | `work.gatherPerHour` | 0.3 | 0.25 | food stays tight |
+  | `chaos.crowdingWeight` | 80 | 100 | crowding weight |
+  | `chaos.minSizeFactor` / `sizeReferencePopulation` | 0.65 / 300 | 0.1 / 200 | crowding weight by size |
+  | `chaos.driftPerHour` | 0.5 | 0.3 | early pressure lingers |
+  | `chaos.lawBreakWeight` | 3.5 | 1.5 | all-laws runs |
+  | `death.oldAge…` | per day | per year | item 2 (same lifespans) |
+
+  Verdict weights untouched. The minute report gained `Occ/res`, `Family` and `Over%` columns.
+- **Result (20 seeds):** none 19.3, all 17.9, Limit of Children 18.5, meddle 17.5 min – 20/20 seeds in the window for
+  each. Minutes 9–16 rise from chaos ~32 to ~52 with most houses over capacity (before: flat ~16–22, 12–38 % over).
+- **Known shape:** a bump at minutes 7–8 (chaos ~48) – the founders' family of ~10 in one house, which the
+  children-never-alone rule makes unavoidable until their eldest turns 14; it eases at minute 9 when the first
+  children move out. Towns spiral at ~100–120 people instead of ~300.
+- **Reason:** the playtest asked for rising crowding pressure in minutes 8–16 instead of a flat middle, with the
+  spiral still in 15–25 minutes for all play styles; a smaller size factor lets crowding weigh little while the town
+  is a family and more as it becomes a town, which turns a constant level of crowding into rising chaos.
+- **Alternatives:** keep `minSizeFactor` 0.2 (the committed interim; all-laws had one seed at 11 min); a tighter
+  brake (1.6–1.8: smaller founders' bump but growth misses the 32-year target); a higher crowding weight (all-laws
+  runs fall below 15 minutes).

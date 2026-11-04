@@ -1,12 +1,15 @@
 using Spg.Core;
 using Spg.Core.Config;
+using Spg.Core.Model;
+using Spg.Core.World;
 
 namespace Spg.SimRunner;
 
 /// <summary>
 /// Pacing report: what a player sees each real minute at 1x. Runs several seeds and prints the median per minute
-/// of population, food per villager, hunger, happiness and chaos (plus the chaos range across seeds), so a flat
-/// opening or a late spike is obvious at a glance.
+/// of population, food per villager, hunger, happiness, crowding (people per house as residents live it, average
+/// family size, share of houses over capacity) and chaos (plus the chaos range across seeds), so a flat opening or a
+/// late spike is obvious at a glance.
 /// </summary>
 public static class MinuteReport
 {
@@ -21,7 +24,7 @@ public static class MinuteReport
 
         Console.WriteLine($"Minute report | seeds {options.Seed}..{options.Seed + options.Seeds - 1} | laws {options.Laws} | strategy {options.Strategy} | " +
                           $"1x = {config.Targets.TicksPerSecondAt1x} ticks/s | medians across seeds");
-        Console.WriteLine(" Min | Year |  Pop | Food/pop | Hunger | Hungry% | Happy | Broken/min | Chaos | Chaos range");
+        Console.WriteLine(" Min | Year |  Pop | Food/pop | Hunger | Hungry% | Happy | Broken/min | Occ/res | Family | Over% | Chaos | Chaos range");
         for (var m = 0; m < minutes; m++)
         {
             var at = samples.Select(s => s[m]).ToList();
@@ -29,7 +32,8 @@ public static class MinuteReport
             Console.WriteLine(
                 $"{m + 1,4} | {Median(at.Select(s => s.Year)),4:F1} | {Median(at.Select(s => (double)s.Population)),4:F0} | " +
                 $"{Median(at.Select(s => s.FoodPerVillager)),8:F1} | {Median(at.Select(s => s.Hunger)),6:F1} | {Median(at.Select(s => s.HungryShare * 100)),7:F0} | {Median(at.Select(s => s.Happiness)),5:F1} | " +
-                $"{Median(at.Select(s => (double)s.LawsBroken)),10:F0} | {Median(chaos),5:F1} | {chaos.Min(),5:F0}-{chaos.Max(),-5:F0}");
+                $"{Median(at.Select(s => (double)s.LawsBroken)),10:F0} | {Median(at.Select(s => s.OccupancyPerResident)),7:F1} | {Median(at.Select(s => s.FamilySize)),6:F1} | " +
+                $"{Median(at.Select(s => s.OverCapacityShare * 100)),5:F0} | {Median(chaos),5:F1} | {chaos.Min(),5:F0}-{chaos.Max(),-5:F0}");
         }
 
         return 0;
@@ -53,6 +57,8 @@ public static class MinuteReport
             }
 
             var v = sim.State.Villagers;
+            var occupancy = HouseChoice.Occupancy(sim.State);
+            var housed = occupancy.Values.Sum();
             result[m] = new Sample(
                 sim.State.Tick / (double)sim.Clock.TicksPerYear,
                 v.Count,
@@ -61,11 +67,37 @@ public static class MinuteReport
                 v.Count == 0 ? 0 : v.Count(x => x.Needs.Hunger >= HungryLevel) / (double)v.Count,
                 v.Count == 0 ? 0 : v.Average(x => x.Needs.Happiness),
                 sim.State.Stats.LawsBroken - brokenBefore,
+                housed == 0 ? 0 : occupancy.Values.Sum(o => (double)o * o) / housed,
+                AverageFamilySize(sim),
+                sim.State.Houses.Count == 0 ? 0 : sim.State.Houses.Count(h => occupancy[h.Id] > h.Capacity) / (double)sim.State.Houses.Count,
                 sim.State.Chaos);
             brokenBefore = sim.State.Stats.LawsBroken;
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Average size of a family: a couple living together plus their children at home who can't live alone yet
+    /// (0 if there are no couples).
+    /// </summary>
+    public static double AverageFamilySize(Simulation sim)
+    {
+        var ctx = sim.Context;
+        var sizes = new List<int>();
+        foreach (var woman in sim.State.Villagers)
+        {
+            var man = ctx.FindVillager(woman.PartnerId);
+            if (woman.Sex != Sex.Female || man is null || woman.HomeId is null || man.HomeId != woman.HomeId)
+            {
+                continue;
+            }
+
+            sizes.Add(2 + sim.State.Villagers.Count(c => c.HomeId == woman.HomeId && !Households.CanLiveAlone(ctx, c) &&
+                                                         (c.MotherId == woman.Id || c.FatherId == man.Id)));
+        }
+
+        return sizes.Count == 0 ? 0 : sizes.Average();
     }
 
     /// <summary>Hunger at or above which a villager counts as "hungry" in the report.</summary>
@@ -78,5 +110,7 @@ public static class MinuteReport
     }
 
     /// <summary>One sample of the town at a minute boundary.</summary>
-    public readonly record struct Sample(double Year, int Population, double FoodPerVillager, double Hunger, double HungryShare, double Happiness, int LawsBroken, double Chaos);
+    public readonly record struct Sample(
+        double Year, int Population, double FoodPerVillager, double Hunger, double HungryShare, double Happiness, int LawsBroken,
+        double OccupancyPerResident, double FamilySize, double OverCapacityShare, double Chaos);
 }

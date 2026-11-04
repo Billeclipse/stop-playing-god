@@ -663,6 +663,96 @@ couples jammed into their parents' house). Chaos still rises from minute 16 as h
 exponential growth. Seed 42, 40 years, untouched: chaos 100 from year 35, Verdict "The Gentle Hand", wellbeing −0.07
 (was −1.00). Whether the calmer middle needs more pressure is a playtest question (see D53).
 
+### Playtest round 3 – before/after (2026-11-05, 20 seeds, `--report spiral --seed 1 --seeds 20 --years 70`)
+Before (commit 961724f: 24 h birth cooldown, 2 builders max, children could be sent alone to an empty house):
+```
+--laws none: median 19.0 min (min 18.3, max 20.4); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 19.2 min (min 16.6, max 22.7); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 21.3 min (min 18.9, max 26.7); 18/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 17.5 min (min 16.5, max 21.2); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+After (1.5-year birth cooldown, builders scale with the shortage, children never alone, final tuning D65):
+```
+--laws none: median 19.3 min (min 17.0, max 21.1); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 17.9 min (min 15.1, max 20.2); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 18.5 min (min 17.4, max 20.9); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 17.5 min (min 16.7, max 21.1); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+Minute report before (`--report minutes --seed 1 --seeds 9 --minutes 25 --laws none`, same report code; Occ/res =
+people per house as residents live it, Family = couple + children at home, Over% = houses over capacity):
+```
+Minute report | seeds 1..9 | laws none | strategy none | 1x = 2 ticks/s | medians across seeds
+ Min | Year |  Pop | Food/pop | Hunger | Hungry% | Happy | Broken/min | Occ/res | Family | Over% | Chaos | Chaos range
+   1 |  1.7 |    6 |     10.7 |   24.7 |       0 |  72.4 |          0 |     6.0 |    6.0 |   100 |  13.0 |     0-25
+   2 |  3.3 |    9 |      3.7 |   25.5 |       0 |  70.7 |          0 |     5.5 |    6.0 |    50 |  20.1 |     6-42
+   3 |  5.0 |   11 |      1.3 |   31.7 |       9 |  72.4 |          0 |     5.0 |    6.0 |    50 |  14.6 |     3-22
+   4 |  6.7 |   11 |      0.8 |   36.4 |      17 |  68.4 |          0 |     4.6 |    5.0 |     0 |  16.0 |    13-29
+   5 |  8.3 |   12 |      2.2 |   29.8 |       9 |  67.9 |          0 |     4.6 |    5.0 |     0 |  17.5 |    10-22
+   6 | 10.0 |   15 |      4.3 |   28.2 |       0 |  72.0 |          0 |     5.0 |    6.0 |    33 |  11.3 |     9-15
+   7 | 11.7 |   19 |      5.8 |   29.2 |       0 |  71.2 |          0 |     5.1 |    6.0 |    25 |  14.4 |    10-23
+   8 | 13.3 |   24 |      5.6 |   27.4 |       0 |  71.2 |          0 |     5.1 |    5.0 |    25 |  12.6 |    11-22
+   9 | 15.0 |   33 |      4.6 |   27.2 |       0 |  71.6 |          0 |     5.5 |    4.8 |    38 |  20.9 |    12-25
+  10 | 16.7 |   44 |      4.6 |   27.1 |       0 |  72.4 |          0 |     5.3 |    5.5 |    29 |  16.6 |    13-22
+  11 | 18.3 |   57 |      3.7 |   27.7 |       0 |  72.4 |          0 |     5.2 |    5.5 |    20 |  17.3 |    15-21
+  12 | 20.0 |   73 |      3.2 |   29.4 |       0 |  72.4 |          0 |     5.3 |    5.8 |    18 |  18.3 |    16-24
+  13 | 21.7 |   85 |      3.9 |   27.8 |       0 |  72.0 |          0 |     5.1 |    5.7 |    14 |  16.3 |    15-20
+  14 | 23.3 |   93 |      4.7 |   28.3 |       0 |  71.5 |          0 |     5.1 |    5.5 |    12 |  16.9 |    15-20
+  15 | 25.0 |  104 |      5.7 |   28.6 |       0 |  70.4 |          0 |     5.3 |    5.4 |    17 |  19.2 |    17-21
+  16 | 26.7 |  126 |      7.3 |   27.2 |       0 |  69.4 |          0 |     5.6 |    5.1 |    33 |  22.1 |    20-27
+  17 | 28.3 |  166 |      6.1 |   26.3 |       0 |  67.6 |          0 |     6.6 |    5.7 |    48 |  32.8 |    21-47
+  18 | 30.0 |  228 |      4.5 |   26.5 |       0 |  60.7 |          0 |     8.3 |    6.9 |    61 |  51.8 |    38-67
+  19 | 31.7 |  324 |      3.1 |   27.0 |       0 |  51.6 |          0 |     9.9 |    8.0 |    81 |  80.2 |    56-95
+  20 | 33.3 |  354 |      2.4 |   31.9 |       7 |  49.6 |          0 |    10.4 |    7.6 |    85 |  90.9 |    77-100
+  21 | 35.0 |  398 |      2.4 |   34.9 |       9 |  44.5 |          0 |    10.2 |    7.3 |    95 | 100.0 |    82-100
+  22 | 36.7 |  504 |      2.9 |   29.3 |       0 |  41.5 |          0 |    12.7 |    8.6 |    98 | 100.0 |   100-100
+  23 | 38.3 |  600 |      3.3 |   29.7 |       0 |  37.5 |          0 |    14.0 |    8.4 |    93 | 100.0 |   100-100
+  24 | 40.0 |  600 |      3.6 |   30.0 |       0 |  37.8 |          0 |    13.7 |    6.7 |    98 | 100.0 |   100-100
+  25 | 41.7 |  600 |      5.2 |   29.4 |       0 |  39.7 |          0 |    12.6 |    4.9 |    94 | 100.0 |   100-100
+```
+Minute report after:
+```
+Minute report | seeds 1..9 | laws none | strategy none | 1x = 2 ticks/s | medians across seeds
+ Min | Year |  Pop | Food/pop | Hunger | Hungry% | Happy | Broken/min | Occ/res | Family | Over% | Chaos | Chaos range
+   1 |  1.7 |    3 |     20.2 |   34.9 |       0 |  73.3 |          0 |     3.0 |    3.0 |     0 |   0.0 |     0-0
+   2 |  3.3 |    4 |     13.9 |   36.7 |       0 |  74.2 |          0 |     4.0 |    4.0 |     0 |   0.0 |     0-0
+   3 |  5.0 |    5 |      9.3 |   36.4 |       0 |  72.8 |          0 |     5.0 |    5.0 |     0 |   6.2 |     6-6
+   4 |  6.7 |    6 |      7.0 |   28.9 |       0 |  69.4 |          0 |     6.0 |    6.0 |   100 |  12.8 |    13-13
+   5 |  8.3 |    7 |      4.9 |   25.6 |       0 |  66.0 |          0 |     7.0 |    7.0 |   100 |  19.3 |    19-20
+   6 | 10.0 |    8 |      4.5 |   26.5 |       0 |  61.1 |          0 |     8.0 |    8.0 |   100 |  26.4 |    26-27
+   7 | 11.7 |   10 |      4.7 |   27.6 |       0 |  53.0 |          0 |    10.0 |    9.0 |   100 |  40.6 |    40-42
+   8 | 13.3 |   11 |      5.0 |   29.9 |       0 |  48.6 |          0 |    11.0 |    5.0 |   100 |  47.9 |    47-49
+   9 | 15.0 |   15 |      4.5 |   30.9 |       0 |  61.7 |          0 |     7.5 |    4.3 |   100 |  32.1 |    32-33
+  10 | 16.7 |   20 |      5.0 |   33.3 |       0 |  64.6 |          0 |     6.8 |    4.2 |   100 |  31.8 |    29-32
+  11 | 18.3 |   26 |      4.0 |   33.0 |       0 |  66.0 |          0 |     6.7 |    4.8 |    75 |  30.9 |    27-31
+  12 | 20.0 |   33 |      3.2 |   31.0 |       0 |  64.3 |          0 |     6.9 |    5.0 |    80 |  34.6 |    30-36
+  13 | 21.7 |   40 |      3.6 |   30.6 |       0 |  65.3 |          0 |     6.8 |    5.3 |    86 |  35.9 |    31-39
+  14 | 23.3 |   47 |      3.8 |   28.7 |       0 |  64.1 |          0 |     6.9 |    5.5 |    71 |  39.2 |    29-42
+  15 | 25.0 |   54 |      3.9 |   29.5 |       0 |  63.8 |          0 |     6.9 |    6.2 |    75 |  41.4 |    35-57
+  16 | 26.7 |   65 |      4.4 |   28.7 |       0 |  59.9 |          0 |     7.5 |    5.9 |    89 |  52.5 |    47-65
+  17 | 28.3 |   78 |      3.5 |   30.9 |       0 |  57.0 |          0 |     8.0 |    5.4 |   100 |  60.0 |    53-64
+  18 | 30.0 |   90 |      3.3 |   30.8 |       0 |  57.3 |          0 |     8.1 |    5.2 |    92 |  61.6 |    57-75
+  19 | 31.7 |  101 |      4.1 |   28.1 |       0 |  53.5 |          0 |     9.1 |    5.2 |    92 |  75.2 |    62-100
+  20 | 33.3 |  112 |      3.7 |   28.8 |       0 |  51.0 |          0 |     9.2 |    5.2 |   100 |  87.8 |    75-100
+  21 | 35.0 |  117 |      3.7 |   29.1 |       0 |  47.0 |          0 |    10.4 |    4.7 |   100 | 100.0 |    82-100
+  22 | 36.7 |  122 |      4.7 |   28.3 |       0 |  46.8 |          0 |    10.0 |    4.6 |    94 | 100.0 |    98-100
+  23 | 38.3 |  133 |      4.7 |   29.2 |       0 |  45.6 |          0 |    10.5 |    4.3 |    93 | 100.0 |   100-100
+  24 | 40.0 |  139 |      4.9 |   29.8 |       0 |  45.2 |          0 |    10.5 |    4.0 |    94 | 100.0 |   100-100
+  25 | 41.7 |  144 |      6.0 |   29.8 |       0 |  44.9 |          0 |    10.5 |    3.6 |    94 | 100.0 |   100-100
+```
+Family size and houses over capacity (medians over seeds 1–9):
+
+| Minute | Family before | Family after | Over capacity before | Over capacity after |
+| --- | --- | --- | --- | --- |
+| 5 | 5.0 | 7.0 | 0 % | 100 % (the one house) |
+| 10 | 5.5 | 4.2 | 29 % | 100 % |
+| 15 | 5.4 | 6.2 | 17 % | 75 % |
+
+What changed: the mid-game no longer sits flat at chaos ~16–22. The founders' house fills up first (one family of
+~10, chaos ~48 at minute 8 – its children can't leave until 14), then chaos climbs steadily from ~31 at minute 10 to
+~52 at minute 16 as housing falls behind; most houses are over capacity from minute 10 on (before: 12–38 %). Towns
+now spiral smaller: ~100–120 people at the spiral instead of ~300, because births slow in packed homes and the
+cooldown is 1.5 years. All four play styles land 20/20 seeds in the 15–25 minute window.
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but

@@ -49,7 +49,7 @@
     "faithLossPerRecentChange": 0.03, "changePressureDecayPerDay": 0.35
   },
   "chaos": {
-    "driftPerHour": 0.3, "sizeReferencePopulation": 300, "minSizeFactor": 0.2,
+    "driftPerHour": 0.3, "sizeReferencePopulation": 200, "minSizeFactor": 0.1,
     "crowdingWeight": 100, "hungryLevel": 60, "hungerWeight": 120,
     "lawBreakWeight": 1.5, "lawBreakDecayPerHour": 0.01,
     "happinessComfort": 65, "unhappinessWeight": 40,
