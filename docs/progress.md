@@ -802,6 +802,12 @@ Once lost, only THE RESET is heard: Core rejects every other command ("They no l
 powers and laws with that tooltip, the event log says so. No more recovery path (review-B expectation removed on
 purpose). Verdict report unchanged (all six players on target).
 
+### 3. Housing pressure from land (D69)
+Cheap houses (35), linear builders, 18 plots (spacing 5) drawn faintly on the map, comfort = capacity = 5,
+move-out alone at 11, birth brake removed. 5 seeds: untouched 19.8 min, all laws 21.3 min. Known: houses still
+reach 6–9 people while plots remain (builders react to the morning shortage, births keep coming); the founders' house
+(~10 people until the eldest is 11) gives a chaos bump around minutes 6–8 – addressed by the faster opening (item 4).
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but

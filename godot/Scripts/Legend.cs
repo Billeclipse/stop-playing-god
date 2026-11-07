@@ -20,7 +20,7 @@ public sealed partial class Legend : Control
     private static readonly string[] Labels =
     [
         "Child · adult · elder", "House (lit = someone home)", "Crowded house (badge = residents)", "Temple",
-        "Stockpile (crates = food)", "Plaza", "Building site", "Fields (green = good harvest)", "Broke a law",
+        "Stockpile (crates = food)", "Plaza", "Building site", "Free plot (room for a house)", "Fields (green = good harvest)", "Broke a law",
     ];
 
     private readonly float _expandedWidth;
@@ -130,8 +130,9 @@ public sealed partial class Legend : Control
             case 4: Art.Stockpile(this, at + new Vector2(0, -3), s, 0.8f); break;
             case 5: DrawCircle(at + new Vector2(0, -4), 8, new Color(0.6f, 0.56f, 0.48f)); break;
             case 6: Art.ConstructionSite(this, at + new Vector2(0, -3), s, 0.5f); break;
-            case 7: Art.Crops(this, new Rect2(at + new Vector2(-10, -12), new Vector2(20, 14)), s, 1.3); break;
-            case 8: Art.LawBrokenIcon(this, at + new Vector2(0, 16), 22, 1); break;
+            case 7: DrawRect(new Rect2(at + new Vector2(-8, -10), new Vector2(16, 12)), Palette.FreePlot with { A = 0.5f }, filled: false, width: 1); break;
+            case 8: Art.Crops(this, new Rect2(at + new Vector2(-10, -12), new Vector2(20, 14)), s, 1.3); break;
+            case 9: Art.LawBrokenIcon(this, at + new Vector2(0, 16), 22, 1); break;
         }
     }
 }

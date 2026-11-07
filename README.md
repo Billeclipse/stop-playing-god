@@ -57,11 +57,10 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
   same window the Verdict uses for Smite). Click a row to select that villager and move the camera to them – then
   smite, bless or inspire as usual.
 - Food is tight and dips every lean season; crowding, hunger and your laws weigh on happiness.
-- A house has room for 5 (more than 4 already feels cramped). Every morning households move out of overfull houses
-  into ones with room (families together, from 14 on their own; a child never ends up alone in an empty house, and
-  couples hold off on children while their home holds twice its room); builders are only called when nobody can be fitted
-  in anywhere, and more join as the shortage grows – but slower than the shortage itself, so the growing town still
-  outruns its housing.
+- A house has room for 5; more than that is crowded. Every morning households move out of overfull houses into ones
+  with room (families together, grown-ups from 11 on their own; a child never ends up alone in an empty house).
+  Builders are called when someone can't be fitted in and more join as the shortage grows – they keep up until the
+  valley runs out of land. Free plots are drawn faintly on the map; once they are gone, people only crowd in.
 - Chaos rises from the first minutes and always wins in the end – typically past 75 within 15–25 minutes at 1x.
   When you've had enough, click **THE RESET** twice. Only then are you judged.
 - Finished runs are saved as JSON under `user://runs/`.

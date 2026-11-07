@@ -15,6 +15,7 @@ public static class Palette
     public static readonly Color HouseCrowded = new(0.85f, 0.3f, 0.25f);
     public static readonly Color HouseOutline = new(0.1f, 0.07f, 0.05f);
     public static readonly Color Construction = new(0.9f, 0.85f, 0.6f, 0.8f);
+    public static readonly Color FreePlot = new(1f, 0.95f, 0.8f, 0.18f);
 
     public static readonly Color Child = new(0.55f, 0.82f, 1f);
     public static readonly Color Adult = new(0.98f, 0.82f, 0.4f);

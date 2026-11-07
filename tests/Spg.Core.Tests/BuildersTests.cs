@@ -7,8 +7,7 @@ namespace Spg.Core.Tests;
 
 public sealed class BuildersTests
 {
-    private static readonly Spg.Core.Config.WorkConfig Linear = TestConfig.Default.Work with { BuilderShare = 0.3, HouseCapacity = 5, BuilderGrowthExponent = 1 };
-    private static readonly Spg.Core.Config.WorkConfig SquareRoot = Linear with { BuilderGrowthExponent = 0.5 };
+    private static readonly Spg.Core.Config.WorkConfig Linear = TestConfig.Default.Work with { BuilderShare = 0.3, HouseCapacity = 5 };
 
     [Theory]
     [InlineData(10, 0, 0)]   // nobody needs a home
@@ -23,18 +22,6 @@ public sealed class BuildersTests
     public void Count_GrowsWithTheShortage_UpToTheBuilderShare(int workers, int shortage, int expected)
     {
         Assert.Equal(expected, Builders.Count(Linear, workers, shortage));
-    }
-
-    [Theory]
-    [InlineData(100, 4, 1)]   // under one missing house
-    [InlineData(100, 5, 2)]   // 1 house: 1 + 1
-    [InlineData(100, 20, 3)]  // 4 houses: 1 + 2
-    [InlineData(100, 45, 4)]  // 9 houses: 1 + 3
-    [InlineData(100, 500, 11)] // 100 houses: 1 + 10
-    [InlineData(10, 500, 3)]  // still capped by the share of workers
-    public void WithAnExponentBelowOne_BuildersGrowSlowerThanTheShortage(int workers, int shortage, int expected)
-    {
-        Assert.Equal(expected, Builders.Count(SquareRoot, workers, shortage));
     }
 
     [Fact]

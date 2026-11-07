@@ -784,3 +784,26 @@ ALL PLAYERS ON TARGET
   and a new test checks that a lost town rejects Bless, Inspire, Smite and decrees but accepts THE RESET.
 - **Alternatives:** keep the hysteresis and only grey out the UI (Core would still accept commands from other
   hosts – a rule in the presentation); let blessings work but cost more (still a muddy decision).
+
+### D69. Housing pressure comes from land, not slow builders
+- **Decision:** `work.houseCost` 90 → 35; builders are linear again, `1 + shortage / houseCapacity` capped by the
+  builder share (`work.builderGrowthExponent` removed). Land is the limit: `layout.houseSpacing` 2 → 5 leaves 18
+  house plots (room for 90 at capacity), and free plots are drawn faintly on the map (outline, tooltip "N plots left",
+  legend entry). `housing.moveOutAloneAgeYears` 14 → 11 (= `aging.adultAgeYears`). The birth brake
+  `reproduction.maxHomeCrowding` (D64) is removed: with move-out at 11, the founders' house peaks at ~10 people with
+  or without it, and the spiral and growth numbers barely moved (5 seeds: untouched 21.5 vs 21.8 min). To make
+  crowding start when the land runs out, `needs.comfortablePeoplePerHouse` 4 → 5 (= capacity): a full house no
+  longer counts as crowded, so unhappiness, crowding chaos and crowding law-breaks begin only above capacity.
+  Food stays tight with `work.gatherPerHour` 0.25 → 0.23.
+- **Reason:** playtest – at year 37 there were 11 houses with 10–14 people each, and the spiral came from builders
+  being too slow, which reads as a bug. Now builders keep up while there is land; when the valley is full, every
+  birth crowds a house and the spiral follows.
+- **Test changed on purpose:** the pacing test asserted chaos rises steadily from minute 5 (5–9 < 10–14 < 15–19). The
+  founders' family still fills one house to ~10 before its eldest can leave at 11 (children never move alone into an
+  empty house, D64), which gives a bump around minutes 6–8; with cheap houses the middle is calmer while plots
+  remain. The test now asserts chaos is felt by minute 5 and that minutes 15–19 are higher than both earlier bands.
+  Slower chaos drift (0.1–0.2) and a higher crowding weight did not remove the bump; the faster opening is item 4.
+- **Result (5 seeds):** untouched 19.8 min, all laws 21.3 min; growth to 100 by year 29–30; verdict report: all six
+  players on target (idle's mean score rose to 0.21 – close to the 0.25 Win line).
+- **Alternatives:** keep the sub-linear builders (the playtest's complaint); a smaller map instead of wider spacing
+  (same effect, but cramps the fields and the plaza); keep comfort at 4 (crowding chaos while there is still land).

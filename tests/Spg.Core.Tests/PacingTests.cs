@@ -16,7 +16,7 @@ public sealed class PacingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Chaos_IsFeltByMinute5_AndKeepsRising(bool allLaws)
+    public void Chaos_IsFeltByMinute5_AndClimbsAsTheValleyFills(bool allLaws)
     {
         var perSeed = Seeds.Select(seed => ChaosPerMinute(seed, allLaws, minutes: 20)).ToList();
         double MedianOfMinutes(int from, int to) => Median(perSeed.Select(m => m.Skip(from - 1).Take(to - from + 1).Average()));
@@ -24,10 +24,12 @@ public sealed class PacingTests
         var minute5 = Median(perSeed.Select(m => m[4]));
         Assert.True(minute5 > 10, $"median chaos during minute 5 was {minute5:F1}");
 
+        // Playtest round 4 (D69): pressure comes from land. The founders' crowded house is felt early, the middle
+        // is calmer while there are plots to build on, and chaos climbs as the valley fills.
         var early = MedianOfMinutes(5, 9);
         var middle = MedianOfMinutes(10, 14);
         var late = MedianOfMinutes(15, 19);
-        Assert.True(early < middle && middle < late, $"5-9: {early:F1}, 10-14: {middle:F1}, 15-19: {late:F1}");
+        Assert.True(late > middle && late > early, $"5-9: {early:F1}, 10-14: {middle:F1}, 15-19: {late:F1}");
     }
 
     [Fact]

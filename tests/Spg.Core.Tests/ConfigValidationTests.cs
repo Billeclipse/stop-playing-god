@@ -57,13 +57,6 @@ public sealed class ConfigValidationTests
     }
 
     [Fact]
-    public void ABirthBrakeBelowAFullHouse_IsReported()
-    {
-        var c = TestConfig.Default with { Reproduction = TestConfig.Default.Reproduction with { MaxHomeCrowding = 0.9 } };
-        Assert.Contains(c.Validate(), e => e.Contains("reproduction.maxHomeCrowding", StringComparison.Ordinal));
-    }
-
-    [Fact]
     public void Loader_RejectsAnInvalidFile()
     {
         var json = ConfigLoader.ReadResource(ConfigLoader.BalanceResource).Replace("\"maxBreakChance\": 0.9", "\"maxBreakChance\": 9");

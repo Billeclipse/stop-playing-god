@@ -3,14 +3,14 @@
   // Calendar: 1x = 2 hours per real second (a day ≈ 12 s); a year is 3 days, so a generation passes in a few minutes.
   "time": { "hoursPerTick": 1, "hoursPerDay": 24, "daysPerYear": 3, "seasonsPerYear": 4, "nightStartHour": 22, "nightEndHour": 6 },
   "start": { "ageYears": 16, "food": 60, "hunger": 20, "energy": 80, "happiness": 70 },
-  "layout": { "width": 28, "height": 22, "fieldBandWidth": 3, "houseSpacing": 2, "centreRadius": 3, "gatheringSpread": 1 },
+  "layout": { "width": 28, "height": 22, "fieldBandWidth": 3, "houseSpacing": 5, "centreRadius": 3, "gatheringSpread": 1 },
   "needs": {
     "hungerPerHour": 4, "sleepingHungerFactor": 0.5, "childHungerFactor": 0.8,
     "energyDecayPerHour": 3, "workingEnergyDecayPerHour": 5, "sleepEnergyRegenPerHour": 12,
     "happinessDriftPerHour": 2, "baseHappiness": 70,
     "hungryThreshold": 40, "hungerUnhappinessPerPoint": 1,
     "tiredThreshold": 25, "tiredUnhappinessPerPoint": 0.5,
-    "comfortablePeoplePerHouse": 4, "crowdingUnhappinessPerPerson": 3, "lawBurdenPerLaw": 3, "chaosUnhappinessPerPoint": 0.1,
+    "comfortablePeoplePerHouse": 5, "crowdingUnhappinessPerPerson": 3, "lawBurdenPerLaw": 3, "chaosUnhappinessPerPoint": 0.1,
     "homelessUnhappiness": 15, "faithHappinessBonus": 10
   },
   "aging": { "adultAgeYears": 11, "elderAgeYears": 44 },
@@ -23,16 +23,16 @@
   },
   "work": {
     "foodPerMeal": 1, "childMealFactor": 0.6, "hungerReliefPerMeal": 50,
-    "gatherPerHour": 0.25, "harvestSeasonAmplitude": 0.4, "foodSpoilagePerDay": 0.05, "elderEfficiency": 0.6, "childWorkAgeYears": 6, "childEfficiency": 0.5,
-    "buildPerHour": 1, "houseCost": 90, "houseCapacity": 5,
-    "builderShare": 0.3, "builderGrowthExponent": 0.35, "minFoodPerCapitaToBuild": 1.5,
+    "gatherPerHour": 0.23, "harvestSeasonAmplitude": 0.4, "foodSpoilagePerDay": 0.05, "elderEfficiency": 0.6, "childWorkAgeYears": 6, "childEfficiency": 0.5,
+    "buildPerHour": 1, "houseCost": 35, "houseCapacity": 5,
+    "builderShare": 0.3, "minFoodPerCapitaToBuild": 1.5,
     "socialiseHappinessPerHour": 3, "eatHappiness": 2, "reproduceHappiness": 3
   },
-  "housing": { "pairingChancePerDay": 1, "pairingMaxAgeYears": 40, "moveOutAloneAgeYears": 14 },
+  "housing": { "pairingChancePerDay": 1, "pairingMaxAgeYears": 40, "moveOutAloneAgeYears": 11 },
   "immigration": { "dailyChance": 1, "minAgeYears": 14, "maxAgeYears": 22, "maxPopulation": 80 },
   "reproduction": {
     "chancePerAttempt": 1, "minFertilityFactor": 0.5, "maxFertilityFactor": 1.5,
-    "fertileMaxAgeYears": 36, "cooldownYears": 1.5, "minFoodPerCapita": 2.5, "maxHomeCrowding": 2, "populationCap": 600
+    "fertileMaxAgeYears": 36, "cooldownYears": 1.5, "minFoodPerCapita": 2.5, "populationCap": 600
   },
   "death": { "oldAgeChancePerYear": 0.024, "oldAgeChanceIncreasePerYear": 0.0135, "maxAgeYears": 68, "starvationHoursToDeath": 72 },
   "traits": { "inheritanceWeight": 0.6, "mutationSpread": 0.1 },

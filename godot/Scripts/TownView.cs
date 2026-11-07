@@ -16,6 +16,7 @@ public sealed partial class TownView : Node2D
     public const int Border = 10;
 
     private readonly Dictionary<int, int> _occupancy = new();
+    private readonly HashSet<TilePos> _usedPlots = new();
     private readonly List<Decor> _decor = new();
     private readonly List<Vector2> _river = new();
     private Simulation? _sim;
@@ -99,6 +100,12 @@ public sealed partial class TownView : Node2D
             }
         }
 
+        if (!state.Houses.Exists(h => h.Tile == tile) && state.Construction?.Tile != tile && layout.HousePlots.Contains(tile))
+        {
+            var free = layout.HousePlots.Count - state.Houses.Count - (state.Construction is null ? 0 : 1);
+            return $"Free plot\nRoom for a house – {free} {(free == 1 ? "plot" : "plots")} left in the valley. When they are gone, people only crowd in.";
+        }
+
         if (state.Construction is { } site && site.Tile == tile)
         {
             return $"New house being built\n{site.Progress / _sim.Config.Work.HouseCost:P0} done (builders add work every hour)";
@@ -180,6 +187,35 @@ public sealed partial class TownView : Node2D
         }
     }
 
+    /// <summary>
+    /// Plots nobody has built on yet, drawn faintly, so the player can watch the valley fill up – once they are gone,
+    /// new people only make the houses more crowded.
+    /// </summary>
+    private void DrawFreePlots(float t)
+    {
+        var state = _sim!.State;
+        _usedPlots.Clear();
+        foreach (var house in state.Houses)
+        {
+            _usedPlots.Add(house.Tile);
+        }
+
+        if (state.Construction is { } site)
+        {
+            _usedPlots.Add(site.Tile);
+        }
+
+        foreach (var plot in _sim.Layout.HousePlots)
+        {
+            if (!_usedPlots.Contains(plot))
+            {
+                var c = _map.Centre(plot);
+                var half = t * 0.32f;
+                DrawRect(new Rect2(c - new Vector2(half, half * 0.8f), new Vector2(half * 2, half * 1.6f)), Palette.FreePlot, filled: false, width: 1);
+            }
+        }
+    }
+
     private void DrawBuildings(float t)
     {
         var state = _sim!.State;
@@ -193,6 +229,7 @@ public sealed partial class TownView : Node2D
             }
         }
 
+        DrawFreePlots(t);
         var hour = _sim.Clock.HourOfDay(state.Tick);
         var evening = hour >= 19 || hour < 6;
         Art.Temple(this, _map.Centre(layout.Temple), t);

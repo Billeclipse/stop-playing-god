@@ -9,11 +9,10 @@ namespace Spg.Core.World;
 public static class Builders
 {
     /// <summary>
-    /// <c>min(ceil(builderShare × workers), 1 + floor((shortage / houseCapacity) ^ builderGrowthExponent))</c>, at
-    /// least 1 while anyone needs a home: a growing shortage calls more hands, while the share of workers keeps most
-    /// of the town in the fields. With an exponent below 1 the hands grow slower than the shortage, so housing keeps
-    /// falling behind an exponentially growing town (pillar 1) instead of settling at a fixed level of crowding.
-    /// Zero when nobody needs housing.
+    /// <c>min(ceil(builderShare × workers), 1 + shortage / houseCapacity)</c>, at least 1 while anyone needs a home:
+    /// one more builder per missing house, while the share of workers keeps most of the town in the fields. Builders
+    /// keep up; what the town runs out of is land (pillar 1: the valley is finite, the people are not). Zero when
+    /// nobody needs housing.
     /// </summary>
     /// <param name="work">Work rules (builder share, house capacity).</param>
     /// <param name="workers">Villagers who could build (everyone but children).</param>
@@ -26,8 +25,7 @@ public static class Builders
         }
 
         var byShare = Math.Max(1, (int)Math.Ceiling(work.BuilderShare * workers));
-        var missingHouses = shortage / (double)work.HouseCapacity;
-        var byShortage = 1 + (int)Math.Floor(Math.Pow(missingHouses, work.BuilderGrowthExponent) + 1e-9);
+        var byShortage = 1 + (shortage / work.HouseCapacity);
         return Math.Min(byShare, byShortage);
     }
 }

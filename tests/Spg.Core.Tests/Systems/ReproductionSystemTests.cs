@@ -40,25 +40,6 @@ public sealed class ReproductionSystemTests
         Assert.True(rest > w.Ctx.Clock.YearsToHours(1), "a mother should rest more than a year between children");
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Couples_HoldOffOnChildren_WhileTheirHouseIsTooCrowded(bool crowded)
-    {
-        var w = new TestWorld(food: 10_000);
-        var home = w.AddHouse();
-        var (woman, _) = w.AddCouple(home.Id);
-        var limit = (int)Math.Ceiling(home.Capacity * w.Config.Reproduction.MaxHomeCrowding);
-        var children = crowded ? limit - 2 : limit - 3;
-        for (var i = 0; i < children; i++)
-        {
-            w.AddVillager(ageYears: 2, homeId: home.Id, setup: x => x.MotherId = woman.Id);
-        }
-
-        w.Ctx.BeginTick();
-        Assert.Equal(!crowded, Spg.Core.World.FamilyRules.CanTryForChild(w.Ctx, woman));
-    }
-
     [Fact]
     public void PartnerNotTrying_NoChild()
     {
