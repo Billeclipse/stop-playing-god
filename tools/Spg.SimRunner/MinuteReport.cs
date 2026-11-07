@@ -8,7 +8,7 @@ namespace Spg.SimRunner;
 /// <summary>
 /// Pacing report: what a player sees each real minute at 1x. Runs several seeds and prints the median per minute
 /// of population, food per villager, hunger, happiness, crowding (people per house as residents live it, average
-/// family size, share of houses over capacity) and chaos (plus the chaos range across seeds), so a flat opening or a
+/// family size, share of houses over capacity, houses and free plots left) and chaos (plus the chaos range across seeds), so a flat opening or a
 /// late spike is obvious at a glance.
 /// </summary>
 public static class MinuteReport
@@ -24,7 +24,7 @@ public static class MinuteReport
 
         Console.WriteLine($"Minute report | seeds {options.Seed}..{options.Seed + options.Seeds - 1} | laws {options.Laws} | strategy {options.Strategy} | " +
                           $"1x = {config.Targets.TicksPerSecondAt1x} ticks/s | medians across seeds");
-        Console.WriteLine(" Min | Year |  Pop | Food/pop | Hunger | Hungry% | Happy | Broken/min | Occ/res | Family | Over% | Chaos | Chaos range");
+        Console.WriteLine(" Min | Year |  Pop | Food/pop | Hunger | Hungry% | Happy | Broken/min | Occ/res | Family | Over% | Houses | Free plots | Chaos | Chaos range");
         for (var m = 0; m < minutes; m++)
         {
             var at = samples.Select(s => s[m]).ToList();
@@ -33,7 +33,8 @@ public static class MinuteReport
                 $"{m + 1,4} | {Median(at.Select(s => s.Year)),4:F1} | {Median(at.Select(s => (double)s.Population)),4:F0} | " +
                 $"{Median(at.Select(s => s.FoodPerVillager)),8:F1} | {Median(at.Select(s => s.Hunger)),6:F1} | {Median(at.Select(s => s.HungryShare * 100)),7:F0} | {Median(at.Select(s => s.Happiness)),5:F1} | " +
                 $"{Median(at.Select(s => (double)s.LawsBroken)),10:F0} | {Median(at.Select(s => s.OccupancyPerResident)),7:F1} | {Median(at.Select(s => s.FamilySize)),6:F1} | " +
-                $"{Median(at.Select(s => s.OverCapacityShare * 100)),5:F0} | {Median(chaos),5:F1} | {chaos.Min(),5:F0}-{chaos.Max(),-5:F0}");
+                $"{Median(at.Select(s => s.OverCapacityShare * 100)),5:F0} | {Median(at.Select(s => (double)s.Houses)),6:F0} | {Median(at.Select(s => (double)s.FreePlots)),10:F0} | " +
+                $"{Median(chaos),5:F1} | {chaos.Min(),5:F0}-{chaos.Max(),-5:F0}");
         }
 
         return 0;
@@ -70,6 +71,8 @@ public static class MinuteReport
                 housed == 0 ? 0 : occupancy.Values.Sum(o => (double)o * o) / housed,
                 AverageFamilySize(sim),
                 sim.State.Houses.Count == 0 ? 0 : sim.State.Houses.Count(h => occupancy[h.Id] > h.Capacity) / (double)sim.State.Houses.Count,
+                sim.State.Houses.Count,
+                FreePlots(sim),
                 sim.State.Chaos);
             brokenBefore = sim.State.Stats.LawsBroken;
         }
@@ -112,5 +115,9 @@ public static class MinuteReport
     /// <summary>One sample of the town at a minute boundary.</summary>
     public readonly record struct Sample(
         double Year, int Population, double FoodPerVillager, double Hunger, double HungryShare, double Happiness, int LawsBroken,
-        double OccupancyPerResident, double FamilySize, double OverCapacityShare, double Chaos);
+        double OccupancyPerResident, double FamilySize, double OverCapacityShare, int Houses, int FreePlots, double Chaos);
+
+    /// <summary>House plots nobody has built on (nor is building on) yet: how much valley is left.</summary>
+    public static int FreePlots(Simulation sim) =>
+        sim.Layout.HousePlots.Count - sim.State.Houses.Count - (sim.State.Construction is null ? 0 : 1);
 }

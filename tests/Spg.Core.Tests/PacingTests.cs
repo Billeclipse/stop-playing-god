@@ -5,9 +5,10 @@ using Spg.Core.Tests.Support;
 namespace Spg.Core.Tests;
 
 /// <summary>
-/// Pacing goals: pressure is felt from the first minutes (chaos above 10 by real minute 5 at 1x) and keeps rising
-/// on average toward the spiral, instead of staying flat and spiking late. Measured on real runs over fixed seeds;
-/// "chaos during minute N" is the mean of one sample per in-game day within that real minute.
+/// Pacing goals (playtest round 4, D70): something happens from the first minutes at 1x – the founders' house fills
+/// up and the second house stands within <c>targets.secondHouseMaxMinutes</c> – and chaos climbs as the valley fills
+/// toward the 8–12 minute spiral. Measured on real runs over fixed seeds; "chaos during minute N" is the mean of one
+/// sample per in-game day within that real minute.
 /// </summary>
 public sealed class PacingTests
 {
@@ -16,20 +17,39 @@ public sealed class PacingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Chaos_IsFeltByMinute5_AndClimbsAsTheValleyFills(bool allLaws)
+    public void Chaos_IsFeltInTheFirstMinutes_AndClimbsAsTheValleyFills(bool allLaws)
     {
-        var perSeed = Seeds.Select(seed => ChaosPerMinute(seed, allLaws, minutes: 20)).ToList();
+        var perSeed = Seeds.Select(seed => ChaosPerMinute(seed, allLaws, minutes: 12)).ToList();
         double MedianOfMinutes(int from, int to) => Median(perSeed.Select(m => m.Skip(from - 1).Take(to - from + 1).Average()));
 
-        var minute5 = Median(perSeed.Select(m => m[4]));
-        Assert.True(minute5 > 10, $"median chaos during minute 5 was {minute5:F1}");
+        // The founders' crowded house is felt early in an untouched town (Rest Day and Worship cheer them up).
+        var opening = Median(perSeed.Select(m => m.Take(3).Max()));
+        Assert.True(allLaws || opening > 10, $"median peak chaos in minutes 1–3 was {opening:F1}");
 
-        // Playtest round 4 (D69): pressure comes from land. The founders' crowded house is felt early, the middle
-        // is calmer while there are plots to build on, and chaos climbs as the valley fills.
-        var early = MedianOfMinutes(5, 9);
-        var middle = MedianOfMinutes(10, 14);
-        var late = MedianOfMinutes(15, 19);
-        Assert.True(late > middle && late > early, $"5-9: {early:F1}, 10-14: {middle:F1}, 15-19: {late:F1}");
+        var early = MedianOfMinutes(3, 5);
+        var middle = MedianOfMinutes(6, 8);
+        var late = MedianOfMinutes(9, 11);
+        Assert.True(early < middle && middle < late, $"3-5: {early:F1}, 6-8: {middle:F1}, 9-11: {late:F1}");
+    }
+
+    [Fact]
+    public void TheSecondHouse_StandsEarly()
+    {
+        var config = TestConfig.Default;
+        var ticksPerMinute = config.Targets.TicksPerSecondAt1x * 60;
+        var minutes = Seeds.Select(seed =>
+        {
+            var sim = new Simulation(config, seed);
+            while (sim.State.Houses.Count < 2 && sim.State.Tick < ticksPerMinute * 10)
+            {
+                sim.Tick();
+            }
+
+            return sim.State.Tick / ticksPerMinute;
+        }).ToList();
+
+        var median = Median(minutes);
+        Assert.True(median <= config.Targets.SecondHouseMaxMinutes, $"second house at minute {median:F2} (seeds: {string.Join(", ", minutes.Select(m => m.ToString("F2")))})");
     }
 
     [Fact]

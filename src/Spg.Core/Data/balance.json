@@ -3,7 +3,7 @@
   // Calendar: 1x = 2 hours per real second (a day ≈ 12 s); a year is 3 days, so a generation passes in a few minutes.
   "time": { "hoursPerTick": 1, "hoursPerDay": 24, "daysPerYear": 3, "seasonsPerYear": 4, "nightStartHour": 22, "nightEndHour": 6 },
   "start": { "ageYears": 16, "food": 60, "hunger": 20, "energy": 80, "happiness": 70 },
-  "layout": { "width": 28, "height": 22, "fieldBandWidth": 3, "houseSpacing": 5, "centreRadius": 3, "gatheringSpread": 1 },
+  "layout": { "width": 28, "height": 22, "fieldBandWidth": 3, "houseSpacing": 3, "centreRadius": 3, "gatheringSpread": 1 },
   "needs": {
     "hungerPerHour": 4, "sleepingHungerFactor": 0.5, "childHungerFactor": 0.8,
     "energyDecayPerHour": 3, "workingEnergyDecayPerHour": 5, "sleepEnergyRegenPerHour": 12,
@@ -28,10 +28,10 @@
     "builderShare": 0.3, "minFoodPerCapitaToBuild": 1.5,
     "socialiseHappinessPerHour": 3, "eatHappiness": 2, "reproduceHappiness": 3
   },
-  "housing": { "pairingChancePerDay": 1, "pairingMaxAgeYears": 40, "moveOutAloneAgeYears": 11 },
-  "immigration": { "dailyChance": 1, "minAgeYears": 14, "maxAgeYears": 22, "maxPopulation": 80 },
+  "housing": { "pairingChancePerDay": 0.4, "pairingMaxAgeYears": 40, "moveOutAloneAgeYears": 11 },
+  "immigration": { "dailyChance": 0.3, "minAgeYears": 14, "maxAgeYears": 22, "maxPopulation": 80 },
   "reproduction": {
-    "chancePerAttempt": 1, "minFertilityFactor": 0.5, "maxFertilityFactor": 1.5,
+    "chancePerAttempt": 0.4, "minFertilityFactor": 0.5, "maxFertilityFactor": 1.5,
     "fertileMaxAgeYears": 36, "cooldownYears": 1.5, "minFoodPerCapita": 2.5, "populationCap": 600
   },
   "death": { "oldAgeChancePerYear": 0.024, "oldAgeChanceIncreasePerYear": 0.0135, "maxAgeYears": 68, "starvationHoursToDeath": 72 },
@@ -66,9 +66,11 @@
     "inspireCost": 20, "inspireRadius": 5, "inspireDurationHours": 24, "inspireObedienceBonus": 0.4, "blessUnrestRelief": 8, "inspireUnrestRelief": 5
   },
   "targets": {
-    "growthPopulation": 100, "growthWithinYears": 32,
-    // Spiral goal: a typical run passes spiralChaos within [spiralMinMinutes, spiralMaxMinutes] real minutes at 1x.
-    "ticksPerSecondAt1x": 2, "spiralChaos": 75, "spiralMinMinutes": 15, "spiralMaxMinutes": 25
+    // Growth: more than 100 people before the spiral window opens (8 min × 5.8 years a minute ≈ 47 years).
+    "growthPopulation": 100, "growthWithinYears": 45,
+    // Spiral goal: a typical run passes spiralChaos within [spiralMinMinutes, spiralMaxMinutes] real minutes at 1x;
+    // the founders' second house stands within secondHouseMaxMinutes. 1x = 7 hours a second (a year ≈ 10 s).
+    "ticksPerSecondAt1x": 7, "spiralChaos": 75, "spiralMinMinutes": 8, "spiralMaxMinutes": 12, "secondHouseMaxMinutes": 2.5
   },
   "presentation": {
     // Speeds the player can pick (multipliers of ticksPerSecondAt1x), their names, and the slow-down while aiming at a villager.

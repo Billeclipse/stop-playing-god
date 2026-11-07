@@ -296,6 +296,7 @@ public sealed class ConfigValidator
         Positive(t.TicksPerSecondAt1x);
         Check(t.SpiralChaos is > 0 and <= 100, "targets.spiralChaos must be in (0, 100]");
         Check(t.SpiralMinMinutes > 0 && t.SpiralMaxMinutes >= t.SpiralMinMinutes, "targets spiral window must be positive and min ≤ max");
+        Check(t.SecondHouseMaxMinutes > 0 && t.SecondHouseMaxMinutes < t.SpiralMinMinutes, "targets.secondHouseMaxMinutes must be positive and before the spiral window");
     }
 
     private void Presentation(PresentationConfig p)

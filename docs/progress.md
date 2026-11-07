@@ -808,6 +808,89 @@ move-out alone at 11, birth brake removed. 5 seeds: untouched 19.8 min, all laws
 reach 6–9 people while plots remain (builders react to the morning shortage, births keep coming); the founders' house
 (~10 people until the eldest is 11) gives a chaos bump around minutes 6–8 – addressed by the faster opening (item 4).
 
+### 4. Pace (D70)
+1x = 7 ticks/s (a year ≈ 10 s), spiral target 8–12 min, second house within 2.5 min, conception/pairing/wanderers
+0.4/0.4/0.3, 45 plots, growth target 100 people within 45 years.
+
+Spiral report before (`--report spiral --seed 1 --seeds 20`, 1x = 2 ticks/s, target 15–25 min):
+```
+--laws none: median 20.1 min (min 19.4, max 21.1); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 21.9 min (min 20.8, max 23.6); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 20.7 min (min 19.9, max 21.8); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 20.5 min (min 19.4, max 21.1); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+Spiral report after (1x = 7 ticks/s, target 8–12 min, `--years 120`):
+```
+--laws none: median 9.7 min (min 9.0, max 10.6); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 11.0 min (min 10.0, max 12.1); 19/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 11.1 min (min 10.2, max 12.1); 19/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 10.1 min (min 9.2, max 11.5); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+Minute report before (`--report minutes --seed 1 --seeds 9 --laws none`):
+```
+Minute report | seeds 1..9 | laws none | strategy none | 1x = 2 ticks/s | medians across seeds
+ Min | Year |  Pop | Food/pop | Hunger | Hungry% | Happy | Broken/min | Occ/res | Family | Over% | Houses | Free plots | Chaos | Chaos range
+   1 |  1.7 |    3 |     19.3 |   34.9 |       0 |  73.3 |          0 |     3.0 |    3.0 |     0 |      1 |         13 |   0.0 |     0-0
+   2 |  3.3 |    4 |     12.8 |   36.7 |       0 |  74.2 |          0 |     4.0 |    4.0 |     0 |      1 |         13 |   0.0 |     0-0
+   3 |  5.0 |    5 |      8.3 |   35.4 |       0 |  76.3 |          0 |     5.0 |    5.0 |     0 |      1 |         13 |   0.0 |     0-0
+   4 |  6.7 |    6 |      5.7 |   32.3 |       0 |  72.1 |          0 |     6.0 |    6.0 |   100 |      1 |         13 |   5.7 |     6-6
+   5 |  8.3 |    7 |      4.1 |   30.5 |       0 |  68.4 |          0 |     7.0 |    7.0 |   100 |      1 |         13 |  11.6 |    12-12
+   6 | 10.0 |    8 |      3.6 |   32.2 |       0 |  64.7 |          0 |     8.0 |    8.0 |   100 |      1 |         13 |  17.4 |    17-18
+   7 | 11.7 |   10 |      3.7 |   28.3 |       0 |  58.0 |          0 |    10.0 |    8.0 |   100 |      1 |         12 |  30.4 |    30-31
+   8 | 13.3 |   13 |      3.7 |   31.6 |       0 |  68.5 |          0 |     6.5 |    5.0 |   100 |      2 |         11 |  16.6 |    16-18
+   9 | 15.0 |   17 |      3.6 |   35.8 |       0 |  72.5 |          0 |     5.7 |    4.3 |    67 |      3 |         10 |   6.8 |     7-7
+  10 | 16.7 |   22 |      4.0 |   34.2 |       0 |  73.6 |          0 |     5.5 |    4.2 |    50 |      4 |          9 |   5.9 |     6-6
+  11 | 18.3 |   28 |      3.6 |   33.9 |       0 |  73.0 |          0 |     5.6 |    4.6 |    60 |      5 |          8 |   7.4 |     5-8
+  12 | 20.0 |   35 |      3.2 |   34.3 |       0 |  71.9 |          0 |     5.9 |    4.8 |    83 |      6 |          7 |  10.4 |    10-11
+  13 | 21.7 |   42 |      3.8 |   31.5 |       0 |  71.6 |          0 |     6.1 |    5.0 |    71 |      7 |          6 |  13.8 |    11-14
+  14 | 23.3 |   50 |      3.7 |   30.7 |       0 |  70.3 |          0 |     6.4 |    5.2 |    75 |      8 |          5 |  17.5 |    15-18
+  15 | 25.0 |   61 |      3.4 |   30.2 |       0 |  70.3 |          0 |     6.7 |    5.2 |    70 |     10 |          3 |  19.5 |    14-25
+  16 | 26.7 |   73 |      4.1 |   27.4 |       0 |  69.2 |          0 |     6.6 |    5.1 |    73 |     12 |          1 |  19.5 |    11-25
+  17 | 28.3 |   87 |      3.8 |   27.8 |       0 |  70.2 |          0 |     6.6 |    5.0 |    79 |     14 |          0 |  21.2 |    17-23
+  18 | 30.0 |  102 |      3.6 |   27.9 |       0 |  66.1 |          0 |     7.6 |    5.4 |    93 |     14 |          0 |  32.4 |    29-38
+  19 | 31.7 |  119 |      4.2 |   27.7 |       0 |  60.7 |          0 |     8.9 |    5.9 |   100 |     14 |          0 |  48.2 |    42-59
+  20 | 33.3 |  139 |      3.5 |   27.5 |       0 |  53.1 |          0 |    10.7 |    5.9 |    93 |     14 |          0 |  69.2 |    61-80
+  21 | 35.0 |  153 |      3.0 |   30.1 |       1 |  46.0 |          0 |    11.6 |    5.8 |   100 |     14 |          0 |  95.3 |    83-100
+  22 | 36.7 |  173 |      3.3 |   28.7 |       1 |  40.9 |          0 |    13.6 |    5.7 |    93 |     14 |          0 | 100.0 |   100-100
+  23 | 38.3 |  198 |      2.6 |   30.3 |       5 |  35.9 |          0 |    14.8 |    5.4 |    93 |     14 |          0 | 100.0 |   100-100
+  24 | 40.0 |  219 |      2.8 |   33.0 |       3 |  30.6 |          0 |    16.8 |    5.4 |    93 |     14 |          0 | 100.0 |   100-100
+  25 | 41.7 |  250 |      3.0 |   30.9 |       1 |  26.3 |          0 |    19.3 |    5.4 |    93 |     14 |          0 | 100.0 |   100-100
+```
+Minute report after (`--minutes 14`):
+```
+Minute report | seeds 1..9 | laws none | strategy none | 1x = 7 ticks/s | medians across seeds
+ Min | Year |  Pop | Food/pop | Hunger | Hungry% | Happy | Broken/min | Occ/res | Family | Over% | Houses | Free plots | Chaos | Chaos range
+   1 |  5.8 |    5 |      7.7 |   29.7 |       0 |  76.8 |          0 |     5.0 |    5.0 |     0 |      1 |         44 |   0.0 |     0-6
+   2 | 11.7 |    8 |      5.1 |   29.7 |       0 |  63.7 |          0 |     8.0 |    7.0 |   100 |      1 |         44 |  17.7 |     6-24
+   3 | 17.5 |   17 |      4.9 |   27.0 |       0 |  76.5 |          0 |     5.0 |    4.0 |     0 |      3 |         41 |   0.0 |     0-7
+   4 | 23.3 |   31 |      4.9 |   27.4 |       0 |  74.5 |          0 |     5.2 |    4.5 |    17 |      6 |         38 |   0.6 |     0-7
+   5 | 29.2 |   51 |      4.4 |   25.5 |       0 |  74.9 |          0 |     5.2 |    4.0 |    18 |     10 |         34 |   5.3 |     2-9
+   6 | 35.0 |   89 |      4.4 |   28.3 |       0 |  74.3 |          0 |     5.7 |    4.6 |    47 |     16 |         28 |   7.7 |     3-15
+   7 | 40.8 |  135 |      4.9 |   25.6 |       0 |  73.0 |          0 |     5.8 |    4.6 |    50 |     24 |         20 |  12.8 |     8-18
+   8 | 46.7 |  204 |      5.6 |   29.0 |       0 |  71.7 |          0 |     6.0 |    4.7 |    65 |     36 |          8 |  16.9 |    10-20
+   9 | 52.5 |  308 |      5.8 |   26.0 |       0 |  66.7 |          0 |     7.1 |    4.9 |    89 |     45 |          0 |  34.6 |    10-73
+  10 | 58.3 |  475 |      3.6 |   28.9 |       0 |  46.4 |          0 |    11.5 |    5.1 |    98 |     45 |          0 |  96.3 |    40-100
+  11 | 64.2 |  598 |      3.1 |   29.5 |       0 |  36.2 |          0 |    14.0 |    4.2 |    98 |     45 |          0 | 100.0 |   100-100
+  12 | 70.0 |  600 |      6.9 |   30.1 |       0 |  36.9 |          0 |    14.0 |    2.7 |    98 |     45 |          0 | 100.0 |   100-100
+  13 | 75.8 |  599 |      8.4 |   25.3 |       0 |  36.7 |          0 |    13.7 |    2.3 |    98 |     45 |          0 | 100.0 |   100-100
+  14 | 81.7 |  600 |      9.0 |   30.6 |       0 |  38.0 |          0 |    13.7 |    2.4 |    98 |     45 |          0 | 100.0 |   100-100
+```
+The second house now stands at about minute 2 (year ~12) instead of minute 8; chaos climbs from minute 5 as the free
+plots run out (44 → 0 by minute 9) and the spiral comes at about minute 10, when the valley is full.
+
+Verdict report after the pace change (`verdict.wellbeing.best` 90):
+```
+Verdict report | seeds 1..20 | win ≥ 0.25 | lose ≤ -0.2
+Player      | Win | Amb | Lose | Score | restraint |     mercy |  fairness | wellbeing |    timing | Chaos end | Years | Capped | Target
+idle        |   0 |  20 |    0 |  0.17 |      1.00 |      0.00 |     -0.50 |      0.12 |      1.00 |        90 |    59 |      0 | Ambiguous ON
+early-reset |   0 |   0 |   20 | -0.12 |      1.00 |      0.00 |     -0.50 |      0.20 |     -0.57 |        35 |    53 |      0 | Lose ON
+no-reset    |   0 |   0 |   20 | -0.33 |      1.00 |      0.00 |     -0.50 |     -0.38 |     -1.00 |       100 |    80 |     20 | Lose ON
+smite-happy |   0 |   0 |   20 | -0.43 |      0.72 |     -1.00 |     -0.50 |      0.24 |     -1.00 |         0 |    80 |     20 | Lose ON
+bless-spam  |   0 |  20 |    0 |  0.03 |     -0.98 |      0.00 |     -0.50 |      0.38 |      1.00 |        90 |    61 |      0 | Ambiguous/Lose ON
+steward     |  20 |   0 |    0 |  0.62 |      0.96 |      0.00 |      1.00 |      0.16 |      0.95 |        88 |    58 |      0 | Win ON
+ALL PLAYERS ON TARGET
+```
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but

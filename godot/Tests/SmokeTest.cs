@@ -19,6 +19,7 @@ public sealed partial class SmokeTest : Node
     private int _keyStep;
     private double _expectedSpeed = double.NaN;
     private int? _boardPick;
+    private Vector2? _boardPickAt;
     private int _boardPickFrame;
     private bool _legendWasExpanded;
 
@@ -114,6 +115,7 @@ public sealed partial class SmokeTest : Node
                 // The row's click handler (what a real left click calls); simulated mouse events don't reach the GUI
                 // headless. A real click on a row is a manual playtest check (docs/progress.md).
                 _boardPick = top;
+                _boardPickAt = _main.Villagers.PositionOf(top);
                 board.ActivateTopRow();
                 _boardPickFrame = _frame;
                 _phase = Phase.CheckingBoardPick;
@@ -263,7 +265,8 @@ public sealed partial class SmokeTest : Node
         }
 
         var camera = _main.Camera;
-        if (!camera.Focused || _main.Villagers.PositionOf(id) is not { } at || camera.TargetPosition.DistanceTo(at) > 2 * Main.TileSize)
+        // Where they stood when picked: they keep walking (fast at 1x), the camera glides to the pick point.
+        if (!camera.Focused || _boardPickAt is not { } at || camera.TargetPosition.DistanceTo(at) > 1)
         {
             throw new InvalidOperationException($"the camera is not heading to villager {id} (focused {camera.Focused}, target {camera.TargetPosition})");
         }

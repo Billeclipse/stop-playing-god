@@ -38,7 +38,7 @@
   },
   "wellbeing": {
     "weight": 1.0,
-    "metric": "averageHappiness", "best": 80, "worst": 45,
+    "metric": "averageHappiness", "best": 90, "worst": 45,
     "goodText": "Your people were mostly content (average happiness {value}/100).",
     "badText": "Your people were mostly miserable (average happiness {value}/100)."
   },

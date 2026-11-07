@@ -47,7 +47,7 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
 - Two people become a town. Shape it with **laws** (right panel, free) and **divine powers** (cost Divine Power,
   which regenerates from your villagers' faith).
 - **Time:** Space pause · **1/2/3/4** = Slow / Normal / Fast / Fastest (0.75x / 1x / 2x / 4x; at Normal a day lasts
-  ~12 s). With the cursor on a villager, time runs a little slower so you can click them.
+  ~3.5 s and a year ~10 s). With the cursor on a villager, time runs a little slower so you can click them.
 - **Camera:** mouse wheel zoom · right-drag (or middle-drag) / WASD / arrows pan · **C** re-centre. The view pulls
   back by itself as the town grows.
 - **Powers:** click a villager to select · **B** bless · **X** smite the selected villager · **I** inspire · Esc deselect.
@@ -61,7 +61,7 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
   with room (families together, grown-ups from 11 on their own; a child never ends up alone in an empty house).
   Builders are called when someone can't be fitted in and more join as the shortage grows – they keep up until the
   valley runs out of land. Free plots are drawn faintly on the map; once they are gone, people only crowd in.
-- Chaos rises from the first minutes and always wins in the end – typically past 75 within 15–25 minutes at 1x.
+- Chaos rises from the first minutes and always wins in the end – typically past 75 within 8–12 minutes at 1x.
   When you've had enough, click **THE RESET** twice. Only then are you judged.
 - Finished runs are saved as JSON under `user://runs/`.
 

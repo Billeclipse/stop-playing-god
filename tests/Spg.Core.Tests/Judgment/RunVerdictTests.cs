@@ -170,7 +170,7 @@ public sealed class RunVerdictTests
         }, 42);
 
         var peakChaos = 0.0;
-        while (sim.State.Tick < sim.Clock.TicksPerYear * 15)
+        while (sim.State.Tick < sim.Clock.TicksPerYear * 25)
         {
             if (sim.State.DivinePower >= sim.Config.DivinePower.SmiteCost && sim.State.Population > 4 && sim.PendingCommands == 0)
             {

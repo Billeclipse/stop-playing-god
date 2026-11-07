@@ -807,3 +807,40 @@ ALL PLAYERS ON TARGET
   players on target (idle's mean score rose to 0.21 – close to the 0.25 Win line).
 - **Alternatives:** keep the sub-linear builders (the playtest's complaint); a smaller map instead of wider spacing
   (same effect, but cramps the fields and the plaza); keep comfort at 4 (crowding chaos while there is still land).
+
+
+### D70. Faster pace: spiral at 8–12 minutes, second house within 2.5 minutes, chances below 1
+- **Decision:** `targets.ticksPerSecondAt1x` 2 → 7 (a day ≈ 3.5 s, a year ≈ 10 s at 1x), `targets.spiralMinMinutes` /
+  `spiralMaxMinutes` 15/25 → 8/12, new `targets.secondHouseMaxMinutes` 2.5 (tested), `targets.growthWithinYears`
+  32 → 45 (re-derived: more than 100 people before the spiral window opens at 8 min ≈ year 47). Chances back below 1
+  so seeds differ: `reproduction.chancePerAttempt` 1 → 0.4, `housing.pairingChancePerDay` 1 → 0.4,
+  `immigration.dailyChance` 1 → 0.3. More land for the longer run: `layout.houseSpacing` 5 → 3 (45 plots, room for
+  225). `verdict.wellbeing.best` 80 → 90 (towns are happier while there is land; idle had started winning 4/20).
+  Minute report: new `Houses` and `Free plots` columns. The pacing test now checks the opening (untouched town: peak
+  chaos above 10 in minutes 1–3) and a climb over minutes 3–5 < 6–8 < 9–11.
+- **Reason:** playtest – "pacing is boring even at 2×" (the old 2× was 4 ticks/s). The second house can only appear
+  once someone may move out alone – a founders' child turning 11, about year 11–12 – so "well before minute 3" needs
+  a faster clock, not new rules; at 7 ticks/s it stands at about minute 2.1 (median of seeds 1–7 ≤ 2.5). The spiral
+  window then spans ~47–70 years, so growth had to be slower (lower chances) and the valley a bit larger.
+- **Not met / unsure:** "well before minute 3" is ~2.1 min, not much earlier – the founders' children can't leave
+  before 11 (moveOutAloneAgeYears = adultAgeYears = 11, as asked) and no wanderer comes while nobody is lonely.
+  An earlier second house would need a new rule (e.g. wanderers arriving without a lonely villager) – not done.
+  The opening check excludes the all-laws run (Rest Day and Worship keep the founders happy: peak 9.8).
+- **Smoke test:** villagers now walk ~3.5× faster at 1x, so the board-pick check compares the camera's target with
+  where the villager stood when picked (they keep walking), not where they are a frame later.
+- **Alternatives:** 8 ticks/s (second house ≈ 1.8 min, but a day in 3 s and the spiral needs even slower growth);
+  6 ticks/s with chances 0.6/0.5/0.4 (tighter spread, second house ≈ 2.4 min).
+- **Spiral before (20 seeds, 2 ticks/s, 15–25 min target):**
+```
+--laws none: median 20.1 min (min 19.4, max 21.1); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 21.9 min (min 20.8, max 23.6); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 20.7 min (min 19.9, max 21.8); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 20.5 min (min 19.4, max 21.1); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+- **Spiral after (20 seeds, 7 ticks/s, 8–12 min target):**
+```
+--laws none: median 9.7 min (min 9.0, max 10.6); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 11.0 min (min 10.0, max 12.1); 19/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 11.1 min (min 10.2, max 12.1); 19/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 10.1 min (min 9.2, max 11.5); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
