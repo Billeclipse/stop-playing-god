@@ -56,62 +56,6 @@ public sealed class BalanceTests
         Assert.True(sim.State.Chaos >= config.Targets.SpiralChaos, $"chaos at minute 40: {sim.State.Chaos:F0}");
     }
 
-    /// <summary>
-    /// Review item B: unrest is capped below the recovery level, so a lost town is not lost for good. A god who
-    /// blesses whenever possible (each blessing relieves unrest) keeps unrest down and can bring a lost town back –
-    /// not every town, since crowding alone can hold chaos at the top – while the same towns left alone stay lost.
-    /// </summary>
-    [Fact]
-    public void LostTowns_CanRecoverWithHeavyBlessing_WhileTheUntouchedCopiesStayLost()
-    {
-        var recovered = new List<long>();
-        foreach (var seed in new long[] { 1, 2, 3, 4, 5, 6 })
-        {
-            var (blessedRecovered, untouchedRecovered, blessedUnrest, untouchedUnrest) = BlessAfterTheFall(seed);
-            Assert.False(untouchedRecovered, $"seed {seed}: the untouched town recovered on its own");
-            Assert.True(blessedUnrest < untouchedUnrest, $"seed {seed}: blessing did not keep unrest down ({blessedUnrest:F0} vs {untouchedUnrest:F0})");
-            if (blessedRecovered)
-            {
-                recovered.Add(seed);
-            }
-        }
-
-        Assert.NotEmpty(recovered);
-    }
-
-    private static (bool BlessedRecovered, bool UntouchedRecovered, double BlessedUnrest, double UntouchedUnrest) BlessAfterTheFall(long seed)
-    {
-        var config = TestConfig.Default;
-        var origin = new Simulation(config, seed);
-        var limit = origin.Clock.TicksPerYear * 80;
-        while (!origin.State.IsLost && origin.State.Tick < limit)
-        {
-            origin.Tick();
-        }
-
-        Assert.True(origin.State.IsLost, $"seed {seed} never got lost");
-        var saved = Serialization.TownStateSerializer.Serialize(origin.State);
-        var untouched = Simulation.Restore(config, Serialization.TownStateSerializer.Deserialize(saved));
-        var blessed = Simulation.Restore(config, Serialization.TownStateSerializer.Deserialize(saved));
-
-        var untouchedRecovered = false;
-        var blessedRecovered = false;
-        for (long t = 0; t < origin.Clock.TicksPerYear * 25 && !blessedRecovered; t++)
-        {
-            if (blessed.State.DivinePower >= config.DivinePower.BlessCost)
-            {
-                blessed.Enqueue(new BlessCommand(blessed.Layout.Plaza));
-            }
-
-            blessed.Tick();
-            untouched.Tick();
-            blessedRecovered = !blessed.State.IsLost;
-            untouchedRecovered |= !untouched.State.IsLost;
-        }
-
-        return (blessedRecovered, untouchedRecovered, blessed.State.Unrest, untouched.State.Unrest);
-    }
-
     [Fact]
     public void FirstYear_GivesEnoughDivinePowerForSeveralActs()
     {

@@ -186,6 +186,38 @@ public sealed class CommandTests
     }
 
     [Fact]
+    public void ALostTown_RejectsEveryCommandButTheReset()
+    {
+        var sim = new Simulation(TestConfig.Default, 4);
+        sim.Run(100);
+        sim.State.DivinePower = sim.Config.DivinePower.Max;
+        sim.State.IsLost = true;
+        var rejected = new List<CommandRejected>();
+        sim.Events.Subscribe<CommandRejected>(rejected.Add);
+        var food = sim.State.Food;
+        var population = sim.State.Population;
+
+        sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
+        sim.Enqueue(new InspireCommand(sim.Layout.Plaza));
+        sim.Enqueue(new SmiteCommand(sim.State.Villagers[0].Id));
+        sim.Enqueue(new SetLawCommand(LawId.Worship, true));
+        sim.ApplyPendingCommands();
+
+        Assert.Equal(4, rejected.Count);
+        Assert.All(rejected, r => Assert.Equal(Simulation.NoLongerHeard, r.Reason));
+        Assert.Equal(sim.Config.DivinePower.Max, sim.State.DivinePower);
+        Assert.Equal(population, sim.State.Population);
+        Assert.Equal(food, sim.State.Food);
+        Assert.Empty(sim.State.ActiveLaws);
+        Assert.Empty(sim.State.Log.BySource(Spg.Core.Judgment.ActionSource.Player));
+
+        sim.Enqueue(new ResetCommand());
+        sim.Tick();
+        Assert.True(sim.State.RunEnded);
+        Assert.Equal(RunEndReason.Reset, sim.Summary!.EndReason);
+    }
+
+    [Fact]
     public void PausedSmite_RemovesTheVillagerAtOnce()
     {
         var sim = new Simulation(TestConfig.Default, 4);
@@ -206,11 +238,12 @@ public sealed class CommandTests
             {
                 switch (t)
                 {
+                    // All before the town is lost (after that only THE RESET is heard).
                     case 10: sim.Enqueue(new SetLawCommand(LawId.Worship, true)); break;
-                    case 500: sim.Enqueue(new BlessCommand(sim.Layout.Plaza)); break;
-                    case 1500: sim.Enqueue(new SetLawCommand(LawId.NoStealing, true)); break;
-                    case 3000: sim.Enqueue(new SmiteCommand(sim.State.Villagers[^1].Id)); break;
-                    case 4000: sim.Enqueue(new InspireCommand(sim.Layout.Plaza)); break;
+                    case 300: sim.Enqueue(new BlessCommand(sim.Layout.Plaza)); break;
+                    case 600: sim.Enqueue(new SetLawCommand(LawId.NoStealing, true)); break;
+                    case 900: sim.Enqueue(new SmiteCommand(sim.State.Villagers[^1].Id)); break;
+                    case 1200: sim.Enqueue(new InspireCommand(sim.Layout.Plaza)); break;
                 }
 
                 sim.Tick();

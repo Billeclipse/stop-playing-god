@@ -445,8 +445,7 @@ public sealed partial class Main : Node2D
                 feed.Add($"Chaos rises past {e.Level:0}.", Palette.Warning);
             }
         });
-        s.On<TownLost>(_ => feed.Add("The town is lost. Only you can end this.", Palette.Warning));
-        s.On<TownRecovered>(_ => feed.Add("The town pulls back from the brink – for now.", Palette.Ambiguous));
+        s.On<TownLost>(_ => feed.Add($"The town is lost. {Hud.NoLongerHeard} Only THE RESET remains.", Palette.Warning));
         s.On<VerdictDelivered>(e =>
         {
             var path = RunArchive.Save(e.Summary);

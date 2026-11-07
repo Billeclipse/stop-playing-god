@@ -768,3 +768,19 @@ ALL PLAYERS ON TARGET
   Ambiguous-title example moved from chaos 45 (now an automatic Lose) to 60.
 - **Alternatives:** a minimum act rate for Restraint (would punish quiet stewards too); keeping Mercy at +1 and only
   lowering weights (idle still wins: two free maximums).
+
+### D68. A lost town stays lost and no longer hears its god (deliberate change of D55 / review item B)
+- **Decision:** once chaos reaches `chaos.lostLevel` the town is lost for good: the recovery path is gone
+  (`chaos.lostHysteresis` and the `TownRecovered` event removed), and Core rejects every command but THE RESET while
+  the town is lost (`CommandRejected` "They no longer hear you.", nothing reaches the action log). The HUD greys out
+  Bless, Smite, Inspire and the law toggles, their tooltips say "They no longer hear you. The town is lost – only
+  THE RESET remains.", and the event log says the same when the town falls. `chaos.unrestMax` stays as a cap
+  (validated ≤ `lostLevel`).
+- **Reason:** playtest – blessing a lost town did nothing visible, yet the game kept offering it. D55 (review B)
+  promised that a lost town could be brought back with heavy blessing; with crowding as the main driver that only
+  worked for some seeds, and it blurred the one decision the game is about once the town falls: end it, or let
+  them suffer (which the Timing criterion counts). This deliberately reverses D55's recovery promise; the review-B
+  test "a lost town recovers with heavy blessing" was removed, the latch test now checks a lost town stays lost,
+  and a new test checks that a lost town rejects Bless, Inspire, Smite and decrees but accepts THE RESET.
+- **Alternatives:** keep the hysteresis and only grey out the UI (Core would still accept commands from other
+  hosts – a rule in the presentation); let blessings work but cost more (still a muddy decision).

@@ -1,3 +1,4 @@
+using Spg.Core.Commands;
 using Spg.Core.Config;
 using Spg.Core.Events;
 using Spg.Core.Model;
@@ -69,6 +70,9 @@ public sealed class Simulation
     public Time.GameClock Clock => Context.Clock;
 
     public TownLayout Layout => Context.Layout;
+
+    /// <summary>Why every command but THE RESET is rejected once the town is lost.</summary>
+    public const string NoLongerHeard = "They no longer hear you.";
 
     /// <summary>Commands waiting for the next tick.</summary>
     public int PendingCommands => State.PendingCommands.Count;
@@ -187,6 +191,13 @@ public sealed class Simulation
         {
             var command = queue[0];
             queue.RemoveAt(0);
+            if (State.IsLost && command is not ResetCommand)
+            {
+                // A lost town no longer hears its god: only THE RESET is left.
+                Context.Publish(new CommandRejected(Context.Tick, command.GetType().Name, NoLongerHeard));
+                continue;
+            }
+
             command.Apply(Context);
         }
     }

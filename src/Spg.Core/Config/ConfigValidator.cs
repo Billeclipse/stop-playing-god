@@ -241,7 +241,7 @@ public sealed class ConfigValidator
         NonNegative(c.UnrestPerDefiance);
         Probability(c.UnrestDecayPerDay);
         NonNegative(c.UnrestWeight);
-        Check(c.UnrestMax >= 0 && c.UnrestMax < c.LostLevel - c.LostHysteresis, "chaos.unrestMax must be in [0, lostLevel − lostHysteresis) so a lost town can recover");
+        Check(c.UnrestMax >= 0 && c.UnrestMax <= c.LostLevel, "chaos.unrestMax must be in [0, lostLevel]");
         Check(c.Thresholds.Count > 0, "chaos.thresholds must not be empty");
         for (var i = 0; i < c.Thresholds.Count; i++)
         {
@@ -250,7 +250,6 @@ public sealed class ConfigValidator
         }
 
         Check(c.LostLevel is > 0 and <= 100, "chaos.lostLevel must be in (0, 100]");
-        Check(c.LostHysteresis >= 0 && c.LostHysteresis < c.LostLevel, "chaos.lostHysteresis must be in [0, lostLevel)");
         Percent(c.Riot.MinChaos);
         Probability(c.Riot.DailyChance);
         NonNegative(c.Riot.HappinessLoss);

@@ -31,8 +31,9 @@ public sealed class ChaosSystem : ISimulationSystem
     }
 
     /// <summary>
-    /// Latch with hysteresis: lost at <c>lostLevel</c>, recovered only below <c>lostLevel − lostHysteresis</c>, so a
-    /// town hovering at the edge doesn't flicker. Suffering (<see cref="Model.TownState.LostTicks"/>) counts only while lost.
+    /// Latch: lost at <c>lostLevel</c>, and lost for good – they no longer hear the god (commands other than THE RESET
+    /// are rejected), so there is nothing left to recover with. Suffering (<see cref="Model.TownState.LostTicks"/>)
+    /// counts every tick after that.
     /// </summary>
     public static void UpdateLost(SimContext ctx)
     {
@@ -43,11 +44,6 @@ public sealed class ChaosSystem : ISimulationSystem
             state.IsLost = true;
             state.FirstLostTick ??= ctx.Tick;
             ctx.Publish(new TownLost(ctx.Tick));
-        }
-        else if (state.IsLost && state.Chaos < cfg.LostLevel - cfg.LostHysteresis)
-        {
-            state.IsLost = false;
-            ctx.Publish(new TownRecovered(ctx.Tick));
         }
 
         if (state.IsLost)

@@ -57,15 +57,12 @@ public sealed record ChaosConfig
     public required double UnrestWeight { get; init; }
 
     /// <summary>
-    /// Upper bound of unrest. Kept below <c>lostLevel − lostHysteresis</c> (validated) so scars alone can never keep
-    /// a town lost: a god who cares for it (Bless/Inspire relieve unrest) can still bring it back.
+    /// Upper bound of unrest, so the scars of riots and fires can't grow without limit before the town is lost
+    /// (Bless/Inspire relieve unrest while the god is still heard).
     /// </summary>
     public required double UnrestMax { get; init; }
 
     public required double LostLevel { get; init; }
-
-    /// <summary>A lost town counts as recovered only once chaos falls this far below <see cref="LostLevel"/>.</summary>
-    public required double LostHysteresis { get; init; }
 
     public required RiotConfig Riot { get; init; }
 

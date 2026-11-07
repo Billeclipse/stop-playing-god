@@ -31,6 +31,11 @@ public sealed partial class Hud : CanvasLayer
     private Button _inspire = null!;
     private Button _reset = null!;
     private double _resetArmedUntil;
+    private readonly Dictionary<Control, string> _heardTooltips = new();
+    private bool _showingLost;
+
+    /// <summary>What the god is told when a lost town ignores them (Core rejects the command with the same words).</summary>
+    public const string NoLongerHeard = Simulation.NoLongerHeard;
 
     public event Action<double>? SpeedChosen;
 
@@ -130,18 +135,22 @@ public sealed partial class Hud : CanvasLayer
             }
         }
 
+        var lost = s.TownLost;
         foreach (var (law, button) in _lawButtons)
         {
             if (button.ButtonPressed != s.IsLawActive(law))
             {
                 button.SetPressedNoSignal(s.IsLawActive(law));
             }
+
+            SetDisabled(button, lost || s.RunEnded);
         }
 
         var dp = sim.Config.DivinePower;
-        SetDisabled(_bless, s.DivinePower < dp.BlessCost || s.RunEnded);
-        SetDisabled(_inspire, s.DivinePower < dp.InspireCost || s.RunEnded);
-        SetDisabled(_smite, s.DivinePower < dp.SmiteCost || selected is null || s.RunEnded);
+        SetDisabled(_bless, s.DivinePower < dp.BlessCost || s.RunEnded || lost);
+        SetDisabled(_inspire, s.DivinePower < dp.InspireCost || s.RunEnded || lost);
+        SetDisabled(_smite, s.DivinePower < dp.SmiteCost || selected is null || s.RunEnded || lost);
+        ShowLost(lost);
         SetDisabled(_reset, s.RunEnded);
         if (_resetArmedUntil > 0 && Time.GetTicksMsec() / 1000.0 > _resetArmedUntil)
         {
@@ -159,6 +168,32 @@ public sealed partial class Hud : CanvasLayer
         }
 
         Board.Refresh(sim, selected?.Id);
+    }
+
+    /// <summary>
+    /// Once the town is lost, every power and law says why it no longer works; only THE RESET keeps its tooltip.
+    /// Runs only when the state flips (new world: back to the normal tooltips).
+    /// </summary>
+    private void ShowLost(bool lost)
+    {
+        if (lost == _showingLost)
+        {
+            return;
+        }
+
+        _showingLost = lost;
+        if (_heardTooltips.Count == 0)
+        {
+            foreach (var control in _lawButtons.Values.Cast<Control>().Append(_bless).Append(_smite).Append(_inspire))
+            {
+                _heardTooltips[control] = control.TooltipText;
+            }
+        }
+
+        foreach (var (control, tooltip) in _heardTooltips)
+        {
+            control.TooltipText = lost ? $"{NoLongerHeard} The town is lost – only THE RESET remains." : tooltip;
+        }
     }
 
     private static string TimeOfDay(int hour) => hour switch

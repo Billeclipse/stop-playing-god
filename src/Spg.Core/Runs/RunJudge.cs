@@ -35,7 +35,6 @@ public sealed class RunJudge : IDisposable
 
         _subscriptions.Add(bus.Subscribe<ChaosThresholdCrossed>(e => World(e.Tick, e.Rising ? TownActionKinds.ChaosRose : TownActionKinds.ChaosFell, e.Level)));
         _subscriptions.Add(bus.Subscribe<TownLost>(e => World(e.Tick, TownActionKinds.TownLost, 0)));
-        _subscriptions.Add(bus.Subscribe<TownRecovered>(e => World(e.Tick, TownActionKinds.TownRecovered, 0)));
         _subscriptions.Add(bus.Subscribe<RiotBroke>(e => World(e.Tick, TownActionKinds.Riot, e.Deaths)));
         _subscriptions.Add(bus.Subscribe<HouseBurned>(e => World(e.Tick, TownActionKinds.Fire, e.Deaths)));
         _subscriptions.Add(bus.Subscribe<DefianceSpread>(e => World(e.Tick, TownActionKinds.Defiance, 0)));

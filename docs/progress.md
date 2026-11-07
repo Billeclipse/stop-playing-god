@@ -797,6 +797,11 @@ steward     |  20 |   0 |    0 |  0.57 |      0.96 |      0.00 |      1.00 |    
 ALL PLAYERS ON TARGET
 ```
 
+### 2. A lost town stays lost (D68)
+Once lost, only THE RESET is heard: Core rejects every other command ("They no longer hear you."), the HUD greys out
+powers and laws with that tooltip, the event log says so. No more recovery path (review-B expectation removed on
+purpose). Verdict report unchanged (all six players on target).
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but
