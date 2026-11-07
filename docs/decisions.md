@@ -844,3 +844,11 @@ ALL PLAYERS ON TARGET
 --laws LimitOfChildren: median 11.1 min (min 10.2, max 12.1); 19/20 seeds in window; spiralled 20/20 -> ON TARGET
 --strategy meddle: median 10.1 min (min 9.2, max 11.5); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
 ```
+
+### D71. Note that `--resolution` has no effect headless
+- **Decision:** keep `--resolution 1280x720` on the SmokeTest and LongRun commands, with a one-line note in
+  `tools/verify.sh`, `CLAUDE.md`/`AGENTS.md`, `README.md` and `docs/plan.md` that it has no effect in `--headless`
+  runs and that the SmokeTest sets its window to 1280×720 itself (D66).
+- **Reason:** playtest round 4 – the flag looked like it did something; without the note the next reader would
+  trust it for the layout checks.
+- **Alternatives:** drop the flag (it does apply in non-headless runs such as the screenshot helper).

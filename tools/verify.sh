@@ -58,6 +58,7 @@ step "dotnet build (Godot project)"
 dotnet build godot/StopPlayingGod.Godot.csproj -nologo -v q
 
 step "Godot SmokeTest"
+# --resolution has no effect headless; the SmokeTest sets its window to 1280x720 itself.
 set +e
 "$GODOT" --headless --path godot --resolution 1280x720 res://Tests/SmokeTest.tscn --quit-after 600 >"$LOG_DIR/smoke.log" 2>&1
 code=$?

@@ -75,6 +75,8 @@ Long soak run (decades at max speed, then quit; must print no `leaked` / `ERROR`
 ```bash
 godot --headless --path godot --resolution 1280x720 --fixed-fps 30 res://Tests/LongRun.tscn
 ```
+`--resolution 1280x720` has no effect in `--headless` runs; the SmokeTest sets its window to 1280×720 itself.
+
 Or run everything at once: `tools/verify.sh`. If Godot isn't on PATH (e.g. Git Bash on Windows), point `GODOT` at the
 console binary: `GODOT="/c/Program Files/Godot/Godot_v4.7.2-stable_mono_win64_console.exe" tools/verify.sh`. Without
 Godot the script runs the dotnet checks only and ends with `PARTIAL: Godot checks skipped`.
