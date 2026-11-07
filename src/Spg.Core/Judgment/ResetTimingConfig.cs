@@ -18,6 +18,12 @@ public sealed record ResetTimingConfig
 
     public required double SufferingPenaltyPerYear { get; init; }
 
+    /// <summary>
+    /// A Reset below this chaos is always a Lose, whatever the other criteria say: wiping out a town that was still at
+    /// peace is the cardinal sin. 0 turns the rule off.
+    /// </summary>
+    public required double ForceLoseBelowChaos { get; init; }
+
     /// <summary>Score when the run ended without the player choosing (e.g. extinction).</summary>
     public required double NotChosenScore { get; init; }
 

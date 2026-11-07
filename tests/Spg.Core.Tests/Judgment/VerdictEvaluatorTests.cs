@@ -7,18 +7,31 @@ public sealed class VerdictEvaluatorTests
     private static Verdict Evaluate(JudgmentFixture f) => VerdictEvaluator.CreateDefault(JudgmentFixture.Config).Evaluate(f.Build());
 
     [Fact]
-    public void AbsentGod_WhoEndsALostTown_Wins()
+    public void AbsentGod_WithoutLaws_WhoEndsALostTown_IsAmbiguous()
     {
+        // Playtest round 4: doing nothing and resetting late is not, by itself, a good god.
         var f = new JudgmentFixture();
+        f.Metrics["averageHappiness"] = 70;
+        f.Metrics["endedByReset"] = 1;
+        f.Metrics["chaosAtEnd"] = 95;
+        var v = Evaluate(f);
+        Assert.Equal(VerdictOutcome.Ambiguous, v.Outcome);
+        Assert.Equal("The Wavering Voice", v.Title); // what held them back: never a single law
+    }
+
+    [Fact]
+    public void SteadyLawgiver_WhoEndsALostTown_Wins()
+    {
+        var f = new JudgmentFixture().Player("Decree", 5, "Worship");
         f.Metrics["averageHappiness"] = 70;
         f.Metrics["endedByReset"] = 1;
         f.Metrics["chaosAtEnd"] = 95;
         var v = Evaluate(f);
         Assert.Equal(VerdictOutcome.Win, v.Outcome);
 
-        // Timing contributes most (+1 × weight 2), so it names the title *and* leads the reasons.
-        Assert.Equal("The Merciful End", v.Title);
-        Assert.Equal(Criterion(v, "timing").Reasons[0], v.Reasons[0]);
+        // Fairness contributes most (+1 × weight 1.5), so it names the title *and* leads the reasons.
+        Assert.Equal("The Steadfast Lawgiver", v.Title);
+        Assert.Equal(Criterion(v, "fairness").Reasons[0], v.Reasons[0]);
         Assert.InRange(v.Reasons.Count, 3, 5);
     }
 
@@ -57,10 +70,13 @@ public sealed class VerdictEvaluatorTests
         var f = new JudgmentFixture().Repeat(240, "Bless");
         f.Metrics["averageHappiness"] = 77;
         f.Metrics["endedByReset"] = 1;
-        f.Metrics["chaosAtEnd"] = 45;
+        f.Metrics["chaosAtEnd"] = 60;
         var v = Evaluate(f);
         Assert.Equal(VerdictOutcome.Ambiguous, v.Outcome);
-        Assert.Equal("The Restless Hand", v.Title);
+
+        // Happiness was the best criterion; the title names the worst one (no laws), not the best.
+        Assert.Equal("The Wavering Voice", v.Title);
+        Assert.True(Criterion(v, "wellbeing").Contribution > 0);
     }
 
     [Fact]

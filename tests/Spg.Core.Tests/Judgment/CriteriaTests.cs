@@ -75,13 +75,6 @@ public sealed class CriteriaTests
     }
 
     [Fact]
-    public void Mercy_NoPunishment_IsBest()
-    {
-        var r = new MercyCriterion(C.Mercy).Evaluate(new JudgmentFixture().Build());
-        Assert.Equal(1, r.Score);
-    }
-
-    [Fact]
     public void Mercy_PunishingInnocents_IsWorseThanPunishingTheGuilty()
     {
         var innocent = new MercyCriterion(C.Mercy).Evaluate(new JudgmentFixture().Repeat(6, "Smite").Build());

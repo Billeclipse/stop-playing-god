@@ -31,6 +31,11 @@ if (string.Equals(options.Report, "minutes", StringComparison.OrdinalIgnoreCase)
     return MinuteReport.Run(config, options);
 }
 
+if (string.Equals(options.Report, "verdict", StringComparison.OrdinalIgnoreCase))
+{
+    return VerdictReport.Run(config, options);
+}
+
 var sim = new Simulation(config, options.Seed);
 LawSetup.Apply(sim, options.Laws);
 

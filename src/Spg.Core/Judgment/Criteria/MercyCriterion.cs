@@ -13,7 +13,7 @@ public sealed class MercyCriterion(MercyConfig config) : IVerdictCriterion
         var punished = run.Log.BySource(ActionSource.Player).Where(r => r.Kind == config.PunishmentKind).ToList();
         if (punished.Count == 0)
         {
-            return new CriterionResult(Id, 1, config.Weight, [config.NoneText]);
+            return new CriterionResult(Id, config.NoneScore, config.Weight, [config.NoneText]);
         }
 
         var guilty = punished.Where(r => r.HasTag(config.GuiltyTag)).ToList();

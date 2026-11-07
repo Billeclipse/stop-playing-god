@@ -7,4 +7,7 @@ namespace Spg.Core.Judgment;
 public sealed record CriterionResult(string CriterionId, double Score, double Weight, IReadOnlyList<string> Reasons)
 {
     public double Contribution => Score * Weight;
+
+    /// <summary>True if this judgment alone makes the run a Lose (e.g. a Reset of a town at peace).</summary>
+    public bool ForcesLose { get; init; }
 }

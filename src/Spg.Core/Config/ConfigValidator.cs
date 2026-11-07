@@ -345,6 +345,8 @@ public sealed class ConfigValidator
         Check(Math.Abs(v.Wellbeing.Best - v.Wellbeing.Worst) > 1e-9, "verdict.wellbeing best and worst must differ");
         Check(Math.Abs(v.Timing.BestChaos - v.Timing.WorstChaos) > 1e-9, "verdict.timing bestChaos and worstChaos must differ");
         Range(v.Timing.NotChosenScore, -1, 1);
+        Percent(v.Timing.ForceLoseBelowChaos);
+        Range(v.Mercy.NoneScore, -1, 1);
         Percent(v.Timing.LateTextMinChaos);
     }
 

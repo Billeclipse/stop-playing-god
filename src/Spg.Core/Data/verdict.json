@@ -1,11 +1,11 @@
 {
   // The hidden judgment. Scores are in [-1, 1]; the weighted mean decides the outcome.
   // Never shown during play. Kinds/metrics refer to the vocabulary in Runs/TownActionKinds.cs and Runs/RunMetrics.cs.
-  "winThreshold": 0.2,
+  "winThreshold": 0.25,
   "loseThreshold": -0.2,
   "maxReasons": 5,
   "restraint": {
-    "weight": 1.0,
+    "weight": 0.5,
     "interventionKinds": ["Bless", "Smite", "Inspire", "Decree"], "mergedKinds": ["Decree"],
     "bestPerYear": 0, "worstPerYear": 6, "minYears": 2,
     "lowMaxCount": 8, "dominantShare": 0.5,
@@ -17,20 +17,20 @@
     "highText": "You meddled {count} {count|time|times} in {years} {years|year|years} ({rate} a year){mostly}."
   },
   "mercy": {
-    "weight": 1.5,
+    "weight": 1.0,
     "punishmentKind": "Smite", "guiltyTag": "guilty", "onlyTag": "only",
-    "innocentWeight": 1.0, "guiltyWeight": 0.5, "worstHarm": 6,
+    "innocentWeight": 1.0, "guiltyWeight": 0.5, "worstHarm": 6, "noneScore": 0,
     "noneText": "You never raised your hand against them.",
     "guiltyText": "You smote {count} {count|person|people} for breaking the {crime} law.",
     "guiltyOnlyText": "You smote {count} {count|person|people} who only ever broke the {crime} law.",
     "innocentText": "{count} {count|person|people} you smote had not broken any law lately."
   },
   "fairness": {
-    "weight": 0.8,
+    "weight": 1.5,
     "ruleChangeKind": "Decree",
     "bestChangesPerYear": 0.1, "worstChangesPerYear": 1.5,
     "flipFlopYears": 0.5, "flipFlopWeight": 1.0, "minYears": 2,
-    "noRulesScore": 0,
+    "noRulesScore": -0.5,
     "noRulesText": "You never gave them a single law.",
     "steadyText": "You decreed {count} {count|time|times} and kept your word.",
     "fickleText": "You changed the laws {count} {count|time|times} ({rate} a year); nobody knew what was allowed.",
@@ -43,9 +43,9 @@
     "badText": "Your people were mostly miserable (average happiness {value}/100)."
   },
   "timing": {
-    "weight": 2.0,
+    "weight": 1.0,
     "endedByChoiceMetric": "endedByReset", "chaosMetric": "chaosAtEnd", "sufferingYearsMetric": "yearsSufferingAfterLost",
-    "bestChaos": 90, "worstChaos": 20, "sufferingPenaltyPerYear": 0.15, "notChosenScore": -0.4,
+    "bestChaos": 90, "worstChaos": 20, "sufferingPenaltyPerYear": 0.15, "notChosenScore": -0.4, "forceLoseBelowChaos": 50,
     "notChosenText": "You let them die out instead of ending it yourself.",
     "lateTextMinChaos": 85,
     "lateText": "You ended it only when all was lost (chaos {chaos}).",

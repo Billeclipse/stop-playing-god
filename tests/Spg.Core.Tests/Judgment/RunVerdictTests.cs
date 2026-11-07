@@ -132,7 +132,7 @@ public sealed class RunVerdictTests
     }
 
     [Fact]
-    public void Surprise_ChaoticTown_LeftAlone_CanWin()
+    public void ChaoticTown_LeftAlone_IsAmbiguous()
     {
         var sim = new Simulation(TestConfig.Default, 42);
         var limit = sim.Clock.TicksPerYear * 80;
@@ -146,14 +146,14 @@ public sealed class RunVerdictTests
         sim.Tick();
 
         var v = sim.Verdict!;
-        Assert.Equal(VerdictOutcome.Win, v.Outcome);
 
-        // What made it a Win: a god who never acted and ended it late – not a happy, tidy town.
+        // Playtest round 4: never acting and ending it late is no longer a Win on its own – restraint and timing
+        // are good, but never smiting is neutral and never giving a law costs.
+        Assert.Equal(VerdictOutcome.Ambiguous, v.Outcome);
         Assert.Equal(1, Score(v, "restraint"));
-        Assert.Equal(1, Score(v, "mercy"));
+        Assert.Equal(0, Score(v, "mercy"));
         Assert.True(Score(v, "timing") > 0, $"timing {Score(v, "timing"):F2}");
-        Assert.Contains(Decisive(v, positive: true), new[] { "mercy", "restraint", "timing" });
-        Assert.True(v.Criteria.Single(c => c.CriterionId == "wellbeing").Contribution < Math.Abs(v.Criteria.Single(c => c.CriterionId == "mercy").Contribution));
+        Assert.True(Score(v, "fairness") < 0);
     }
 
     private static double Score(Verdict v, string id) => v.Criteria.Single(c => c.CriterionId == id).Score;

@@ -17,6 +17,12 @@ public sealed record MercyConfig
     /// Absolute, not per year: a life taken weighs the same in a short run as in a long one.</summary>
     public required double WorstHarm { get; init; }
 
+    /// <summary>
+    /// Score when nobody was punished. Neutral (0) by default: not smiting is the absence of cruelty, not a virtue in
+    /// itself, so a god who never acts doesn't earn Mercy for free.
+    /// </summary>
+    public required double NoneScore { get; init; }
+
     public required string NoneText { get; init; }
 
     /// <summary>Tag meaning "this was the only kind of rule they ever broke".</summary>

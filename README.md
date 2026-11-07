@@ -35,6 +35,10 @@ Pacing report (what the player sees each real minute at 1x, medians over seeds):
 dotnet run --project tools/Spg.SimRunner -- --report minutes --seed 1 --seeds 9 --minutes 25 --laws none
 ```
 Scripted players for checking the Verdict: `--strategy none|smite|meddle`.
+Verdict report (six scripted play styles over many seeds: outcome counts and mean score per criterion):
+```bash
+dotnet run --project tools/Spg.SimRunner -- --report verdict --seed 1 --seeds 20
+```
 
 ## Godot
 Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build happens automatically).

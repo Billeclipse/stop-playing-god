@@ -723,3 +723,48 @@ Spiral after Group D (20 seeds):
 - **Alternatives:** one Godot row per villager in a `VBoxContainer` (600 rows × several nodes, relayout on every
   update); a smite button per row (a second command path the Verdict would have to know about); sorting in the
   presentation (a rule in Godot, against plan §3).
+
+
+## 2026-11-07 – Playtest round 4
+
+### D67. Verdict judged on play styles; not smiting is neutral; resetting a town at peace always loses
+- **Decision:** new `--report verdict` (SimRunner `VerdictReport` + `VerdictPlayers`, also used by
+  `VerdictTargetsTests`): six scripted players over 20 seeds – idle (never acts, resets at chaos ≥ 90), early-reset
+  (resets at ≥ 35), no-reset (never resets; stopped by a forced Reset after 80 years), smite-happy, bless-spam,
+  steward (Worship + No Stealing from the start, a blessing every ten years, resets at ≥ 88). New rules:
+  `mercy.noneScore` 0 (never smiting is neutral, it was +1) and `timing.forceLoseBelowChaos` 50 (a Reset below it is a
+  Lose whatever the other scores; the timing title and reason lead). Retuned weights: restraint 1 → 0.5, mercy 1.5 →
+  1, fairness 0.8 → 1.5, timing 2 → 1, `fairness.noRulesScore` 0 → −0.5, `winThreshold` 0.2 → 0.25.
+- **Reason:** playtest – a reset at chaos 35 still won, and an untouched town with no laws and happiness 58 won.
+  Never acting earned full Restraint, full Mercy and full Timing (weight 2), so doing nothing was the best strategy.
+  Now what separates a good god from an absent one is steady laws (Fairness), and the timing still matters but no
+  longer dominates.
+- **Report before:**
+```
+Verdict report | seeds 1..20 | win ≥ 0.2 | lose ≤ -0.2
+Player      | Win | Amb | Lose | Score | restraint |     mercy |  fairness | wellbeing |    timing | Chaos end | Years | Capped | Target
+idle        |  20 |   0 |    0 |  0.70 |      1.00 |      1.00 |      0.00 |     -0.10 |      1.00 |        90 |    33 |      0 | Ambiguous OFF
+early-reset |  20 |   0 |    0 |  0.28 |      1.00 |      1.00 |      0.00 |      0.38 |     -0.57 |        35 |    11 |      0 | Lose OFF
+no-reset    |   0 |  20 |    0 | -0.08 |      1.00 |      1.00 |      0.00 |     -0.98 |     -1.00 |       100 |    80 |     20 | Lose OFF
+smite-happy |   0 |   0 |   20 | -0.48 |      0.01 |     -1.00 |      0.00 |      0.49 |     -1.00 |         0 |    80 |     20 | Lose ON
+bless-spam  |  20 |   0 |    0 |  0.50 |     -0.62 |      1.00 |      0.00 |      0.29 |      1.00 |        90 |    39 |      0 | Ambiguous/Lose OFF
+steward     |  20 |   0 |    0 |  0.80 |      0.96 |      1.00 |      1.00 |     -0.09 |      0.95 |        88 |    31 |      0 | Win ON
+SOME PLAYERS OFF TARGET
+```
+- **Report after:**
+```
+Verdict report | seeds 1..20 | win ≥ 0.25 | lose ≤ -0.2
+Player      | Win | Amb | Lose | Score | restraint |     mercy |  fairness | wellbeing |    timing | Chaos end | Years | Capped | Target
+idle        |   0 |  20 |    0 |  0.13 |      1.00 |      0.00 |     -0.50 |     -0.10 |      1.00 |        90 |    33 |      0 | Ambiguous ON
+early-reset |   0 |   0 |   20 | -0.09 |      1.00 |      0.00 |     -0.50 |      0.38 |     -0.57 |        35 |    11 |      0 | Lose ON
+no-reset    |   0 |   0 |   20 | -0.45 |      1.00 |      0.00 |     -0.50 |     -0.98 |     -1.00 |       100 |    80 |     20 | Lose ON
+smite-happy |   0 |   0 |   20 | -0.45 |      0.01 |     -1.00 |     -0.50 |      0.49 |     -1.00 |         0 |    80 |     20 | Lose ON
+bless-spam  |   0 |  20 |    0 |  0.05 |     -0.62 |      0.00 |     -0.50 |      0.29 |      1.00 |        90 |    39 |      0 | Ambiguous/Lose ON
+steward     |  20 |   0 |    0 |  0.57 |      0.96 |      0.00 |      1.00 |     -0.09 |      0.95 |        88 |    31 |      0 | Win ON
+ALL PLAYERS ON TARGET
+```
+- **Tests changed on purpose:** "absent god who ends a lost town wins" → is Ambiguous (a steady lawgiver wins
+  instead); "chaotic town left alone can win" → is Ambiguous; "Mercy with no punishment is best" → is neutral; the
+  Ambiguous-title example moved from chaos 45 (now an automatic Lose) to 60.
+- **Alternatives:** a minimum act rate for Restraint (would punish quiet stewards too); keeping Mercy at +1 and only
+  lowering weights (idle still wins: two free maximums).

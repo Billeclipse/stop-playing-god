@@ -34,11 +34,19 @@ public sealed class VerdictEvaluator
         var totalWeight = results.Sum(r => r.Weight);
         var score = totalWeight <= 0 ? 0 : results.Sum(r => r.Contribution) / totalWeight;
 
-        var outcome = score >= _config.WinThreshold ? VerdictOutcome.Win
+        var forcing = results.FirstOrDefault(r => r.ForcesLose);
+        var outcome = forcing is not null ? VerdictOutcome.Lose
+            : score >= _config.WinThreshold ? VerdictOutcome.Win
             : score <= _config.LoseThreshold ? VerdictOutcome.Lose
             : VerdictOutcome.Ambiguous;
+        if (forcing is not null)
+        {
+            // The criterion that decided the Lose names it and speaks first.
+            var title = _config.Titles.FirstOrDefault(t => t.Outcome == outcome && t.Criterion == forcing.CriterionId)?.Title ?? _config.LoseTitle;
+            return new Verdict(outcome, title, score, PickReasons(results, forcing), results);
+        }
 
-        return new Verdict(outcome, PickTitle(outcome, results), score, PickReasons(results), results);
+        return new Verdict(outcome, PickTitle(outcome, results), score, PickReasons(results, null), results);
     }
 
     private string PickTitle(VerdictOutcome outcome, List<CriterionResult> results)
@@ -60,9 +68,9 @@ public sealed class VerdictEvaluator
     }
 
     /// <summary>Most decisive criteria first; each criterion's first reason before any second reasons.</summary>
-    private List<string> PickReasons(List<CriterionResult> results)
+    private List<string> PickReasons(List<CriterionResult> results, CriterionResult? first)
     {
-        var ordered = results.OrderByDescending(r => Math.Abs(r.Contribution)).ThenBy(r => r.CriterionId, StringComparer.Ordinal).ToList();
+        var ordered = results.OrderByDescending(r => r == first).ThenByDescending(r => Math.Abs(r.Contribution)).ThenBy(r => r.CriterionId, StringComparer.Ordinal).ToList();
         var reasons = new List<string>();
         var maxDepth = ordered.Count == 0 ? 0 : ordered.Max(r => r.Reasons.Count);
         for (var depth = 0; depth < maxDepth && reasons.Count < _config.MaxReasons; depth++)

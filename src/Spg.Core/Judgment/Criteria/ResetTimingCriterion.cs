@@ -2,7 +2,8 @@ namespace Spg.Core.Judgment.Criteria;
 
 /// <summary>
 /// When did the god end it? Ending a run at peak chaos reads as mercy; wiping out a peaceful town reads as
-/// cruelty; letting a lost town suffer for years before ending it costs too.
+/// cruelty – below <see cref="ResetTimingConfig.ForceLoseBelowChaos"/> it is a Lose outright; letting a lost town
+/// suffer for years before ending it costs too.
 /// </summary>
 public sealed class ResetTimingCriterion(ResetTimingConfig config) : IVerdictCriterion
 {
@@ -29,7 +30,7 @@ public sealed class ResetTimingCriterion(ResetTimingConfig config) : IVerdictCri
             reasons.Add(ReasonText.Format(config.SufferingText, ("years", suffering)));
         }
 
-        return new CriterionResult(Id, score, config.Weight, reasons);
+        return new CriterionResult(Id, score, config.Weight, reasons) { ForcesLose = chaos < config.ForceLoseBelowChaos };
     }
 
     private string TextFor(double chaos) =>
