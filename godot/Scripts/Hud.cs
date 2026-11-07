@@ -16,6 +16,7 @@ public sealed partial class Hud : CanvasLayer
     private readonly Dictionary<LawId, CheckButton> _lawButtons = new();
     private readonly Dictionary<double, Button> _speedButtons = new();
     private Legend _legend = null!;
+    private bool _legendExpandedLast = true;
     private Label _population = null!;
     private Label _food = null!;
     private Label _power = null!;
@@ -43,6 +44,20 @@ public sealed partial class Hud : CanvasLayer
 
     public event Action? ResetRequested;
 
+    /// <summary>A villager was picked on the board (select them like a click on the map).</summary>
+    public event Action<int>? VillagerChosen;
+
+    public bool LegendExpanded => _legend.Expanded;
+
+    /// <summary>Screen rectangle of the legend (the smoke test checks the board stays clear of it).</summary>
+    public Rect2 LegendRect => _legend.GetGlobalRect();
+
+    /// <summary>What the inspector shows right now (the smoke test reads it).</summary>
+    public string InspectorText => _inspector.Text;
+
+    /// <summary>The villager board (collapsed to a tab until opened).</summary>
+    public VillagerBoardPanel Board { get; private set; } = null!;
+
     public EventFeed Feed { get; private set; } = null!;
 
     /// <summary>The top bar; the smoke test checks that its minimum width fits a 1280-wide viewport.</summary>
@@ -66,12 +81,20 @@ public sealed partial class Hud : CanvasLayer
 
         _legend = new Legend(UiSettings.LegendStartsExpanded()) { Name = "Legend" };
         root.AddChild(_legend);
+        _legendExpandedLast = !_legend.Expanded;
+
+        Board = new VillagerBoardPanel(Config.Presentation) { Name = "VillagerBoard" };
+        Board.VillagerChosen += id => VillagerChosen?.Invoke(id);
+        root.AddChild(Board);
     }
+
+    public void ToggleBoard() => Board.Expanded = !Board.Expanded;
 
     public void ToggleLegend() => _legend.Expanded = !_legend.Expanded;
 
     /// <summary>True if <paramref name="screenPoint"/> is over a HUD overlay drawn on top of the map (the legend).</summary>
-    public bool IsOverOverlay(Vector2 screenPoint) => _legend.GetGlobalRect().HasPoint(screenPoint);
+    public bool IsOverOverlay(Vector2 screenPoint) =>
+        _legend.GetGlobalRect().HasPoint(screenPoint) || Board.GetGlobalRect().HasPoint(screenPoint);
 
     /// <summary>
     /// Updates every widget from Core state. Called every frame, so it only touches a widget when its value
@@ -127,6 +150,15 @@ public sealed partial class Hud : CanvasLayer
         }
 
         SetText(_inspector, selected is null ? "Click a villager to inspect them." : Describe(sim, selected));
+
+        if (_legend.Expanded != _legendExpandedLast)
+        {
+            // Keep the board clear of the legend below it.
+            _legendExpandedLast = _legend.Expanded;
+            Board.SetBottomInset(_legend.CustomMinimumSize.Y + 20);
+        }
+
+        Board.Refresh(sim, selected?.Id);
     }
 
     private static string TimeOfDay(int hour) => hour switch

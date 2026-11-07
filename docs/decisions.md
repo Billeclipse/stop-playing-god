@@ -698,3 +698,28 @@ Spiral after Group D (20 seeds):
 - **Alternatives:** keep `minSizeFactor` 0.2 (the committed interim; all-laws had one seed at 11 min); a tighter
   brake (1.6–1.8: smaller founders' bump but growth misses the 32-year target); a higher crowding weight (all-laws
   runs fall below 15 minutes).
+
+### D66. Villager board: Core query, pooled rows, one selection path
+- **Decision:** `Spg.Core.Board.VillagerBoard` is a read-only query: `Rows`/`Fill` return one `VillagerBoardRow`
+  (id, name, age, stage, happiness, laws broken, law kinds, last break, broke-recently, home) per villager, sorted
+  by `VillagerSort` – most laws broken, then most recent break, then id (default); unhappiest first; oldest first –
+  and `Summary` counts happy / OK / unhappy using new `presentation.boardHappyAtLeast` 65 / `boardUnhappyBelow` 40.
+  The "broke a law recently" rule moved into `Laws.RecentBreak` and is used by both `SmiteCommand` and the board, so
+  the board's red dot means exactly what the Verdict's Mercy criterion counts. In Godot, `VillagerBoardPanel`
+  (top-left, V or its tab toggles it, a 26 px tab when closed) re-queries Core at most every 0.5 s and binds a pool
+  of hand-drawn `VillagerBoardRowView`s – only as many as fit on screen, created when the board grows, never per
+  frame – to whatever is scrolled into view. It sits between the top bar and the legend and shrinks when the legend
+  opens (270×622 px at 1280×720 with the legend closed, 270×416 open). A row click calls `Main.SelectVillager`: the
+  same selection as a map click (inspector, highlight) plus `CameraRig.FocusOn`, which glides to the villager and
+  holds there. There is no smite button per row – Smite still needs the selection plus the Smite button or key, so
+  there is one command path and the action log and Verdict are unchanged.
+- **Why the smoke test calls the row's click handler:** in `--headless` runs, simulated mouse events
+  (`Input.ParseInputEvent` and `Viewport.PushInput`) never reach any control, so the test presses V through the real
+  key path, then calls `VillagerBoardRowView.Activate()` – the method the row's mouse handler calls – and asserts the
+  selection, the inspector text and the camera's focus target. A real mouse click on a row is a manual playtest
+  check. Headless Godot also ignores `--resolution` (the canvas came out 1280×1280), so the smoke test sets its
+  window to 1280×720 itself and checks that the board fits beside the side panel and above the legend, open or
+  closed; `--resolution 1280x720` stays on the verify commands for non-headless runs.
+- **Alternatives:** one Godot row per villager in a `VBoxContainer` (600 rows × several nodes, relayout on every
+  update); a smite button per row (a second command path the Verdict would have to know about); sorting in the
+  presentation (a rule in Godot, against plan §3).

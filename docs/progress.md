@@ -753,6 +753,23 @@ What changed: the mid-game no longer sits flat at chaos ~16–22. The founders' 
 now spiral smaller: ~100–120 people at the spiral instead of ~300, because births slow in packed homes and the
 cooldown is 1.5 years. All four play styles land 20/20 seeds in the 15–25 minute window.
 
+## Playtest round 3 (2026-11-05 – 11-07, local Windows)
+Done, one commit each, `tools/verify.sh` green after each (decisions D61–D66):
+1. Top bar fits 1280×720 / 1920×1080: short speed labels `⏸ ¾× 1× 2× 4×`, stats clip (D61).
+2. Birth cooldown in years (`reproduction.cooldownYears` 1.5); old-age death per year; time-unit audit (D62).
+3. Builders scale with the housing shortage (`work.builderGrowthExponent`, `maxBuilders` removed) (D63).
+4. Children never end up alone in rehousing; couples hold off on children in a packed house (D64).
+5. Final retune – reports above (D65).
+6. Villager board (V): Core query `VillagerBoard` + pooled board rows; a row click selects the villager like a map
+   click and moves the camera to them; shared `RecentBreak` rule with Smite (D66). Smoke test opens it with V,
+   activates the top row through its click handler and checks selection, inspector, camera target and that the
+   board fits 1280×720 with the legend open and closed.
+
+Open playtest checks (not covered headless):
+- **Manual check:** a real mouse click on a board row selects that villager and pans the camera to them.
+- Board scrolling with the mouse wheel and the sort buttons with a real mouse; readability with ~150+ villagers.
+- The founders' crowded house at minutes 7–8 (chaos ~48) – does it read as pressure or as a bug?
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but

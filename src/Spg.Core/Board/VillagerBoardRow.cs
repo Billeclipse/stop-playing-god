@@ -1,0 +1,29 @@
+using Spg.Core.Model;
+
+namespace Spg.Core.Board;
+
+/// <summary>
+/// One line of the villager board: what the player needs to pick someone out of a crowd. A value type so a host can
+/// refresh hundreds of rows without allocating per row.
+/// </summary>
+/// <param name="Id">Villager id (select them with it).</param>
+/// <param name="FullName">Name and family name.</param>
+/// <param name="AgeYears">Age in in-game years.</param>
+/// <param name="Stage">Life stage.</param>
+/// <param name="Happiness">0–100.</param>
+/// <param name="LawsBroken">Laws broken in their whole life.</param>
+/// <param name="LawKinds">Which laws they have broken (a live, read-only view; empty if none).</param>
+/// <param name="LastLawBrokenTick">When they last broke one (null if never).</param>
+/// <param name="BrokeRecently">Broke a law within the window Smite uses (<see cref="Laws.RecentBreak"/>).</param>
+/// <param name="HomeId">House they live in (null if homeless).</param>
+public readonly record struct VillagerBoardRow(
+    int Id,
+    string FullName,
+    double AgeYears,
+    LifeStage Stage,
+    double Happiness,
+    int LawsBroken,
+    IReadOnlyList<LawId> LawKinds,
+    long? LastLawBrokenTick,
+    bool BrokeRecently,
+    int? HomeId);

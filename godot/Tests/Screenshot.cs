@@ -4,13 +4,14 @@ namespace StopPlayingGod.Tests;
 
 /// <summary>
 /// Developer tool (needs a real display or Xvfb, not --headless): fast-forwards the main scene and saves a
-/// screenshot. Usage: godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--hour 12]
+/// screenshot. Usage: godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--hour 12] [--board]
 /// </summary>
 public sealed partial class Screenshot : Node
 {
     private Main _main = null!;
     private int _years = 20;
     private string _out = "user://screenshot.png";
+    private bool _board;
     private bool _verdict;
     private bool _laws;
     private int _settleFrames = -1;
@@ -28,6 +29,7 @@ public sealed partial class Screenshot : Node
                 case "--verdict": _verdict = true; break;
                 case "--laws": _laws = true; break;
                 case "--hour": _hour = int.Parse(args[++i]); break;
+                case "--board": _board = true; break;
             }
         }
 
@@ -64,6 +66,7 @@ public sealed partial class Screenshot : Node
             _main.SetSpeed(0);
             var adult = sim.State.Villagers.FirstOrDefault(v => v.Stage == Spg.Core.Model.LifeStage.Adult);
             _main.Villagers.Select(adult?.Id);
+            _main.Hud.Board.Expanded = _board;
             if (_verdict)
             {
                 _main.FxTimeScale = 0.01f;

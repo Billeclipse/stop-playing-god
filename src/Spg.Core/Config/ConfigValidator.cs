@@ -315,6 +315,8 @@ public sealed class ConfigValidator
         Check(p.DefaultSpeedIndex >= 0 && p.DefaultSpeedIndex < p.Speeds.Count, "presentation.defaultSpeedIndex must index presentation.speeds");
         Check(p.HoverSpeed is > 0 and <= 1, "presentation.hoverSpeed must be in (0, 1]");
         Check(p.SeasonNames.Count > 0, "presentation.seasonNames must not be empty");
+        Check(p.BoardUnhappyBelow >= 0 && p.BoardUnhappyBelow <= p.BoardHappyAtLeast && p.BoardHappyAtLeast <= 100,
+            "presentation.boardUnhappyBelow ≤ boardHappyAtLeast, both within 0–100");
     }
 
     private void Names(NamesConfig n) =>

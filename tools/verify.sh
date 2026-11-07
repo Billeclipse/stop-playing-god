@@ -59,7 +59,7 @@ dotnet build godot/StopPlayingGod.Godot.csproj -nologo -v q
 
 step "Godot SmokeTest"
 set +e
-"$GODOT" --headless --path godot res://Tests/SmokeTest.tscn --quit-after 600 >"$LOG_DIR/smoke.log" 2>&1
+"$GODOT" --headless --path godot --resolution 1280x720 res://Tests/SmokeTest.tscn --quit-after 600 >"$LOG_DIR/smoke.log" 2>&1
 code=$?
 set -e
 tail -n 25 "$LOG_DIR/smoke.log"
@@ -69,7 +69,7 @@ grep -q "SMOKE TEST PASSED" "$LOG_DIR/smoke.log" || { echo "SMOKE TEST PASSED no
 
 step "Godot long run (decades at max speed, then quit – no leaks allowed)"
 set +e
-"$GODOT" --headless --path godot --fixed-fps 30 res://Tests/LongRun.tscn >"$LOG_DIR/longrun.log" 2>&1
+"$GODOT" --headless --path godot --resolution 1280x720 --fixed-fps 30 res://Tests/LongRun.tscn >"$LOG_DIR/longrun.log" 2>&1
 code=$?
 set -e
 grep -E "\[long\]|LONG RUN" "$LOG_DIR/longrun.log" || true

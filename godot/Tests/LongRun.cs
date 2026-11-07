@@ -9,7 +9,7 @@ namespace StopPlayingGod.Tests;
 /// a Reset with its Verdict, a second world, then a clean quit. tools/verify.sh fails on any "leaked", ERROR or
 /// FATAL line in its output – this is what catches per-frame allocations and objects left alive at shutdown.
 /// Run with <c>--fixed-fps 30</c> so each frame advances realistic game time (effects live as long as in play).
-/// Usage: godot --headless --path godot --fixed-fps 30 res://Tests/LongRun.tscn [-- --ticks-per-frame 8]
+/// Usage: godot --headless --path godot --resolution 1280x720 --fixed-fps 30 res://Tests/LongRun.tscn [-- --ticks-per-frame 8]
 /// </summary>
 public sealed partial class LongRun : Node
 {

@@ -21,4 +21,10 @@ public sealed record PresentationConfig
 
     /// <summary>Speed multiplier applied while the cursor is on a villager (so they can be clicked).</summary>
     public required double HoverSpeed { get; init; }
+
+    /// <summary>Villager board: happiness at or above this counts as "happy".</summary>
+    public required double BoardHappyAtLeast { get; init; }
+
+    /// <summary>Villager board: happiness below this counts as "unhappy" (in between is "OK").</summary>
+    public required double BoardUnhappyBelow { get; init; }
 }

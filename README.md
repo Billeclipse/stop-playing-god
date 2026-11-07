@@ -48,6 +48,10 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
   back by itself as the town grows.
 - **Powers:** click a villager to select · **B** bless · **X** smite the selected villager · **I** inspire · Esc deselect.
 - Hover anything for a tooltip; **L** (or the legend's header) collapses/expands the legend.
+- **V** (or the tab at the top left) opens the **villager board**: everyone in town, sorted by laws broken (most
+  recent first), unhappiness or age, with the town's mood at the top. A red dot means they broke a law recently (the
+  same window the Verdict uses for Smite). Click a row to select that villager and move the camera to them – then
+  smite, bless or inspire as usual.
 - Food is tight and dips every lean season; crowding, hunger and your laws weigh on happiness.
 - A house has room for 5 (more than 4 already feels cramped). Every morning households move out of overfull houses
   into ones with room (families together, from 14 on their own; a child never ends up alone in an empty house, and
@@ -62,11 +66,11 @@ Headless checks:
 ```bash
 godot --headless --path godot --import
 dotnet build godot/StopPlayingGod.Godot.csproj
-godot --headless --path godot res://Tests/SmokeTest.tscn --quit-after 600
+godot --headless --path godot --resolution 1280x720 res://Tests/SmokeTest.tscn --quit-after 600
 ```
 Long soak run (decades at max speed, then quit; must print no `leaked` / `ERROR` / `FATAL` lines):
 ```bash
-godot --headless --path godot --fixed-fps 30 res://Tests/LongRun.tscn
+godot --headless --path godot --resolution 1280x720 --fixed-fps 30 res://Tests/LongRun.tscn
 ```
 Or run everything at once: `tools/verify.sh`. If Godot isn't on PATH (e.g. Git Bash on Windows), point `GODOT` at the
 console binary: `GODOT="/c/Program Files/Godot/Godot_v4.7.2-stable_mono_win64_console.exe" tools/verify.sh`. Without
@@ -74,5 +78,5 @@ Godot the script runs the dotnet checks only and ends with `PARTIAL: Godot check
 
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
 ```bash
-godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict]
+godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--board]
 ```

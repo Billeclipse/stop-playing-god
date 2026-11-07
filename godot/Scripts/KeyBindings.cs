@@ -14,6 +14,7 @@ public static class KeyBindings
     public const Key Inspire = Key.I;
     public const Key Recentre = Key.C;
     public const Key Legend = Key.L;
+    public const Key Board = Key.V;
     public const Key Deselect = Key.Escape;
 
     /// <summary>Key for the n-th selectable speed (1, 2, 3, …).</summary>

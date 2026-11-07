@@ -18,6 +18,7 @@ public sealed partial class CameraRig : Camera2D
     private Vector2 _targetPosition;
     private float _targetZoom = 2;
     private double _manualUntil;
+    private double _focusUntil;
     private float _shakeTime;
     private float _shakeStrength;
 
@@ -44,7 +45,7 @@ public sealed partial class CameraRig : Camera2D
             _manualUntil = 0;
             _targetZoom = fit;
         }
-        else if (Manual)
+        else if (Manual || Focused)
         {
             return;
         }
@@ -61,10 +62,29 @@ public sealed partial class CameraRig : Camera2D
         }
     }
 
+    /// <summary>Where the camera is heading (the town's centre, or a villager picked on the board).</summary>
+    public Vector2 TargetPosition => _targetPosition;
+
+    /// <summary>True while the camera is gliding to (and holding on) a point the player picked from a list.</summary>
+    public bool Focused => Time.GetTicksMsec() / 1000.0 < _focusUntil;
+
+    /// <summary>
+    /// Glides to <paramref name="worldPoint"/> at the current zoom and holds there (auto-framing waits) – used when the
+    /// player picks a villager from the board, who may be off screen.
+    /// </summary>
+    public void FocusOn(Vector2 worldPoint)
+    {
+        _manualUntil = 0;
+        _focusUntil = (Time.GetTicksMsec() / 1000.0) + ManualHoldSeconds;
+        _targetPosition = worldPoint;
+        _targetZoom = Zoom.X;
+    }
+
     /// <summary>Re-centre and resume automatic framing (the next <see cref="Frame"/> call fits the town again).</summary>
     public void ResumeAuto()
     {
         _manualUntil = 0;
+        _focusUntil = 0;
         _targetZoom = MaxZoom;
     }
 
@@ -132,6 +152,7 @@ public sealed partial class CameraRig : Camera2D
 
     private void TakeControl()
     {
+        _focusUntil = 0;
         _manualUntil = (Time.GetTicksMsec() / 1000.0) + ManualHoldSeconds;
         _targetZoom = Zoom.X;
         _targetPosition = Position;

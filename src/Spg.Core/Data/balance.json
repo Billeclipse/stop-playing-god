@@ -73,6 +73,8 @@
   "presentation": {
     // Speeds the player can pick (multipliers of ticksPerSecondAt1x), their names, and the slow-down while aiming at a villager.
     "speeds": [0.75, 1, 2, 4], "speedNames": ["Slow", "Normal", "Fast", "Fastest"], "defaultSpeedIndex": 1, "hoverSpeed": 0.6,
-    "seasonNames": ["Spring", "Summer", "Autumn", "Winter"]
+    "seasonNames": ["Spring", "Summer", "Autumn", "Winter"],
+    // Villager board mood bands: happy at or above the first, unhappy below the second.
+    "boardHappyAtLeast": 65, "boardUnhappyBelow": 40
   }
 }

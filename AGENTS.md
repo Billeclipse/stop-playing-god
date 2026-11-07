@@ -33,8 +33,8 @@ dotnet test StopPlayingGod.sln
 dotnet run --project tools/Spg.SimRunner -- --seed 42 --years 40
 godot --headless --path godot --import
 dotnet build godot/StopPlayingGod.Godot.csproj
-godot --headless --path godot res://Tests/SmokeTest.tscn --quit-after 600
-godot --headless --path godot --fixed-fps 30 res://Tests/LongRun.tscn
+godot --headless --path godot --resolution 1280x720 res://Tests/SmokeTest.tscn --quit-after 600
+godot --headless --path godot --resolution 1280x720 --fixed-fps 30 res://Tests/LongRun.tscn
 ```
 Any `ERROR:` / `SCRIPT ERROR:` / `FATAL` / `leaked` line in Godot output is a failure. The smoke test must print
 `SMOKE TEST PASSED`, the long run `LONG RUN PASSED`, both exit 0. Don't allocate Godot objects (StyleBox, Tween,

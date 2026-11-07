@@ -16,7 +16,7 @@ namespace StopPlayingGod;
 public sealed partial class Main : Node2D
 {
     private const int MaxTicksPerFrame = 64;
-    private const float TileSize = 32;
+    public const float TileSize = 32;
 
     private readonly GameConfig _config = ConfigLoader.LoadDefault();
     private SubViewportContainer _mapContainer = null!;
@@ -71,6 +71,8 @@ public sealed partial class Main : Node2D
 
     public Hud Hud => _hud;
 
+    public CameraRig Camera => _camera;
+
     private double HoursPerSecondAt1x => TicksPerSecondAt1x > 0 ? TicksPerSecondAt1x : _config.Targets.TicksPerSecondAt1x;
 
     public override void _Ready()
@@ -119,6 +121,7 @@ public sealed partial class Main : Node2D
         _hud.SmiteRequested += UseSmite;
         _hud.InspireRequested += UseInspire;
         _hud.ResetRequested += UseReset;
+        _hud.VillagerChosen += SelectVillager;
         _verdict.NewWorldRequested += () => StartNewRun();
 
         StartNewRun(FixedSeed == 0 ? null : FixedSeed);
@@ -136,6 +139,7 @@ public sealed partial class Main : Node2D
         _villagers.HoursPerSecondAt1x = (float)HoursPerSecondAt1x;
         _villagers.Sync(Sim);
         _hud.Feed.Clear();
+        _hud.Board.Clear();
         _hud.Feed.Add($"A new world (seed {actualSeed}). Two people, one house.", Palette.Ambiguous);
         _verdict.HideVerdict();
         _tickAccumulator = 0;
@@ -277,11 +281,30 @@ public sealed partial class Main : Node2D
             case KeyBindings.Inspire: UseInspire(); break;
             case KeyBindings.Recentre: _camera.ResumeAuto(); _camera.Frame(TownBounds(), instant: false); break;
             case KeyBindings.Legend: _hud.ToggleLegend(); break;
+            case KeyBindings.Board: _hud.ToggleBoard(); break;
             case KeyBindings.Deselect: _villagers.Select(null); break;
             default: return false;
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Selects a villager picked on the board exactly as a click on the map does (inspector, highlight) and glides the
+    /// camera to them, since they may be off screen. Nothing else: Smite still needs the Smite button or key.
+    /// </summary>
+    public void SelectVillager(int id)
+    {
+        if (Sim.Context.FindVillager(id) is null)
+        {
+            return;
+        }
+
+        _villagers.Select(id);
+        if (_villagers.PositionOf(id) is { } at)
+        {
+            _camera.FocusOn(at);
+        }
     }
 
     /// <summary>

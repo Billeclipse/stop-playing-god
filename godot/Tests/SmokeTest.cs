@@ -18,11 +18,17 @@ public sealed partial class SmokeTest : Node
     private int _frame;
     private int _keyStep;
     private double _expectedSpeed = double.NaN;
+    private int? _boardPick;
+    private int _boardPickFrame;
+    private bool _legendWasExpanded;
 
     private enum Phase
     {
         Growing,
         CheckingKeys,
+        WaitingForBoard,
+        CheckingBoardPick,
+        CheckingBoardWithLegend,
         WaitingForPowers,
         WaitingForVerdict,
         Done,
@@ -30,6 +36,8 @@ public sealed partial class SmokeTest : Node
 
     public override void _Ready()
     {
+        // The real canvas: headless ignores --resolution and reports a square window, which would hide layout bugs.
+        GetWindow().Size = new Vector2I(1280, 720);
         var scene = GD.Load<PackedScene>("res://Scenes/Main.tscn");
         if (scene?.Instantiate() is not Main main)
         {
@@ -92,6 +100,55 @@ public sealed partial class SmokeTest : Node
                     return;
                 }
 
+                Press(KeyBindings.Board);
+                _phase = Phase.WaitingForBoard;
+                break;
+
+            case Phase.WaitingForBoard:
+                var board = _main.Hud.Board;
+                if (!board.Expanded || board.TopRowId is not { } top)
+                {
+                    return;
+                }
+
+                // The row's click handler (what a real left click calls); simulated mouse events don't reach the GUI
+                // headless. A real click on a row is a manual playtest check (docs/progress.md).
+                _boardPick = top;
+                board.ActivateTopRow();
+                _boardPickFrame = _frame;
+                _phase = Phase.CheckingBoardPick;
+                break;
+
+            case Phase.CheckingBoardPick:
+                if (_frame == _boardPickFrame + 1)
+                {
+                    return; // the HUD refreshes the inspector on the next frame
+                }
+
+                CheckBoardPick(sim, _boardPick!.Value);
+                CheckBoardFits();
+
+                // The legend below can be open or closed; the board must make room either way.
+                _legendWasExpanded = _main.Hud.LegendExpanded;
+                _main.Hud.ToggleLegend();
+                _boardPickFrame = _frame;
+                _phase = Phase.CheckingBoardWithLegend;
+                break;
+
+            case Phase.CheckingBoardWithLegend:
+                if (_frame < _boardPickFrame + 2)
+                {
+                    return;
+                }
+
+                CheckBoardFits();
+                _main.Hud.ToggleLegend();
+                if (_main.Hud.LegendExpanded != _legendWasExpanded)
+                {
+                    throw new InvalidOperationException("legend did not toggle back");
+                }
+
+                Print($"key {KeyBindings.Name(KeyBindings.Board)} opened the villager board ({_main.Hud.Board.RowCount} rows); its top row selected villager {_boardPick}, the inspector shows them and the camera heads to them");
                 var target = sim.State.Villagers[^1];
                 _main.Villagers.Select(target.Id);
 
@@ -170,6 +227,47 @@ public sealed partial class SmokeTest : Node
     }
 
     private static void Print(string text) => GD.Print("[smoke] " + text);
+
+    /// <summary>The open board must fit the 1280×720 canvas: inside the screen, left of the side panel, above the legend.</summary>
+    private void CheckBoardFits()
+    {
+        var screen = GetViewport().GetVisibleRect().Size;
+        var board = _main.Hud.Board.GetGlobalRect();
+        var legend = _main.Hud.LegendRect;
+        if (board.End.Y > screen.Y + 0.5f || board.End.X > screen.X - Hud.SidePanelWidth || board.Position.Y < Hud.TopBarHeight)
+        {
+            throw new InvalidOperationException($"villager board {board} does not fit the {screen} canvas beside the side panel");
+        }
+
+        if (board.Intersects(legend))
+        {
+            throw new InvalidOperationException($"villager board {board} overlaps the legend {legend}");
+        }
+
+        Print($"villager board fits: {board.Size.X:0}×{board.Size.Y:0} px at ({board.Position.X:0}, {board.Position.Y:0}) on a {screen.X:0}×{screen.Y:0} canvas, legend below at y {legend.Position.Y:0}");
+    }
+
+    /// <summary>Picking a board row must select that villager, show them in the inspector and point the camera at them.</summary>
+    private void CheckBoardPick(Spg.Core.Simulation sim, int id)
+    {
+        if (_main.Villagers.SelectedId != id)
+        {
+            throw new InvalidOperationException($"the board's top row selected {_main.Villagers.SelectedId?.ToString() ?? "nobody"}, expected {id}");
+        }
+
+        var villager = sim.Context.FindVillager(id) ?? throw new InvalidOperationException($"villager {id} is gone");
+        if (!_main.Hud.InspectorText.StartsWith(villager.FullName, StringComparison.Ordinal))
+        {
+            var shown = _main.Hud.InspectorText.Split('\n')[0];
+            throw new InvalidOperationException($"the inspector shows '{shown}', expected {villager.FullName}");
+        }
+
+        var camera = _main.Camera;
+        if (!camera.Focused || _main.Villagers.PositionOf(id) is not { } at || camera.TargetPosition.DistanceTo(at) > 2 * Main.TileSize)
+        {
+            throw new InvalidOperationException($"the camera is not heading to villager {id} (focused {camera.Focused}, target {camera.TargetPosition})");
+        }
+    }
 
     private static void Press(Key key)
     {
