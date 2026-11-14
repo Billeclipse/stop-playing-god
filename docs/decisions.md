@@ -852,3 +852,22 @@ ALL PLAYERS ON TARGET
 - **Reason:** playtest round 4 – the flag looked like it did something; without the note the next reader would
   trust it for the layout checks.
 - **Alternatives:** drop the flag (it does apply in non-headless runs such as the screenshot helper).
+
+## 2026-11-14 – Mid-game design (Phase A)
+
+### D72. Mid-game decisions come from prayers; a new hidden Listening criterion carries the cost
+- **Decision:** `docs/design-midgame.md` compares three mechanics – prayers (petitions), trials of law-breakers,
+  town crossroads – and recommends prayers. Smallest version to playtest: Food and Repeal-a-law prayers, one about
+  every 4 years (≈ 41 s at Normal), at most two open, grant (reusing the Bless / Decree effects) or let lapse;
+  each prayer is secretly a need or a whim, readable from the petitioner's bars; a generic `RequestsCriterion`
+  ("Listening") scores needs answered against whims granted. Design only – no code in this phase.
+- **Reason:** playtest – minutes 3–9 are boring even at Fast; the passive `steward` pattern wins 20/20. Divine
+  Power regenerates too fast to price a choice, and Restraint (worst at 6 acts a year) and Fairness (worst at 1.5
+  changes a year) hardly notice one act every 4 years, so the choice needs its own hidden measure. Prayers are the
+  only candidate answered by looking at the town, need no new power rules, and trials and crossroads can later
+  arrive as prayer kinds through the same system.
+- **Not verified:** the verdict targets in the doc (deaf steward and grant-everything both Ambiguous, a discerning
+  steward wins) are arithmetic on D67's table, not a run.
+- **Alternatives:** rescale Restraint / Fairness so existing powers bite at a low rate (changes every scripted
+  player's score, no new on-screen decision); price choices with Divine Power (needs regeneration cut hard, which
+  changes the whole early game); trials or crossroads first (see the doc for their weaknesses).
