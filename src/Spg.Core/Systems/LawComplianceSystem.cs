@@ -26,17 +26,17 @@ public sealed class LawComplianceSystem : ISimulationSystem
             return;
         }
 
-        var active = LawRegistry.All.Where(r => state.IsLawActive(r.Id)).ToList();
+        var active = ctx.Config.Laws.Definitions.Where(d => state.IsLawActive(d.Id)).Select(d => (Rule: LawRegistry.Get(d.Id), d.BreakChance)).ToList();
         foreach (var v in state.Villagers)
         {
-            foreach (var rule in active)
+            foreach (var (rule, weights) in active)
             {
                 if (rule.ApplyStandingDecision(ctx, v) || !rule.IsRelevant(ctx, v))
                 {
                     continue;
                 }
 
-                var chance = BreakChanceModel.Compute(ctx, v, rule.Weights(ctx.Config.Laws));
+                var chance = BreakChanceModel.Compute(ctx, v, weights);
                 if (ctx.Random.Chance(chance))
                 {
                     v.LawsBroken++;

@@ -1,5 +1,3 @@
-using Spg.Core.Model;
-
 namespace Spg.Core.Runs;
 
 /// <summary>
@@ -24,14 +22,4 @@ public static class TownActionKinds
 
     public const string GuiltyTag = "guilty";
     public const string OnlyCrimeTag = "only";
-
-    /// <summary>Human-readable law names used in reasons.</summary>
-    public static string LawName(LawId law) => law switch
-    {
-        LawId.LimitOfChildren => "Limit of Children",
-        LawId.NoStealing => "No Stealing",
-        LawId.RestDay => "Rest Day",
-        LawId.Worship => "Worship",
-        _ => law.ToString(),
-    };
 }

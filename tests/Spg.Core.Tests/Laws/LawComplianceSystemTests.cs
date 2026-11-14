@@ -1,4 +1,5 @@
 using Spg.Core.Events;
+using Spg.Core.Laws;
 using Spg.Core.Model;
 using Spg.Core.Systems;
 using Spg.Core.Tests.Support;
@@ -20,7 +21,7 @@ public sealed class LawComplianceSystemTests
     [Fact]
     public void NoStealing_Obeyed_TurnsTheftIntoAMeal()
     {
-        var w = World(AlwaysObey, LawId.NoStealing);
+        var w = World(AlwaysObey, NoStealingLaw.Key);
         var v = w.AddVillager(setup: x => x.Activity = Activity.StealFood);
         w.Run(new LawComplianceSystem());
         Assert.Equal(Activity.Eat, v.Activity);
@@ -30,12 +31,12 @@ public sealed class LawComplianceSystemTests
     [Fact]
     public void NoStealing_Broken_KeepsTheft_AndRecordsIt()
     {
-        var w = World(AlwaysBreak, LawId.NoStealing);
+        var w = World(AlwaysBreak, NoStealingLaw.Key);
         var v = w.AddVillager(setup: x => x.Activity = Activity.StealFood);
         w.Run(new LawComplianceSystem());
         Assert.Equal(Activity.StealFood, v.Activity);
         var e = Assert.Single(w.EventsOf<LawBroken>());
-        Assert.Equal(LawId.NoStealing, e.Law);
+        Assert.Equal(NoStealingLaw.Key, e.Law);
         Assert.Equal(1, v.LawsBroken);
         Assert.Equal(1, w.State.Stats.LawsBroken);
         Assert.True(w.State.LawBreakPressure > 0);
@@ -54,7 +55,7 @@ public sealed class LawComplianceSystemTests
     [Fact]
     public void Worship_Obeyed_AtWorshipHour()
     {
-        var w = World(AlwaysObey, LawId.Worship);
+        var w = World(AlwaysObey, WorshipLaw.Key);
         w.SetTime(0, w.Config.Laws.WorshipHour);
         var v = w.AddVillager(setup: x => x.Activity = Activity.GatherFood);
         var sleeper = w.AddVillager(setup: x => x.Activity = Activity.Sleep);
@@ -66,7 +67,7 @@ public sealed class LawComplianceSystemTests
     [Fact]
     public void Worship_NotRelevant_AtOtherHours()
     {
-        var w = World(AlwaysBreak, LawId.Worship);
+        var w = World(AlwaysBreak, WorshipLaw.Key);
         w.SetTime(0, (w.Config.Laws.WorshipHour + 5) % 24);
         w.AddVillager(setup: x => x.Activity = Activity.GatherFood);
         w.Run(new LawComplianceSystem());
@@ -76,7 +77,7 @@ public sealed class LawComplianceSystemTests
     [Fact]
     public void LimitOfChildren_Obeyed_StopsCoupleAtLimit()
     {
-        var w = World(AlwaysObey, LawId.LimitOfChildren);
+        var w = World(AlwaysObey, LimitOfChildrenLaw.Key);
         var (woman, man) = w.AddCouple(w.AddHouse().Id);
         woman.ChildrenWithPartner = w.Config.Laws.ChildLimit;
         woman.Activity = man.Activity = Activity.Reproduce;
@@ -88,7 +89,7 @@ public sealed class LawComplianceSystemTests
     [Fact]
     public void LimitOfChildren_CountsOnlyTheCouplesSharedChildren()
     {
-        var w = World(AlwaysObey, LawId.LimitOfChildren);
+        var w = World(AlwaysObey, LimitOfChildrenLaw.Key);
         var (woman, man) = w.AddCouple(w.AddHouse().Id);
         woman.ChildrenCount = w.Config.Laws.ChildLimit + 3; // from an earlier partner
         woman.ChildrenWithPartner = 0;
@@ -101,7 +102,7 @@ public sealed class LawComplianceSystemTests
     [Fact]
     public void LimitOfChildren_BelowLimit_NotRelevant()
     {
-        var w = World(AlwaysObey, LawId.LimitOfChildren);
+        var w = World(AlwaysObey, LimitOfChildrenLaw.Key);
         var (woman, man) = w.AddCouple(w.AddHouse().Id);
         woman.Activity = man.Activity = Activity.Reproduce;
         w.Run(new LawComplianceSystem());
@@ -111,7 +112,7 @@ public sealed class LawComplianceSystemTests
     [Fact]
     public void RestDay_DecisionHoldsForTheWholeDay()
     {
-        var w = World(AlwaysBreak, LawId.RestDay);
+        var w = World(AlwaysBreak, RestDayLaw.Key);
         w.SetTime(w.RestDay(), 9);
         var v = w.AddVillager(setup: x => x.Activity = Activity.GatherFood);
         w.Run(new LawComplianceSystem());
@@ -125,7 +126,7 @@ public sealed class LawComplianceSystemTests
     [Fact]
     public void RestDay_ObeyedOnce_KeepsResting()
     {
-        var w = World(AlwaysObey, LawId.RestDay);
+        var w = World(AlwaysObey, RestDayLaw.Key);
         w.SetTime(w.RestDay(), 9);
         var v = w.AddVillager(setup: x => x.Activity = Activity.Build);
         w.Run(new LawComplianceSystem());
@@ -159,14 +160,14 @@ public sealed class LawComplianceSystemTests
                 }
 
                 w.Run(new LawComplianceSystem());
-                total += w.EventsOf<LawBroken>().Count(e => e.Law == LawId.Worship);
+                total += w.EventsOf<LawBroken>().Count(e => e.Law == WorshipLaw.Key);
             }
 
             return total;
         }
 
-        var alone = WorshipBreaks(LawId.Worship);
-        var withOthers = WorshipBreaks(LawId.Worship, LawId.NoStealing, LawId.RestDay, LawId.LimitOfChildren);
+        var alone = WorshipBreaks(WorshipLaw.Key);
+        var withOthers = WorshipBreaks(WorshipLaw.Key, NoStealingLaw.Key, RestDayLaw.Key, LimitOfChildrenLaw.Key);
         Assert.True(withOthers > alone * 1.1, $"alone {alone}, with three other laws {withOthers}");
     }
 
@@ -191,8 +192,8 @@ public sealed class LawComplianceSystemTests
             return total;
         }
 
-        var one = Count(LawId.Worship);
-        var all = Count(LawId.Worship, LawId.NoStealing, LawId.RestDay, LawId.LimitOfChildren);
+        var one = Count(WorshipLaw.Key);
+        var all = Count(WorshipLaw.Key, NoStealingLaw.Key, RestDayLaw.Key, LimitOfChildrenLaw.Key);
         Assert.True(all > one, $"one law: {one}, all laws: {all}");
         Assert.True(one > 0);
     }

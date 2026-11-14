@@ -6,14 +6,15 @@ namespace Spg.Core.Laws;
 /// <summary>
 /// One law's rule. A law looks at what a villager *intends* to do this tick; if the intention is relevant,
 /// the compliance system rolls obey/break. Obeying replaces the intention; breaking lets it happen.
-/// New laws = new implementations, nothing else changes.
+/// A new law = one implementation listed in <see cref="LawRegistry"/> plus one entry in <c>laws.definitions</c>
+/// (name, tooltip, weights, verdict phrase); everything else looks the law up by its id.
 /// </summary>
 public interface ILawRule
 {
     LawId Id { get; }
 
-    /// <summary>The break-chance weights for this law.</summary>
-    LawRuleConfig Weights(LawsConfig laws);
+    /// <summary>Values for the <c>{placeholders}</c> in this law's configured tooltip (none by default).</summary>
+    IReadOnlyDictionary<string, string> TooltipValues(GameConfig config) => new Dictionary<string, string>();
 
     /// <summary>True if this villager's current intention is something the law has an opinion on.</summary>
     bool IsRelevant(SimContext ctx, Villager villager);

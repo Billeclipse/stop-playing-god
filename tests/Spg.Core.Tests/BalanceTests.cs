@@ -73,9 +73,9 @@ public sealed class BalanceTests
         var sim = new Simulation(config, seed);
         if (allLaws)
         {
-            foreach (var law in Enum.GetValues<LawId>())
+            foreach (var law in config.Laws.Definitions)
             {
-                sim.Enqueue(new SetLawCommand(law, true));
+                sim.Enqueue(new SetLawCommand(law.Id, true));
             }
         }
 

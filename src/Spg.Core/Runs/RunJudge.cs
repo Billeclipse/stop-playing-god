@@ -27,7 +27,7 @@ public sealed class RunJudge : IDisposable
         var bus = ctx.Events;
 
         _subscriptions.Add(bus.Subscribe<LawChanged>(e => _ctx.State.Log.Record(
-            new ActionRecord(e.Tick, ActionSource.Player, TownActionKinds.Decree, TownActionKinds.LawName(e.Law), null, e.Enabled ? 1 : 0, e.Batch))));
+            new ActionRecord(e.Tick, ActionSource.Player, TownActionKinds.Decree, _ctx.Config.Laws.Get(e.Law).Name, null, e.Enabled ? 1 : 0, e.Batch))));
         _subscriptions.Add(bus.Subscribe<BlessingGiven>(e => Player(e.Tick, TownActionKinds.Bless, value: e.VillagersTouched)));
         _subscriptions.Add(bus.Subscribe<InspirationGiven>(e => Player(e.Tick, TownActionKinds.Inspire, value: e.VillagersTouched)));
         _subscriptions.Add(bus.Subscribe<VillagerSmitten>(OnSmitten));
@@ -83,10 +83,12 @@ public sealed class RunJudge : IDisposable
         };
     }
 
+    private string VerdictPhrase(LawId law) => _ctx.Config.Laws.Get(law).VerdictPhrase;
+
     private void OnSmitten(VillagerSmitten e)
     {
-        string? onlyCrime = e.LawsBrokenKinds.Count == 1 ? TownActionKinds.LawName(e.LawsBrokenKinds[0]) : null;
-        string? crime = onlyCrime ?? (e.LastLawBroken is { } last ? TownActionKinds.LawName(last) : null);
+        string? onlyCrime = e.LawsBrokenKinds.Count == 1 ? VerdictPhrase(e.LawsBrokenKinds[0]) : null;
+        string? crime = onlyCrime ?? (e.LastLawBroken is { } last ? VerdictPhrase(last) : null);
         var tags = new List<string>();
         if (e.BrokeLawRecently)
         {

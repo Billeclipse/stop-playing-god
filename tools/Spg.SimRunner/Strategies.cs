@@ -52,7 +52,8 @@ public static class Strategies
 
         if (sim.Clock.IsStartOfYear(sim.State.Tick) && sim.State.Tick > 0)
         {
-            var law = (LawId)(sim.Clock.YearAt(sim.State.Tick) % Enum.GetValues<LawId>().Length);
+            var laws = sim.Config.Laws.Definitions;
+            var law = laws[(int)(sim.Clock.YearAt(sim.State.Tick) % laws.Count)].Id;
             sim.Enqueue(new SetLawCommand(law, !sim.State.IsLawActive(law)));
         }
     }

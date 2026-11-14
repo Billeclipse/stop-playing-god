@@ -39,9 +39,9 @@ public sealed partial class Screenshot : Node
         AddChild(_main);
         if (_laws)
         {
-            foreach (var law in Enum.GetValues<Spg.Core.Model.LawId>())
+            foreach (var law in _main.Sim.Config.Laws.Definitions)
             {
-                _main.Sim.Enqueue(new Spg.Core.Commands.SetLawCommand(law, true));
+                _main.Sim.Enqueue(new Spg.Core.Commands.SetLawCommand(law.Id, true));
             }
         }
     }

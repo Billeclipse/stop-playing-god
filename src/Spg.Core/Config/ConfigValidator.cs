@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Spg.Core.Judgment;
+using Spg.Core.Laws;
 
 namespace Spg.Core.Config;
 
@@ -200,8 +201,16 @@ public sealed class ConfigValidator
     {
         _section = "laws";
         var l = c.Laws;
-        foreach (var (name, rule) in new[] { ("limitOfChildren", l.LimitOfChildren), ("noStealing", l.NoStealing), ("restDay", l.RestDay), ("worship", l.Worship) })
+        Check(l.Definitions.Count > 0, "laws.definitions must list at least one law");
+        Check(l.Definitions.Select(d => d.Id).Distinct().Count() == l.Definitions.Count, "laws.definitions ids must be unique");
+        foreach (var definition in l.Definitions)
         {
+            var name = definition.Id.Value;
+            var rule = definition.BreakChance;
+            Check(!string.IsNullOrWhiteSpace(name), "laws.definitions: every law needs an id");
+            Check(LawRegistry.Find(definition.Id) is not null, $"laws.{name} has no rule in LawRegistry");
+            Check(!string.IsNullOrWhiteSpace(definition.Name) && !string.IsNullOrWhiteSpace(definition.Initial) && !string.IsNullOrWhiteSpace(definition.VerdictPhrase),
+                $"laws.{name} needs a name, an initial and a verdictPhrase");
             Check(rule.BaseChance is >= 0 and <= 1, $"laws.{name}.baseChance must be in [0, 1]");
             Check(rule.DisobedienceWeight >= 0 && rule.FaithlessnessWeight >= 0 && rule.GreedWeight >= 0 && rule.UnhappinessWeight >= 0 && rule.CrowdingWeight >= 0,
                 $"laws.{name} weights must be ≥ 0");

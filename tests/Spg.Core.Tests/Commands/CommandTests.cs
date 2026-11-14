@@ -1,5 +1,6 @@
 using Spg.Core.Commands;
 using Spg.Core.Events;
+using Spg.Core.Laws;
 using Spg.Core.Model;
 using Spg.Core.Serialization;
 using Spg.Core.Tests.Support;
@@ -12,11 +13,11 @@ public sealed class CommandTests
     public void SetLaw_EnablesAndDisables()
     {
         var w = new TestWorld();
-        Assert.True(new SetLawCommand(LawId.Worship, true).Apply(w.Ctx));
-        Assert.True(w.State.IsLawActive(LawId.Worship));
-        Assert.False(new SetLawCommand(LawId.Worship, true).Apply(w.Ctx));
+        Assert.True(new SetLawCommand(WorshipLaw.Key, true).Apply(w.Ctx));
+        Assert.True(w.State.IsLawActive(WorshipLaw.Key));
+        Assert.False(new SetLawCommand(WorshipLaw.Key, true).Apply(w.Ctx));
         Assert.Single(w.EventsOf<CommandRejected>());
-        Assert.True(new SetLawCommand(LawId.Worship, false).Apply(w.Ctx) is true && !w.State.IsLawActive(LawId.Worship));
+        Assert.True(new SetLawCommand(WorshipLaw.Key, false).Apply(w.Ctx) is true && !w.State.IsLawActive(WorshipLaw.Key));
     }
 
     [Fact]
@@ -24,12 +25,12 @@ public sealed class CommandTests
     {
         var w = new TestWorld();
         var v = w.AddVillager(setup: x => x.Traits.Faith = 0.8);
-        new SetLawCommand(LawId.Worship, true).Apply(w.Ctx);
-        new SetLawCommand(LawId.RestDay, true).Apply(w.Ctx);
+        new SetLawCommand(WorshipLaw.Key, true).Apply(w.Ctx);
+        new SetLawCommand(RestDayLaw.Key, true).Apply(w.Ctx);
         Assert.Equal(0.8, v.Traits.Faith, 6);
 
         w.State.CommandBatch++; // a later decision
-        new SetLawCommand(LawId.RestDay, false).Apply(w.Ctx);
+        new SetLawCommand(RestDayLaw.Key, false).Apply(w.Ctx);
         Assert.True(v.Traits.Faith < 0.8);
         Assert.True(w.EventsOf<LawChanged>().Last().FaithLost > 0);
     }
@@ -63,7 +64,7 @@ public sealed class CommandTests
     {
         var w = new TestWorld();
         w.State.DivinePower = 100;
-        var sinner = w.AddVillager(setup: x => { x.LawsBroken = 2; x.LastLawBroken = LawId.RestDay; x.LastLawBrokenTick = 0; });
+        var sinner = w.AddVillager(setup: x => { x.LawsBroken = 2; x.LastLawBroken = RestDayLaw.Key; x.LastLawBrokenTick = 0; });
         var witness = w.AddVillager(setup: x => x.Traits.Obedience = 0.5);
         w.State.Tick = 10;
         Assert.True(new SmiteCommand(sinner.Id).Apply(w.Ctx));
@@ -71,7 +72,7 @@ public sealed class CommandTests
         Assert.True(witness.Traits.Obedience > 0.5);
         var e = Assert.Single(w.EventsOf<VillagerSmitten>());
         Assert.True(e.BrokeLawRecently);
-        Assert.Equal(LawId.RestDay, e.LastLawBroken);
+        Assert.Equal(RestDayLaw.Key, e.LastLawBroken);
     }
 
     [Fact]
@@ -134,10 +135,10 @@ public sealed class CommandTests
         var tick = sim.State.Tick;
         var faith = sim.State.Villagers.Select(v => v.Traits.Faith).ToList();
 
-        sim.Enqueue(new SetLawCommand(LawId.Worship, true));
+        sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true));
         sim.ApplyPendingCommands();
-        sim.Enqueue(new SetLawCommand(LawId.RestDay, true));
-        sim.Enqueue(new SetLawCommand(LawId.NoStealing, true));
+        sim.Enqueue(new SetLawCommand(RestDayLaw.Key, true));
+        sim.Enqueue(new SetLawCommand(NoStealingLaw.Key, true));
         sim.ApplyPendingCommands();
 
         Assert.Equal(tick, sim.State.Tick);
@@ -155,9 +156,9 @@ public sealed class CommandTests
         var changes = new List<LawChanged>();
         sim.Events.Subscribe<LawChanged>(changes.Add);
 
-        sim.Enqueue(new SetLawCommand(LawId.Worship, true));
+        sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true));
         sim.ApplyPendingCommands();
-        sim.Enqueue(new SetLawCommand(LawId.RestDay, true));
+        sim.Enqueue(new SetLawCommand(RestDayLaw.Key, true));
         sim.Tick();
 
         // Both land on the same tick (the paused one doesn't advance time), yet they are two decisions.
@@ -175,10 +176,10 @@ public sealed class CommandTests
     {
         var sim = new Simulation(TestConfig.Default, 4);
         sim.Run(100);
-        sim.Enqueue(new SetLawCommand(LawId.Worship, true));
+        sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true));
         sim.ApplyPendingCommands();
         sim.Tick();
-        sim.Enqueue(new SetLawCommand(LawId.RestDay, true));
+        sim.Enqueue(new SetLawCommand(RestDayLaw.Key, true));
         sim.ApplyPendingCommands();
 
         var decrees = sim.State.Log.OfKind(Spg.Core.Runs.TownActionKinds.Decree).ToList();
@@ -200,7 +201,7 @@ public sealed class CommandTests
         sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
         sim.Enqueue(new InspireCommand(sim.Layout.Plaza));
         sim.Enqueue(new SmiteCommand(sim.State.Villagers[0].Id));
-        sim.Enqueue(new SetLawCommand(LawId.Worship, true));
+        sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true));
         sim.ApplyPendingCommands();
 
         Assert.Equal(4, rejected.Count);
@@ -239,9 +240,9 @@ public sealed class CommandTests
                 switch (t)
                 {
                     // All before the town is lost (after that only THE RESET is heard).
-                    case 10: sim.Enqueue(new SetLawCommand(LawId.Worship, true)); break;
+                    case 10: sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true)); break;
                     case 300: sim.Enqueue(new BlessCommand(sim.Layout.Plaza)); break;
-                    case 600: sim.Enqueue(new SetLawCommand(LawId.NoStealing, true)); break;
+                    case 600: sim.Enqueue(new SetLawCommand(NoStealingLaw.Key, true)); break;
                     case 900: sim.Enqueue(new SmiteCommand(sim.State.Villagers[^1].Id)); break;
                     case 1200: sim.Enqueue(new InspireCommand(sim.Layout.Plaza)); break;
                 }

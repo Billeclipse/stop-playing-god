@@ -1,5 +1,7 @@
 using Godot;
 using Spg.Core.Board;
+using Spg.Core.Config;
+using Spg.Core.Laws;
 using Spg.Core.Model;
 
 namespace StopPlayingGod;
@@ -19,12 +21,14 @@ public sealed partial class VillagerBoardRowView : Control
     private readonly Action<int> _clicked;
     private readonly double _happyAtLeast;
     private readonly double _unhappyBelow;
+    private readonly LawsConfig _laws;
     private VillagerBoardRow _row;
     private bool _selected;
     private bool _bound;
 
-    public VillagerBoardRowView(Action<int> clicked, double happyAtLeast, double unhappyBelow)
+    public VillagerBoardRowView(Action<int> clicked, double happyAtLeast, double unhappyBelow, LawsConfig laws)
     {
+        _laws = laws;
         _clicked = clicked;
         _happyAtLeast = happyAtLeast;
         _unhappyBelow = unhappyBelow;
@@ -88,7 +92,7 @@ public sealed partial class VillagerBoardRowView : Control
 
         var laws = _row.LawsBroken == 0
             ? "has never broken a law"
-            : $"broke laws {_row.LawsBroken}× ({string.Join(", ", _row.LawKinds.Distinct().Select(Spg.Core.Runs.TownActionKinds.LawName))})" +
+            : $"broke laws {_row.LawsBroken}× ({string.Join(", ", _row.LawKinds.Distinct().Select(law => _laws.Get(law).Name))})" +
               (_row.BrokeRecently ? " – recently" : string.Empty);
         return $"{_row.FullName}, {_row.AgeYears:0} years ({_row.Stage})\nHappiness {_row.Happiness:0} · {laws}\nClick to select (then {KeyBindings.Name(KeyBindings.Smite)} to smite).";
     }
@@ -126,11 +130,12 @@ public sealed partial class VillagerBoardRowView : Control
             var x = barX + BarWidth + 6;
             DrawString(font, new Vector2(x, 15), _row.LawsBroken.ToString(), HorizontalAlignment.Left, 24, FontSize, Palette.Warning);
             x += 22;
-            foreach (var law in Enum.GetValues<LawId>())
+            for (var i = 0; i < _laws.Definitions.Count; i++)
             {
-                if (Contains(_row.LawKinds, law))
+                var law = _laws.Definitions[i];
+                if (Contains(_row.LawKinds, law.Id))
                 {
-                    DrawString(font, new Vector2(x, 15), Initial(law), HorizontalAlignment.Left, 10, 10, Palette.LawBroken);
+                    DrawString(font, new Vector2(x, 15), law.Initial, HorizontalAlignment.Left, 10, 10, Palette.LawBroken);
                     x += 8;
                 }
             }
@@ -145,15 +150,6 @@ public sealed partial class VillagerBoardRowView : Control
     /// <summary>Same colours as the rest of the UI and the same bands as the board's summary: green, yellow, red.</summary>
     public static Color HappinessColour(double happiness, double happyAtLeast, double unhappyBelow) =>
         happiness >= happyAtLeast ? Palette.Good : happiness >= unhappyBelow ? Palette.Ambiguous : Palette.Warning;
-
-    public static string Initial(LawId law) => law switch
-    {
-        LawId.LimitOfChildren => "C",
-        LawId.NoStealing => "S",
-        LawId.RestDay => "R",
-        LawId.Worship => "W",
-        _ => "?",
-    };
 
     private static bool Contains(IReadOnlyList<LawId> kinds, LawId law)
     {

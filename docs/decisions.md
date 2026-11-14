@@ -871,3 +871,27 @@ ALL PLAYERS ON TARGET
 - **Alternatives:** rescale Restraint / Fairness so existing powers bite at a low rate (changes every scripted
   player's score, no new on-screen decision); price choices with Divine Power (needs regeneration cut hard, which
   changes the whole early game); trials or crossroads first (see the doc for their weaknesses).
+
+## 2026-11-14 – Laws keyed by id (Phase B)
+
+### D73. A law is one config entry plus one rule; `LawId` is a string key
+- **Decision:** `LawId` is no longer an enum but a string-backed id (`readonly record struct`, written to JSON as a
+  plain string). `laws.definitions` in `balance.json` lists every law in order: id, name, board initial, tooltip
+  (with `{placeholders}`), verdict phrase and break-chance weights (`LawDefinitionConfig`). `LawRegistry.Rules` maps
+  an id to its `ILawRule`. The law toggles, tooltips (`LawTooltip`), event feed, villager board, `--laws`, the
+  meddle strategy, the action log and the validator all look a law up by id; `TownActionKinds.LawName`, the four
+  `LawsConfig` properties, `ILawRule.Weights`, `Hud.LawTooltip` and `VillagerBoardRowView.Initial` are gone. Code that
+  implements one law's own effect names it through the rule (`RestDayLaw.Key`). New: a decree for an unknown law is
+  rejected; a definition without a rule or a duplicate id fails validation.
+- **Reason:** adding a law touched about six places (enum, registry, `LawsConfig`, validator list, name switch, HUD
+  tooltip switch, board initial switch). The prayers design (D72) and any later law need this to be cheap.
+- **No behaviour change:** the 20-seed spiral reports (`--laws none`, `all`, `LimitOfChildren`, `--strategy meddle`,
+  80 years) and the 20-seed verdict report were recorded before and after and are byte-identical; so are the yearly
+  tables for seed 42 and seed 7 with all laws (apart from the wall-clock line). Definition order equals the old
+  enum order, which is what keeps the per-tick roll order.
+- **Not compatible:** a `TownState` saved before this stored laws as enum numbers and no longer loads. Nothing
+  persists town state yet (the run archive stores summaries only).
+- **Alternatives:** keep the enum and add only the config table (a new law still needs an enum member, and every
+  `Enum.GetValues` site stays); find rules by reflection instead of the `LawRegistry` list (hidden registration,
+  order not obvious); put names and tooltips in a Godot resource (text the Verdict also needs would live outside
+  Core).

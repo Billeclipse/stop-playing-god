@@ -1,6 +1,7 @@
 using Spg.Core.Board;
 using Spg.Core.Commands;
 using Spg.Core.Events;
+using Spg.Core.Laws;
 using Spg.Core.Model;
 using Spg.Core.Tests.Support;
 
@@ -69,7 +70,7 @@ public sealed class VillagerBoardTests
         {
             x.Needs.Happiness = 42;
             x.LawsBroken = 3;
-            x.LawsBrokenKinds.AddRange([LawId.NoStealing, LawId.RestDay]);
+            x.LawsBrokenKinds.AddRange([NoStealingLaw.Key, RestDayLaw.Key]);
             x.LastLawBrokenTick = HoursAgo(w, 2);
         });
 
@@ -79,7 +80,7 @@ public sealed class VillagerBoardTests
         Assert.Equal(v.FullName, row.FullName);
         Assert.Equal(42, row.Happiness);
         Assert.Equal(3, row.LawsBroken);
-        Assert.Equal(new[] { LawId.NoStealing, LawId.RestDay }, row.LawKinds);
+        Assert.Equal(new[] { NoStealingLaw.Key, RestDayLaw.Key }, row.LawKinds);
         Assert.True(row.BrokeRecently);
         Assert.Equal(home.Id, row.HomeId);
     }

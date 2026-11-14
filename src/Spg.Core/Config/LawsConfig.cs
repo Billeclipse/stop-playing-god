@@ -1,15 +1,29 @@
+using Spg.Core.Model;
+
 namespace Spg.Core.Config;
 
 /// <summary>Numbers behind the laws and the behaviours they regulate (stealing, worship, rest…).</summary>
 public sealed record LawsConfig
 {
-    public required LawRuleConfig LimitOfChildren { get; init; }
+    /// <summary>Every law the god can decree, in a fixed order (the order matters for determinism).</summary>
+    public required IReadOnlyList<LawDefinitionConfig> Definitions { get; init; }
 
-    public required LawRuleConfig NoStealing { get; init; }
+    /// <summary>The definition of <paramref name="id"/>, or null if no such law is configured.</summary>
+    public LawDefinitionConfig? Find(LawId id)
+    {
+        foreach (var definition in Definitions)
+        {
+            if (definition.Id == id)
+            {
+                return definition;
+            }
+        }
 
-    public required LawRuleConfig RestDay { get; init; }
+        return null;
+    }
 
-    public required LawRuleConfig Worship { get; init; }
+    /// <summary>The definition of <paramref name="id"/>; throws for an unknown law.</summary>
+    public LawDefinitionConfig Get(LawId id) => Find(id) ?? throw new KeyNotFoundException($"Unknown law '{id}'.");
 
     /// <summary>Added to every break chance for each active law beyond the first: more laws, more breaking.</summary>
     public required double ExtraChancePerActiveLaw { get; init; }

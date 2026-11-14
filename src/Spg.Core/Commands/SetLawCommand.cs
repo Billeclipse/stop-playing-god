@@ -12,6 +12,12 @@ public sealed record SetLawCommand(LawId Law, bool Enabled) : ICommand
     public bool Apply(SimContext ctx)
     {
         var state = ctx.State;
+        if (ctx.Config.Laws.Find(Law) is null)
+        {
+            ctx.Publish(new CommandRejected(ctx.Tick, nameof(SetLawCommand), $"There is no law called {Law}."));
+            return false;
+        }
+
         if (state.IsLawActive(Law) == Enabled)
         {
             ctx.Publish(new CommandRejected(ctx.Tick, nameof(SetLawCommand), $"{Law} is already {(Enabled ? "active" : "inactive")}."));

@@ -38,10 +38,22 @@
   "traits": { "inheritanceWeight": 0.6, "mutationSpread": 0.1 },
   "laws": {
     // Break chance per opportunity = base + weights x (1-obedience, 1-faith, greed, 1-happiness/100, crowding above comfort)
-    "limitOfChildren": { "baseChance": 0.03, "disobedienceWeight": 0.35, "faithlessnessWeight": 0.05, "greedWeight": 0.0, "unhappinessWeight": 0.1, "crowdingWeight": 0.08 },
-    "noStealing":      { "baseChance": 0.02, "disobedienceWeight": 0.15, "faithlessnessWeight": 0.05, "greedWeight": 0.25, "unhappinessWeight": 0.1, "crowdingWeight": 0.02 },
-    "restDay":         { "baseChance": 0.02, "disobedienceWeight": 0.1, "faithlessnessWeight": 0.05, "greedWeight": 0.15, "unhappinessWeight": 0.05, "crowdingWeight": 0.02 },
-    "worship":         { "baseChance": 0.01, "disobedienceWeight": 0.04, "faithlessnessWeight": 0.06, "greedWeight": 0.0, "unhappinessWeight": 0.05, "crowdingWeight": 0.01 },
+    // One entry per law, in a fixed order (the order matters for determinism). The id must match an ILawRule;
+    // {placeholders} in a tooltip are filled by that rule. See "How to add a law" in the README.
+    "definitions": [
+      { "id": "LimitOfChildren", "name": "Limit of Children", "initial": "C", "verdictPhrase": "Limit of Children",
+        "tooltip": "Couples may have at most {childLimit} children together. Slows growth – if they obey.",
+        "breakChance": { "baseChance": 0.03, "disobedienceWeight": 0.35, "faithlessnessWeight": 0.05, "greedWeight": 0.0, "unhappinessWeight": 0.1, "crowdingWeight": 0.08 } },
+      { "id": "NoStealing", "name": "No Stealing", "initial": "S", "verdictPhrase": "No Stealing",
+        "tooltip": "Food is shared fairly. Greedy villagers may steal anyway.",
+        "breakChance": { "baseChance": 0.02, "disobedienceWeight": 0.15, "faithlessnessWeight": 0.05, "greedWeight": 0.25, "unhappinessWeight": 0.1, "crowdingWeight": 0.02 } },
+      { "id": "RestDay", "name": "Rest Day", "initial": "R", "verdictPhrase": "Rest Day",
+        "tooltip": "Nobody works on the last day of each {restPeriod}. Happier, less productive.",
+        "breakChance": { "baseChance": 0.02, "disobedienceWeight": 0.1, "faithlessnessWeight": 0.05, "greedWeight": 0.15, "unhappinessWeight": 0.05, "crowdingWeight": 0.02 } },
+      { "id": "Worship", "name": "Worship", "initial": "W", "verdictPhrase": "Worship",
+        "tooltip": "Daily worship at {worshipHour}:00 raises faith (and your Divine Power).",
+        "breakChance": { "baseChance": 0.01, "disobedienceWeight": 0.04, "faithlessnessWeight": 0.06, "greedWeight": 0.0, "unhappinessWeight": 0.05, "crowdingWeight": 0.01 } }
+    ],
     "extraChancePerActiveLaw": 0.01, "maxBreakChance": 0.9,
     "childLimit": 4, "restDayHappinessPerHour": 1, "worshipHour": 9,
     "stealMealMultiplier": 2.5, "greedStealThreshold": 0.6, "stealDesire": 0.3,

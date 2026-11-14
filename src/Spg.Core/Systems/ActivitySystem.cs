@@ -1,4 +1,5 @@
 using Spg.Core.Events;
+using Spg.Core.Laws;
 using Spg.Core.Model;
 
 namespace Spg.Core.Systems;
@@ -18,7 +19,7 @@ public sealed class ActivitySystem : ISimulationSystem
         var state = ctx.State;
 
         var season = ctx.Clock.Season(ctx.Tick, work.HarvestSeasonAmplitude);
-        var restDay = state.IsLawActive(LawId.RestDay) && ctx.Clock.IsRestDay(ctx.Tick);
+        var restDay = state.IsLawActive(RestDayLaw.Key) && ctx.Clock.IsRestDay(ctx.Tick);
 
         foreach (var v in state.Villagers)
         {

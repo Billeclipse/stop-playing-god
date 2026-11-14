@@ -7,7 +7,7 @@ namespace Spg.Core.Tests.Laws;
 public sealed class BreakChanceModelTests
 {
     private static double Chance(TestWorld w, Villager v) =>
-        BreakChanceModel.Compute(w.Ctx, v, w.Config.Laws.NoStealing);
+        BreakChanceModel.Compute(w.Ctx, v, w.Config.Laws.Get(NoStealingLaw.Key).BreakChance);
 
     [Fact]
     public void Disobedient_BreakMoreOften_ThanObedient()
@@ -35,10 +35,10 @@ public sealed class BreakChanceModelTests
     {
         var w = new TestWorld();
         var v = w.AddVillager();
-        w.State.ActiveLaws.Add(LawId.NoStealing);
+        w.State.ActiveLaws.Add(NoStealingLaw.Key);
         w.Ctx.BeginTick();
         var one = Chance(w, v);
-        w.State.ActiveLaws.AddRange([LawId.RestDay, LawId.Worship, LawId.LimitOfChildren]);
+        w.State.ActiveLaws.AddRange([RestDayLaw.Key, WorshipLaw.Key, LimitOfChildrenLaw.Key]);
         Assert.True(Chance(w, v) > one);
     }
 

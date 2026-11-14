@@ -62,7 +62,7 @@ public sealed class NeedsSystemTests
                 w.AddVillager(homeId: v.HomeId);
             }
         });
-        var ruled = HappinessAfterADay((w, _) => w.State.ActiveLaws.AddRange(Enum.GetValues<LawId>()));
+        var ruled = HappinessAfterADay((w, _) => w.State.ActiveLaws.AddRange(w.Config.Laws.Definitions.Select(d => d.Id)));
         var fearful = HappinessAfterADay((w, _) => w.State.Chaos = 90);
 
         Assert.True(crowded < calm - 5, $"crowded {crowded:F1} vs calm {calm:F1}");

@@ -1,6 +1,7 @@
 using Spg.Core;
 using Spg.Core.Commands;
 using Spg.Core.Judgment;
+using Spg.Core.Laws;
 using Spg.Core.Model;
 
 namespace Spg.SimRunner;
@@ -100,8 +101,8 @@ public static class VerdictPlayers
     {
         if (sim.State.Tick == 0)
         {
-            sim.Enqueue(new SetLawCommand(LawId.Worship, true));
-            sim.Enqueue(new SetLawCommand(LawId.NoStealing, true));
+            sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true));
+            sim.Enqueue(new SetLawCommand(NoStealingLaw.Key, true));
             return;
         }
 

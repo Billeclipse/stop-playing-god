@@ -405,7 +405,7 @@ public sealed partial class Main : Node2D
             feed.Add($"You inspired {e.VillagersTouched} villagers.", Palette.Good);
         });
         s.On<LawChanged>(e => feed.Add(
-            $"Decree: {TownActionKinds.LawName(e.Law)} is {(e.Enabled ? "now law" : "repealed")}." + (e.FaithLost > 0.001 ? " Faith wavers." : string.Empty),
+            $"Decree: {_config.Laws.Get(e.Law).Name} is {(e.Enabled ? "now law" : "repealed")}." + (e.FaithLost > 0.001 ? " Faith wavers." : string.Empty),
             Palette.Ambiguous));
         s.On<CommandRejected>(e => feed.Add(e.Reason, Palette.Warning));
         s.On<VillagerBorn>(e =>

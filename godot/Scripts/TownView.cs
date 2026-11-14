@@ -1,5 +1,6 @@
 using Godot;
 using Spg.Core;
+using Spg.Core.Laws;
 using Spg.Core.Model;
 
 namespace StopPlayingGod;
@@ -113,7 +114,7 @@ public sealed partial class TownView : Node2D
 
         if (tile == layout.Temple)
         {
-            var worship = state.IsLawActive(LawId.Worship) ? $"Worship law: everyone attends at {_sim.Config.Laws.WorshipHour:00}:00" : "Worship law not in force";
+            var worship = state.IsLawActive(WorshipLaw.Key) ? $"Worship law: everyone attends at {_sim.Config.Laws.WorshipHour:00}:00" : "Worship law not in force";
             return $"Temple\n{worship}. Faith feeds your Divine Power.";
         }
 

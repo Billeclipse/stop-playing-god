@@ -26,6 +26,7 @@ public sealed partial class VillagerBoardPanel : Control
     private const ulong RefreshMs = 500;
 
     private readonly PresentationConfig _presentation;
+    private readonly LawsConfig _laws;
     private readonly List<VillagerBoardRow> _rows = new();
     private readonly List<VillagerBoardRowView> _pool = new();
     private readonly Button[] _sortButtons = new Button[3];
@@ -39,9 +40,10 @@ public sealed partial class VillagerBoardPanel : Control
     private bool _expanded;
     private float _bottomInset = Margin;
 
-    public VillagerBoardPanel(PresentationConfig presentation)
+    public VillagerBoardPanel(PresentationConfig presentation, LawsConfig laws)
     {
         _presentation = presentation;
+        _laws = laws;
         _title = $"Villagers ({KeyBindings.Name(KeyBindings.Board)})";
         MouseFilter = MouseFilterEnum.Stop;
         ClipContents = true;
@@ -261,7 +263,7 @@ public sealed partial class VillagerBoardPanel : Control
         var visible = _expanded ? (int)(listHeight / VillagerBoardRowView.Height) : 0;
         while (_pool.Count < visible)
         {
-            var row = new VillagerBoardRowView(id => VillagerChosen?.Invoke(id), _presentation.BoardHappyAtLeast, _presentation.BoardUnhappyBelow);
+            var row = new VillagerBoardRowView(id => VillagerChosen?.Invoke(id), _presentation.BoardHappyAtLeast, _presentation.BoardUnhappyBelow, _laws);
             _pool.Add(row);
             AddChild(row);
         }

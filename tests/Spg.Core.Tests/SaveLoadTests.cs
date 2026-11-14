@@ -1,4 +1,5 @@
 using Spg.Core.Commands;
+using Spg.Core.Laws;
 using Spg.Core.Model;
 using Spg.Core.Serialization;
 using Spg.Core.Tests.Support;
@@ -12,11 +13,11 @@ public sealed class SaveLoadTests
     {
         switch (tick)
         {
-            case 10: sim.Enqueue(new SetLawCommand(LawId.Worship, true)); break;
+            case 10: sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true)); break;
             case 400: sim.Enqueue(new BlessCommand(sim.Layout.Plaza)); break;
             case 1000:
                 // Queued right before the save: must survive it.
-                sim.Enqueue(new SetLawCommand(LawId.RestDay, true));
+                sim.Enqueue(new SetLawCommand(RestDayLaw.Key, true));
                 sim.Enqueue(new InspireCommand(sim.Layout.Plaza));
                 break;
             case 1500: sim.Enqueue(new SmiteCommand(sim.State.Villagers[^1].Id)); break;

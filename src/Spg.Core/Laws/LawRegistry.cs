@@ -2,11 +2,14 @@ using Spg.Core.Model;
 
 namespace Spg.Core.Laws;
 
-/// <summary>All known law rules, in a fixed order (the order matters for determinism).</summary>
+/// <summary>
+/// The compliance rules the code knows, by law id. Which laws exist in a game, their order, names and numbers come
+/// from <c>laws.definitions</c> in the config; this only supplies the behaviour for an id.
+/// </summary>
 public static class LawRegistry
 {
-    /// <summary>Every law, ordered by <see cref="LawId"/>.</summary>
-    public static IReadOnlyList<ILawRule> All { get; } =
+    /// <summary>Every implemented rule.</summary>
+    public static IReadOnlyList<ILawRule> Rules { get; } =
     [
         new LimitOfChildrenLaw(),
         new NoStealingLaw(),
@@ -14,5 +17,20 @@ public static class LawRegistry
         new WorshipLaw(),
     ];
 
-    public static ILawRule Get(LawId id) => All.First(r => r.Id == id);
+    /// <summary>The rule for <paramref name="id"/>, or null if none is implemented.</summary>
+    public static ILawRule? Find(LawId id)
+    {
+        foreach (var rule in Rules)
+        {
+            if (rule.Id == id)
+            {
+                return rule;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The rule for <paramref name="id"/>; throws if none is implemented.</summary>
+    public static ILawRule Get(LawId id) => Find(id) ?? throw new KeyNotFoundException($"No rule is implemented for law '{id}'.");
 }

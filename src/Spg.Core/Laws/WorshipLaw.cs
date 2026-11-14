@@ -1,3 +1,4 @@
+using System.Globalization;
 using Spg.Core.Config;
 using Spg.Core.Model;
 
@@ -6,9 +7,13 @@ namespace Spg.Core.Laws;
 /// <summary>Everyone awake attends worship at the daily worship hour; faith grows over time.</summary>
 public sealed class WorshipLaw : ILawRule
 {
-    public LawId Id => LawId.Worship;
+    /// <summary>This law's id, for code that implements or tests its particular effects.</summary>
+    public static readonly LawId Key = new("Worship");
 
-    public LawRuleConfig Weights(LawsConfig laws) => laws.Worship;
+    public LawId Id => Key;
+
+    public IReadOnlyDictionary<string, string> TooltipValues(GameConfig config) =>
+        new Dictionary<string, string> { ["worshipHour"] = config.Laws.WorshipHour.ToString("00", CultureInfo.InvariantCulture) };
 
     public bool IsRelevant(SimContext ctx, Villager v) =>
         v.Activity is not (Activity.Sleep or Activity.Eat or Activity.Reproduce) &&

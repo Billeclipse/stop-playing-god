@@ -40,6 +40,28 @@ Verdict report (six scripted play styles over many seeds: outcome counts and mea
 dotnet run --project tools/Spg.SimRunner -- --report verdict --seed 1 --seeds 20
 ```
 
+## How to add a law
+A law is one entry in the config plus one rule class. Everything else (toggle, tooltip, event feed, villager board,
+`--laws`, the Verdict's reasons, validation) finds it by id.
+
+1. **Register it** in `src/Spg.Core/Data/balance.json` under `laws.definitions`. The position in the list is the
+   order in which laws are checked each tick, so append new laws at the end to keep old seeds unchanged.
+   ```jsonc
+   { "id": "Curfew", "name": "Curfew", "initial": "U", "verdictPhrase": "Curfew",
+     "tooltip": "Nobody is out after {curfewHour}:00.",
+     "breakChance": { "baseChance": 0.02, "disobedienceWeight": 0.2, "faithlessnessWeight": 0.05,
+                      "greedWeight": 0.0, "unhappinessWeight": 0.1, "crowdingWeight": 0.02 } }
+   ```
+2. **Write its rule**: `src/Spg.Core/Laws/CurfewLaw.cs` implementing `ILawRule` with the same id
+   (`public static readonly LawId Key = new("Curfew")`). `IsRelevant` says when a villager's intention concerns the
+   law, `Obey` rewrites that intention; `TooltipValues` fills the tooltip's `{placeholders}`. Add the class to the
+   list in `LawRegistry.Rules`.
+
+That is all for a law that only redirects what villagers do. If it also needs a new number (like `worshipHour`), add
+it to `LawsConfig` and `ConfigValidator`; if it has an effect of its own (like the Rest Day happiness bonus), that
+goes in a system, keyed by `CurfewLaw.Key`. The config is rejected at load if a definition has no rule, and
+`LawDefinitionTests` fails if a rule has no definition.
+
 ## Godot
 Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build happens automatically).
 

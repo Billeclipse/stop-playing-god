@@ -106,9 +106,9 @@ public sealed partial class LongRun : Node
 
     private void EnableAllLaws()
     {
-        foreach (var law in Enum.GetValues<LawId>())
+        foreach (var law in _main.Sim.Config.Laws.Definitions)
         {
-            _main.Sim.Enqueue(new SetLawCommand(law, true));
+            _main.Sim.Enqueue(new SetLawCommand(law.Id, true));
         }
     }
 

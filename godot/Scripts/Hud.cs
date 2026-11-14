@@ -1,6 +1,7 @@
 using Godot;
 using Spg.Core;
 using Spg.Core.Config;
+using Spg.Core.Laws;
 using Spg.Core.Model;
 using Spg.Core.Runs;
 
@@ -88,7 +89,7 @@ public sealed partial class Hud : CanvasLayer
         root.AddChild(_legend);
         _legendExpandedLast = !_legend.Expanded;
 
-        Board = new VillagerBoardPanel(Config.Presentation) { Name = "VillagerBoard" };
+        Board = new VillagerBoardPanel(Config.Presentation, Config.Laws) { Name = "VillagerBoard" };
         Board.VillagerChosen += id => VillagerChosen?.Invoke(id);
         root.AddChild(Board);
     }
@@ -329,9 +330,10 @@ public sealed partial class Hud : CanvasLayer
         scroll.AddChild(col);
 
         col.AddChild(Ui.Heading("Laws – decrees are free"));
-        foreach (var law in Enum.GetValues<LawId>())
+        foreach (var definition in Config.Laws.Definitions)
         {
-            var check = new CheckButton { Text = TownActionKinds.LawName(law), TooltipText = LawTooltip(law, Config), FocusMode = Control.FocusModeEnum.None };
+            var law = definition.Id;
+            var check = new CheckButton { Text = definition.Name, TooltipText = LawTooltip.For(Config, law), FocusMode = Control.FocusModeEnum.None };
             check.Toggled += on => LawToggled?.Invoke(law, on);
             _lawButtons[law] = check;
             col.AddChild(check);
@@ -388,7 +390,7 @@ public sealed partial class Hud : CanvasLayer
         var partner = sim.Context.FindVillager(v.PartnerId);
         var n = v.Needs;
         var t = v.Traits;
-        var broken = v.LawsBroken == 0 ? "never" : $"{v.LawsBroken}× (last: {(v.LastLawBroken is { } l ? TownActionKinds.LawName(l) : "?")})";
+        var broken = v.LawsBroken == 0 ? "never" : $"{v.LawsBroken}× (last: {(v.LastLawBroken is { } l ? sim.Config.Laws.Get(l).Name : "?")})";
         return $"{v.FullName}\n" +
                $"{v.Sex}, {sim.Context.YearsOld(v):0} years ({v.Stage}) – {v.Activity}\n" +
                $"Hunger {n.Hunger:0}  Energy {n.Energy:0}  Happiness {n.Happiness:0}\n" +
@@ -397,17 +399,6 @@ public sealed partial class Hud : CanvasLayer
                $"Children: {v.ChildrenCount} ({v.ChildrenWithPartner} with partner)\n" +
                $"Home: {(v.HomeId is { } h ? $"house #{h}" : "homeless")}\nLaws broken: {broken}";
     }
-
-    private static string LawTooltip(LawId law, GameConfig c) => law switch
-    {
-        LawId.LimitOfChildren => $"Couples may have at most {c.Laws.ChildLimit} children together. Slows growth – if they obey.",
-        LawId.NoStealing => "Food is shared fairly. Greedy villagers may steal anyway.",
-        LawId.RestDay => c.Time.DaysPerYear * c.Time.HoursPerDay / (double)c.Time.SeasonsPerYear >= c.Time.HoursPerDay
-            ? "Nobody works on the last day of each season. Happier, less productive."
-            : "Nobody works on the last day of each year. Happier, less productive.",
-        LawId.Worship => $"Daily worship at {c.Laws.WorshipHour:00}:00 raises faith (and your Divine Power).",
-        _ => string.Empty,
-    };
 
     private static readonly Color[] ChaosBands = [Palette.Good, Palette.Ambiguous, new Color(1f, 0.6f, 0.25f), Palette.Warning];
 

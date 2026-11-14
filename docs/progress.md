@@ -891,6 +891,11 @@ steward     |  20 |   0 |    0 |  0.62 |      0.96 |      0.00 |      1.00 |    
 ALL PLAYERS ON TARGET
 ```
 
+## Mid-game work (2026-11-14)
+- **Phase A – design:** `docs/design-midgame.md` (D72). Prayers recommended; nothing built yet.
+- **Phase B – laws keyed by id (D73):** a law is one entry in `laws.definitions` plus one `ILawRule`; see "How to add
+  a law" in the README. No behaviour change: 20-seed spiral and verdict reports identical before and after.
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but

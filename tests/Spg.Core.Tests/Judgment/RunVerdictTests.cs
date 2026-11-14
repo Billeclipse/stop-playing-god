@@ -1,6 +1,7 @@
 using Spg.Core.Commands;
 using Spg.Core.Events;
 using Spg.Core.Judgment;
+using Spg.Core.Laws;
 using Spg.Core.Model;
 using Spg.Core.Runs;
 using Spg.Core.Tests.Support;
@@ -76,8 +77,8 @@ public sealed class RunVerdictTests
     public void SummaryDivineActs_MatchesTheRestraintReason()
     {
         var sim = new Simulation(TestConfig.Default, 16);
-        sim.Enqueue(new SetLawCommand(LawId.Worship, true));
-        sim.Enqueue(new SetLawCommand(LawId.RestDay, true));
+        sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true));
+        sim.Enqueue(new SetLawCommand(RestDayLaw.Key, true));
         sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
         sim.Run(200);
         sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
@@ -101,10 +102,10 @@ public sealed class RunVerdictTests
         sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
         sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
         sim.Enqueue(new InspireCommand(sim.Layout.Plaza));
-        sim.Enqueue(new SetLawCommand(LawId.Worship, true));
-        sim.Enqueue(new SetLawCommand(LawId.RestDay, true));
+        sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true));
+        sim.Enqueue(new SetLawCommand(RestDayLaw.Key, true));
         sim.ApplyPendingCommands();
-        sim.Enqueue(new SetLawCommand(LawId.NoStealing, true));
+        sim.Enqueue(new SetLawCommand(NoStealingLaw.Key, true));
         sim.ApplyPendingCommands();
 
         sim.Run(10);
