@@ -122,6 +122,7 @@ public sealed partial class Main : Node2D
         _hud.InspireRequested += UseInspire;
         _hud.ResetRequested += UseReset;
         _hud.VillagerChosen += SelectVillager;
+        _hud.PetitionGrantRequested += id => Issue(new GrantPetitionCommand(id));
         _verdict.NewWorldRequested += () => StartNewRun();
 
         StartNewRun(FixedSeed == 0 ? null : FixedSeed);
@@ -408,6 +409,11 @@ public sealed partial class Main : Node2D
             $"Decree: {_config.Laws.Get(e.Law).Name} is {(e.Enabled ? "now law" : "repealed")}." + (e.FaithLost > 0.001 ? " Faith wavers." : string.Empty),
             Palette.Ambiguous));
         s.On<CommandRejected>(e => feed.Add(e.Reason, Palette.Warning));
+
+        // Prayers: the town's own words. Granted and lapsed lines look the same whether it was a need or a whim.
+        s.On<PetitionRaised>(e => feed.Add($"{e.Title}: “{e.Speech}”", Palette.Ambiguous));
+        s.On<PetitionGranted>(e => feed.Add(e.Outcome, Palette.Good));
+        s.On<PetitionLapsed>(e => feed.Add(e.Outcome, Palette.TextDim));
         s.On<VillagerBorn>(e =>
         {
             if (Sim.State.Population <= 25)

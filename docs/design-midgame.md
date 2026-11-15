@@ -189,3 +189,18 @@ prayers is not counted here and pushes the deaf steward lower.
   setting that Core would have to own.
 - Repeals happen once or twice a run; the existing Fairness scale hardly notices them. If refusing a repeal
   never feels costly, Fairness needs an `asked` weight or a count-based term.
+
+## 6. As built (Phase C, D74)
+
+Section 4 was the plan; this is what changed when it met the simulation.
+
+- **House prayers are in v1.** Measured: the town is never short of food and nobody is unhappy before year 50, so
+  Food and Repeal prayers are almost always whims. Crowding is the real mid-game hardship (30–60 % of adults live
+  above capacity), so House prayers carry the needs. Grant = the next house is finished at once, 30 power, logged
+  as `Raise`. Weights: house 1.5, food 0.5, repeal 1.
+- **The card shows a fact line**, fixed when the prayer was raised, instead of a live bar.
+- **Listening abstains** (weight 0) below 3 prayers, and its weight is 1.75.
+- **Config** lives in `balance.json` → `petitions` and `verdict.json` → `listening`; texts are per kind and per
+  need / whim (`speech`, `detail`, `granted`, `lapsed`).
+- **Result (20 seeds):** ignore everything → Ambiguous 19/20; grant everything → Ambiguous 20/20; grant what looks
+  like a need → Win 20/20. Spiral medians 9.7–11.0 min.

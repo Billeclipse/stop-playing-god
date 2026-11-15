@@ -78,7 +78,8 @@ public sealed class ActivitySystem : ISimulationSystem
         v.Needs.Happiness = Math.Min(100, v.Needs.Happiness + work.EatHappiness);
     }
 
-    private static void Build(SimContext ctx, double amount)
+    /// <summary>Puts work into the next house (opening a site on a free plot if needed) and finishes it when done.</summary>
+    internal static void Build(SimContext ctx, double amount)
     {
         var state = ctx.State;
         if (state.Construction is null)

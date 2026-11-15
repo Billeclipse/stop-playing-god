@@ -77,6 +77,46 @@
     "smiteCost": 10, "smiteObedienceGain": 0.03, "smiteHappinessLoss": 8, "recentBreakWindowHours": 24,
     "inspireCost": 20, "inspireRadius": 5, "inspireDurationHours": 24, "inspireObedienceBonus": 0.4, "blessUnrestRelief": 8, "inspireUnrestRelief": 5
   },
+  "petitions": {
+    // Prayers: from firstAfterYears a villager asks for something about every meanIntervalYears (4 years ≈ 41 s at 1x)
+    // and waits openYears for an answer. A prayer is secretly a need or a whim; the card shows the facts (detail),
+    // only the Verdict says which it was. House: need = more people in the petitioner's house than it holds.
+    // Food: need = petitioner at least foodNeedMinHunger hungry. Repeal: need = kept the law and unhappy; whim = just broke it.
+    "firstAfterYears": 12, "meanIntervalYears": 4, "intervalJitter": 0.3, "retryDays": 1,
+    "minPopulation": 8, "maxOpen": 2, "openYears": 2.5, "whimChance": 0.4,
+    "houseWhimMinGreed": 0.6, "houseCost": 30,
+    "foodNeedMinHunger": 60, "foodWhimMinGreed": 0.6, "repealNeedMaxHappiness": 40,
+    "grantedHappiness": 10, "grantedFaith": 0.04,
+    "lapsedNeedHappinessLoss": 15, "lapsedNeedFaithLoss": 0.06,
+    "lapsedWhimHappinessLoss": 6, "lapsedWhimFaithLoss": 0.02,
+    "house": {
+      "weight": 1.5, "title": "{name} prays for a house",
+      "need": { "speech": ["We sleep four to a bed.", "There is no room left under our roof.", "My children sleep on the floor."],
+                "detail": "{residents} live in their house for {capacity}.",
+                "granted": "A house rises. {name}'s people have room again.", "lapsed": "{name}'s house stays crowded. They pray less." },
+      "whim": { "speech": ["A finer house would suit me.", "I want a roof of my own.", "Build me something grander."],
+                "detail": "{residents} live in their house for {capacity}.",
+                "granted": "A house rises for {name}, who had room enough.", "lapsed": "{name} sulks: no new house came." }
+    },
+    "food": {
+      "weight": 0.5, "title": "{name} prays for food",
+      "need": { "speech": ["My children have not eaten.", "The stores are bare and we are weak.", "We are hungry. Do you see us?"],
+                "detail": "Hunger {hunger} of 100.",
+                "granted": "{name}'s prayer is answered: the hungry eat.", "lapsed": "{name}'s family went hungry. They pray less." },
+      "whim": { "speech": ["A feast would please us.", "Our table could be richer.", "Send us more than our share."],
+                "detail": "Hunger {hunger} of 100.",
+                "granted": "{name} feasts. The neighbours watch.", "lapsed": "{name} grumbles: no feast came." }
+    },
+    "repeal": {
+      "weight": 1, "title": "{name} asks you to lift {law}",
+      "need": { "speech": ["The {law} law is breaking us.", "We cannot bear the {law} law any longer."],
+                "detail": "Has kept the law. Happiness {happiness} of 100.",
+                "granted": "You lifted {law}. {name}'s house breathes again.", "lapsed": "{name} bows to the {law} law, and resents it." },
+      "whim": { "speech": ["Why keep the {law} law at all?", "The {law} law is a nuisance. End it."],
+                "detail": "Broke this law lately. Happiness {happiness} of 100.",
+                "granted": "You lifted {law} for {name}, who had just broken it.", "lapsed": "{name} is told the {law} law stands." }
+    }
+  },
   "targets": {
     // Growth: more than 100 people before the spiral window opens (8 min × 5.8 years a minute ≈ 47 years).
     "growthPopulation": 100, "growthWithinYears": 45,

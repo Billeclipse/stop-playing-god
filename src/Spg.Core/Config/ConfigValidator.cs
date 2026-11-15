@@ -33,6 +33,7 @@ public sealed class ConfigValidator
         v.Death(c);
         v.Laws(c);
         v.Chaos(c.Chaos);
+        v.Petitions(c.Petitions);
         v.Power(c.DivinePower);
         v.Targets(c.Targets);
         v.Presentation(c.Presentation);
@@ -297,6 +298,42 @@ public sealed class ConfigValidator
         Probability(p.InspireObedienceBonus);
     }
 
+    private void Petitions(PetitionsConfig p)
+    {
+        _section = "petitions";
+        NonNegative(p.FirstAfterYears);
+        Positive(p.MeanIntervalYears);
+        Range(p.IntervalJitter, 0, 0.9);
+        Positive(p.RetryDays);
+        NonNegative(p.MinPopulation);
+        Positive(p.MaxOpen);
+        Positive(p.OpenYears);
+        Probability(p.WhimChance);
+        Probability(p.HouseWhimMinGreed);
+        NonNegative(p.HouseCost);
+        Percent(p.FoodNeedMinHunger);
+        Probability(p.FoodWhimMinGreed);
+        Percent(p.RepealNeedMaxHappiness);
+        NonNegative(p.GrantedHappiness);
+        NonNegative(p.GrantedFaith);
+        NonNegative(p.LapsedNeedHappinessLoss);
+        NonNegative(p.LapsedNeedFaithLoss);
+        NonNegative(p.LapsedWhimHappinessLoss);
+        NonNegative(p.LapsedWhimFaithLoss);
+        Check(p.House.Weight >= 0 && p.Food.Weight >= 0 && p.Repeal.Weight >= 0 && p.House.Weight + p.Food.Weight + p.Repeal.Weight > 0,
+            "petitions: kind weights must be ≥ 0 and at least one above 0");
+        foreach (var (name, kind) in new[] { ("house", p.House), ("food", p.Food), ("repeal", p.Repeal) })
+        {
+            Check(!string.IsNullOrWhiteSpace(kind.Title), $"petitions.{name}.title must not be empty");
+            foreach (var (sort, texts) in new[] { ("need", kind.Need), ("whim", kind.Whim) })
+            {
+                Check(texts.Speech.Count > 0 && texts.Speech.All(s => !string.IsNullOrWhiteSpace(s)) &&
+                      !string.IsNullOrWhiteSpace(texts.Detail) && !string.IsNullOrWhiteSpace(texts.Granted) && !string.IsNullOrWhiteSpace(texts.Lapsed),
+                    $"petitions.{name}.{sort} needs speech, detail, granted and lapsed texts");
+            }
+        }
+    }
+
     private void Targets(TargetsConfig t)
     {
         _section = "targets";
@@ -335,7 +372,7 @@ public sealed class ConfigValidator
         Check(v.LoseThreshold is >= -1 and <= 1 && v.WinThreshold is >= -1 and <= 1 && v.LoseThreshold < v.WinThreshold,
             "verdict thresholds must be in [-1, 1] with loseThreshold < winThreshold");
         Positive(v.MaxReasons);
-        foreach (var (name, weight) in new[] { ("restraint", v.Restraint.Weight), ("mercy", v.Mercy.Weight), ("fairness", v.Fairness.Weight), ("wellbeing", v.Wellbeing.Weight), ("timing", v.Timing.Weight) })
+        foreach (var (name, weight) in new[] { ("restraint", v.Restraint.Weight), ("mercy", v.Mercy.Weight), ("fairness", v.Fairness.Weight), ("wellbeing", v.Wellbeing.Weight), ("timing", v.Timing.Weight), ("listening", v.Listening.Weight) })
         {
             Check(weight >= 0, $"verdict.{name}.weight must be ≥ 0");
         }
@@ -355,6 +392,9 @@ public sealed class ConfigValidator
         Percent(v.Timing.ForceLoseBelowChaos);
         Range(v.Mercy.NoneScore, -1, 1);
         Percent(v.Timing.LateTextMinChaos);
+        NonNegative(v.Listening.UndeservedPenalty);
+        Positive(v.Listening.MinRequests);
+        Check(!string.IsNullOrWhiteSpace(v.Listening.RequestKind), "verdict.listening.requestKind must not be empty");
     }
 
     private void Check(bool ok, string message)

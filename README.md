@@ -35,10 +35,12 @@ Pacing report (what the player sees each real minute at 1x, medians over seeds):
 dotnet run --project tools/Spg.SimRunner -- --report minutes --seed 1 --seeds 9 --minutes 25 --laws none
 ```
 Scripted players for checking the Verdict: `--strategy none|smite|meddle`.
-Verdict report (six scripted play styles over many seeds: outcome counts and mean score per criterion):
+Verdict report (eight scripted play styles over many seeds: outcome counts and mean score per criterion):
 ```bash
 dotnet run --project tools/Spg.SimRunner -- --report verdict --seed 1 --seeds 20
 ```
+The last three players are the same steward answering prayers differently: `steward` ignores them all (target
+Ambiguous), `listener` grants what looks like a real need (Win), `genie` grants everything (Ambiguous).
 
 ## How to add a law
 A law is one entry in the config plus one rule class. Everything else (toggle, tooltip, event feed, villager board,
@@ -73,6 +75,11 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
 - **Camera:** mouse wheel zoom · right-drag (or middle-drag) / WASD / arrows pan · **C** re-centre. The view pulls
   back by itself as the town grows.
 - **Powers:** click a villager to select · **B** bless · **X** smite the selected villager · **I** inspire · Esc deselect.
+- **Prayers:** from year 12 a villager prays every so often – for a house, for food, or to have a law lifted. A card
+  appears at the top right of the map with their words, one checkable fact ("6 live in their house for 5.") and a bar
+  that runs down. **Grant** answers it (a house costs 30 power, food the price of a Bless, a repeal is free); letting
+  the bar run out refuses. Click the card to find who prays – they carry a small light. Some truly need it, some
+  merely want it; the game never says which.
 - Hover anything for a tooltip; **L** (or the legend's header) collapses/expands the legend.
 - **V** (or the tab at the top left) opens the **villager board**: everyone in town, sorted by laws broken (most
   recent first), unhappiness or age, with the town's mood at the top. A red dot means they broke a law recently (the

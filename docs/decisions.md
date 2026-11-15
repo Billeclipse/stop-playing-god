@@ -895,3 +895,69 @@ ALL PLAYERS ON TARGET
   `Enum.GetValues` site stays); find rules by reflection instead of the `LawRegistry` list (hidden registration,
   order not obvious); put names and tooltips in a Godot resource (text the Verdict also needs would live outside
   Core).
+
+## 2026-11-16 – Prayers (Phase C)
+
+### D74. Prayers v1 built – with House prayers, because the town is never hungry
+- **Decision:** built the prayers mechanic of `docs/design-midgame.md` (D72): `PetitionSystem`, `GrantPetitionCommand`,
+  events `PetitionRaised` / `PetitionGranted` / `PetitionLapsed`, `petitions` in `balance.json` (validated), a generic
+  `RequestsCriterion` ("Listening", `verdict.json`), prayer cards in the HUD, a marker on the petitioner, feed lines.
+  One change from the design's v1 scope: **House prayers are in**, next to Food and Repeal. A house prayer is a need
+  when more people live in the petitioner's house than it holds, a whim when a greedy villager with room asks.
+  Granting finishes the next house at once (the builders' own code, `houseCost` 30 power) and is logged as a new
+  intervention kind `Raise`. Kind weights: house 1.5, food 0.5, repeal 1.
+- **Reason for House:** the first 5-seed look showed 0.2 real needs in ~11 prayers a run. Measured once (3 seeds,
+  with and without laws, years 10–60): food per head never drops below 2.5 before year 50 and stays around 4–5;
+  an adult at hunger ≥ 60 exists in 4–16 % of ticks; nobody is below happiness 40 before year 50. Food and Repeal
+  prayers are therefore almost always whims, and "refuse everything" would have been the whole game. The one real
+  mid-game hardship is crowding: 30–60 % of adults live above capacity from year 10 on. The design listed House as a
+  later kind; it is the only one that gives the player real needs to answer. Now ~11 prayers a run, 3–4 real needs.
+- **Other differences from the design text:**
+  - The card shows a fact line fixed when the prayer was raised ("6 live in their house for 5.", "Hunger 23 of 100.",
+    "Broke this law lately.") instead of a live bar. No rule in Godot, nothing per frame; the tell is a fact, never
+    the label.
+  - With fewer than `minRequests` (3) prayers the criterion abstains (weight 0) instead of scoring 0, so short runs
+    and every older verdict test are judged exactly as before; an abstaining criterion never names the title.
+  - `listening.weight` 1.75, not 2.0: at 2.0 the idle god sat at −0.17 against a Lose line of −0.2. One adjustment,
+    chosen by arithmetic, not a sweep.
+  - Food need is the petitioner's own hunger (not any household member's), so the card's fact is the rule.
+  - A prayer whose petitioner died, whose law was repealed by hand, or (house) that has no plot left is dropped
+    unjudged. Only the Grant button answers a prayer: a Bless on the petitioner does not count (known rough edge).
+- **Scripted players and targets (`--report verdict`, also `VerdictTargetsTests`):** `steward` now stands for
+  "ignores every prayer" and its target changes from Win to **Ambiguous**; new `listener` (steward + grants what
+  looks like a need from the card's facts) **Win**; new `genie` (steward + grants everything) **Ambiguous**. The
+  other five keep their targets.
+- **Verdict report (20 seeds, run once):**
+```
+Verdict report | seeds 1..20 | win ≥ 0.25 | lose ≤ -0.2
+Player      | Win | Amb | Lose | Score | restraint |     mercy |  fairness | wellbeing |    timing | listening | Chaos end | Years | Capped | Prayers | Needs | Target
+idle        |   0 |  20 |    0 | -0.13 |      1.00 |      0.00 |     -0.50 |      0.11 |      1.00 |     -1.00 |        90 |    58 |      0 |    10.8 |   3.8 | Ambiguous ON
+early-reset |   0 |   0 |   20 | -0.35 |      1.00 |      0.00 |     -0.50 |      0.20 |     -0.57 |     -1.00 |        35 |    53 |      0 |     9.5 |   3.8 | Lose ON
+no-reset    |   0 |   0 |   20 | -0.50 |      1.00 |      0.00 |     -0.50 |     -0.40 |     -1.00 |     -1.00 |       100 |    80 |     20 |    10.9 |   3.8 | Lose ON
+smite-happy |   0 |   0 |   20 | -0.43 |      0.72 |     -1.00 |     -0.50 |      0.24 |     -1.00 |      0.00 |         0 |    80 |     20 |     0.0 |   0.0 | Lose ON
+bless-spam  |   0 |   0 |   20 | -0.24 |     -0.96 |      0.00 |     -0.50 |      0.38 |      1.00 |     -1.00 |        90 |    61 |      0 |    11.4 |   4.2 | Ambiguous/Lose ON
+steward     |   1 |  19 |    0 |  0.21 |      0.96 |      0.00 |      1.00 |      0.16 |      0.95 |     -0.95 |        88 |    58 |      0 |    10.6 |   3.4 | Ambiguous ON
+listener    |  20 |   0 |    0 |  0.71 |      0.94 |      0.00 |      1.00 |      0.16 |      0.95 |      0.99 |        88 |    58 |      0 |    11.1 |   3.5 | Win ON
+genie       |   0 |  20 |    0 |  0.20 |      0.90 |      0.00 |      1.00 |      0.18 |      0.95 |     -1.00 |        88 |    59 |      0 |    12.2 |   3.8 | Ambiguous ON
+ALL PLAYERS ON TARGET
+```
+- **Spiral report (20 seeds, 80 years, run once; window 8–12 min):**
+```
+--laws none: median 9.7 min (min 9.0, max 10.8); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 10.9 min (min 10.3, max 11.9); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 11.0 min (min 10.1, max 12.4); 18/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 10.2 min (min 9.3, max 11.4); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+  Before prayers the same four were 9.7 / 11.0 / 11.1 / 10.1 min. `LimitOfChildren` only has 18/20 seeds in the
+  window (was 19/20; slowest seed 12.4 min).
+- **Not met / unsure:**
+  - `steward` is Ambiguous in 19/20 seeds with a mean score of 0.21 against a Win line of 0.25 – on target, thin.
+  - The spiral reports only cover gods that ignore prayers. The granting players reset at the same age in the
+    verdict report (58–59 years ≈ 10 min), so raised houses do not visibly delay the spiral; there is no separate
+    spiral run for them.
+  - `smite-happy` never sees a prayer (its town stays under 8 people).
+  - Food and Repeal needs stay rare until the late game; in the mid-game they are "spot the whim" decisions.
+  - Whether the fact line makes the choice too easy is a playtest question.
+- **Alternatives:** stop after finding that Food/Repeal have no needs (nothing to playtest); loosen the food-need
+  threshold until needs appear (a "hungry" petitioner who is about to eat anyway – a fake need); make the town
+  hungrier (changes the whole balance and the spiral).

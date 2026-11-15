@@ -6,10 +6,10 @@
   "maxReasons": 5,
   "restraint": {
     "weight": 0.5,
-    "interventionKinds": ["Bless", "Smite", "Inspire", "Decree"], "mergedKinds": ["Decree"],
+    "interventionKinds": ["Bless", "Smite", "Inspire", "Decree", "Raise"], "mergedKinds": ["Decree"],
     "bestPerYear": 0, "worstPerYear": 6, "minYears": 2,
     "lowMaxCount": 8, "dominantShare": 0.5,
-    "kindPhrases": { "Bless": "blessing", "Smite": "smiting", "Inspire": "inspiring", "Decree": "decree" },
+    "kindPhrases": { "Bless": "blessing", "Smite": "smiting", "Inspire": "inspiring", "Decree": "decree", "Raise": "raising houses" },
     "dominantText": ", most often by {phrase}",
     "noneText": "You never intervened in {years} {years|year|years} – the town ran itself.",
     "lowText": "You stepped in only {count} {count|time|times} in {years} {years|year|years}{mostly} – otherwise the town ran itself.",
@@ -53,22 +53,35 @@
     "earlyText": "You wiped out a town that was still at peace (chaos {chaos}).",
     "sufferingText": "You watched them suffer for {years} {years|year|years} after the town was lost."
   },
+  "listening": {
+    // Prayers. Score = (needs answered − needs ignored) / needs − undeservedPenalty × whims granted / whims, in [-1, 1].
+    "weight": 1.75,
+    "requestKind": "Petition", "grantedTag": "granted", "deservedTag": "need", "undeservedTag": "whim",
+    "undeservedPenalty": 2.0, "minRequests": 3,
+    "answeredText": "You answered {count} of {total} {total|prayer|prayers} of real need.",
+    "indulgedText": "You granted {count} {count|wish|wishes} of those who lacked nothing.",
+    "deafText": "{count} {count|prayer|prayers} of real need went unanswered.",
+    "refusedText": "You turned away {count} idle {count|wish|wishes}."
+  },
   "titles": [
     { "outcome": "Win", "criterion": "restraint", "title": "The Benevolent Absent God" },
     { "outcome": "Win", "criterion": "mercy", "title": "The Gentle Hand" },
     { "outcome": "Win", "criterion": "fairness", "title": "The Steadfast Lawgiver" },
     { "outcome": "Win", "criterion": "wellbeing", "title": "The Gardener of Joy" },
     { "outcome": "Win", "criterion": "timing", "title": "The Merciful End" },
+    { "outcome": "Win", "criterion": "listening", "title": "The God Who Listened" },
     { "outcome": "Lose", "criterion": "restraint", "title": "You Played God" },
     { "outcome": "Lose", "criterion": "mercy", "title": "The Tyrant of the Valley" },
     { "outcome": "Lose", "criterion": "fairness", "title": "The Fickle Lawgiver" },
     { "outcome": "Lose", "criterion": "wellbeing", "title": "The Shepherd of Sorrow" },
     { "outcome": "Lose", "criterion": "timing", "title": "The Impatient Destroyer" },
+    { "outcome": "Lose", "criterion": "listening", "title": "The Deaf God" },
     { "outcome": "Ambiguous", "criterion": "restraint", "title": "The Restless Hand" },
     { "outcome": "Ambiguous", "criterion": "mercy", "title": "The Stern Judge" },
     { "outcome": "Ambiguous", "criterion": "fairness", "title": "The Wavering Voice" },
     { "outcome": "Ambiguous", "criterion": "wellbeing", "title": "A God of Mixed Blessings" },
-    { "outcome": "Ambiguous", "criterion": "timing", "title": "The Impatient Hand" }
+    { "outcome": "Ambiguous", "criterion": "timing", "title": "The Impatient Hand" },
+    { "outcome": "Ambiguous", "criterion": "listening", "title": "The Distracted Ear" }
   ],
   "winTitle": "A Good God, Perhaps",
   "loseTitle": "You Played God",

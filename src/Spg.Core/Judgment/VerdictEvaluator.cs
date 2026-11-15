@@ -18,7 +18,7 @@ public sealed class VerdictEvaluator
         _criteria = criteria;
     }
 
-    /// <summary>Creates an evaluator with the five standard criteria.</summary>
+    /// <summary>Creates an evaluator with the six standard criteria.</summary>
     public static VerdictEvaluator CreateDefault(VerdictConfig config) => new(config,
     [
         new RestraintCriterion(config.Restraint),
@@ -26,6 +26,7 @@ public sealed class VerdictEvaluator
         new FairnessCriterion(config.Fairness),
         new WellbeingCriterion(config.Wellbeing),
         new ResetTimingCriterion(config.Timing),
+        new RequestsCriterion(config.Listening),
     ]);
 
     public Verdict Evaluate(IRunRecord run)
@@ -54,9 +55,12 @@ public sealed class VerdictEvaluator
         // Ranked by contribution (score × weight) – the same measure that orders the reasons, so the title always
         // names the criterion the first reasons are about. Win: the biggest positive contribution; Lose and
         // Ambiguous: the biggest negative one (what held the god back). Ties go to the earlier criterion.
+        // A criterion that abstained (weight 0) never names the run.
+        var voting = results.Where(r => r.Weight > 0).ToList();
+        var candidates = voting.Count > 0 ? voting : results;
         var decisive = outcome == VerdictOutcome.Win
-            ? results.OrderByDescending(r => r.Contribution).First()
-            : results.OrderBy(r => r.Contribution).First();
+            ? candidates.OrderByDescending(r => r.Contribution).First()
+            : candidates.OrderBy(r => r.Contribution).First();
 
         var rule = _config.Titles.FirstOrDefault(t => t.Outcome == outcome && t.Criterion == decisive.CriterionId);
         return rule?.Title ?? outcome switch

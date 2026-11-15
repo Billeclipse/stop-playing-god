@@ -15,6 +15,7 @@ public sealed class RunJudge : IDisposable
     private readonly VerdictEvaluator _evaluator;
     private readonly IReadOnlyCollection<string> _interventionKinds;
     private readonly IReadOnlyCollection<string> _mergedKinds;
+    private static readonly IReadOnlyList<string> Asked = [TownActionKinds.AskedTag];
     private readonly List<IDisposable> _subscriptions = new();
 
     /// <summary>Starts recording the run behind <paramref name="ctx"/>.</summary>
@@ -27,10 +28,13 @@ public sealed class RunJudge : IDisposable
         var bus = ctx.Events;
 
         _subscriptions.Add(bus.Subscribe<LawChanged>(e => _ctx.State.Log.Record(
-            new ActionRecord(e.Tick, ActionSource.Player, TownActionKinds.Decree, _ctx.Config.Laws.Get(e.Law).Name, null, e.Enabled ? 1 : 0, e.Batch))));
-        _subscriptions.Add(bus.Subscribe<BlessingGiven>(e => Player(e.Tick, TownActionKinds.Bless, value: e.VillagersTouched)));
+            new ActionRecord(e.Tick, ActionSource.Player, TownActionKinds.Decree, _ctx.Config.Laws.Get(e.Law).Name, e.Asked ? Asked : null, e.Enabled ? 1 : 0, e.Batch))));
+        _subscriptions.Add(bus.Subscribe<BlessingGiven>(e => Player(e.Tick, TownActionKinds.Bless, value: e.VillagersTouched, tags: e.Asked ? Asked : null)));
         _subscriptions.Add(bus.Subscribe<InspirationGiven>(e => Player(e.Tick, TownActionKinds.Inspire, value: e.VillagersTouched)));
         _subscriptions.Add(bus.Subscribe<VillagerSmitten>(OnSmitten));
+        _subscriptions.Add(bus.Subscribe<PetitionGranted>(OnPetitionGranted));
+        _subscriptions.Add(bus.Subscribe<PetitionLapsed>(e => _ctx.State.Log.Record(new ActionRecord(e.Tick, ActionSource.World, TownActionKinds.Petition,
+            e.Kind.ToString(), [e.Deserved ? TownActionKinds.NeedTag : TownActionKinds.WhimTag]))));
         _subscriptions.Add(bus.Subscribe<ResetInvoked>(e => Player(e.Tick, TownActionKinds.Reset, value: e.PopulationWiped)));
 
         _subscriptions.Add(bus.Subscribe<ChaosThresholdCrossed>(e => World(e.Tick, e.Rising ? TownActionKinds.ChaosRose : TownActionKinds.ChaosFell, e.Level)));
@@ -84,6 +88,18 @@ public sealed class RunJudge : IDisposable
     }
 
     private string VerdictPhrase(LawId law) => _ctx.Config.Laws.Get(law).VerdictPhrase;
+
+    private void OnPetitionGranted(PetitionGranted e)
+    {
+        // A granted food or repeal prayer already logged its Bless / Decree; a raised house is an act of its own.
+        if (e.Kind == PetitionKind.House)
+        {
+            Player(e.Tick, TownActionKinds.Raise, tags: Asked);
+        }
+
+        _ctx.State.Log.Record(new ActionRecord(e.Tick, ActionSource.Player, TownActionKinds.Petition, e.Kind.ToString(),
+            [TownActionKinds.GrantedTag, e.Deserved ? TownActionKinds.NeedTag : TownActionKinds.WhimTag]));
+    }
 
     private void OnSmitten(VillagerSmitten e)
     {
@@ -158,8 +174,8 @@ public sealed class RunJudge : IDisposable
         };
     }
 
-    private void Player(long tick, string kind, string? subject = null, double value = 0) =>
-        _ctx.State.Log.Record(new ActionRecord(tick, ActionSource.Player, kind, subject, null, value));
+    private void Player(long tick, string kind, string? subject = null, double value = 0, IReadOnlyList<string>? tags = null) =>
+        _ctx.State.Log.Record(new ActionRecord(tick, ActionSource.Player, kind, subject, tags, value));
 
     private void World(long tick, string kind, double value) =>
         _ctx.State.Log.Record(new ActionRecord(tick, ActionSource.World, kind, null, null, value));

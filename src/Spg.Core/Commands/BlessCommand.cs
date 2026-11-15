@@ -14,17 +14,24 @@ public sealed record BlessCommand(TilePos Centre) : ICommand
             return false;
         }
 
+        Give(ctx, Centre, asked: false);
+        return true;
+    }
+
+    /// <summary>The blessing itself, without the cost (a granted food prayer pays for it and gives the same).</summary>
+    internal static void Give(SimContext ctx, TilePos centre, bool asked)
+    {
+        var cfg = ctx.Config.DivinePower;
         var food = cfg.BlessFood + (cfg.BlessFoodPerVillager * ctx.State.Villagers.Count);
         ctx.State.Food += food;
         ctx.State.Unrest = Math.Max(0, ctx.State.Unrest - cfg.BlessUnrestRelief);
         var touched = 0;
-        foreach (var v in ctx.VillagersNear(Centre, cfg.BlessRadius))
+        foreach (var v in ctx.VillagersNear(centre, cfg.BlessRadius))
         {
             v.Needs.Happiness = Math.Min(100, v.Needs.Happiness + cfg.BlessHappiness);
             touched++;
         }
 
-        ctx.Publish(new BlessingGiven(ctx.Tick, Centre, touched, food));
-        return true;
+        ctx.Publish(new BlessingGiven(ctx.Tick, centre, touched, food, asked));
     }
 }

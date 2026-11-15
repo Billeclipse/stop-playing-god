@@ -12,9 +12,9 @@ public static class VerdictReport
 {
     public static int Run(GameConfig config, RunnerOptions options)
     {
-        var criteria = new[] { "restraint", "mercy", "fairness", "wellbeing", "timing" };
+        var criteria = new[] { "restraint", "mercy", "fairness", "wellbeing", "timing", "listening" };
         Console.WriteLine($"Verdict report | seeds {options.Seed}..{options.Seed + options.Seeds - 1} | win ≥ {config.Verdict!.WinThreshold} | lose ≤ {config.Verdict.LoseThreshold}");
-        Console.WriteLine("Player      | Win | Amb | Lose | Score | " + string.Join(" | ", criteria.Select(c => $"{c,9}")) + " | Chaos end | Years | Capped | Target");
+        Console.WriteLine("Player      | Win | Amb | Lose | Score | " + string.Join(" | ", criteria.Select(c => $"{c,9}")) + " | Chaos end | Years | Capped | Prayers | Needs | Target");
         var allOnTarget = true;
         foreach (var player in VerdictPlayers.All)
         {
@@ -31,7 +31,7 @@ public static class VerdictReport
             Console.WriteLine(
                 $"{player.Name,-11} | {counts[VerdictOutcome.Win],3} | {counts[VerdictOutcome.Ambiguous],3} | {counts[VerdictOutcome.Lose],4} | " +
                 $"{results.Average(r => r.Verdict.Score),5:F2} | " + string.Join(" | ", perCriterion.Select(s => $"{s,9:F2}")) +
-                $" | {results.Average(r => r.ChaosAtEnd),9:F0} | {results.Average(r => r.Years),5:F0} | {results.Count(r => r.Capped),6} | " +
+                $" | {results.Average(r => r.ChaosAtEnd),9:F0} | {results.Average(r => r.Years),5:F0} | {results.Count(r => r.Capped),6} | {results.Average(r => r.Prayers),7:F1} | {results.Average(r => r.Needs),5:F1} | " +
                 $"{string.Join("/", player.Targets)} {(onTarget ? "ON" : "OFF")}");
         }
 

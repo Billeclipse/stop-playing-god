@@ -22,6 +22,7 @@ public sealed partial class VillagersLayer : Node2D
     private readonly Dictionary<int, Walker> _walkers = new();
     private readonly List<Walker> _drawOrder = new();
     private readonly HashSet<int> _alive = new();
+    private readonly HashSet<int> _praying = new();
     private readonly List<int> _gone = new();
     private readonly Comparison<Walker> _byY = (a, b) => a.Position.Y.CompareTo(b.Position.Y);
     private TileMapping _map = new(32);
@@ -51,6 +52,12 @@ public sealed partial class VillagersLayer : Node2D
 
     public void Sync(Simulation sim)
     {
+        _praying.Clear();
+        foreach (var prayer in sim.State.Petitions)
+        {
+            _praying.Add(prayer.VillagerId);
+        }
+
         _alive.Clear();
         foreach (var v in sim.State.Villagers)
         {
@@ -182,7 +189,8 @@ public sealed partial class VillagersLayer : Node2D
         var size = _map.TileSize;
         foreach (var w in _drawOrder)
         {
-            if (w.Indoors && w.Id != _selectedId)
+            var praying = _praying.Contains(w.Id);
+            if (w.Indoors && w.Id != _selectedId && !praying)
             {
                 continue;
             }
@@ -193,6 +201,14 @@ public sealed partial class VillagersLayer : Node2D
             if (w.LawFlash > 0)
             {
                 Art.LawBrokenIcon(this, w.Position, size, Mathf.Clamp(w.LawFlash, 0, 1));
+            }
+
+            if (praying)
+            {
+                // Whoever has an open prayer carries a small light, so the card's petitioner can be found on the map.
+                var above = w.Position + new Vector2(size * 0.26f, -size * 0.62f);
+                DrawCircle(above, size * 0.11f, Palette.Panel);
+                DrawCircle(above, size * 0.075f, Palette.Ambiguous);
             }
 
             if (w.Id == _selectedId)

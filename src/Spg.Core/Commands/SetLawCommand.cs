@@ -9,29 +9,32 @@ namespace Spg.Core.Commands;
 /// </summary>
 public sealed record SetLawCommand(LawId Law, bool Enabled) : ICommand
 {
-    public bool Apply(SimContext ctx)
+    public bool Apply(SimContext ctx) => Change(ctx, Law, Enabled, asked: false);
+
+    /// <summary>The decree itself; <paramref name="asked"/> marks one that answers a prayer.</summary>
+    internal static bool Change(SimContext ctx, LawId law, bool enabled, bool asked)
     {
         var state = ctx.State;
-        if (ctx.Config.Laws.Find(Law) is null)
+        if (ctx.Config.Laws.Find(law) is null)
         {
-            ctx.Publish(new CommandRejected(ctx.Tick, nameof(SetLawCommand), $"There is no law called {Law}."));
+            ctx.Publish(new CommandRejected(ctx.Tick, nameof(SetLawCommand), $"There is no law called {law}."));
             return false;
         }
 
-        if (state.IsLawActive(Law) == Enabled)
+        if (state.IsLawActive(law) == enabled)
         {
-            ctx.Publish(new CommandRejected(ctx.Tick, nameof(SetLawCommand), $"{Law} is already {(Enabled ? "active" : "inactive")}."));
+            ctx.Publish(new CommandRejected(ctx.Tick, nameof(SetLawCommand), $"{law} is already {(enabled ? "active" : "inactive")}."));
             return false;
         }
 
-        if (Enabled)
+        if (enabled)
         {
-            state.ActiveLaws.Add(Law);
+            state.ActiveLaws.Add(law);
             state.ActiveLaws.Sort();
         }
         else
         {
-            state.ActiveLaws.Remove(Law);
+            state.ActiveLaws.Remove(law);
         }
 
         var faithLost = 0.0;
@@ -46,7 +49,7 @@ public sealed record SetLawCommand(LawId Law, bool Enabled) : ICommand
             }
         }
 
-        ctx.Publish(new LawChanged(ctx.Tick, Law, Enabled, faithLost, state.CommandBatch));
+        ctx.Publish(new LawChanged(ctx.Tick, law, enabled, faithLost, state.CommandBatch, asked));
         return true;
     }
 }

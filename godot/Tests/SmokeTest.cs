@@ -13,6 +13,9 @@ public sealed partial class SmokeTest : Node
     private const int TimeoutFrames = 550;
     private const int Years = 4;
 
+    /// <summary>Ticks per frame while waiting for the first prayer (they start after year 12).</summary>
+    private const int PrayerTurbo = 50;
+
     private Main _main = null!;
     private Phase _phase = Phase.Growing;
     private int _frame;
@@ -22,6 +25,8 @@ public sealed partial class SmokeTest : Node
     private Vector2? _boardPickAt;
     private int _boardPickFrame;
     private bool _legendWasExpanded;
+    private int _prayerFrame;
+    private int _grantedPrayer;
 
     private enum Phase
     {
@@ -31,6 +36,9 @@ public sealed partial class SmokeTest : Node
         CheckingBoardPick,
         CheckingBoardWithLegend,
         WaitingForPowers,
+        WaitingForPrayer,
+        CheckingPrayer,
+        WaitingForGrant,
         WaitingForVerdict,
         Done,
     }
@@ -167,7 +175,65 @@ public sealed partial class SmokeTest : Node
                     return;
                 }
 
-                Print($"keys {KeyBindings.Name(KeyBindings.Bless)} and {KeyBindings.Name(KeyBindings.Smite)} applied Bless and Smite; issuing THE RESET");
+                Print($"keys {KeyBindings.Name(KeyBindings.Bless)} and {KeyBindings.Name(KeyBindings.Smite)} applied Bless and Smite; waiting for a prayer");
+                _main.TurboTicksPerFrame = PrayerTurbo;
+                _phase = Phase.WaitingForPrayer;
+                break;
+
+            case Phase.WaitingForPrayer:
+                if (sim.State.Petitions.Count == 0)
+                {
+                    return;
+                }
+
+                _main.TurboTicksPerFrame = 1;
+                _prayerFrame = _frame;
+                _phase = Phase.CheckingPrayer;
+                break;
+
+            case Phase.CheckingPrayer:
+                // Two frames for the HUD to bind and lay out the card.
+                if (_frame < _prayerFrame + 2)
+                {
+                    return;
+                }
+
+                if (sim.State.Petitions.Count == 0)
+                {
+                    _main.TurboTicksPerFrame = PrayerTurbo;
+                    _phase = Phase.WaitingForPrayer;
+                    return;
+                }
+
+                if (!_main.Hud.Prayers.CanGrant(0))
+                {
+                    return;
+                }
+
+                CheckPrayerCard(sim);
+                _grantedPrayer = _main.Hud.Prayers.CardPetitionId(0);
+                _main.Hud.Prayers.PressGrant(0);
+                _phase = Phase.WaitingForGrant;
+                break;
+
+            case Phase.WaitingForGrant:
+                if (!sim.State.Log.OfKind(TownActionKinds.Petition).Any(r => r.HasTag(TownActionKinds.GrantedTag)))
+                {
+                    return;
+                }
+
+                if (sim.State.Petitions.Any(p => p.Id == _grantedPrayer))
+                {
+                    throw new InvalidOperationException("the granted prayer is still open");
+                }
+
+                // The card leaves with the next HUD refresh.
+                if (_main.Hud.Prayers.VisibleCards != sim.State.Petitions.Count)
+                {
+                    return;
+                }
+
+                Print($"Grant on the card answered prayer {_grantedPrayer}; {_main.Hud.Prayers.VisibleCards} card(s) left; issuing THE RESET");
                 _main.UseReset();
                 _phase = Phase.WaitingForVerdict;
                 break;
@@ -206,6 +272,44 @@ public sealed partial class SmokeTest : Node
                 GetTree().Quit(0);
                 break;
         }
+    }
+
+    /// <summary>
+    /// A raised prayer shows as a card that says what Core says, sits inside the map area of the 1280×720 canvas and
+    /// stays clear of the top bar, the side panel and the open villager board.
+    /// </summary>
+    private void CheckPrayerCard(Spg.Core.Simulation sim)
+    {
+        var prayers = _main.Hud.Prayers;
+        var open = sim.State.Petitions;
+        if (prayers.VisibleCards != open.Count)
+        {
+            throw new InvalidOperationException($"{open.Count} open prayers but {prayers.VisibleCards} cards");
+        }
+
+        if (prayers.CardPetitionId(0) != open[0].Id || prayers.CardTitle(0) != open[0].Title)
+        {
+            throw new InvalidOperationException($"card shows '{prayers.CardTitle(0)}', Core says '{open[0].Title}'");
+        }
+
+        var view = GetViewport().GetVisibleRect().Size;
+        var board = _main.Hud.Board.GetGlobalRect();
+        for (var i = 0; i < prayers.VisibleCards; i++)
+        {
+            var rect = prayers.CardRect(i);
+            if (rect.Position.X < 0 || rect.Position.Y < Hud.TopBarHeight || rect.End.X > view.X - Hud.SidePanelWidth || rect.End.Y > view.Y || rect.Size.X > PetitionPanel.CardWidth + 1)
+            {
+                throw new InvalidOperationException($"prayer card {i} at {rect} leaves the map area of a {view.X:0}×{view.Y:0} canvas");
+            }
+
+            if (rect.Intersects(board))
+            {
+                throw new InvalidOperationException($"prayer card {i} at {rect} covers the villager board at {board}");
+            }
+        }
+
+        var first = prayers.CardRect(0);
+        Print($"prayer card fits: \"{open[0].Title}\" – {open[0].Detail} ({first.Size.X:0}×{first.Size.Y:0} px at ({first.Position.X:0}, {first.Position.Y:0})), year {sim.Clock.YearAt(sim.State.Tick) + 1}, population {sim.State.Population}");
     }
 
     /// <summary>The top bar must fit the base 1280×720 viewport (1920×1080 scales the same layout up).</summary>

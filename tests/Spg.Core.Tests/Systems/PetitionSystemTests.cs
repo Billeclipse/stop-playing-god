@@ -1,0 +1,416 @@
+using Spg.Core.Commands;
+using Spg.Core.Config;
+using Spg.Core.Events;
+using Spg.Core.Judgment;
+using Spg.Core.Laws;
+using Spg.Core.Model;
+using Spg.Core.Runs;
+using Spg.Core.Serialization;
+using Spg.Core.Systems;
+using Spg.Core.Tests.Support;
+
+namespace Spg.Core.Tests.Systems;
+
+/// <summary>Prayers: when they are raised, what makes one a need, what granting and ignoring do.</summary>
+public sealed class PetitionSystemTests
+{
+    /// <summary>Prayers from the first tick, no population floor.</summary>
+    private static GameConfig Eager(Func<PetitionsConfig, PetitionsConfig>? tweak = null)
+    {
+        var petitions = TestConfig.Default.Petitions with { FirstAfterYears = 0, MinPopulation = 0 };
+        return TestConfig.Default with { Petitions = tweak?.Invoke(petitions) ?? petitions };
+    }
+
+    /// <summary>A world whose random always rolls 0: the first possible kind, a whim whenever one is possible, the first petitioner.</summary>
+    private static TestWorld World(GameConfig? config = null) => new(config ?? Eager(), new FixedRandom(0));
+
+    private static Petition Raise(TestWorld w)
+    {
+        w.Run(new PetitionSystem());
+        return Assert.Single(w.State.Petitions);
+    }
+
+    private static Villager Crowded(TestWorld w, int residents = 6)
+    {
+        var house = w.AddHouse();
+        var first = w.AddVillager(homeId: house.Id);
+        for (var i = 1; i < residents; i++)
+        {
+            w.AddVillager(homeId: house.Id);
+        }
+
+        return first;
+    }
+
+    [Fact]
+    public void NoPrayer_BeforeTheFirstYears_OrBelowTheMinimumPopulation()
+    {
+        var early = new TestWorld(random: new FixedRandom(0));
+        Crowded(early, 10);
+        early.Run(new PetitionSystem());
+        Assert.Empty(early.State.Petitions);
+
+        var small = World(Eager(p => p with { MinPopulation = 50 }));
+        Crowded(small);
+        small.Run(new PetitionSystem());
+        Assert.Empty(small.State.Petitions);
+    }
+
+    [Fact]
+    public void ACrowdedHouse_PraysForAHouse_AndThatIsANeed()
+    {
+        var w = World();
+        var first = Crowded(w);
+        var prayer = Raise(w);
+        Assert.Equal(PetitionKind.House, prayer.Kind);
+        Assert.True(prayer.Deserved);
+        Assert.Equal(first.Id, prayer.VillagerId);
+        Assert.Equal(w.Config.Petitions.HouseCost, prayer.Cost);
+        Assert.Equal("6 live in their house for 5.", prayer.Detail);
+        Assert.Contains(first.FullName, prayer.Title, StringComparison.Ordinal);
+        Assert.Single(w.EventsOf<PetitionRaised>());
+    }
+
+    [Fact]
+    public void AGreedyVillagerWithRoom_PraysForAHouse_AndThatIsAWhim()
+    {
+        var w = World();
+        var house = w.AddHouse();
+        w.AddVillager(homeId: house.Id, setup: v => v.Traits.Greed = 0.9);
+        var prayer = Raise(w);
+        Assert.Equal(PetitionKind.House, prayer.Kind);
+        Assert.False(prayer.Deserved);
+        Assert.Equal("1 live in their house for 5.", prayer.Detail);
+    }
+
+    [Fact]
+    public void NoHousePrayer_WhenTheValleyIsFull()
+    {
+        var w = World();
+        var crowded = Crowded(w);
+        foreach (var plot in w.Ctx.Layout.HousePlots)
+        {
+            w.State.Houses.Add(new House { Id = w.State.NextHouseId++, Capacity = 5, Tile = plot });
+        }
+
+        w.Run(new PetitionSystem());
+        Assert.DoesNotContain(w.State.Petitions, p => p.Kind == PetitionKind.House);
+        Assert.NotNull(crowded);
+    }
+
+    [Fact]
+    public void AHungryVillager_PraysForFood_AsANeed_AFedGreedyOne_AsAWhim()
+    {
+        var hungry = World();
+        hungry.AddVillager(setup: v => v.Needs.Hunger = 70);
+        var need = Raise(hungry);
+        Assert.Equal(PetitionKind.Food, need.Kind);
+        Assert.True(need.Deserved);
+        Assert.Equal(hungry.Config.DivinePower.BlessCost, need.Cost);
+        Assert.Equal("Hunger 70 of 100.", need.Detail);
+
+        var greedy = World();
+        greedy.AddVillager(setup: v => v.Traits.Greed = 0.9);
+        var whim = Raise(greedy);
+        Assert.Equal(PetitionKind.Food, whim.Kind);
+        Assert.False(whim.Deserved);
+    }
+
+    [Fact]
+    public void ARecentLawBreaker_AsksToLiftThatLaw_AsAWhim_AnUnhappyKeeper_AsANeed()
+    {
+        var breaker = World();
+        breaker.State.ActiveLaws.Add(WorshipLaw.Key);
+        breaker.AddVillager(setup: v => { v.LastLawBroken = WorshipLaw.Key; v.LastLawBrokenTick = 0; v.LawsBroken = 1; });
+        var whim = Raise(breaker);
+        Assert.Equal(PetitionKind.Repeal, whim.Kind);
+        Assert.Equal(WorshipLaw.Key, whim.Law);
+        Assert.False(whim.Deserved);
+        Assert.Equal(0, whim.Cost);
+
+        var keeper = World();
+        keeper.State.ActiveLaws.Add(RestDayLaw.Key);
+        keeper.AddVillager(setup: v => v.Needs.Happiness = 20);
+        var need = Raise(keeper);
+        Assert.Equal(PetitionKind.Repeal, need.Kind);
+        Assert.Equal(RestDayLaw.Key, need.Law);
+        Assert.True(need.Deserved);
+        Assert.Contains("Rest Day", need.Title, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NobodyWithAnythingToAsk_MeansNoPrayer_AndChildrenNeverPray()
+    {
+        var w = World();
+        w.AddVillager();
+        w.AddVillager(ageYears: 5, setup: v => { v.Needs.Hunger = 90; v.Traits.Greed = 1; });
+        w.Run(new PetitionSystem());
+        Assert.Empty(w.State.Petitions);
+        Assert.True(w.State.NextPetitionTick > w.State.Tick);
+    }
+
+    [Fact]
+    public void NeverMoreThanMaxOpen_AndOnePrayerPerVillager()
+    {
+        var w = World(Eager(p => p with { MeanIntervalYears = 0.01, IntervalJitter = 0 }));
+        for (var i = 0; i < 6; i++)
+        {
+            w.AddVillager(setup: v => v.Traits.Greed = 0.9);
+        }
+
+        var system = new PetitionSystem();
+        for (var tick = 0; tick < 40; tick++)
+        {
+            w.State.Tick = tick;
+            w.Run(system);
+        }
+
+        Assert.Equal(w.Config.Petitions.MaxOpen, w.State.Petitions.Count);
+        Assert.Equal(w.State.Petitions.Count, w.State.Petitions.Select(p => p.VillagerId).Distinct().Count());
+    }
+
+    [Fact]
+    public void AnUnansweredNeed_Lapses_AndCostsTheHouseholdHappinessAndFaith()
+    {
+        var w = World();
+        var first = Crowded(w);
+        var prayer = Raise(w);
+        var housemate = w.State.Villagers[1];
+        var outsider = w.AddVillager();
+        var cfg = w.Config.Petitions;
+
+        w.State.Tick = prayer.ExpiresTick - 1;
+        w.Run(new PetitionSystem());
+        Assert.Contains(prayer, w.State.Petitions);
+        Assert.Empty(w.EventsOf<PetitionLapsed>());
+
+        w.State.Tick = prayer.ExpiresTick;
+        w.Run(new PetitionSystem());
+        Assert.DoesNotContain(prayer, w.State.Petitions);
+        var lapsed = Assert.Single(w.EventsOf<PetitionLapsed>());
+        Assert.True(lapsed.Deserved);
+        Assert.Contains(first.FullName, lapsed.Outcome, StringComparison.Ordinal);
+        Assert.Equal(60 - cfg.LapsedNeedHappinessLoss, first.Needs.Happiness, 6);
+        Assert.Equal(0.5 - cfg.LapsedNeedFaithLoss, housemate.Traits.Faith, 6);
+        Assert.Equal(60, outsider.Needs.Happiness, 6);
+    }
+
+    [Fact]
+    public void AnIgnoredWhim_CostsLessThanAnIgnoredNeed()
+    {
+        var w = World();
+        var house = w.AddHouse();
+        var greedy = w.AddVillager(homeId: house.Id, setup: v => v.Traits.Greed = 0.9);
+        var prayer = Raise(w);
+        w.State.Tick = prayer.ExpiresTick;
+        w.Run(new PetitionSystem());
+        Assert.Equal(60 - w.Config.Petitions.LapsedWhimHappinessLoss, greedy.Needs.Happiness, 6);
+        Assert.True(w.Config.Petitions.LapsedWhimHappinessLoss < w.Config.Petitions.LapsedNeedHappinessLoss);
+    }
+
+    [Fact]
+    public void APrayerWhosePetitionerDied_OrWhoseLawIsGone_IsDroppedUnjudged()
+    {
+        var dead = World(Eager(p => p with { MeanIntervalYears = 50 }));
+        var petitioner = Crowded(dead);
+        Raise(dead);
+        dead.Ctx.RemoveVillager(petitioner);
+        dead.State.Tick = 1;
+        dead.Run(new PetitionSystem());
+        Assert.Empty(dead.State.Petitions);
+        Assert.Empty(dead.EventsOf<PetitionLapsed>());
+
+        var repealed = World(Eager(p => p with { MeanIntervalYears = 50 }));
+        repealed.State.ActiveLaws.Add(RestDayLaw.Key);
+        repealed.AddVillager(setup: v => v.Needs.Happiness = 20);
+        Raise(repealed);
+        repealed.State.ActiveLaws.Clear();
+        repealed.State.Tick = 1;
+        repealed.Run(new PetitionSystem());
+        Assert.Empty(repealed.State.Petitions);
+        Assert.Empty(repealed.EventsOf<PetitionLapsed>());
+    }
+
+    [Fact]
+    public void ALostTown_DoesNotPray()
+    {
+        var w = World();
+        Crowded(w);
+        Raise(w);
+        w.State.IsLost = true;
+        w.State.Tick = 1;
+        w.Run(new PetitionSystem());
+        Assert.Empty(w.State.Petitions);
+        Assert.Empty(w.EventsOf<PetitionLapsed>());
+    }
+
+    [Fact]
+    public void GrantingAHouse_BuildsItNow_SpendsPower_AndCheersTheHousehold()
+    {
+        var w = World();
+        var first = Crowded(w);
+        var prayer = Raise(w);
+        w.State.DivinePower = 100;
+        var houses = w.State.Houses.Count;
+
+        Assert.True(new GrantPetitionCommand(prayer.Id).Apply(w.Ctx));
+        Assert.Equal(houses + 1, w.State.Houses.Count);
+        Assert.Null(w.State.Construction);
+        Assert.Equal(100 - w.Config.Petitions.HouseCost, w.State.DivinePower, 6);
+        Assert.Empty(w.State.Petitions);
+        Assert.Single(w.EventsOf<HouseBuilt>());
+        Assert.True(Assert.Single(w.EventsOf<PetitionGranted>()).Deserved);
+        Assert.Equal(60 + w.Config.Petitions.GrantedHappiness, first.Needs.Happiness, 6);
+    }
+
+    [Fact]
+    public void GrantingWithoutEnoughPower_IsRejected_AndThePrayerStaysOpen()
+    {
+        var w = World();
+        Crowded(w);
+        var prayer = Raise(w);
+        w.State.DivinePower = 1;
+        Assert.False(new GrantPetitionCommand(prayer.Id).Apply(w.Ctx));
+        Assert.Contains(prayer, w.State.Petitions);
+        Assert.Single(w.EventsOf<CommandRejected>());
+        Assert.Empty(w.EventsOf<PetitionGranted>());
+    }
+
+    [Fact]
+    public void GrantingFood_IsABlessingThatWasAskedFor()
+    {
+        var w = World();
+        w.AddVillager(setup: v => v.Needs.Hunger = 70);
+        var prayer = Raise(w);
+        w.State.DivinePower = 100;
+        var food = w.State.Food;
+        Assert.True(new GrantPetitionCommand(prayer.Id).Apply(w.Ctx));
+        Assert.True(Assert.Single(w.EventsOf<BlessingGiven>()).Asked);
+        Assert.True(w.State.Food > food);
+        Assert.Equal(100 - w.Config.DivinePower.BlessCost, w.State.DivinePower, 6);
+    }
+
+    [Fact]
+    public void GrantingARepeal_IsADecreeThatWasAskedFor()
+    {
+        var w = World();
+        w.State.ActiveLaws.Add(RestDayLaw.Key);
+        w.AddVillager(setup: v => v.Needs.Happiness = 20);
+        var prayer = Raise(w);
+        Assert.True(new GrantPetitionCommand(prayer.Id).Apply(w.Ctx));
+        Assert.False(w.State.IsLawActive(RestDayLaw.Key));
+        var changed = Assert.Single(w.EventsOf<LawChanged>());
+        Assert.True(changed.Asked);
+        Assert.False(changed.Enabled);
+    }
+
+    [Fact]
+    public void GrantingAPrayerThatIsGone_IsRejected()
+    {
+        var w = World();
+        Assert.False(new GrantPetitionCommand(99).Apply(w.Ctx));
+        Assert.Single(w.EventsOf<CommandRejected>());
+    }
+
+    [Fact]
+    public void AnUnaskedBlessOrDecree_IsNotMarkedAsAsked()
+    {
+        var w = World();
+        w.State.DivinePower = 100;
+        new BlessCommand(new TilePos(1, 1)).Apply(w.Ctx);
+        new SetLawCommand(WorshipLaw.Key, true).Apply(w.Ctx);
+        Assert.False(Assert.Single(w.EventsOf<BlessingGiven>()).Asked);
+        Assert.False(Assert.Single(w.EventsOf<LawChanged>()).Asked);
+    }
+
+    /// <summary>Runs a real town until a prayer is open (prayers start after 12 years).</summary>
+    private static Simulation TownWithAnOpenPrayer(long seed, Func<Petition, bool>? want = null)
+    {
+        var sim = new Simulation(TestConfig.Default, seed);
+        var limit = sim.Clock.TicksPerYear * 40;
+        while (sim.State.Tick < limit && !sim.State.Petitions.Any(p => want?.Invoke(p) ?? true))
+        {
+            sim.Tick();
+        }
+
+        Assert.Contains(sim.State.Petitions, p => want?.Invoke(p) ?? true);
+        return sim;
+    }
+
+    [Fact]
+    public void TheLog_RecordsAGrantedHouseAsAnAskedAct_AndALapsedPrayerAsTheWorlds()
+    {
+        var sim = TownWithAnOpenPrayer(3, p => p.Kind == PetitionKind.House);
+        var prayer = sim.State.Petitions.First(p => p.Kind == PetitionKind.House);
+        sim.State.DivinePower = 100;
+        sim.Enqueue(new GrantPetitionCommand(prayer.Id));
+        sim.Tick();
+
+        var raise = Assert.Single(sim.State.Log.OfKind(TownActionKinds.Raise));
+        Assert.True(raise.HasTag(TownActionKinds.AskedTag));
+        var granted = Assert.Single(sim.State.Log.OfKind(TownActionKinds.Petition), r => r.Source == ActionSource.Player);
+        Assert.True(granted.HasTag(TownActionKinds.GrantedTag));
+        Assert.Equal(prayer.Deserved, granted.HasTag(TownActionKinds.NeedTag));
+        Assert.Equal(nameof(PetitionKind.House), granted.Subject);
+
+        var limit = sim.State.Tick + (sim.Clock.TicksPerYear * 20);
+        while (sim.State.Tick < limit && !sim.State.Log.OfKind(TownActionKinds.Petition).Any(r => r.Source == ActionSource.World))
+        {
+            sim.Tick();
+        }
+
+        var lapsed = sim.State.Log.OfKind(TownActionKinds.Petition).First(r => r.Source == ActionSource.World);
+        Assert.False(lapsed.HasTag(TownActionKinds.GrantedTag));
+        Assert.True(lapsed.HasTag(TownActionKinds.NeedTag) ^ lapsed.HasTag(TownActionKinds.WhimTag));
+    }
+
+    [Fact]
+    public void ALostTown_RejectsAGrant()
+    {
+        var sim = TownWithAnOpenPrayer(3);
+        var id = sim.State.Petitions[0].Id;
+        var rejected = new List<CommandRejected>();
+        sim.Events.Subscribe<CommandRejected>(rejected.Add);
+        sim.State.IsLost = true;
+        sim.Enqueue(new GrantPetitionCommand(id));
+        sim.Tick();
+        Assert.Equal(Simulation.NoLongerHeard, Assert.Single(rejected).Reason);
+        Assert.Empty(sim.State.Petitions);
+    }
+
+    [Fact]
+    public void SameSeed_SamePrayers_AndOpenPrayersSurviveSaveLoad()
+    {
+        var a = TownWithAnOpenPrayer(5);
+        var b = TownWithAnOpenPrayer(5);
+        Assert.Equal(TownStateSerializer.Serialize(a.State), TownStateSerializer.Serialize(b.State));
+
+        a.State.DivinePower = 100;
+        a.Enqueue(new GrantPetitionCommand(a.State.Petitions[0].Id));
+        var saved = TownStateSerializer.Serialize(a.State);
+        var resumed = Simulation.Restore(TestConfig.Default, TownStateSerializer.Deserialize(saved));
+        Assert.Equal(saved, TownStateSerializer.Serialize(resumed.State));
+        Assert.Equal(1, resumed.PendingCommands);
+
+        a.Run(600);
+        resumed.Run(600);
+        Assert.Equal(TownStateSerializer.Serialize(a.State), TownStateSerializer.Serialize(resumed.State));
+        Assert.Contains(resumed.State.Log.OfKind(TownActionKinds.Petition), r => r.HasTag(TownActionKinds.GrantedTag));
+    }
+
+    [Theory]
+    [InlineData(0, 0.3)]
+    [InlineData(4, 1.5)]
+    public void BadPrayerNumbers_AreReportedByValidation(double meanIntervalYears, double jitter)
+    {
+        var c = Eager(p => p with { MeanIntervalYears = meanIntervalYears, IntervalJitter = jitter });
+        Assert.Contains(c.Validate(), e => e.StartsWith("petitions.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void MissingPrayerTexts_AreReportedByValidation()
+    {
+        var c = Eager(p => p with { House = p.House with { Need = p.House.Need with { Speech = [] } } });
+        Assert.Contains(c.Validate(), e => e.Contains("petitions.house.need", StringComparison.Ordinal));
+    }
+}

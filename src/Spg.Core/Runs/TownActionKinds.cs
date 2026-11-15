@@ -20,6 +20,19 @@ public static class TownActionKinds
     public const string Defiance = "Defiance";
     public const string Extinction = "Extinction";
 
+    /// <summary>A house raised by the god (only ever in answer to a prayer).</summary>
+    public const string Raise = "Raise";
+
+    /// <summary>A prayer, granted (Player) or lapsed (World).</summary>
+    public const string Petition = "Petition";
+
+    public const string GrantedTag = "granted";
+    public const string NeedTag = "need";
+    public const string WhimTag = "whim";
+
+    /// <summary>On a Bless or Decree that answered a prayer.</summary>
+    public const string AskedTag = "asked";
+
     public const string GuiltyTag = "guilty";
     public const string OnlyCrimeTag = "only";
 }

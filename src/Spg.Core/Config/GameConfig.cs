@@ -36,6 +36,8 @@ public sealed record GameConfig
 
     public required DivinePowerConfig DivinePower { get; init; }
 
+    public required PetitionsConfig Petitions { get; init; }
+
     public required TargetsConfig Targets { get; init; }
 
     public required PresentationConfig Presentation { get; init; }

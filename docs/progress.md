@@ -895,6 +895,14 @@ ALL PLAYERS ON TARGET
 - **Phase A – design:** `docs/design-midgame.md` (D72). Prayers recommended; nothing built yet.
 - **Phase B – laws keyed by id (D73):** a law is one entry in `laws.definitions` plus one `ILawRule`; see "How to add
   a law" in the README. No behaviour change: 20-seed spiral and verdict reports identical before and after.
+- **Phase C – prayers v1 (D74, 2026-11-16):** from year 12 a villager prays about every 4 years (≈ 41 s at Normal)
+  for a house, food or the repeal of a law; at most two cards are open, each for 2.5 years. Grant on the card, or let
+  it lapse. A hidden Listening criterion scores needs answered against whims granted. House prayers were added to the
+  design's Food + Repeal because the town is never hungry (D74). 20 seeds: ignoring everything and granting
+  everything are both Ambiguous, granting real needs wins; spiral medians 9.7–11.0 min. 290 tests, SmokeTest grants
+  a prayer through the card.
+  - Thin: the all-ignoring steward scores 0.21 against a Win line of 0.25.
+  - Not built: Mercy and Enact prayers, a key for Grant, counting a manual Bless as an answer.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

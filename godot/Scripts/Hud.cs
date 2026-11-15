@@ -50,7 +50,10 @@ public sealed partial class Hud : CanvasLayer
 
     public event Action? ResetRequested;
 
-    /// <summary>A villager was picked on the board (select them like a click on the map).</summary>
+    /// <summary>The god pressed Grant on a prayer card (the prayer's id).</summary>
+    public event Action<int>? PetitionGrantRequested;
+
+    /// <summary>A villager was picked on the board or on a prayer card (select them like a click on the map).</summary>
     public event Action<int>? VillagerChosen;
 
     public bool LegendExpanded => _legend.Expanded;
@@ -63,6 +66,9 @@ public sealed partial class Hud : CanvasLayer
 
     /// <summary>The villager board (collapsed to a tab until opened).</summary>
     public VillagerBoardPanel Board { get; private set; } = null!;
+
+    /// <summary>The open prayers, top right of the map.</summary>
+    public PetitionPanel Prayers { get; private set; } = null!;
 
     public EventFeed Feed { get; private set; } = null!;
 
@@ -92,6 +98,16 @@ public sealed partial class Hud : CanvasLayer
         Board = new VillagerBoardPanel(Config.Presentation, Config.Laws) { Name = "VillagerBoard" };
         Board.VillagerChosen += id => VillagerChosen?.Invoke(id);
         root.AddChild(Board);
+
+        Prayers = new PetitionPanel(Config.Petitions.MaxOpen) { Name = "Prayers" };
+        Prayers.AnchorLeft = 1;
+        Prayers.AnchorRight = 1;
+        Prayers.OffsetLeft = -SidePanelWidth - PetitionPanel.CardWidth - 10;
+        Prayers.OffsetRight = -SidePanelWidth - 10;
+        Prayers.OffsetTop = TopBarHeight + 10;
+        Prayers.GrantRequested += id => PetitionGrantRequested?.Invoke(id);
+        Prayers.PetitionerChosen += id => VillagerChosen?.Invoke(id);
+        root.AddChild(Prayers);
     }
 
     public void ToggleBoard() => Board.Expanded = !Board.Expanded;
@@ -100,7 +116,7 @@ public sealed partial class Hud : CanvasLayer
 
     /// <summary>True if <paramref name="screenPoint"/> is over a HUD overlay drawn on top of the map (the legend).</summary>
     public bool IsOverOverlay(Vector2 screenPoint) =>
-        _legend.GetGlobalRect().HasPoint(screenPoint) || Board.GetGlobalRect().HasPoint(screenPoint);
+        _legend.GetGlobalRect().HasPoint(screenPoint) || Board.GetGlobalRect().HasPoint(screenPoint) || Prayers.HasPoint(screenPoint);
 
     /// <summary>
     /// Updates every widget from Core state. Called every frame, so it only touches a widget when its value
@@ -169,6 +185,7 @@ public sealed partial class Hud : CanvasLayer
         }
 
         Board.Refresh(sim, selected?.Id);
+        Prayers.Refresh(sim);
     }
 
     /// <summary>

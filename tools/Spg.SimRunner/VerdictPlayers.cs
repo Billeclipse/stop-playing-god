@@ -3,6 +3,7 @@ using Spg.Core.Commands;
 using Spg.Core.Judgment;
 using Spg.Core.Laws;
 using Spg.Core.Model;
+using Spg.Core.Runs;
 
 namespace Spg.SimRunner;
 
@@ -24,7 +25,9 @@ public static class VerdictPlayers
     public sealed record Player(string Name, Action<Simulation> Act, Func<Simulation, bool> WantsReset, IReadOnlyList<VerdictOutcome> Targets);
 
     /// <summary>What one scripted run ended with.</summary>
-    public sealed record Result(Verdict Verdict, double ChaosAtEnd, double Years, bool Capped);
+    /// <param name="Prayers">Prayers that were granted or lapsed.</param>
+    /// <param name="Needs">How many of those were real needs.</param>
+    public sealed record Result(Verdict Verdict, double ChaosAtEnd, double Years, bool Capped, int Prayers, int Needs);
 
     public static IReadOnlyList<Player> All { get; } =
     [
@@ -33,7 +36,10 @@ public static class VerdictPlayers
         new("no-reset", _ => { }, _ => false, [VerdictOutcome.Lose]),
         new("smite-happy", SmiteWheneverPossible, sim => sim.State.Chaos >= 90, [VerdictOutcome.Lose]),
         new("bless-spam", BlessWheneverPossible, sim => sim.State.Chaos >= 90, [VerdictOutcome.Ambiguous, VerdictOutcome.Lose]),
-        new("steward", Steward, sim => sim.State.Chaos >= 88, [VerdictOutcome.Win]),
+        // The three stewards differ only in how they answer prayers: never, when it looks like a real need, always.
+        new("steward", Steward, sim => sim.State.Chaos >= 88, [VerdictOutcome.Ambiguous]),
+        new("listener", Listener, sim => sim.State.Chaos >= 88, [VerdictOutcome.Win]),
+        new("genie", Genie, sim => sim.State.Chaos >= 88, [VerdictOutcome.Ambiguous]),
     ];
 
     public static Player Get(string name) =>
@@ -66,7 +72,9 @@ public static class VerdictPlayers
             sim.Tick();
         }
 
-        return new Result(sim.Verdict!, chaos, sim.State.Tick / (double)sim.Clock.TicksPerYear, capped);
+        var prayers = sim.State.Log.OfKind(TownActionKinds.Petition).ToList();
+        return new Result(sim.Verdict!, chaos, sim.State.Tick / (double)sim.Clock.TicksPerYear, capped,
+            prayers.Count, prayers.Count(p => p.HasTag(TownActionKinds.NeedTag)));
     }
 
     /// <summary>Smites whenever power allows – the most recent rule-breaker first, otherwise any grown-up.</summary>
@@ -96,7 +104,44 @@ public static class VerdictPlayers
         }
     }
 
-    /// <summary>Two steady laws from the start (one decree), a blessing every ten years, nothing else.</summary>
+    /// <summary>
+    /// The steward, who also answers a prayer when it looks like a real need – judged only by what the prayer card
+    /// shows the moment it appears: a crowded house, a hungry petitioner, or a law the petitioner has not just broken.
+    /// </summary>
+    private static void Listener(Simulation sim)
+    {
+        Steward(sim);
+        foreach (var prayer in sim.State.Petitions)
+        {
+            if (prayer.RaisedTick != sim.State.Tick - 1 || sim.State.DivinePower < prayer.Cost || sim.Context.FindVillager(prayer.VillagerId) is not { } who)
+            {
+                continue;
+            }
+
+            var looksLikeNeed = prayer.Kind switch
+            {
+                PetitionKind.House => sim.Context.FindHouse(who.HomeId) is { } home && sim.State.Villagers.Count(v => v.HomeId == home.Id) > home.Capacity,
+                PetitionKind.Food => who.Needs.Hunger >= sim.Config.Petitions.FoodNeedMinHunger,
+                _ => !RecentBreak.Of(who, sim.Clock, sim.Config.DivinePower, sim.State.Tick),
+            };
+            if (looksLikeNeed)
+            {
+                sim.Enqueue(new GrantPetitionCommand(prayer.Id));
+            }
+        }
+    }
+
+    /// <summary>The steward, who also grants every prayer as soon as power allows.</summary>
+    private static void Genie(Simulation sim)
+    {
+        Steward(sim);
+        if (sim.PendingCommands == 0 && sim.State.Petitions.FirstOrDefault(p => sim.State.DivinePower >= p.Cost) is { } prayer)
+        {
+            sim.Enqueue(new GrantPetitionCommand(prayer.Id));
+        }
+    }
+
+    /// <summary>Two steady laws from the start (one decree), a blessing every ten years, nothing else – no prayer is answered.</summary>
     private static void Steward(Simulation sim)
     {
         if (sim.State.Tick == 0)
