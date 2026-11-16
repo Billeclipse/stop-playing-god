@@ -1235,11 +1235,14 @@ Item 5 of the cleanup had two parts. The first is in; the second was built, meas
 - **Decision:** stop, as instructed, rather than pick which target to give up. The change is not in this commit. Keeping
   the opening above 10 with build-ahead would need the chaos weights retuned (the whole spiral moves), or an
   exception for the First Two (a different rule from the one asked for).
-- **Options, for the next round:** (1) take build-ahead and accept a calm first six minutes – change the pacing test on
-  purpose and re-derive the prayer balance (more needs from Food / Repeal, or prayers starting later); (2) build ahead
-  only from the third house on, so the founders' crowded years stay (the opening survives; the mid-game still loses
-  its crowding and with it most needs); (3) leave it: builders already start the day anyone is above capacity and
-  scale with the shortage (D63, D69).
+- **Options that were on the table:** (1) take build-ahead and accept a calm first six minutes – change the pacing
+  test on purpose and re-derive the prayer balance (more needs from Food / Repeal, or prayers starting later);
+  (2) build ahead only from the third house on, so the founders' crowded years stay (the opening survives; the
+  mid-game still loses its crowding and with it most needs); (3) leave it: builders already start the day anyone is
+  above capacity and scale with the shortage (D63, D69).
+- **Decided (2026-11-16, by the project owner, after seeing the numbers above): (3) – build-ahead is left out of
+  v0.1.** Builders stay as they are. If it comes back later it has to come with its own answer for the opening and
+  for where real prayer needs come from; it is not a tuning change.
 
 **Final reports after D76–D80 (20 seeds, run once at the end)**
 ```
