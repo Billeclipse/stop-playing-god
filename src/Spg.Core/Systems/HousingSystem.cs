@@ -85,8 +85,9 @@ public sealed class HousingSystem : ISimulationSystem
 
     private static void MaybeWandererArrives(SimContext ctx, int lonely, List<Villager> women, List<Villager> men)
     {
+        // Nobody settles in a lost town (and the last lonely survivor must not keep drawing newcomers to it).
         var cfg = ctx.Config.Immigration;
-        if (lonely == 0 || ctx.State.Villagers.Count >= cfg.MaxPopulation || !ctx.Random.Chance(cfg.DailyChance))
+        if (ctx.State.IsLost || lonely == 0 || ctx.State.Villagers.Count >= cfg.MaxPopulation || !ctx.Random.Chance(cfg.DailyChance))
         {
             return;
         }

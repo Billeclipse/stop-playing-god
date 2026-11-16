@@ -67,6 +67,30 @@ public sealed class ChaosSystemTests
     }
 
     [Fact]
+    public void ALostTown_StaysAtTheLostLevel_HoweverQuietItGets()
+    {
+        // One calm, fed, happy survivor: the target is near zero, and chaos used to drift down to it.
+        var w = new TestWorld();
+        w.AddVillager(homeId: w.AddHouse().Id, setup: v => { v.Needs.Hunger = 0; v.Needs.Happiness = 90; });
+        var lost = w.Config.Chaos.LostLevel;
+        w.Ctx.BeginTick();
+        Assert.True(ChaosSystem.Target(w.Ctx) < 10, $"target {ChaosSystem.Target(w.Ctx):F1}");
+        w.State.Chaos = lost;
+        w.State.IsLost = true;
+        w.State.ChaosBand = w.Config.Chaos.Thresholds.Count - 1;
+        for (var i = 0; i < 500; i++)
+        {
+            w.Run(new ChaosSystem());
+            w.State.Tick++;
+        }
+
+        Assert.True(w.State.IsLost);
+        Assert.Equal(lost, w.State.Chaos);
+        Assert.Equal(500, w.State.LostTicks);
+        Assert.Empty(w.EventsOf<ChaosThresholdCrossed>());
+    }
+
+    [Fact]
     public void Chaos_DriftsGradually()
     {
         var w = CrowdedHungryTown();

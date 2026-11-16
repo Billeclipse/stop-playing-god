@@ -84,4 +84,20 @@ public sealed class HousingSystemTests
         Assert.Equal(3, w.State.Villagers.Count);
         Assert.Single(w.EventsOf<VillagerArrived>());
     }
+
+    [Fact]
+    public void NobodySettles_InALostTown()
+    {
+        // Otherwise the last lonely survivor keeps drawing newcomers and the town never ends.
+        var config = AlwaysPair() with { Immigration = TestConfig.Default.Immigration with { DailyChance = 1 } };
+        var w = new TestWorld(config);
+        var home = w.AddHouse().Id;
+        w.AddVillager(Sex.Female, homeId: home, setup: x => x.MotherId = 99);
+        w.AddVillager(Sex.Male, homeId: home, setup: x => x.MotherId = 99);
+        w.State.IsLost = true;
+        w.SetTime(1, 0);
+        w.Run(new HousingSystem());
+        Assert.Equal(2, w.State.Villagers.Count);
+        Assert.Empty(w.EventsOf<VillagerArrived>());
+    }
 }

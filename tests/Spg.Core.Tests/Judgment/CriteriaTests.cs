@@ -210,6 +210,38 @@ public sealed class CriteriaTests
     }
 
     [Fact]
+    public void Timing_ATownLeftToTearItselfApart_IsNotChosen_AndTheYearsItSufferedCountToo()
+    {
+        var f = new JudgmentFixture();
+        f.Metrics["chaosAtEnd"] = 100;
+        f.Metrics["yearsSufferingAfterLost"] = 13;
+        var r = new ResetTimingCriterion(C.Timing).Evaluate(f.Build());
+        Assert.Equal(-1, r.Score);
+        Assert.False(r.ForcesLose);
+        Assert.Equal(C.Timing.NotChosenText, r.Reasons[0]);
+        Assert.Equal("You watched them suffer for 13 years after the town was lost.", r.Reasons[1]);
+    }
+
+    [Fact]
+    public void Timing_WaitingItOut_NeverBeatsALateReset()
+    {
+        // Without the suffering penalty on "not chosen", a Reset after nine lost years scored below never resetting.
+        for (var years = 0.0; years <= 20; years += 0.5)
+        {
+            double Score(bool reset)
+            {
+                var f = new JudgmentFixture();
+                f.Metrics["endedByReset"] = reset ? 1 : 0;
+                f.Metrics["chaosAtEnd"] = 100;
+                f.Metrics["yearsSufferingAfterLost"] = years;
+                return new ResetTimingCriterion(C.Timing).Evaluate(f.Build()).Score;
+            }
+
+            Assert.True(Score(false) <= Score(true), $"after {years} lost years: not chosen {Score(false):F2}, Reset {Score(true):F2}");
+        }
+    }
+
+    [Fact]
     public void ReasonText_FormatsNumbersInvariantly()
     {
         Assert.Equal("3.5 and 2", ReasonText.Format("{a} and {b}", ("a", 3.5), ("b", 2.0)));

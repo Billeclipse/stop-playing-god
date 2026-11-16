@@ -24,7 +24,10 @@ public sealed record ResetTimingConfig
     /// </summary>
     public required double ForceLoseBelowChaos { get; init; }
 
-    /// <summary>Score when the run ended without the player choosing (e.g. extinction).</summary>
+    /// <summary>
+    /// Score when the run ended without the player choosing (the town died out), before
+    /// <see cref="SufferingPenaltyPerYear"/> for the years it was left lost.
+    /// </summary>
     public required double NotChosenScore { get; init; }
 
     public required string NotChosenText { get; init; }

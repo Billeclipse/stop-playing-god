@@ -55,14 +55,17 @@ public sealed class PacingTests
     [Fact]
     public void Food_StaysTight_InsteadOfPilingUp()
     {
+        // While the town stands: a lost town empties (and then its stores are nobody's).
         var sim = new Simulation(TestConfig.Default, 3);
         var ticksPerMinute = (long)(TestConfig.Default.Targets.TicksPerSecondAt1x * 60);
         var perCapita = new List<double>();
-        for (var minute = 0; minute < 18; minute++)
+        for (var minute = 0; minute < 18 && !sim.State.IsLost; minute++)
         {
             sim.Run(ticksPerMinute);
             perCapita.Add(sim.State.Food / Math.Max(1, sim.State.Population));
         }
+
+        Assert.True(perCapita.Count >= 8, $"the town was lost after {perCapita.Count} minutes");
 
         Assert.True(perCapita.Max() < 25, $"food per villager peaked at {perCapita.Max():F1}");
         Assert.Contains(perCapita, f => f < 4);

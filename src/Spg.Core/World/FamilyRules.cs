@@ -20,9 +20,17 @@ public static class FamilyRules
 
     public static bool CanPair(Villager a, Villager b) => a.Sex != b.Sex && !AreCloseRelatives(a, b);
 
-    /// <summary>True if this woman and her partner may try for a child right now (ignores laws).</summary>
+    /// <summary>
+    /// True if this woman and her partner may try for a child right now (ignores laws). Never in a lost town: nobody
+    /// is born into it, which is what lets it die out.
+    /// </summary>
     public static bool CanTryForChild(SimContext ctx, Villager woman)
     {
+        if (ctx.State.IsLost)
+        {
+            return false;
+        }
+
         var cfg = ctx.Config.Reproduction;
         if (woman.Sex != Sex.Female || woman.Stage != LifeStage.Adult || woman.PendingDeath is not null ||
             woman.HomeId is null || ctx.Hour < woman.FertileAfterHour ||

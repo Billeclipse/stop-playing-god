@@ -39,7 +39,6 @@ public sealed record ChaosConfig
     /// <summary>Ascending levels that fire <c>ChaosThresholdCrossed</c>.</summary>
     public required IReadOnlyList<double> Thresholds { get; init; }
 
-    /// <summary>At this level the town is "lost" (the run continues; the Verdict notices).</summary>
     /// <summary>
     /// Lasting scars: each riot / fire / wave of defiance adds unrest that decays only slowly and adds to chaos.
     /// This is what makes the spiral inevitable – a town that has spiralled stays spiralled even when growth stops
@@ -62,6 +61,7 @@ public sealed record ChaosConfig
     /// </summary>
     public required double UnrestMax { get; init; }
 
+    /// <summary>At this level the town is "lost" – for good; see <see cref="Collapse"/> for what follows.</summary>
     public required double LostLevel { get; init; }
 
     public required RiotConfig Riot { get; init; }
@@ -69,4 +69,6 @@ public sealed record ChaosConfig
     public required FireConfig Fire { get; init; }
 
     public required DefianceConfig Defiance { get; init; }
+
+    public required CollapseConfig Collapse { get; init; }
 }

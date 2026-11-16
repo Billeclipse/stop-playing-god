@@ -4,7 +4,8 @@ namespace Spg.Core.Systems;
 
 /// <summary>
 /// Computes the town's chaos from crowding, hunger, recent law breaks and unhappiness, lets it drift toward
-/// that target, and announces threshold crossings (and the moment the town is lost).
+/// that target, and announces threshold crossings (and the moment the town is lost). Once lost, chaos stays at the
+/// lost level: the town that follows is emptying, and its quiet is not peace.
 /// </summary>
 public sealed class ChaosSystem : ISimulationSystem
 {
@@ -21,9 +22,18 @@ public sealed class ChaosSystem : ISimulationSystem
             state.Unrest *= 1 - cfg.UnrestDecayPerDay;
         }
 
-        var target = Math.Clamp(Target(ctx), 0, 100);
-        var step = cfg.DriftPerHour * h;
-        state.Chaos = Math.Clamp(state.Chaos + Math.Clamp(target - state.Chaos, -step, step), 0, 100);
+        if (state.IsLost)
+        {
+            // Lost for good: fewer people would read as a calmer town, the riots would stop and the last few would
+            // linger for decades. Chaos no longer follows the town – it stays where it fell.
+            state.Chaos = Math.Max(state.Chaos, cfg.LostLevel);
+        }
+        else
+        {
+            var target = Math.Clamp(Target(ctx), 0, 100);
+            var step = cfg.DriftPerHour * h;
+            state.Chaos = Math.Clamp(state.Chaos + Math.Clamp(target - state.Chaos, -step, step), 0, 100);
+        }
 
         UpdateBand(ctx);
 
@@ -33,7 +43,7 @@ public sealed class ChaosSystem : ISimulationSystem
     /// <summary>
     /// Latch: lost at <c>lostLevel</c>, and lost for good – they no longer hear the god (commands other than THE RESET
     /// are rejected), so there is nothing left to recover with. Suffering (<see cref="Model.TownState.LostTicks"/>)
-    /// counts every tick after that.
+    /// counts every tick after that, and the same count drives the collapse (<see cref="ChaosEventSystem.CollapseFactor"/>).
     /// </summary>
     public static void UpdateLost(SimContext ctx)
     {

@@ -925,6 +925,14 @@ ALL PLAYERS ON TARGET
   the card goes to the map under it. The petitioner's light is drawn on screen (never below 8 px, not dimmed at
   night). `petitions.maxOpen` is removed: the timing only ever allowed one open prayer, and the number of cards now
   follows from the timing (`MaxOpenAtOnce`). 323 tests; SmokeTest checks click-through, Find and the light.
+- **A lost town ends by itself (D80):** no births, no newcomers, chaos stays at 100, riots and fires 12 % deadlier
+  every day. 20 seeds: gone a median 2.4 min after the fall (2.2–2.6). The Verdict says "not chosen" (Timing −1, never
+  better than a late Reset). New `--report collapse`. 333 tests.
+- **Not done – builders building ahead (D80):** built as asked, measured, taken out. It empties the founders' crowded
+  house at once (peak chaos in minutes 1–3: 17.7 → 6.4 against a target above 10; chaos 0 in minutes 3–5) and halves
+  the real needs behind House prayers (3.5 → 1.8 a run; the silencer wins 4/20 seeds again). Needs a decision.
+- **Final reports (20 seeds):** all nine scripted players on target; spiral medians 9.7 / 10.9 / 11.0 / 10.2 min,
+  unchanged. Tables in D80.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

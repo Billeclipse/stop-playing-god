@@ -35,6 +35,10 @@ Pacing report (what the player sees each real minute at 1x, medians over seeds):
 dotnet run --project tools/Spg.SimRunner -- --report minutes --seed 1 --seeds 9 --minutes 25 --laws none
 ```
 Scripted players for checking the Verdict: `--strategy none|smite|meddle`.
+Collapse report (a god who never resets: how long after the town is lost has it ended by itself?):
+```bash
+dotnet run --project tools/Spg.SimRunner -- --report collapse --seed 1 --seeds 20 --years 100
+```
 Verdict report (nine scripted play styles over many seeds: outcome counts and mean score per criterion):
 ```bash
 dotnet run --project tools/Spg.SimRunner -- --report verdict --seed 1 --seeds 20
@@ -94,7 +98,9 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
   Builders are called when someone can't be fitted in and more join as the shortage grows – they keep up until the
   valley runs out of land. Free plots are drawn faintly on the map; once they are gone, people only crowd in.
 - Chaos rises from the first minutes and always wins in the end – typically past 75 within 8–12 minutes at 1x.
-  When you've had enough, click **THE RESET** twice. Only then are you judged.
+  When you've had enough, click **THE RESET** twice. Only then are you judged – or when a lost town you would not
+  end has torn itself apart: nobody is born there any more, the riots get deadlier by the day, and two or three
+  minutes later nobody is left.
 - Finished runs are saved as JSON under `user://runs/`.
 
 Headless checks:

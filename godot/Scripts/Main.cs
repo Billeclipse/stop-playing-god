@@ -479,7 +479,14 @@ public sealed partial class Main : Node2D
                 feed.Add($"Chaos rises past {e.Level:0}.", Palette.Warning);
             }
         });
-        s.On<TownLost>(_ => feed.Add($"The town is lost. {Hud.NoLongerHeard} Only THE RESET remains.", Palette.Warning));
+        s.On<TownLost>(_ => feed.Add($"The town is lost. {Hud.NoLongerHeard} End it with THE RESET – or watch it tear itself apart.", Palette.Warning));
+        s.On<RunEnded>(e =>
+        {
+            if (e.Reason == RunEndReason.Extinction)
+            {
+                feed.Add("Nobody is left.", Palette.Warning);
+            }
+        });
         s.On<VerdictDelivered>(e =>
         {
             var path = RunArchive.Save(e.Summary);

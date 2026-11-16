@@ -69,7 +69,11 @@
     "lostLevel": 100,
     "riot":     { "minChaos": 50, "dailyChance": 0.4, "happinessLoss": 25, "deathChance": 0.01, "foodLoss": 0.15 },
     "fire":     { "minChaos": 65, "dailyChance": 0.35, "happinessLoss": 30, "deathChance": 0.1, "foodLoss": 0.05 },
-    "defiance": { "minChaos": 80, "dailyChance": 0.5, "durationHours": 24, "breakChanceMultiplier": 2 }
+    "defiance": { "minChaos": 80, "dailyChance": 0.5, "durationHours": 24, "breakChanceMultiplier": 2 },
+    // A lost town ends by itself if the god does not end it: no births, no newcomers, chaos stays at lostLevel, and
+    // each day since it was lost multiplies the death chance of riots and fires by deathGrowthPerDay (capped at 1).
+    // 1.12: a riot's 1 % is certain death for every grown-up after ~41 days – gone 2–3 real minutes after the fall.
+    "collapse": { "deathGrowthPerDay": 1.12 }
   },
   "divinePower": {
     "start": 50, "max": 100, "baseRegenPerHour": 0.8, "regenPerFaithPerHour": 0.008,
@@ -127,7 +131,9 @@
     "growthPopulation": 100, "growthWithinYears": 45,
     // Spiral goal: a typical run passes spiralChaos within [spiralMinMinutes, spiralMaxMinutes] real minutes at 1x;
     // the founders' second house stands within secondHouseMaxMinutes. 1x = 7 hours a second (a year ≈ 10 s).
-    "ticksPerSecondAt1x": 7, "spiralChaos": 75, "spiralMinMinutes": 8, "spiralMaxMinutes": 12, "secondHouseMaxMinutes": 2.5
+    "ticksPerSecondAt1x": 7, "spiralChaos": 75, "spiralMinMinutes": 8, "spiralMaxMinutes": 12, "secondHouseMaxMinutes": 2.5,
+    // A town left alone after it was lost has died out collapseMinMinutes–collapseMaxMinutes later (median of seeds).
+    "collapseMinMinutes": 2, "collapseMaxMinutes": 3
   },
   "presentation": {
     // Speeds the player can pick (multipliers of ticksPerSecondAt1x), their names, and the slow-down while aiming at a villager.

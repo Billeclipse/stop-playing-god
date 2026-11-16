@@ -1,4 +1,6 @@
 using Spg.Core.Commands;
+using Spg.Core.Events;
+using Spg.Core.Judgment;
 using Spg.Core.Model;
 using Spg.Core.Tests.Support;
 
@@ -27,33 +29,83 @@ public sealed class BalanceTests
     }
 
     /// <summary>
-    /// Pillar 1: an untouched town that was lost must not calm down again – not when births stop (at the population
-    /// cap, or because every home is too crowded for more children) and houses and food catch up.
+    /// Pillar 1, to its end: an untouched town that was lost never calms down again – and if the god will not end it,
+    /// it ends by itself: nobody is born, the riots get deadlier, and within targets.collapseMinMinutes–MaxMinutes
+    /// nobody is left. The Verdict then says the end was not chosen. (It used to sit at the population cap forever.)
     /// </summary>
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public void UntouchedTown_StaysSpiralled_OnceLost(long seed)
+    [Fact]
+    public void ALostTown_LeftAlone_TearsItselfApart_WithinTheCollapseWindow_AndTheVerdictSaysNotChosen()
     {
         var config = TestConfig.Default;
-        var sim = new Simulation(config, seed);
-        var ticksPerMinute = (long)(config.Targets.TicksPerSecondAt1x * 60);
-        var lowestAfterLost = 100.0;
-        for (var minute = 0; minute < 40; minute++)
+        var targets = config.Targets;
+        var ticksPerMinute = targets.TicksPerSecondAt1x * 60;
+        var minutes = new List<double>();
+        foreach (var seed in Seeds)
         {
-            for (long t = 0; t < ticksPerMinute; t++)
+            var sim = new Simulation(config, seed);
+            var birthsAfterLost = 0;
+            var arrivalsAfterLost = 0;
+            sim.Events.Subscribe<VillagerBorn>(_ => birthsAfterLost += sim.State.IsLost ? 1 : 0);
+            sim.Events.Subscribe<VillagerArrived>(_ => arrivalsAfterLost += sim.State.IsLost ? 1 : 0);
+            var lowestAfterLost = 100.0;
+            var limit = sim.Clock.TicksPerYear * 100;
+            while (!sim.State.RunEnded && sim.State.Tick < limit)
             {
                 sim.Tick();
-                if (sim.State.FirstLostTick is not null)
+                if (sim.State.IsLost && !sim.State.RunEnded)
                 {
                     lowestAfterLost = Math.Min(lowestAfterLost, sim.State.Chaos);
                 }
             }
+
+            Assert.True(sim.State.RunEnded, $"seed {seed}: still {sim.State.Population} people after 100 years");
+            Assert.Equal(RunEndReason.Extinction, sim.State.EndReason);
+            Assert.Equal(0, sim.State.Population);
+            Assert.Equal(0, birthsAfterLost);
+            Assert.Equal(0, arrivalsAfterLost);
+            Assert.True(lowestAfterLost >= config.Chaos.LostLevel, $"seed {seed}: chaos fell back to {lowestAfterLost:F0} after the town was lost");
+
+            var gone = (sim.State.Tick - sim.State.FirstLostTick!.Value) / ticksPerMinute;
+            Assert.True(gone >= targets.CollapseMinMinutes - 0.5 && gone <= targets.CollapseMaxMinutes + 0.5, $"seed {seed}: gone {gone:F1} min after it was lost");
+            minutes.Add(gone);
+
+            var verdict = sim.Verdict!;
+            var timing = verdict.Criteria.Single(c => c.CriterionId == "timing");
+            Assert.Equal(config.Verdict!.Timing.NotChosenText, timing.Reasons[0]);
+            Assert.Equal(-1, timing.Score);
+            Assert.Equal(VerdictOutcome.Lose, verdict.Outcome);
         }
 
-        Assert.NotNull(sim.State.FirstLostTick);
-        Assert.True(lowestAfterLost >= config.Targets.SpiralChaos - 15, $"chaos fell back to {lowestAfterLost:F0} after the town was lost");
-        Assert.True(sim.State.Chaos >= config.Targets.SpiralChaos, $"chaos at minute 40: {sim.State.Chaos:F0}");
+        minutes.Sort();
+        var median = minutes[minutes.Count / 2];
+        Assert.True(
+            median >= targets.CollapseMinMinutes && median <= targets.CollapseMaxMinutes,
+            $"median {median:F1} min from lost to the end, runs: {string.Join(", ", minutes.Select(m => m.ToString("F1")))}");
+    }
+
+    [Fact]
+    public void TheResetStillEndsALostTown_BeforeItEndsItself()
+    {
+        var sim = new Simulation(TestConfig.Default, 1);
+        var limit = sim.Clock.TicksPerYear * 100;
+        while (!sim.State.IsLost && sim.State.Tick < limit)
+        {
+            sim.Tick();
+        }
+
+        Assert.True(sim.State.IsLost);
+        sim.Run(sim.Clock.TicksPerYear * 3);
+        Assert.False(sim.State.RunEnded);
+        var alive = sim.State.Population;
+        Assert.True(alive > 0);
+
+        sim.Enqueue(new ResetCommand());
+        sim.Tick();
+        Assert.Equal(RunEndReason.Reset, sim.State.EndReason);
+        Assert.Equal(alive, sim.State.Reset!.PopulationWiped);
+        var timing = sim.Verdict!.Criteria.Single(c => c.CriterionId == "timing");
+        Assert.NotEqual(TestConfig.Default.Verdict!.Timing.NotChosenText, timing.Reasons[0]);
+        Assert.True(timing.Score > -1, $"a Reset three years after the fall scored {timing.Score:F2}");
     }
 
     [Fact]

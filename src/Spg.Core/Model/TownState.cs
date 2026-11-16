@@ -74,10 +74,13 @@ public sealed class TownState
     /// <summary>Tick at which chaos first hit the "lost" level, if ever.</summary>
     public long? FirstLostTick { get; set; }
 
-    /// <summary>True while the town is lost: entered at the lost level, left only after chaos falls by the hysteresis.</summary>
+    /// <summary>
+    /// True once chaos has reached the lost level – for good. A lost town hears only THE RESET, has no more births or
+    /// newcomers, and tears itself apart (see <see cref="Spg.Core.Config.CollapseConfig"/>).
+    /// </summary>
     public bool IsLost { get; set; }
 
-    /// <summary>Ticks spent lost so far – the "suffering" the Verdict counts (only while actually lost).</summary>
+    /// <summary>Ticks spent lost so far – the "suffering" the Verdict counts, and the clock of the collapse.</summary>
     public long LostTicks { get; set; }
 
     /// <summary>Prayers waiting for an answer, oldest first.</summary>

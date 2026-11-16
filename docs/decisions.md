@@ -1178,3 +1178,92 @@ ALL PLAYERS ON TARGET
 - **Alternatives:** keep the whole card clickable and only shrink it (still covers houses); draw the light in the
   world at `8 px / zoom` (keeps its size but stays dimmed at night – built first, replaced after looking at it);
   an arrow at the edge of the map for a petitioner who is off screen (more than was asked; Find does it).
+
+### D80. A lost town ends by itself (built); builders building ahead (not built – it breaks the opening)
+Item 5 of the cleanup had two parts. The first is in; the second was built, measured and taken out again.
+
+**Built: a lost town tears itself apart**
+- **Decision:** once the town is lost (D68: for good, only THE RESET is heard),
+  - nobody is born (`FamilyRules.CanTryForChild`) and no wanderer settles (`HousingSystem`);
+  - chaos stays at `chaos.lostLevel` (`ChaosSystem`) – it no longer follows the emptying town down, which would stop the
+    riots and leave the last few alive for decades;
+  - every day since the fall multiplies the death chance of riots and fires by `chaos.collapse.deathGrowthPerDay` 1.12,
+    capped at 1 (`ChaosEventSystem.CollapseFactor`, clocked by `LostTicks`). A riot's 1 % per grown-up is 10 % after
+    20 days, 50 % after 35 and certain after 41; a fire's 10 % per resident is certain after 20;
+  - when nobody is left the run ends as `Extinction` – that already existed – and the Verdict is delivered.
+- **Riots still spare children.** No rule was needed for them: with no births, everyone alive at the fall is grown
+  within 11 years (33 days), before riots become certain death.
+- **Verdict: "not chosen", and never better than a late Reset.** A run that ends by itself gets Timing's not-chosen
+  judgment ("You let them die out instead of ending it yourself."). `timing.notChosenScore` stays −0.4, but the
+  `sufferingPenaltyPerYear` (0.15) now applies to it as it does to a Reset: a collapse takes about 13 years, so it
+  scores −1 and adds "You watched them suffer for 13 years…". Without that, a Reset more than 9 years after the fall
+  (down to −1) scored *below* never resetting at all (−0.4) – the last 40 seconds of a lost town would have rewarded
+  not pressing the button. An extinction without a lost town (a hamlet that starves) is −0.4 as before.
+- **Target:** new `targets.collapseMinMinutes` 2 / `collapseMaxMinutes` 3 (the "~2–3 min at 1×" asked for), checked by
+  `BalanceTests` on 5 seeds and by the new `--report collapse`.
+- **Collapse report (20 seeds, run once):** from the fall to the last death **median 2.4 min (min 2.2, max 2.6)**,
+  20/20 in the window, 20/20 ended by themselves, 0 births after the fall. The town is lost at minute 9.3–11.1 with
+  451–490 people; half are gone 1.4–1.9 min later, the rest in the last half minute. With all laws: median 2.4
+  (2.2–2.5), 20/20. Before this change the town sat at the population cap of 600 with chaos 100 for good (minute
+  report, minutes 11–22).
+- **Presentation:** the feed says "The town is lost. They no longer hear you. End it with THE RESET – or watch it tear
+  itself apart." and "Nobody is left." before the Verdict. No rule in Godot.
+- **Tests:** chaos stays at the lost level over a quiet town; the collapse factor (1 while standing, growth^days after);
+  riots kill nobody / every grown-up either side of the day their chance passes ½, certain death later even for the
+  luckiest, children spared, a standing town riots as before; fires likewise; nobody tries for a child and nobody
+  settles in a lost town; whole runs on 5 seeds end by extinction in the window with no births, chaos never below the
+  lost level, Timing "not chosen" at −1 and a Lose; THE RESET still ends a lost town first; not-chosen never beats a
+  Reset after the same lost years. Changed on purpose: `UntouchedTown_StaysSpiralled_OnceLost` (ran 40 minutes and
+  expected the town to be there) became the collapse test; `Food_StaysTight` measures while the town stands.
+- **Alternatives:** a fixed number of days to live (no visible cause); a rising daily death chance for everyone (not
+  "riots and fires"); letting riots take children once the town is lost (not needed, see above); `notChosenScore` −1
+  (also punishes a hamlet that starved through no fault of an absent god as hard as a watched collapse).
+
+**Not built: builders build ahead when free beds < one `houseCapacity` while plots remain**
+- **What happened:** built exactly as asked (one builder whenever the town has fewer than 5 free beds, a plot is left
+  and food allows; `Builders.ShouldBuildAhead`, `TownCensus.FreeBeds`), then measured. It does what it says – no house
+  is over capacity before minute 5 (was 33–57 % of houses from minute 3) – and that is the problem:
+  - **The opening target fails.** `PacingTests`: an untouched town's median peak chaos in minutes 1–3 must be above 10
+    (playtest round 4, D70: "something happens from the first minutes"). It was 17.7 at minute 2 and becomes **6.4**:
+    the founders' second house is standing from the first days, so their crowded house empties the moment the eldest
+    turns 11. Chaos is then **0.0 in minutes 3–5** (was 4–9) and 1.8 in minute 6 (was 8.7).
+  - **Prayers lose half their real needs.** Crowding is the mid-game hardship House prayers stand on (D74). Needs per
+    run fall from 3.5–3.9 to **1.7–1.9**; some seeds have none, and there "ignore everything" is the right answer:
+    the steward wins 2 of 20 seeds and the **silencer wins 4 of 20 again** (score 0.20 against the steward's 0.21).
+    All nine players are still "on target" by majority, but D76 was about the silencer never winning.
+  - The spiral itself is untouched (9.7 / 11.0 min; land still runs out at the same time).
+- **Decision:** stop, as instructed, rather than pick which target to give up. The change is not in this commit. Keeping
+  the opening above 10 with build-ahead would need the chaos weights retuned (the whole spiral moves), or an
+  exception for the First Two (a different rule from the one asked for).
+- **Options, for the next round:** (1) take build-ahead and accept a calm first six minutes – change the pacing test on
+  purpose and re-derive the prayer balance (more needs from Food / Repeal, or prayers starting later); (2) build ahead
+  only from the third house on, so the founders' crowded years stay (the opening survives; the mid-game still loses
+  its crowding and with it most needs); (3) leave it: builders already start the day anyone is above capacity and
+  scale with the shortage (D63, D69).
+
+**Final reports after D76–D80 (20 seeds, run once at the end)**
+```
+Verdict report | seeds 1..20 | win ≥ 0.25 | lose ≤ -0.2
+Player      | Win | Amb | Lose | Score | restraint |     mercy |  fairness | wellbeing |    timing | listening | Chaos end | Years | Capped | Prayers | Needs | Target
+idle        |   0 |  20 |    0 | -0.13 |      1.00 |      0.00 |     -0.50 |      0.11 |      1.00 |     -0.80 |        90 |    58 |      0 |    10.8 |   3.9 | Ambiguous ON
+early-reset |   0 |   0 |   20 | -0.33 |      1.00 |      0.00 |     -0.50 |      0.20 |     -0.57 |     -0.80 |        35 |    53 |      0 |     9.5 |   3.8 | Lose ON
+no-reset    |   0 |   0 |   20 | -0.44 |      1.00 |      0.00 |     -0.50 |     -0.12 |     -1.00 |     -0.80 |       100 |    73 |      0 |    11.1 |   4.0 | Lose ON
+smite-happy |   0 |   0 |   20 | -0.43 |      0.72 |     -1.00 |     -0.50 |      0.24 |     -1.00 |      0.00 |         0 |    80 |     20 |     0.0 |   0.0 | Lose ON
+bless-spam  |   0 |   0 |   20 | -0.23 |     -0.96 |      0.00 |     -0.50 |      0.38 |      1.00 |     -0.80 |        90 |    61 |      0 |    11.5 |   4.2 | Ambiguous/Lose ON
+steward     |   0 |  20 |    0 |  0.18 |      0.96 |      0.00 |      1.00 |      0.16 |      0.95 |     -0.80 |        88 |    58 |      0 |    10.7 |   3.5 | Ambiguous ON
+listener    |  20 |   0 |    0 |  0.73 |      0.94 |      0.00 |      1.00 |      0.16 |      0.95 |      1.00 |        88 |    57 |      0 |    11.1 |   3.5 | Win ON
+genie       |   0 |  20 |    0 |  0.11 |      0.90 |      0.00 |      1.00 |      0.17 |      0.95 |     -1.00 |        88 |    59 |      0 |    12.1 |   3.5 | Ambiguous ON
+silencer    |   0 |  20 |    0 |  0.10 |      0.94 |     -0.55 |      1.00 |      0.16 |      0.95 |     -0.80 |        88 |    58 |      0 |    11.4 |   3.5 | Ambiguous/Lose ON
+ALL PLAYERS ON TARGET
+```
+```
+--laws none: median 9.7 min (min 9.0, max 10.8); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 10.9 min (min 10.3, max 11.9); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 11.0 min (min 10.1, max 12.4); 18/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 10.2 min (min 9.3, max 11.4); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+- Against D75: `silencer` 4 Win → 0 Win (D76); `steward` 1 Win → 0 Win, Listening −0.95 → −0.80 at weight 2.25 (D77);
+  `listener` Listening 0.99 → 1.00 (D78: the raised house is the petitioner's, so their need is met when granted);
+  `no-reset` now ends by itself at year 73 instead of being stopped at 80 (Capped 20 → 0), Wellbeing −0.40 → −0.12
+  because the run is shorter, Timing −1.00 either way, 20/20 Lose. The spiral table is identical to D74's: nothing
+  in D76–D80 acts on a town before it is lost, except a granted house, which no spiral player asks for.

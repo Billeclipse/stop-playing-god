@@ -15,7 +15,10 @@ public sealed record RunnerOptions
     /// <summary>Scripted god behaviour: none, smite, meddle (see <see cref="Strategies"/>).</summary>
     public string Strategy { get; init; } = "none";
 
-    /// <summary>"table" (yearly table, default), "spiral" (multi-seed spiral timing) or "minutes" (chaos per real minute).</summary>
+    /// <summary>
+    /// "table" (yearly table, default), "spiral" (multi-seed spiral timing), "minutes" (chaos per real minute),
+    /// "verdict" (scripted play styles) or "collapse" (how long a lost town takes to end by itself).
+    /// </summary>
     public string Report { get; init; } = "table";
 
     /// <summary>Number of consecutive seeds (starting at <see cref="Seed"/>) for the spiral report.</summary>
@@ -53,5 +56,5 @@ public sealed record RunnerOptions
         return options;
     }
 
-    public const string Usage = "Usage: Spg.SimRunner [--seed 42] [--years 40] [--laws none|all|Law1,Law2] [--strategy none|smite|meddle] [--no-reset] [--report table|spiral|minutes|verdict] [--seeds 10] [--minutes 25] [--config balance.json]";
+    public const string Usage = "Usage: Spg.SimRunner [--seed 42] [--years 40] [--laws none|all|Law1,Law2] [--strategy none|smite|meddle] [--no-reset] [--report table|spiral|minutes|verdict|collapse] [--seeds 10] [--minutes 25] [--config balance.json]";
 }

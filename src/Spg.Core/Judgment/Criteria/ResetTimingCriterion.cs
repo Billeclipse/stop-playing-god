@@ -3,7 +3,8 @@ namespace Spg.Core.Judgment.Criteria;
 /// <summary>
 /// When did the god end it? Ending a run at peak chaos reads as mercy; wiping out a peaceful town reads as
 /// cruelty – below <see cref="ResetTimingConfig.ForceLoseBelowChaos"/> it is a Lose outright; letting a lost town
-/// suffer for years before ending it costs too.
+/// suffer for years before ending it costs too – and never ending it, so that the town dies out by itself, is judged
+/// from <see cref="ResetTimingConfig.NotChosenScore"/> minus the same cost, so waiting it out never beats a late Reset.
 /// </summary>
 public sealed class ResetTimingCriterion(ResetTimingConfig config) : IVerdictCriterion
 {
@@ -11,13 +12,20 @@ public sealed class ResetTimingCriterion(ResetTimingConfig config) : IVerdictCri
 
     public CriterionResult Evaluate(IRunRecord run)
     {
+        var suffering = run.Metric(config.SufferingYearsMetric);
         if (run.Metric(config.EndedByChoiceMetric) < 0.5)
         {
-            return new CriterionResult(Id, config.NotChosenScore, config.Weight, [config.NotChosenText]);
+            var left = Math.Clamp(config.NotChosenScore - (suffering * config.SufferingPenaltyPerYear), -1, 1);
+            var said = new List<string> { config.NotChosenText };
+            if (suffering >= 0.5)
+            {
+                said.Add(ReasonText.Format(config.SufferingText, ("years", suffering)));
+            }
+
+            return new CriterionResult(Id, left, config.Weight, said);
         }
 
         var chaos = run.Metric(config.ChaosMetric);
-        var suffering = run.Metric(config.SufferingYearsMetric);
         var score = ReasonText.Scale(chaos, config.BestChaos, config.WorstChaos) - (suffering * config.SufferingPenaltyPerYear);
         score = Math.Clamp(score, -1, 1);
 

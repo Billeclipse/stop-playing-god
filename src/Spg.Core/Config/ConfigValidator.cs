@@ -258,6 +258,7 @@ public sealed class ConfigValidator
         }
 
         Check(c.LostLevel is > 0 and <= 100, "chaos.lostLevel must be in (0, 100]");
+        Range(c.Collapse.DeathGrowthPerDay, 1, 3);
         Percent(c.Riot.MinChaos);
         Probability(c.Riot.DailyChance);
         NonNegative(c.Riot.HappinessLoss);
@@ -344,6 +345,7 @@ public sealed class ConfigValidator
         Check(t.SpiralChaos is > 0 and <= 100, "targets.spiralChaos must be in (0, 100]");
         Check(t.SpiralMinMinutes > 0 && t.SpiralMaxMinutes >= t.SpiralMinMinutes, "targets spiral window must be positive and min ≤ max");
         Check(t.SecondHouseMaxMinutes > 0 && t.SecondHouseMaxMinutes < t.SpiralMinMinutes, "targets.secondHouseMaxMinutes must be positive and before the spiral window");
+        Check(t.CollapseMinMinutes > 0 && t.CollapseMaxMinutes >= t.CollapseMinMinutes, "targets collapse window must be positive and min ≤ max");
     }
 
     private void Presentation(PresentationConfig p)
