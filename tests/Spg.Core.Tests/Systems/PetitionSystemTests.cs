@@ -439,6 +439,83 @@ public sealed class PetitionSystemTests
     }
 
     [Fact]
+    public void AGrantedHouse_HousesThePetitionersHousehold_AndNobodyElse()
+    {
+        var w = World(Eager(p => p with { WhimChance = 0 }));
+        var old = w.AddHouse();
+
+        // The head couple and their grown daughter's young family: seven under a roof for five.
+        var (grandmother, grandfather) = w.AddCouple(old.Id, ageYears: 50);
+        var (mother, father) = w.AddCouple(old.Id, ageYears: 25);
+        mother.MotherId = grandmother.Id;
+        mother.FatherId = grandfather.Id;
+        var children = Enumerable.Range(0, 2).Select(_ => w.AddVillager(ageYears: 4, homeId: old.Id, setup: c =>
+        {
+            c.MotherId = mother.Id;
+            c.FatherId = father.Id;
+        })).ToList();
+        var uncle = w.AddVillager(Sex.Male, ageYears: 20, homeId: old.Id, setup: u => u.MotherId = grandmother.Id);
+
+        // The grandmother is the first who could ask; make the young mother the one who does.
+        w.Run(new PetitionSystem());
+        var prayer = Assert.Single(w.State.Petitions);
+        Assert.Equal(PetitionKind.House, prayer.Kind);
+        Assert.True(prayer.Deserved);
+        prayer.VillagerId = mother.Id;
+        w.State.DivinePower = 100;
+
+        Assert.True(new GrantPetitionCommand(prayer.Id).Apply(w.Ctx));
+
+        var raised = w.State.Houses[^1];
+        Assert.NotEqual(old.Id, raised.Id);
+        Assert.All(new[] { mother, father }.Concat(children), v => Assert.Equal(raised.Id, v.HomeId));
+        Assert.All(new[] { grandmother, grandfather, uncle }, v => Assert.Equal(old.Id, v.HomeId));
+
+        // The feed line is true now, and the cheer goes to the people who moved.
+        Assert.Contains("have room again", Assert.Single(w.EventsOf<PetitionGranted>()).Outcome, StringComparison.Ordinal);
+        Assert.Equal(60 + w.Config.Petitions.GrantedHappiness, father.Needs.Happiness, 6);
+        Assert.Equal(60, uncle.Needs.Happiness, 6);
+    }
+
+    [Fact]
+    public void AGrantedHouse_GoesToTheHeadOfTheHouse_TooWhenTheyAreTheOneWhoPrayed()
+    {
+        var w = World(Eager(p => p with { WhimChance = 0 }));
+        var old = w.AddHouse();
+        var (grandmother, grandfather) = w.AddCouple(old.Id, ageYears: 50);
+        var grown = Enumerable.Range(0, 4).Select(_ => w.AddVillager(ageYears: 20, homeId: old.Id, setup: c => c.MotherId = grandmother.Id)).ToList();
+        var prayer = Raise(w);
+        Assert.Equal(grandmother.Id, prayer.VillagerId);
+        w.State.DivinePower = 100;
+
+        Assert.True(new GrantPetitionCommand(prayer.Id).Apply(w.Ctx));
+
+        var raised = w.State.Houses[^1];
+        Assert.Equal(raised.Id, grandmother.HomeId);
+        Assert.Equal(raised.Id, grandfather.HomeId);
+        Assert.All(grown, v => Assert.Equal(old.Id, v.HomeId));
+    }
+
+    [Fact]
+    public void AGrantedHouse_StaysThePetitioners_AfterTheMorningsRehousing()
+    {
+        var sim = TownWithAnOpenPrayer(3, p => p.Kind == PetitionKind.House && p.Deserved);
+        var prayer = sim.State.Petitions.First(p => p.Kind == PetitionKind.House);
+        var petitioner = sim.Context.FindVillager(prayer.VillagerId)!;
+        var before = petitioner.HomeId;
+        sim.State.DivinePower = 100;
+        sim.Enqueue(new GrantPetitionCommand(prayer.Id));
+        sim.Tick();
+
+        var raised = sim.State.Houses[^1];
+        Assert.NotEqual(before, raised.Id);
+        Assert.Equal(raised.Id, petitioner.HomeId);
+
+        sim.Run(sim.Clock.TicksPerDay + 1);
+        Assert.Equal(raised.Id, petitioner.HomeId);
+    }
+
+    [Fact]
     public void GrantingWithoutEnoughPower_IsRejected_AndThePrayerStaysOpen()
     {
         var w = World();

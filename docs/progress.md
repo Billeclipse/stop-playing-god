@@ -919,6 +919,8 @@ ALL PLAYERS ON TARGET
   granted whim and a refused need against. A real need still open at THE RESET or when the town is lost counts as
   refused; an open whim is forgotten. `listening.weight` 1.75 → 2.25 so the all-ignoring steward stays Ambiguous
   (20/20, score 0.18). 312 tests.
+- **A granted House prayer houses the petitioner (D78):** their household moves into the raised house at once,
+  instead of the house going to whoever was most crowded the next morning. 315 tests.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

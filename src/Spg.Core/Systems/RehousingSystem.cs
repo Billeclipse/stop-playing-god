@@ -26,6 +26,23 @@ public sealed class RehousingSystem : ISimulationSystem
         HouseHomeless(ctx);
     }
 
+    /// <summary>
+    /// Moves <paramref name="villager"/>'s whole household (partner, the children who follow them) into
+    /// <paramref name="house"/> at once, whatever its size: a house raised for someone is theirs, and a family stays
+    /// together. If they are more than it holds, the next morning's rehousing deals with it like any crowded house.
+    /// </summary>
+    internal static void MoveHousehold(SimContext ctx, Villager villager, House house)
+    {
+        var home = villager.HomeId;
+        var residents = home is null
+            ? (IReadOnlyList<Villager>)[villager]
+            : ctx.State.Villagers.Where(v => v.HomeId == home).ToList();
+        foreach (var member in Households.Of(ctx, residents, villager).Members)
+        {
+            member.HomeId = house.Id;
+        }
+    }
+
     private static void RelieveOvercrowding(SimContext ctx, Dictionary<int, int> occupancy)
     {
         var crowded = ctx.State.Houses

@@ -5,8 +5,8 @@ using Spg.Core.Systems;
 namespace Spg.Core.Commands;
 
 /// <summary>
-/// Answer a prayer. Core decides what that means: a house prayer finishes the next house at once, a food prayer is
-/// a Bless on the petitioner's home, a repeal prayer is a Decree lifting the law. Each is recorded as that act,
+/// Answer a prayer. Core decides what that means: a house prayer finishes the next house at once and the petitioner's
+/// household moves in, a food prayer is a Bless on the petitioner's home, a repeal prayer is a Decree lifting the law. Each is recorded as that act,
 /// marked as asked for, so the Verdict sees a granted prayer exactly as it sees the same act done unasked – plus
 /// how the god listened.
 /// </summary>
@@ -35,8 +35,13 @@ public sealed record GrantPetitionCommand(int PetitionId) : ICommand
                     return false;
                 }
 
-                // The god does the builders' work: whatever is left of the next house is done now.
-                ActivitySystem.Build(ctx, ctx.Config.Work.HouseCost);
+                // The god does the builders' work: whatever is left of the next house is done now – and it is the
+                // petitioner's. (Left to the morning's rehousing it went to whoever was most crowded.)
+                if (ActivitySystem.Build(ctx, ctx.Config.Work.HouseCost) is { } raised)
+                {
+                    RehousingSystem.MoveHousehold(ctx, petitioner, raised);
+                }
+
                 break;
             case PetitionKind.Food:
                 if (!ctx.TrySpendPower(petition.Cost, nameof(GrantPetitionCommand)))

@@ -1119,3 +1119,25 @@ ALL PLAYERS ON TARGET
   when no need was asked (the correct "no" still earns nothing); keep the weight and use a credit of 0.1 (steward at
   0.24, a coin-flip against the Win line per seed); apply the lapse losses to the household at the end as well (they
   die or are lost in the same moment – an effect nobody can see).
+
+### D78. A granted House prayer houses the petitioner's household
+- **Decision:** when a House prayer is granted, the petitioner's household – the petitioner, their partner and the
+  children who follow them – moves into the raised house in the same moment (`RehousingSystem.MoveHousehold`,
+  `Households.Of`). Before, the house stood empty until the next morning's rehousing gave it to a household of the
+  most crowded house, which was often somebody else (D75, design question 7), so "{name}'s people have room again"
+  could be untrue.
+- **Details:**
+  - The head household can move too: if the grandmother prays, she and her partner get the new house and the grown
+    children keep the old one. (`Households.Movable` never lists the head household – that rule is for the town
+    sorting itself out, not for a house raised for someone.)
+  - The whole household moves whatever its size. A couple with four children is six in a house for five; the next
+    morning's rehousing treats it like any crowded house. Splitting a family at the moment its prayer is answered
+    would be the wrong picture.
+  - The granted happiness and faith now go to the household that moved (the people of the petitioner's new home),
+    not to everyone left in the old house – they get the room.
+  - A whim is housed the same way: a greedy villager with room gets the new house and leaves the old one emptier,
+    which the morning's rehousing then fills from the most crowded house.
+- **Tests:** the young family moves and the grandparents and uncle stay; the head of the house moves when they are
+  the one who prayed; in a real town the petitioner still lives in the raised house after the next morning.
+- **Alternatives:** keep the morning rule and reword the feed line (the god answers one person and someone else
+  moves in); move only as many as fit (splits the family the prayer was about).

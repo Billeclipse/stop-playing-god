@@ -78,15 +78,18 @@ public sealed class ActivitySystem : ISimulationSystem
         v.Needs.Happiness = Math.Min(100, v.Needs.Happiness + work.EatHappiness);
     }
 
-    /// <summary>Puts work into the next house (opening a site on a free plot if needed) and finishes it when done.</summary>
-    internal static void Build(SimContext ctx, double amount)
+    /// <summary>
+    /// Puts work into the next house (opening a site on a free plot if needed) and finishes it when done.
+    /// Returns the house if this work finished it.
+    /// </summary>
+    internal static House? Build(SimContext ctx, double amount)
     {
         var state = ctx.State;
         if (state.Construction is null)
         {
             if (ctx.Layout.FreePlot(state) is not { } plot)
             {
-                return;
+                return null;
             }
 
             state.Construction = new ConstructionSite { Tile = plot };
@@ -95,7 +98,7 @@ public sealed class ActivitySystem : ISimulationSystem
         state.Construction.Progress += amount;
         if (state.Construction.Progress < ctx.Config.Work.HouseCost)
         {
-            return;
+            return null;
         }
 
         var house = new House
@@ -109,6 +112,7 @@ public sealed class ActivitySystem : ISimulationSystem
         state.Construction = null;
         state.Stats.HousesBuilt++;
         ctx.Publish(new HouseBuilt(ctx.Tick, house.Id, house.Tile));
+        return house;
     }
 
     private static TilePos LocationFor(SimContext ctx, Villager v)

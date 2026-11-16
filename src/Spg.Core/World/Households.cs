@@ -25,6 +25,53 @@ public static class Households
     /// </summary>
     public static List<Household> Movable(SimContext ctx, IReadOnlyList<Villager> residents, int capacity)
     {
+        var (couples, singles, lodgers) = Group(ctx, residents);
+
+        var overflow = couples.Concat(singles)
+            .Where(h => h.Members.Count > capacity)
+            .SelectMany(h => h.Members.Where(m => !CanLiveAlone(ctx, m)))
+            .OrderByDescending(m => m.AgeHours)
+            .ThenBy(m => m.Id)
+            .Select(m => new Household([m], IsCouple: false))
+            .ToList();
+
+        // The head household is the oldest couple, else the oldest single adult: it is last in its list.
+        if (couples.Count > 0)
+        {
+            couples.RemoveAt(couples.Count - 1);
+        }
+        else if (singles.Count > 0)
+        {
+            singles.RemoveAt(singles.Count - 1);
+        }
+
+        couples.AddRange(singles);
+        couples.AddRange(lodgers);
+        couples.AddRange(overflow);
+        return couples;
+    }
+
+    /// <summary>
+    /// The household <paramref name="member"/> belongs to among <paramref name="residents"/> of one house – the head
+    /// household included: their partner and the children who follow them, or the couple or adult they follow.
+    /// </summary>
+    public static Household Of(SimContext ctx, IReadOnlyList<Villager> residents, Villager member)
+    {
+        var (couples, singles, lodgers) = Group(ctx, residents);
+        return couples.Concat(singles).Concat(lodgers).FirstOrDefault(h => h.Members.Contains(member))
+               ?? new Household([member], IsCouple: false);
+    }
+
+    /// <summary>True for a household that is one child who can't live alone (a lodger or a split-off child).</summary>
+    public static bool IsLoneChild(SimContext ctx, Household household) =>
+        household.Members.Count == 1 && !CanLiveAlone(ctx, household.Members[0]);
+
+    /// <summary>
+    /// Every resident in exactly one household: couples (youngest woman first) with their dependent children, then
+    /// independent adults (youngest first) with theirs, then children whose parents don't live here (oldest first).
+    /// </summary>
+    private static (List<Household> Couples, List<Household> Singles, List<Household> Lodgers) Group(SimContext ctx, IReadOnlyList<Villager> residents)
+    {
         var assigned = new HashSet<int>();
         var couples = new List<Household>();
         var womenInCouples = residents
@@ -62,33 +109,8 @@ public static class Households
             .Select(v => new Household([v], IsCouple: false))
             .ToList();
 
-        var overflow = couples.Concat(singles)
-            .Where(h => h.Members.Count > capacity)
-            .SelectMany(h => h.Members.Where(m => !CanLiveAlone(ctx, m)))
-            .OrderByDescending(m => m.AgeHours)
-            .ThenBy(m => m.Id)
-            .Select(m => new Household([m], IsCouple: false))
-            .ToList();
-
-        // The head household is the oldest couple, else the oldest single adult: it is last in its list.
-        if (couples.Count > 0)
-        {
-            couples.RemoveAt(couples.Count - 1);
-        }
-        else if (singles.Count > 0)
-        {
-            singles.RemoveAt(singles.Count - 1);
-        }
-
-        couples.AddRange(singles);
-        couples.AddRange(lodgers);
-        couples.AddRange(overflow);
-        return couples;
+        return (couples, singles, lodgers);
     }
-
-    /// <summary>True for a household that is one child who can't live alone (a lodger or a split-off child).</summary>
-    public static bool IsLoneChild(SimContext ctx, Household household) =>
-        household.Members.Count == 1 && !CanLiveAlone(ctx, household.Members[0]);
 
     private static void AddDependents(SimContext ctx, IReadOnlyList<Villager> residents, List<Villager> members, HashSet<int> assigned)
     {

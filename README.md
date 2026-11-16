@@ -78,7 +78,7 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
 - **Powers:** click a villager to select · **B** bless · **X** smite the selected villager · **I** inspire · Esc deselect.
 - **Prayers:** from year 12 a villager prays every so often – for a house, for food, or to have a law lifted. A card
   appears at the top right of the map with their words, one checkable fact ("6 live in their house for 5.") and a bar
-  that runs down. **Grant** answers it (a house costs 30 power, food the price of a Bless, a repeal is free); letting
+  that runs down. **Grant** answers it (a house costs 30 power and is theirs to move into, food the price of a Bless, a repeal is free); letting
   the bar run out refuses, and so does smiting the one who prays – or ending the world while someone in real need
   still waits. Click the card to find who prays – they carry a small light. Some truly need it, some merely want
   it; the game never says which.
