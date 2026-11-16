@@ -91,6 +91,8 @@
     "lapsedWhimHappinessLoss": 6, "lapsedWhimFaithLoss": 0.02,
     // Smiting someone whose prayer is open refuses it: same losses and the same Verdict record as a lapsed prayer.
     "smittenText": "{name} was struck down mid-prayer. No answer came.",
+    // A real need still open at THE RESET or when the town is lost also counts as refused (an open whim is forgotten).
+    "unansweredText": "{name} was still praying. No answer came.",
     "house": {
       "weight": 1.5, "title": "{name} prays for a house",
       "need": { "speech": ["We sleep four to a bed.", "There is no room left under our roof.", "My children sleep on the floor."],

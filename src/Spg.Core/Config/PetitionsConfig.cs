@@ -62,6 +62,12 @@ public sealed record PetitionsConfig
     /// <summary>Feed line when the god smites someone whose prayer was open – that prayer counts as refused.</summary>
     public required string SmittenText { get; init; }
 
+    /// <summary>
+    /// Feed line for a prayer of real need that was still open when the god could no longer answer it (THE RESET, or
+    /// the town was lost) – that prayer counts as refused.
+    /// </summary>
+    public required string UnansweredText { get; init; }
+
     /// <summary>A house prayer is a need when more people live in the petitioner's house than it holds.</summary>
     public required PetitionKindConfig House { get; init; }
 

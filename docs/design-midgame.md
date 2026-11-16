@@ -199,7 +199,9 @@ Section 4 was the plan; this is what changed when it met the simulation.
   above capacity), so House prayers carry the needs. Grant = the next house is finished at once, 30 power, logged
   as `Raise`. Weights: house 1.5, food 0.5, repeal 1.
 - **The card shows a fact line**, fixed when the prayer was raised, instead of a live bar.
-- **Listening abstains** (weight 0) below 3 prayers, and its weight is 1.75.
+- **Listening abstains** (weight 0) below 3 prayers, and its weight is 1.75 (2.25 since D77).
+- **A refused whim counts for the god** (D77, credit 0.2), and a real need still open at THE RESET or when the town
+  is lost counts as refused; an open whim is forgotten.
 - **Smiting the petitioner is a refusal** (D75): the prayer is logged as unanswered, the household takes the lapse
   losses. A petitioner who dies any other way still takes the prayer with them, unjudged.
 - **Config** lives in `balance.json` → `petitions` and `verdict.json` → `listening`; texts are per kind and per

@@ -17,6 +17,9 @@ public sealed record ResetCommand : ICommand
         state.Reset = new ResetRecord(ctx.Tick, wiped.Count, state.Chaos, happiness);
         ctx.Publish(new ResetInvoked(ctx.Tick, wiped.Count, state.Chaos, happiness));
 
+        // Whoever was still praying in real need gets no answer now: that is a refusal.
+        PetitionSystem.CloseUnanswered(ctx);
+
         foreach (var v in state.Villagers)
         {
             v.PendingDeath ??= DeathCause.Reset;

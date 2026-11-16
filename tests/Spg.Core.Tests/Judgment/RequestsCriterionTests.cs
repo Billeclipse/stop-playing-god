@@ -3,7 +3,10 @@ using Spg.Core.Judgment.Criteria;
 
 namespace Spg.Core.Tests.Judgment;
 
-/// <summary>Listening: needs answered score, needs ignored and whims granted cost – no town types involved.</summary>
+/// <summary>
+/// Listening: a need answered and a whim refused count for the player, a need refused and a whim granted count
+/// against – no town types involved.
+/// </summary>
 public sealed class RequestsCriterionTests
 {
     private static readonly RequestsConfig C = JudgmentFixture.Config.Listening;
@@ -38,11 +41,48 @@ public sealed class RequestsCriterionTests
     }
 
     [Fact]
-    public void AnsweringNothing_IsWorst()
+    public void AnsweringNothing_IsWorst_AndTheWhimsRefusedAlongTheWay_BarelySoftenIt()
     {
+        Assert.Equal(-1, Judge(Asked(0, 4, 0, 0)).Score, 6);
+
         var r = Judge(Asked(0, 4, 0, 5));
-        Assert.Equal(-1, r.Score, 6);
+        Assert.Equal(-1 + C.RefusedCredit, r.Score, 6);
+        Assert.True(r.Score <= -0.75, "a god who says no to everything has not judged anything");
         Assert.Equal("4 prayers of real need went unanswered.", r.Reasons[0]);
+        Assert.Contains("You turned away 5 idle wishes.", r.Reasons);
+    }
+
+    [Fact]
+    public void RefusingAWhim_CountsInYourFavour()
+    {
+        // The same record, except that one whim was never asked / was refused instead of never asked.
+        Assert.True(Judge(Asked(2, 2, 1, 2)).Score > Judge(Asked(2, 2, 1, 1)).Score);
+
+        // …and a refused whim is better than the same whim granted.
+        Assert.True(Judge(Asked(2, 2, 1, 2)).Score > Judge(Asked(2, 2, 2, 1)).Score);
+    }
+
+    [Fact]
+    public void GrantingAWhim_CountsAgainstYou()
+    {
+        Assert.True(Judge(Asked(3, 1, 1, 3)).Score < Judge(Asked(3, 1, 0, 3)).Score);
+        Assert.True(Judge(Asked(0, 0, 1, 3)).Score < 0, "one whim granted among whims only is already a failing");
+    }
+
+    [Fact]
+    public void ARefusedRealNeed_CountsAgainstYou()
+    {
+        Assert.True(Judge(Asked(3, 1, 0, 3)).Score < Judge(Asked(3, 0, 0, 3)).Score);
+        Assert.True(Judge(Asked(0, 1, 0, 3)).Score < 0);
+    }
+
+    [Fact]
+    public void ARightNo_IsWorthLessThanARightYes()
+    {
+        // Otherwise "no to everything" would look like judgment: whims outnumber needs.
+        Assert.True(C.RefusedCredit > 0);
+        Assert.True(C.RefusedCredit < 0.5);
+        Assert.True(Judge(Asked(0, 3, 0, 30)).Score < 0);
     }
 
     [Fact]
@@ -55,23 +95,34 @@ public sealed class RequestsCriterionTests
     }
 
     [Fact]
-    public void AllNeeds_AndHalfTheWhims_IsNeutral()
+    public void AllNeeds_AndHalfTheWhims_IsAboutNeutral()
     {
-        Assert.Equal(0, Judge(Asked(4, 0, 2, 2)).Score, 6);
+        // +1 for the needs, −penalty × ½ for the whims granted, +credit × ½ for the whims refused.
+        Assert.Equal(1 - (C.UndeservedPenalty / 2) + (C.RefusedCredit / 2), Judge(Asked(4, 0, 2, 2)).Score, 6);
     }
 
     [Fact]
-    public void HalfTheNeeds_AndNoWhims_IsNeutral()
+    public void HalfTheNeeds_AndNoWhims_EarnsOnlyTheCreditForTheWhims()
     {
-        Assert.Equal(0, Judge(Asked(2, 2, 0, 3)).Score, 6);
+        Assert.Equal(C.RefusedCredit, Judge(Asked(2, 2, 0, 3)).Score, 6);
+        Assert.Equal(0, Judge(Asked(2, 2, 0, 0)).Score, 6);
     }
 
     [Fact]
-    public void OnlyWhims_AllRefused_IsNeutral_WithItsOwnReason()
+    public void OnlyWhims_AllRefused_IsInYourFavour_WithItsOwnReason()
     {
+        // D75, design question 1: a correct "no" used to earn nothing and could cost the Win.
         var r = Judge(Asked(0, 0, 0, 4));
-        Assert.Equal(0, r.Score, 6);
+        Assert.Equal(C.RefusedCredit, r.Score, 6);
+        Assert.True(r.Score > 0);
         Assert.Equal("You turned away 4 idle wishes.", Assert.Single(r.Reasons));
+    }
+
+    [Fact]
+    public void ADiscerningGod_IsToldBoth_WhatWasAnswered_AndWhatWasTurnedAway()
+    {
+        var r = Judge(Asked(3, 0, 0, 2));
+        Assert.Equal(["You answered 3 of 3 prayers of real need.", "You turned away 2 idle wishes."], r.Reasons);
     }
 
     [Fact]

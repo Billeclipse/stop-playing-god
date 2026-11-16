@@ -20,6 +20,12 @@ public sealed record RequestsConfig
     /// <summary>Score lost when every undeserved request was granted (2 makes "yes to everything" as bad as "no to everything").</summary>
     public required double UndeservedPenalty { get; init; }
 
+    /// <summary>
+    /// Score gained when every undeserved request was refused (or left unanswered). Well below 1 on purpose: a right
+    /// "no" counts for the player, but a player who refuses everything has not judged anything.
+    /// </summary>
+    public required double RefusedCredit { get; init; }
+
     /// <summary>With fewer requests than this the criterion abstains (weight 0): there is nothing to judge.</summary>
     public required int MinRequests { get; init; }
 
@@ -29,6 +35,6 @@ public sealed record RequestsConfig
 
     public required string DeafText { get; init; }
 
-    /// <summary>Used when nothing deserved was asked and nothing undeserved was granted.</summary>
+    /// <summary>Undeserved requests the player rightly turned away.</summary>
     public required string RefusedText { get; init; }
 }

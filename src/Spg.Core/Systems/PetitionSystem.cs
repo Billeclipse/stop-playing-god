@@ -12,7 +12,8 @@ namespace Spg.Core.Systems;
 /// Prayers. At a steady pace a villager asks the god for a house, for food or for a law to be lifted; some truly
 /// need it, some merely want it. This system raises prayers from the town's state and lets unanswered ones lapse
 /// (the household loses happiness and faith). Granting is <see cref="Commands.GrantPetitionCommand"/>; smiting the
-/// petitioner is a refusal (<see cref="RefuseSmitten"/>). A lost town does not pray.
+/// petitioner is a refusal (<see cref="RefuseSmitten"/>), and so is a real need left open when the god can no longer
+/// answer (<see cref="CloseUnanswered"/>). A lost town does not pray.
 /// </summary>
 public sealed class PetitionSystem : ISimulationSystem
 {
@@ -25,7 +26,7 @@ public sealed class PetitionSystem : ISimulationSystem
         var cfg = ctx.Config.Petitions;
         if (state.IsLost)
         {
-            state.Petitions.Clear();
+            CloseUnanswered(ctx);
             return;
         }
 
@@ -99,6 +100,32 @@ public sealed class PetitionSystem : ISimulationSystem
             if (!CannotBeAnswered(ctx, p))
             {
                 Refuse(ctx, p, petitioner, ctx.Config.Petitions.SmittenText);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The god can no longer answer – the town is lost, or THE RESET falls. A real need that was still open counts as
+    /// refused (the Verdict hears of it; the household is past caring, so nothing else changes); an open whim is
+    /// forgotten, and so is a prayer that could not have been granted anyway. Waiting out the clock is no way to
+    /// leave a need off the record.
+    /// </summary>
+    internal static void CloseUnanswered(SimContext ctx)
+    {
+        var open = ctx.State.Petitions;
+        if (open.Count == 0)
+        {
+            return;
+        }
+
+        var closing = open.ToList();
+        open.Clear();
+        foreach (var p in closing)
+        {
+            if (p.Deserved && ctx.FindVillager(p.VillagerId) is { } petitioner && !CannotBeAnswered(ctx, p))
+            {
+                ctx.Publish(new PetitionLapsed(ctx.Tick, p.Id, p.Kind, p.VillagerId, p.Deserved,
+                    Text(ctx, ctx.Config.Petitions.UnansweredText, petitioner, p.Law)));
             }
         }
     }

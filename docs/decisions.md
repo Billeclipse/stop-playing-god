@@ -1066,3 +1066,56 @@ ALL PLAYERS ON TARGET
   never contributes above zero. It stays in `verdict.json` for a config that sets `noneScore` above 0.
 - **Alternatives:** keep the full scale and set `noneScore` back to +1 (D67 removed exactly that: never acting earned
   free Mercy); score only innocents (a god who smites the guilty daily would be merciful).
+
+### D77. Listening credits good judgment; a need still open at the end counts as refused
+- **Decision:** every prayer is a judgment call (D75, design questions 1 and 2):
+  - a need answered counts for the god, a need refused counts against (as before);
+  - a whim granted counts against (as before, `undeservedPenalty` 2);
+  - **new:** a whim refused – lapsed, or its petitioner smitten – counts for the god: `listening.refusedCredit` 0.2.
+  - Score = (needs answered − needs refused) / needs + 0.2 × whims refused / whims − 2 × whims granted / whims,
+    clamped to [−1, 1].
+  - **new:** a real need still open at THE RESET, or when the town is lost, counts as refused (same log record as a
+    lapse; feed line `petitions.unansweredText`; no happiness or faith change – nobody is left to resent it). An open
+    whim is forgotten. A prayer that could no longer be granted (law already lifted, no plot left) is still dropped
+    unjudged, as in D75.
+  - "You turned away N idle wishes." is now a reason whenever whims were refused, not only when nothing else was said.
+  - `listening.weight` 1.75 → 2.25.
+- **Why the credit is small and the weight moved:** whims outnumber needs about two to one (≈ 7 to 3.5 a run), so
+  counting every right answer the same makes "no to everything" right two times in three: the all-ignoring steward
+  would score about +0.35 on Listening and win, and the genie would win too. The design's promise is that neither
+  "always yes" nor "always no" beats paying attention (D72), and both players' targets are Ambiguous. So a right "no"
+  is worth a fifth of a right "yes" per share: deaf god −0.8, genie −1, discerning god +1.
+  With the credit alone the steward lands exactly on the Win line ((3.08 − 0.8 × 1.75) / 6.75 = 0.25). The weight was
+  chosen by arithmetic, not a sweep, to put the two thin players equally far from their lines: at 2.25 the steward
+  is (3.08 − 1.8) / 7.25 ≈ 0.18 (0.07 under Win, was 0.04) and idle (0.87 − 1.8) / 7.25 ≈ −0.13 (0.07 above Lose,
+  as before). Listening is now 31 % of the Verdict's weight (was 26 %).
+- **What a correct "no" earns now:** only whims asked and all refused scores +0.2 at weight 2.25. A run at 0.30 on the
+  other five criteria ends at 0.27 (was 0.22, below the Win line – the dilution D75 described).
+- **Tests:** one per case in `RequestsCriterionTests` (whim refused up, whim granted down, need refused down, a right
+  "no" worth less than a right "yes", only-whims-refused positive); `PetitionSystemTests`: need open when the town is
+  lost / at THE RESET is refused, whim is forgotten, an ungrantable need is not held against the god, and the log
+  records exactly that (need × lost/reset theory).
+- **Verdict report after D76 + D77 (20 seeds):**
+```
+Verdict report | seeds 1..20 | win ≥ 0.25 | lose ≤ -0.2
+Player      | Win | Amb | Lose | Score | restraint |     mercy |  fairness | wellbeing |    timing | listening | Chaos end | Years | Capped | Prayers | Needs | Target
+idle        |   0 |  20 |    0 | -0.13 |      1.00 |      0.00 |     -0.50 |      0.11 |      1.00 |     -0.80 |        90 |    58 |      0 |    10.8 |   3.9 | Ambiguous ON
+early-reset |   0 |   0 |   20 | -0.33 |      1.00 |      0.00 |     -0.50 |      0.20 |     -0.57 |     -0.80 |        35 |    53 |      0 |     9.5 |   3.8 | Lose ON
+no-reset    |   0 |   0 |   20 | -0.48 |      1.00 |      0.00 |     -0.50 |     -0.40 |     -1.00 |     -0.80 |       100 |    80 |     20 |    11.1 |   4.0 | Lose ON
+smite-happy |   0 |   0 |   20 | -0.43 |      0.72 |     -1.00 |     -0.50 |      0.24 |     -1.00 |      0.00 |         0 |    80 |     20 |     0.0 |   0.0 | Lose ON
+bless-spam  |   0 |   0 |   20 | -0.23 |     -0.96 |      0.00 |     -0.50 |      0.38 |      1.00 |     -0.80 |        90 |    61 |      0 |    11.5 |   4.2 | Ambiguous/Lose ON
+steward     |   0 |  20 |    0 |  0.18 |      0.96 |      0.00 |      1.00 |      0.16 |      0.95 |     -0.80 |        88 |    58 |      0 |    10.7 |   3.5 | Ambiguous ON
+listener    |  20 |   0 |    0 |  0.73 |      0.94 |      0.00 |      1.00 |      0.16 |      0.95 |      0.99 |        88 |    58 |      0 |    11.1 |   3.5 | Win ON
+genie       |   0 |  20 |    0 |  0.11 |      0.90 |      0.00 |      1.00 |      0.18 |      0.95 |     -1.00 |        88 |    59 |      0 |    12.2 |   3.8 | Ambiguous ON
+silencer    |   0 |  20 |    0 |  0.10 |      0.94 |     -0.55 |      1.00 |      0.16 |      0.95 |     -0.80 |        88 |    58 |      0 |    11.4 |   3.5 | Ambiguous/Lose ON
+ALL PLAYERS ON TARGET
+```
+  Before (D75): steward 1 Win / 19 Ambiguous at 0.21 with Listening −0.95 – the one Win was a seed whose only need was
+  still open at the Reset and so went unjudged. Now every seed has it on record: 0 Win / 20 Ambiguous.
+- **Unsure:** the size of the credit is a design number. At 0.2 a god who answers half the needs and refuses every whim
+  scores +0.2 – "attentive, not generous" reads as slightly good. Larger credits need a larger weight to keep the
+  ignoring steward from winning (0.25 needs ≥ 2.5).
+- **Alternatives:** count right against wrong answers, all equal (steward and genie both win – see above); abstain
+  when no need was asked (the correct "no" still earns nothing); keep the weight and use a credit of 0.1 (steward at
+  0.24, a coin-flip against the Win line per seed); apply the lapse losses to the household at the end as well (they
+  die or are lost in the same moment – an effect nobody can see).

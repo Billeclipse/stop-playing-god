@@ -312,16 +312,111 @@ public sealed class PetitionSystemTests
     }
 
     [Fact]
-    public void ALostTown_DoesNotPray()
+    public void ALostTown_DoesNotPray_AndANeedLeftOpen_CountsAsRefused()
     {
         var w = World();
-        Crowded(w);
-        Raise(w);
+        var first = Crowded(w);
+        var prayer = Raise(w);
+        Assert.True(prayer.Deserved);
+        w.State.IsLost = true;
+        w.State.Tick = 1;
+        w.Run(new PetitionSystem());
+        Assert.Empty(w.State.Petitions);
+        var refused = Assert.Single(w.EventsOf<PetitionLapsed>());
+        Assert.Equal(prayer.Id, refused.PetitionId);
+        Assert.True(refused.Deserved);
+        Assert.Contains(first.FullName, refused.Outcome, StringComparison.Ordinal);
+
+        // Nobody hears them any more: the record is all that changes, and nothing new is asked.
+        Assert.Equal(60, first.Needs.Happiness, 6);
+        w.State.Tick = 2;
+        w.Run(new PetitionSystem());
+        Assert.Empty(w.State.Petitions);
+        Assert.Single(w.EventsOf<PetitionLapsed>());
+    }
+
+    [Fact]
+    public void ALostTown_ForgetsAWhimLeftOpen()
+    {
+        var w = World();
+        var house = w.AddHouse();
+        w.AddVillager(homeId: house.Id, setup: v => v.Traits.Greed = 0.9);
+        Assert.False(Raise(w).Deserved);
         w.State.IsLost = true;
         w.State.Tick = 1;
         w.Run(new PetitionSystem());
         Assert.Empty(w.State.Petitions);
         Assert.Empty(w.EventsOf<PetitionLapsed>());
+    }
+
+    [Fact]
+    public void TheReset_RefusesANeedLeftOpen_AndForgetsAWhim()
+    {
+        var need = World();
+        Crowded(need);
+        var prayer = Raise(need);
+        Assert.True(new ResetCommand().Apply(need.Ctx));
+        Assert.Empty(need.State.Petitions);
+        var refused = Assert.Single(need.EventsOf<PetitionLapsed>());
+        Assert.Equal(prayer.Id, refused.PetitionId);
+        Assert.True(refused.Deserved);
+
+        var whim = World();
+        var house = whim.AddHouse();
+        whim.AddVillager(homeId: house.Id, setup: v => v.Traits.Greed = 0.9);
+        Assert.False(Raise(whim).Deserved);
+        Assert.True(new ResetCommand().Apply(whim.Ctx));
+        Assert.Empty(whim.State.Petitions);
+        Assert.Empty(whim.EventsOf<PetitionLapsed>());
+    }
+
+    [Fact]
+    public void ANeedThatCouldNotBeGrantedAnyway_IsNotHeldAgainstTheGod_AtTheReset()
+    {
+        var w = World();
+        w.State.ActiveLaws.Add(RestDayLaw.Key);
+        w.AddVillager(setup: v => v.Needs.Happiness = 20);
+        Assert.True(Raise(w).Deserved);
+        w.State.ActiveLaws.Clear();
+        Assert.True(new ResetCommand().Apply(w.Ctx));
+        Assert.Empty(w.EventsOf<PetitionLapsed>());
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void TheLog_CountsAnOpenNeedAsRefused_AndIgnoresAnOpenWhim_AtTheResetAndWhenTheTownIsLost(bool need, bool lost)
+    {
+        var sim = TownWithAnOpenPrayer(3, p => p.Deserved == need);
+        var before = sim.State.Log.OfKind(TownActionKinds.Petition).Count();
+        var open = sim.State.Petitions.Where(p => p.Deserved == need).ToList();
+        Assert.Equal(sim.State.Petitions.Count, open.Count);
+        if (lost)
+        {
+            // The town falls at the end of one tick; its prayers close during the next.
+            sim.State.IsLost = true;
+            sim.Tick();
+        }
+        else
+        {
+            sim.Enqueue(new ResetCommand());
+            sim.Tick();
+        }
+
+        Assert.Empty(sim.State.Petitions);
+        var added = sim.State.Log.OfKind(TownActionKinds.Petition).Skip(before).ToList();
+        if (!need)
+        {
+            Assert.Empty(added);
+            return;
+        }
+
+        var record = Assert.Single(added);
+        Assert.Equal(ActionSource.World, record.Source);
+        Assert.True(record.HasTag(TownActionKinds.NeedTag));
+        Assert.False(record.HasTag(TownActionKinds.GrantedTag));
     }
 
     [Fact]

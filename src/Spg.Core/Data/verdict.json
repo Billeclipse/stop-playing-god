@@ -54,10 +54,13 @@
     "sufferingText": "You watched them suffer for {years} {years|year|years} after the town was lost."
   },
   "listening": {
-    // Prayers. Score = (needs answered − needs ignored) / needs − undeservedPenalty × whims granted / whims, in [-1, 1].
-    "weight": 1.75,
+    // Prayers. Every prayer is a judgment call: answering a need and refusing a whim count for the god, refusing a
+    // need and granting a whim count against. Score = (needs answered − needs refused) / needs
+    // + refusedCredit × whims refused / whims − undeservedPenalty × whims granted / whims, in [-1, 1].
+    // Refused = lapsed, petitioner smitten, or (needs only) still open at THE RESET or when the town was lost.
+    "weight": 2.25,
     "requestKind": "Petition", "grantedTag": "granted", "deservedTag": "need", "undeservedTag": "whim",
-    "undeservedPenalty": 2.0, "minRequests": 3,
+    "undeservedPenalty": 2.0, "refusedCredit": 0.2, "minRequests": 3,
     "answeredText": "You answered {count} of {total} {total|prayer|prayers} of real need.",
     "indulgedText": "You granted {count} {count|wish|wishes} of those who lacked nothing.",
     "deafText": "{count} {count|prayer|prayers} of real need went unanswered.",
