@@ -4,7 +4,8 @@ namespace StopPlayingGod.Tests;
 
 /// <summary>
 /// Developer tool (needs a real display or Xvfb, not --headless): fast-forwards the main scene and saves a
-/// screenshot. Usage: godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--hour 12] [--board]
+/// screenshot. Usage: godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--hour 12] [--board] [--prayer]
+/// (<c>--prayer</c> waits for the next prayer after those years, so the card and the petitioner's light are in the shot).
 /// </summary>
 public sealed partial class Screenshot : Node
 {
@@ -14,6 +15,7 @@ public sealed partial class Screenshot : Node
     private bool _board;
     private bool _verdict;
     private bool _laws;
+    private bool _prayer;
     private int _settleFrames = -1;
     private int _hour = -1;
 
@@ -30,6 +32,7 @@ public sealed partial class Screenshot : Node
                 case "--laws": _laws = true; break;
                 case "--hour": _hour = int.Parse(args[++i]); break;
                 case "--board": _board = true; break;
+                case "--prayer": _prayer = true; break;
             }
         }
 
@@ -62,9 +65,15 @@ public sealed partial class Screenshot : Node
                 return;
             }
 
+            if (_prayer && (sim.State.Petitions.Count == 0 || (_hour >= 0 && sim.Clock.HourOfDay(sim.State.Tick) != _hour)) && !sim.State.TownLost)
+            {
+                _main.TurboTicksPerFrame = 1;
+                return;
+            }
+
             _main.TurboTicksPerFrame = 0;
             _main.SetSpeed(0);
-            var adult = sim.State.Villagers.FirstOrDefault(v => v.Stage == Spg.Core.Model.LifeStage.Adult);
+            var adult = _prayer ? null : sim.State.Villagers.FirstOrDefault(v => v.Stage == Spg.Core.Model.LifeStage.Adult);
             _main.Villagers.Select(adult?.Id);
             _main.Hud.Board.Expanded = _board;
             if (_verdict)

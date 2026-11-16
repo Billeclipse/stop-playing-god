@@ -24,6 +24,9 @@ public static class Palette
     public static readonly Color LawBroken = new(1f, 0.15f, 0.1f);
 
     public static readonly Color Panel = new(0.07f, 0.08f, 0.1f, 0.92f);
+
+    /// <summary>A prayer card lies over the town and lets clicks through, so what is under it stays visible.</summary>
+    public static readonly Color PrayerCard = new(0.07f, 0.08f, 0.1f, 0.8f);
     public static readonly Color TextDim = new(0.7f, 0.72f, 0.76f);
     public static readonly Color Warning = new(1f, 0.45f, 0.35f);
     public static readonly Color Good = new(0.5f, 0.9f, 0.55f);

@@ -159,24 +159,49 @@ public sealed class PetitionSystemTests
         Assert.Empty(w.EventsOf<PetitionRaised>());
     }
 
-    [Fact]
-    public void NeverMoreThanMaxOpen_AndOnePrayerPerVillager()
+    [Theory]
+    [InlineData(4, 0.3, 2.5, 1)]   // balance.json: the next prayer comes 2.8 years after the last at the earliest
+    [InlineData(4, 0.3, 2.8, 1)]
+    [InlineData(4, 0.3, 2.9, 2)]
+    [InlineData(1, 0, 2.5, 3)]
+    [InlineData(1, 0.5, 2.5, 5)]
+    public void TheMostPrayersOpenAtOnce_FollowsFromTheTiming(double meanIntervalYears, double jitter, double openYears, int expected)
     {
-        var w = World(Eager(p => p with { MeanIntervalYears = 0.01, IntervalJitter = 0 }));
-        for (var i = 0; i < 6; i++)
+        var p = TestConfig.Default.Petitions with { MeanIntervalYears = meanIntervalYears, IntervalJitter = jitter, OpenYears = openYears };
+        Assert.Equal(expected, p.MaxOpenAtOnce);
+    }
+
+    [Fact]
+    public void TheShippedTiming_OpensOnePrayerAtATime()
+    {
+        Assert.Equal(1, TestConfig.Default.Petitions.MaxOpenAtOnce);
+    }
+
+    [Theory]
+    [InlineData(1, 0, 2.5)]
+    [InlineData(1, 0.5, 2.5)]
+    [InlineData(4, 0.3, 2.5)]
+    public void AsManyPrayersOpenAsTheTimingAllows_NeverMore_AndOnePrayerPerVillager(double meanIntervalYears, double jitter, double openYears)
+    {
+        // No cap is enforced: the count below is reached, and bounded, by the timing alone.
+        var w = new TestWorld(Eager(p => p with { MeanIntervalYears = meanIntervalYears, IntervalJitter = jitter, OpenYears = openYears }), new FixedRandom(0));
+        for (var i = 0; i < 12; i++)
         {
             w.AddVillager(setup: v => v.Traits.Greed = 0.9);
         }
 
         var system = new PetitionSystem();
-        for (var tick = 0; tick < 40; tick++)
+        var most = 0;
+        for (var tick = 0; tick < w.Ctx.Clock.TicksPerYear * 12; tick++)
         {
             w.State.Tick = tick;
             w.Run(system);
+            most = Math.Max(most, w.State.Petitions.Count);
+            Assert.Equal(w.State.Petitions.Count, w.State.Petitions.Select(p => p.VillagerId).Distinct().Count());
         }
 
-        Assert.Equal(w.Config.Petitions.MaxOpen, w.State.Petitions.Count);
-        Assert.Equal(w.State.Petitions.Count, w.State.Petitions.Select(p => p.VillagerId).Distinct().Count());
+        // FixedRandom(0) rolls the shortest interval every time – the worst case the bound is about.
+        Assert.Equal(w.Config.Petitions.MaxOpenAtOnce, most);
     }
 
     [Fact]

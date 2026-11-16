@@ -921,6 +921,10 @@ ALL PLAYERS ON TARGET
   (20/20, score 0.18). 312 tests.
 - **A granted House prayer houses the petitioner (D78):** their household moves into the raised house at once,
   instead of the house going to whoever was most crowded the next morning. 315 tests.
+- **Prayer card and marker (D79):** only the card's Grant and new Find buttons take the mouse – every other click on
+  the card goes to the map under it. The petitioner's light is drawn on screen (never below 8 px, not dimmed at
+  night). `petitions.maxOpen` is removed: the timing only ever allowed one open prayer, and the number of cards now
+  follows from the timing (`MaxOpenAtOnce`). 323 tests; SmokeTest checks click-through, Find and the light.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

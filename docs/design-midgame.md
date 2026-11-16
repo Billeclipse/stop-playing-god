@@ -200,6 +200,8 @@ Section 4 was the plan; this is what changed when it met the simulation.
   as `Raise`. Weights: house 1.5, food 0.5, repeal 1.
 - **The card shows a fact line**, fixed when the prayer was raised, instead of a live bar.
 - **Listening abstains** (weight 0) below 3 prayers, and its weight is 1.75 (2.25 since D77).
+- **One card, not two** (D79): `maxOpen` is gone – the timing only ever allowed one open prayer. The card has Find
+  and Grant buttons and lets every other click through to the map; the petitioner's light is drawn on screen.
 - **A refused whim counts for the god** (D77, credit 0.2), and a real need still open at THE RESET or when the town
   is lost counts as refused; an open whim is forgotten.
 - **Smiting the petitioner is a refusal** (D75): the prayer is logged as unanswered, the household takes the lapse

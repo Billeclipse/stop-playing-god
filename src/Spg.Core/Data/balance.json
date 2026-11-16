@@ -79,11 +79,12 @@
   },
   "petitions": {
     // Prayers: from firstAfterYears a villager asks for something about every meanIntervalYears (4 years ≈ 41 s at 1x)
-    // and waits openYears for an answer. A prayer is secretly a need or a whim; the card shows the facts (detail),
+    // and waits openYears for an answer – with these numbers one prayer at a time: the next comes at least
+    // meanIntervalYears × (1 − intervalJitter) = 2.8 years after the last. A prayer is secretly a need or a whim; the card shows the facts (detail),
     // only the Verdict says which it was. House: need = more people in the petitioner's house than it holds.
     // Food: need = petitioner at least foodNeedMinHunger hungry. Repeal: need = kept the law and unhappy; whim = just broke it.
     "firstAfterYears": 12, "meanIntervalYears": 4, "intervalJitter": 0.3, "retryDays": 1,
-    "minPopulation": 8, "maxOpen": 2, "openYears": 2.5, "whimChance": 0.4,
+    "minPopulation": 8, "openYears": 2.5, "whimChance": 0.4,
     "houseWhimMinGreed": 0.6, "houseCost": 30,
     "foodNeedMinHunger": 60, "foodWhimMinGreed": 0.6, "repealNeedMaxHappiness": 40,
     "grantedHappiness": 10, "grantedFaith": 0.04,

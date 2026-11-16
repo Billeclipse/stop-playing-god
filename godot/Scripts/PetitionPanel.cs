@@ -6,9 +6,10 @@ namespace StopPlayingGod;
 
 /// <summary>
 /// The open prayers, as cards at the top right of the map: who asks, what they say, the facts the god can check,
-/// how long they will wait, and a Grant button. Letting the bar run out is the refusal. The cards are built once
-/// and re-bound to whatever Core has open; nothing here decides what a prayer is or does, and whether it was a real
-/// need is never shown.
+/// how long they will wait, a Find button (show me who prays) and a Grant button. Letting the bar run out is the
+/// refusal. A card lies over the town, so only its two buttons take the mouse: every other click, hover or wheel
+/// turn on it goes to the map underneath. The cards are built once and re-bound to whatever Core has open; nothing
+/// here decides what a prayer is or does, and whether it was a real need is never shown.
 /// </summary>
 public sealed partial class PetitionPanel : VBoxContainer
 {
@@ -16,22 +17,17 @@ public sealed partial class PetitionPanel : VBoxContainer
 
     private readonly Card[] _cards;
 
-    public PetitionPanel(int maxOpen)
+    /// <param name="cards">The most prayers Core can have open at once (<c>PetitionsConfig.MaxOpenAtOnce</c>).</param>
+    public PetitionPanel(int cards)
     {
         MouseFilter = MouseFilterEnum.Ignore;
         AddThemeConstantOverride("separation", 6);
-        _cards = new Card[maxOpen];
-        for (var i = 0; i < maxOpen; i++)
+        _cards = new Card[cards];
+        for (var i = 0; i < cards; i++)
         {
             var card = new Card();
             card.Grant.Pressed += () => GrantRequested?.Invoke(card.PetitionId);
-            card.Root.GuiInput += e =>
-            {
-                if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
-                {
-                    PetitionerChosen?.Invoke(card.VillagerId);
-                }
-            };
+            card.Find.Pressed += () => PetitionerChosen?.Invoke(card.VillagerId);
             _cards[i] = card;
             AddChild(card.Root);
         }
@@ -40,7 +36,7 @@ public sealed partial class PetitionPanel : VBoxContainer
     /// <summary>The god pressed Grant on the prayer with this id.</summary>
     public event Action<int>? GrantRequested;
 
-    /// <summary>A card was clicked: show the villager who prays.</summary>
+    /// <summary>The god pressed Find on a card: show the villager who prays.</summary>
     public event Action<int>? PetitionerChosen;
 
     /// <summary>How many cards are showing (the smoke test reads it).</summary>
@@ -66,6 +62,10 @@ public sealed partial class PetitionPanel : VBoxContainer
 
     public bool CanGrant(int index) => !_cards[index].Grant.Disabled;
 
+    public Rect2 GrantRect(int index) => _cards[index].Grant.GetGlobalRect();
+
+    public Rect2 FindRect(int index) => _cards[index].Find.GetGlobalRect();
+
     /// <summary>
     /// True when a card shows every word of its title, speech and fact line (the smoke test checks the longest law
     /// name): the fact line is how the god tells a need from a whim, so none of it may be cut off.
@@ -89,12 +89,18 @@ public sealed partial class PetitionPanel : VBoxContainer
     /// <summary>Presses a card's Grant button the way a click would.</summary>
     public void PressGrant(int index) => _cards[index].Grant.EmitSignal(BaseButton.SignalName.Pressed);
 
-    /// <summary>True if <paramref name="screenPoint"/> is on a visible card (so the click is not for the map).</summary>
-    public bool HasPoint(Vector2 screenPoint)
+    /// <summary>Presses a card's Find button the way a click would.</summary>
+    public void PressFind(int index) => _cards[index].Find.EmitSignal(BaseButton.SignalName.Pressed);
+
+    /// <summary>
+    /// True if <paramref name="screenPoint"/> is on a button of a visible card – the only parts of a card that keep
+    /// a click from the map. The rest of the card covers houses and people the god must still be able to pick.
+    /// </summary>
+    public bool TakesMouseAt(Vector2 screenPoint)
     {
         foreach (var card in _cards)
         {
-            if (card.Root.Visible && card.Root.GetGlobalRect().HasPoint(screenPoint))
+            if (card.Root.Visible && (card.Grant.GetGlobalRect().HasPoint(screenPoint) || card.Find.GetGlobalRect().HasPoint(screenPoint)))
             {
                 return true;
             }
@@ -148,11 +154,12 @@ public sealed partial class PetitionPanel : VBoxContainer
     {
         public Card()
         {
-            Root = Ui.Panel(margin: 6);
+            Root = Ui.Panel(Palette.PrayerCard, margin: 6);
             Root.CustomMinimumSize = new Vector2(CardWidth, 0);
-            Root.MouseFilter = MouseFilterEnum.Stop;
+
+            // The card itself never takes the mouse (so it has no tooltip either): only Find and Grant do.
+            Root.MouseFilter = MouseFilterEnum.Ignore;
             Root.Visible = false;
-            Root.TooltipText = "Click to find who prays. Grant it – or let the bar run out.";
             var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
             col.AddThemeConstantOverride("separation", 2);
             Root.AddChild(col);
@@ -172,10 +179,13 @@ public sealed partial class PetitionPanel : VBoxContainer
             Wait.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             Wait.CustomMinimumSize = new Vector2(60, 8);
             Wait.MouseFilter = MouseFilterEnum.Ignore;
-            Wait.TooltipText = "How long they will wait.";
             row.AddChild(Wait);
-            Grant = new Button { Text = "Grant", FocusMode = FocusModeEnum.None, TooltipText = "Answer this prayer." };
+            Find = new Button { Text = "Find", FocusMode = FocusModeEnum.None, TooltipText = "Show who prays – they carry a light." };
+            row.AddChild(Find);
+            Grant = new Button { Text = "Grant", FocusMode = FocusModeEnum.None, TooltipText = "Answer this prayer – or let the bar run out." };
             row.AddChild(Grant);
+            Ui.Face(Find);
+            Ui.Face(Grant);
             col.AddChild(row);
         }
 
@@ -191,6 +201,8 @@ public sealed partial class PetitionPanel : VBoxContainer
         public Label[] Lines { get; }
 
         public ProgressBar Wait { get; }
+
+        public Button Find { get; }
 
         public Button Grant { get; }
 

@@ -1141,3 +1141,40 @@ ALL PLAYERS ON TARGET
   the one who prayed; in a real town the petitioner still lives in the raised house after the next morning.
 - **Alternatives:** keep the morning rule and reword the feed line (the god answers one person and someone else
   moves in); move only as many as fit (splits the family the prayer was about).
+
+### D79. Prayer card lets the map through; the petitioner's light is drawn on screen; `maxOpen` removed
+- **Clicks (D75, design question 10):** of the two offered fixes – let clicks through, or move the card – the card
+  stays where it is and stops taking the mouse. Only its two buttons do: **Grant**, and a new **Find** button that
+  does what a click anywhere on the card used to do (select the petitioner, glide the camera to them). Every other
+  click, hover or wheel turn on the card goes to the map under it. The card is a little more see-through (alpha 0.92
+  → 0.8) so what is under it can be seen, and the two buttons got a visible face so it is plain where they begin and
+  end. The card no longer has a tooltip of its own (a control that ignores the mouse cannot show one); the hint moved
+  to the buttons.
+  - *Why not move it:* the map fills everything left of the side panel, and late in a run the town fills the map.
+    Anywhere over the map covers something; the side panel (300 px, card 264 px) has no free height at 720 px.
+- **Marker:** the petitioner's light was a circle of 0.11 tile drawn in the world – about 2 px over a town of 200 with
+  the camera pulled back, and dimmed to grey by the night tint. It is now drawn in screen space above the map
+  (`PrayerLights`, fed by `Main` with the petitioner's screen position): a lamp on a short stalk with a pulsing ring,
+  radius `max(8 px, 0.11 tile × zoom)`, same colour day and night, pulsing in real time so it also shows while paused.
+  It is not drawn outside the map area; Find brings the camera there. No rule involved – Core already says who prays.
+- **`maxOpen`: removed** (D75, design question 4). It said 2, but a prayer comes at least `meanIntervalYears × (1 −
+  intervalJitter)` = 2.8 years after the last and waits `openYears` = 2.5, so a second card never appeared. Rather
+  than stretch the timing to reach a number, the number is gone: `PetitionsConfig.MaxOpenAtOnce` is derived from
+  those three values (1 with the shipped config) and the HUD builds that many cards. Nothing caps the count any more;
+  the timing bounds it. If someone lengthens `openYears`, more cards appear by themselves, and the SmokeTest's
+  "every card with the longest texts fits the map area" check is what says when that is too many.
+  - *Why not make the timing reach 2:* it changes how many prayers a run sees and how long each waits – the cadence
+    D74 measured and the Listening numbers of D77 – to justify a constant. One decision at a time is also what the
+    playtest was about.
+  - No behaviour change: the limit was never reached, so the same prayers are raised on the same ticks.
+- **Tests:** Core – `MaxOpenAtOnce` for five timings, 1 for the shipped config, and a run with the shortest possible
+  intervals reaches exactly that many open prayers and never more. SmokeTest – a point on the card's text is not "over
+  an overlay" while the centres of Grant and Find are; both buttons lie inside the card; Find selects the petitioner;
+  one light per open prayer, standing over the petitioner on screen, at least 8 px in radius here and fully zoomed
+  out. Looked at in a real window (day and night, year 51, 245 people) with `Screenshot.tscn -- --prayer`.
+- **Not checked by a test:** a real mouse click passing through the card. Simulated mouse events do not reach the GUI
+  in headless runs (as with the villager board, D66); the test checks the rule (`Hud.IsOverOverlay`) that `Main` uses
+  for clicks, hover and wheel, and that the card's controls are set to ignore the mouse.
+- **Alternatives:** keep the whole card clickable and only shrink it (still covers houses); draw the light in the
+  world at `8 px / zoom` (keeps its size but stays dimmed at night – built first, replaced after looking at it);
+  an arrow at the edge of the map for a petitioner who is off screen (more than was asked; Find does it).

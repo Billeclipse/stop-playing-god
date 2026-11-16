@@ -216,6 +216,7 @@ public sealed partial class SmokeTest : Node
                 }
 
                 CheckPrayerCard(sim);
+                CheckFindAndLight(sim);
                 _grantedPrayer = _main.Hud.Prayers.CardPetitionId(0);
                 _main.Hud.Prayers.PressGrant(0);
                 _phase = Phase.WaitingForGrant;
@@ -253,7 +254,7 @@ public sealed partial class SmokeTest : Node
 
                 CheckPrayerCard(sim);
                 var cards = _main.Hud.Prayers;
-                Print($"{cards.VisibleCards} cards with the longest texts fit and show every word: \"{cards.CardTitle(0)}\" ({cards.CardRect(0).Size.X:0}×{cards.CardRect(0).Size.Y:0} px each, lowest edge at y {cards.CardRect(cards.VisibleCards - 1).End.Y:0}); issuing THE RESET");
+                Print($"{cards.VisibleCards} card(s) with the longest texts fit and show every word: \"{cards.CardTitle(0)}\" ({cards.CardRect(0).Size.X:0}×{cards.CardRect(0).Size.Y:0} px each, lowest edge at y {cards.CardRect(cards.VisibleCards - 1).End.Y:0}); issuing THE RESET");
                 sim.State.Petitions.RemoveAll(_longPrayers.Contains);
                 _main.SetSpeed(_speedBeforeLongPrayers);
                 _main.TurboTicksPerFrame = 1;
@@ -334,10 +335,71 @@ public sealed partial class SmokeTest : Node
             {
                 throw new InvalidOperationException($"prayer card {i} cuts off its text: \"{open[i].Title}\" / \"{open[i].Speech}\" / \"{open[i].Detail}\"");
             }
+
+            // The card lies over houses: only its two buttons may keep the mouse from the map.
+            var body = rect.Position + new Vector2(rect.Size.X / 2, 10);
+            if (_main.Hud.IsOverOverlay(body))
+            {
+                throw new InvalidOperationException($"prayer card {i} keeps the mouse from the map at {body} (its text, not a button)");
+            }
+
+            foreach (var (name, button) in new[] { ("Grant", prayers.GrantRect(i)), ("Find", prayers.FindRect(i)) })
+            {
+                if (!rect.Encloses(button) || button.Size.X < 20 || button.Size.Y < 16)
+                {
+                    throw new InvalidOperationException($"the {name} button of prayer card {i} at {button} is not a usable button inside the card at {rect}");
+                }
+
+                if (!_main.Hud.IsOverOverlay(button.GetCenter()))
+                {
+                    throw new InvalidOperationException($"a click on the {name} button of prayer card {i} would also go to the map");
+                }
+            }
         }
 
         var first = prayers.CardRect(0);
         Print($"prayer card fits: \"{open[0].Title}\" – {open[0].Detail} ({first.Size.X:0}×{first.Size.Y:0} px at ({first.Position.X:0}, {first.Position.Y:0})), year {sim.Clock.YearAt(sim.State.Tick) + 1}, population {sim.State.Population}");
+    }
+
+    /// <summary>
+    /// Find on the card selects the one who prays, exactly like a click on them; a light stands over that villager,
+    /// and it keeps a readable size on screen even with the camera pulled back as far as it goes.
+    /// </summary>
+    private void CheckFindAndLight(Spg.Core.Simulation sim)
+    {
+        var petitioner = sim.State.Petitions[0].VillagerId;
+        _main.Villagers.Select(null);
+        _main.Hud.Prayers.PressFind(0);
+        if (_main.Villagers.SelectedId != petitioner)
+        {
+            throw new InvalidOperationException($"Find selected {_main.Villagers.SelectedId?.ToString() ?? "nobody"}, the prayer is villager {petitioner}'s");
+        }
+
+        var lights = _main.PrayerLights;
+        if (!_main.Villagers.IsPraying(petitioner) || lights.Count != sim.State.Petitions.Count)
+        {
+            throw new InvalidOperationException($"villager {petitioner} prays but there {(lights.Count == 1 ? "is 1 light" : $"are {lights.Count} lights")} for {sim.State.Petitions.Count} open prayer(s)");
+        }
+
+        // The lamp stands right over the petitioner: within a few radii of where they are on screen.
+        var map = new Rect2(0, Hud.TopBarHeight, GetViewport().GetVisibleRect().Size.X - Hud.SidePanelWidth, GetViewport().GetVisibleRect().Size.Y - Hud.TopBarHeight);
+        var lamp = lights.LampAt(0);
+        var feet = _main.Villagers.PositionOf(petitioner) ?? throw new InvalidOperationException("the petitioner is not on the map");
+        var feetOnScreen = map.Position + (_main.Camera.GetCanvasTransform() * feet);
+        var zoom = _main.Camera.Zoom.X;
+        var reach = (Main.TileSize * zoom) + (lights.CurrentRadius * 3);
+        if (lamp.DistanceTo(feetOnScreen) > reach || lamp.Y > feetOnScreen.Y)
+        {
+            throw new InvalidOperationException($"the prayer light is at {lamp}, the petitioner at {feetOnScreen} (zoom {zoom:0.00})");
+        }
+
+        var farthest = PrayerLights.Radius(Main.TileSize, CameraRig.MinZoom);
+        if (farthest < PrayerLights.MinRadiusPixels || lights.CurrentRadius < PrayerLights.MinRadiusPixels)
+        {
+            throw new InvalidOperationException($"the prayer light is {lights.CurrentRadius:0.0} px here and {farthest:0.0} px fully zoomed out (minimum {PrayerLights.MinRadiusPixels:0})");
+        }
+
+        Print($"Find selects the petitioner; their light is {lights.CurrentRadius:0.0} px in radius at zoom {zoom:0.00} and {farthest:0.0} px fully zoomed out ({CameraRig.MinZoom:0.00})");
     }
 
     /// <summary>
@@ -359,7 +421,7 @@ public sealed partial class SmokeTest : Node
         string Fill(string template) => ReasonText.Format(template, ("name", who.FullName), ("law", law.Name), ("hunger", 100), ("happiness", 100), ("residents", 10), ("capacity", 10));
         foreach (var texts in new[] { repeal.Whim, repeal.Need })
         {
-            if (_longPrayers.Count == sim.Config.Petitions.MaxOpen)
+            if (_longPrayers.Count == sim.Config.Petitions.MaxOpenAtOnce)
             {
                 break;
             }

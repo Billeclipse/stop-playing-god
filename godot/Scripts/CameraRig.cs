@@ -10,7 +10,8 @@ namespace StopPlayingGod;
 /// </summary>
 public sealed partial class CameraRig : Camera2D
 {
-    private const float MinZoom = 0.45f;
+    /// <summary>The furthest the view pulls back (by itself over a big town, or by the wheel).</summary>
+    public const float MinZoom = 0.45f;
     private const float MaxZoom = 4f;
     private const double ManualHoldSeconds = 12;
     private const float PanSpeed = 700;

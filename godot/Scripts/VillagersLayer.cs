@@ -40,6 +40,12 @@ public sealed partial class VillagersLayer : Node2D
     /// <summary>In-game hours per real second at 1x (to convert "arrive within N hours" into seconds).</summary>
     public float HoursPerSecondAt1x { get; set; } = 2;
 
+    /// <summary>
+    /// True while this villager has an open prayer. They are drawn even when indoors, and <see cref="PrayerLights"/>
+    /// puts a light over them.
+    /// </summary>
+    public bool IsPraying(int id) => _praying.Contains(id);
+
     public void Reset(TileMapping map)
     {
         _map = map;
@@ -201,14 +207,6 @@ public sealed partial class VillagersLayer : Node2D
             if (w.LawFlash > 0)
             {
                 Art.LawBrokenIcon(this, w.Position, size, Mathf.Clamp(w.LawFlash, 0, 1));
-            }
-
-            if (praying)
-            {
-                // Whoever has an open prayer carries a small light, so the card's petitioner can be found on the map.
-                var above = w.Position + new Vector2(size * 0.26f, -size * 0.62f);
-                DrawCircle(above, size * 0.11f, Palette.Panel);
-                DrawCircle(above, size * 0.075f, Palette.Ambiguous);
             }
 
             if (w.Id == _selectedId)

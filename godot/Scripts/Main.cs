@@ -26,6 +26,7 @@ public sealed partial class Main : Node2D
     private TownView _town = null!;
     private FxLayer _worldFx = null!;
     private VillagersLayer _villagers = null!;
+    private PrayerLights _prayerLights = null!;
     private DayNight _dayNight = null!;
     private Hud _hud = null!;
     private ScreenFx _fx = null!;
@@ -69,6 +70,8 @@ public sealed partial class Main : Node2D
 
     public VillagersLayer Villagers => _villagers;
 
+    public PrayerLights PrayerLights => _prayerLights;
+
     public Hud Hud => _hud;
 
     public CameraRig Camera => _camera;
@@ -105,6 +108,10 @@ public sealed partial class Main : Node2D
         _camera.MakeCurrent();
         _dayNight = new DayNight { Name = "DayNight" };
         _mapViewport.AddChild(_dayNight);
+
+        // Above the map (and its night tint), below the HUD.
+        _prayerLights = new PrayerLights { Name = "PrayerLights" };
+        AddChild(_prayerLights);
 
         _hud = new Hud { Name = "Hud", Config = _config };
         AddChild(_hud);
@@ -219,6 +226,7 @@ public sealed partial class Main : Node2D
         }
 
         _villagers.TimeScale = (float)EffectiveSpeed;
+        PlacePrayerLights(sim);
         _dayNight.SetHour(sim.Clock.HourOfDay(sim.State.Tick) + _tickAccumulator);
         _hover.Show(overMap ? Describe(hovered, worldMouse) : null, mouse);
         _camera.InputEnabled = !_verdict.Showing;
@@ -291,7 +299,7 @@ public sealed partial class Main : Node2D
     }
 
     /// <summary>
-    /// Selects a villager picked on the board exactly as a click on the map does (inspector, highlight) and glides the
+    /// Selects a villager picked on the board or with a prayer card's Find button exactly as a click on the map does (inspector, highlight) and glides the
     /// camera to them, since they may be off screen. Nothing else: Smite still needs the Smite button or key.
     /// </summary>
     public void SelectVillager(int id)
@@ -339,6 +347,26 @@ public sealed partial class Main : Node2D
 
     private bool IsOverMap(Vector2 mouse) =>
         !_verdict.Showing && _mapContainer.GetGlobalRect().HasPoint(mouse) && !_hud.IsOverOverlay(mouse);
+
+    /// <summary>Tells <see cref="PrayerLights"/> where on screen the villagers with an open prayer are right now.</summary>
+    private void PlacePrayerLights(Simulation sim)
+    {
+        var mapRect = _mapContainer.GetGlobalRect();
+        _prayerLights.Begin(mapRect, PrayerLights.Radius(TileSize, _camera.Zoom.X));
+        if (_verdict.Showing)
+        {
+            return;
+        }
+
+        var toScreen = _mapViewport.GetCanvasTransform();
+        foreach (var prayer in sim.State.Petitions)
+        {
+            if (_villagers.PositionOf(prayer.VillagerId) is { } feet)
+            {
+                _prayerLights.Add(mapRect.Position + (toScreen * (feet + new Vector2(0, -TileSize * 0.62f))));
+            }
+        }
+    }
 
     /// <summary>Screen point → point inside the map viewport.</summary>
     private Vector2 ToMapViewport(Vector2 screen) => screen - _mapContainer.GetGlobalRect().Position;

@@ -99,7 +99,7 @@ public sealed partial class Hud : CanvasLayer
         Board.VillagerChosen += id => VillagerChosen?.Invoke(id);
         root.AddChild(Board);
 
-        Prayers = new PetitionPanel(Config.Petitions.MaxOpen) { Name = "Prayers" };
+        Prayers = new PetitionPanel(Config.Petitions.MaxOpenAtOnce) { Name = "Prayers" };
         Prayers.AnchorLeft = 1;
         Prayers.AnchorRight = 1;
         Prayers.OffsetLeft = -SidePanelWidth - PetitionPanel.CardWidth - 10;
@@ -114,9 +114,12 @@ public sealed partial class Hud : CanvasLayer
 
     public void ToggleLegend() => _legend.Expanded = !_legend.Expanded;
 
-    /// <summary>True if <paramref name="screenPoint"/> is over a HUD overlay drawn on top of the map (the legend).</summary>
+    /// <summary>
+    /// True if <paramref name="screenPoint"/> is over a HUD overlay that keeps the mouse from the map: the legend, the
+    /// villager board, or a button of a prayer card (the rest of a card lets the map through).
+    /// </summary>
     public bool IsOverOverlay(Vector2 screenPoint) =>
-        _legend.GetGlobalRect().HasPoint(screenPoint) || Board.GetGlobalRect().HasPoint(screenPoint) || Prayers.HasPoint(screenPoint);
+        _legend.GetGlobalRect().HasPoint(screenPoint) || Board.GetGlobalRect().HasPoint(screenPoint) || Prayers.TakesMouseAt(screenPoint);
 
     /// <summary>
     /// Updates every widget from Core state. Called every frame, so it only touches a widget when its value

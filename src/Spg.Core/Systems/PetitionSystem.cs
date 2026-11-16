@@ -33,7 +33,7 @@ public sealed class PetitionSystem : ISimulationSystem
         CloseOld(ctx, cfg);
 
         state.NextPetitionTick ??= (long)Math.Round(cfg.FirstAfterYears * ctx.Clock.TicksPerYear);
-        if (ctx.Tick < state.NextPetitionTick || state.Petitions.Count >= cfg.MaxOpen || state.Villagers.Count < cfg.MinPopulation)
+        if (ctx.Tick < state.NextPetitionTick || state.Villagers.Count < cfg.MinPopulation)
         {
             return;
         }

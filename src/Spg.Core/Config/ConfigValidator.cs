@@ -306,7 +306,6 @@ public sealed class ConfigValidator
         Range(p.IntervalJitter, 0, 0.9);
         Positive(p.RetryDays);
         NonNegative(p.MinPopulation);
-        Positive(p.MaxOpen);
         Positive(p.OpenYears);
         Probability(p.WhimChance);
         Probability(p.HouseWhimMinGreed);
