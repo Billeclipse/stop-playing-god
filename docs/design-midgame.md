@@ -200,6 +200,8 @@ Section 4 was the plan; this is what changed when it met the simulation.
   as `Raise`. Weights: house 1.5, food 0.5, repeal 1.
 - **The card shows a fact line**, fixed when the prayer was raised, instead of a live bar.
 - **Listening abstains** (weight 0) below 3 prayers, and its weight is 1.75.
+- **Smiting the petitioner is a refusal** (D75): the prayer is logged as unanswered, the household takes the lapse
+  losses. A petitioner who dies any other way still takes the prayer with them, unjudged.
 - **Config** lives in `balance.json` → `petitions` and `verdict.json` → `listening`; texts are per kind and per
   need / whim (`speech`, `detail`, `granted`, `lapsed`).
 - **Result (20 seeds):** ignore everything → Ambiguous 19/20; grant everything → Ambiguous 20/20; grant what looks

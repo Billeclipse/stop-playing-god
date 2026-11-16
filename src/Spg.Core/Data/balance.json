@@ -89,13 +89,15 @@
     "grantedHappiness": 10, "grantedFaith": 0.04,
     "lapsedNeedHappinessLoss": 15, "lapsedNeedFaithLoss": 0.06,
     "lapsedWhimHappinessLoss": 6, "lapsedWhimFaithLoss": 0.02,
+    // Smiting someone whose prayer is open refuses it: same losses and the same Verdict record as a lapsed prayer.
+    "smittenText": "{name} was struck down mid-prayer. No answer came.",
     "house": {
       "weight": 1.5, "title": "{name} prays for a house",
       "need": { "speech": ["We sleep four to a bed.", "There is no room left under our roof.", "My children sleep on the floor."],
-                "detail": "{residents} live in their house for {capacity}.",
+                "detail": "{residents} {residents|lives|live} in their house for {capacity}.",
                 "granted": "A house rises. {name}'s people have room again.", "lapsed": "{name}'s house stays crowded. They pray less." },
       "whim": { "speech": ["A finer house would suit me.", "I want a roof of my own.", "Build me something grander."],
-                "detail": "{residents} live in their house for {capacity}.",
+                "detail": "{residents} {residents|lives|live} in their house for {capacity}.",
                 "granted": "A house rises for {name}, who had room enough.", "lapsed": "{name} sulks: no new house came." }
     },
     "food": {

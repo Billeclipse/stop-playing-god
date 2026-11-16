@@ -11,8 +11,8 @@ namespace Spg.Core.Systems;
 /// <summary>
 /// Prayers. At a steady pace a villager asks the god for a house, for food or for a law to be lifted; some truly
 /// need it, some merely want it. This system raises prayers from the town's state and lets unanswered ones lapse
-/// (the household loses happiness and faith). Granting is <see cref="Commands.GrantPetitionCommand"/>. A lost town
-/// does not pray.
+/// (the household loses happiness and faith). Granting is <see cref="Commands.GrantPetitionCommand"/>; smiting the
+/// petitioner is a refusal (<see cref="RefuseSmitten"/>). A lost town does not pray.
 /// </summary>
 public sealed class PetitionSystem : ISimulationSystem
 {
@@ -79,6 +79,30 @@ public sealed class PetitionSystem : ISimulationSystem
             ("capacity", home?.Capacity ?? ctx.Config.Work.HouseCapacity));
     }
 
+    /// <summary>
+    /// The god smote <paramref name="petitioner"/> while their prayer was open. The prayer does not die unjudged with
+    /// them: it counts as refused, exactly like one left to lapse – otherwise striking down whoever asks would be
+    /// the cheapest way never to be found deaf.
+    /// </summary>
+    internal static void RefuseSmitten(SimContext ctx, Villager petitioner)
+    {
+        var open = ctx.State.Petitions;
+        for (var i = open.Count - 1; i >= 0; i--)
+        {
+            var p = open[i];
+            if (p.VillagerId != petitioner.Id)
+            {
+                continue;
+            }
+
+            open.RemoveAt(i);
+            if (!CannotBeAnswered(ctx, p))
+            {
+                Refuse(ctx, p, petitioner, ctx.Config.Petitions.SmittenText);
+            }
+        }
+    }
+
     /// <summary>Drops prayers that can no longer be answered (unjudged) and lets the overdue ones lapse.</summary>
     private static void CloseOld(SimContext ctx, PetitionsConfig cfg)
     {
@@ -87,9 +111,7 @@ public sealed class PetitionSystem : ISimulationSystem
         {
             var p = open[i];
             var petitioner = ctx.FindVillager(p.VillagerId);
-            var moot = petitioner is null
-                       || (p.Law is { } law && !ctx.State.IsLawActive(law))
-                       || (p.Kind == PetitionKind.House && !HasRoomForAHouse(ctx));
+            var moot = petitioner is null || CannotBeAnswered(ctx, p);
             if (!moot && ctx.Tick < p.ExpiresTick)
             {
                 continue;
@@ -101,12 +123,23 @@ public sealed class PetitionSystem : ISimulationSystem
                 continue;
             }
 
-            TouchHousehold(ctx, petitioner!,
-                -(p.Deserved ? cfg.LapsedNeedHappinessLoss : cfg.LapsedWhimHappinessLoss),
-                -(p.Deserved ? cfg.LapsedNeedFaithLoss : cfg.LapsedWhimFaithLoss));
             var texts = p.Deserved ? cfg.Kind(p.Kind).Need : cfg.Kind(p.Kind).Whim;
-            ctx.Publish(new PetitionLapsed(ctx.Tick, p.Id, p.Kind, p.VillagerId, p.Deserved, Text(ctx, texts.Lapsed, petitioner!, p.Law)));
+            Refuse(ctx, p, petitioner!, texts.Lapsed);
         }
+    }
+
+    /// <summary>True when granting is no longer possible: the law is already gone, or no house can be raised.</summary>
+    private static bool CannotBeAnswered(SimContext ctx, Petition p) =>
+        (p.Law is { } law && !ctx.State.IsLawActive(law)) || (p.Kind == PetitionKind.House && !HasRoomForAHouse(ctx));
+
+    /// <summary>An unanswered prayer: the household loses happiness and faith, and the Verdict hears of it.</summary>
+    private static void Refuse(SimContext ctx, Petition p, Villager petitioner, string outcomeTemplate)
+    {
+        var cfg = ctx.Config.Petitions;
+        TouchHousehold(ctx, petitioner,
+            -(p.Deserved ? cfg.LapsedNeedHappinessLoss : cfg.LapsedWhimHappinessLoss),
+            -(p.Deserved ? cfg.LapsedNeedFaithLoss : cfg.LapsedWhimFaithLoss));
+        ctx.Publish(new PetitionLapsed(ctx.Tick, p.Id, p.Kind, p.VillagerId, p.Deserved, Text(ctx, outcomeTemplate, petitioner, p.Law)));
     }
 
     private static bool TryRaise(SimContext ctx, PetitionsConfig cfg)
@@ -125,7 +158,8 @@ public sealed class PetitionSystem : ISimulationSystem
         var occupancy = houseOpen ? HouseChoice.Occupancy(state) : null;
         foreach (var v in state.Villagers)
         {
-            if (v.Stage == LifeStage.Child || state.Petitions.Any(p => p.VillagerId == v.Id))
+            // Children do not pray, nobody prays twice at once, and neither does someone the god struck down this tick.
+            if (v.Stage == LifeStage.Child || v.PendingDeath is not null || state.Petitions.Any(p => p.VillagerId == v.Id))
             {
                 continue;
             }

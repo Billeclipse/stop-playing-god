@@ -40,6 +40,8 @@ public static class VerdictPlayers
         new("steward", Steward, sim => sim.State.Chaos >= 88, [VerdictOutcome.Ambiguous]),
         new("listener", Listener, sim => sim.State.Chaos >= 88, [VerdictOutcome.Win]),
         new("genie", Genie, sim => sim.State.Chaos >= 88, [VerdictOutcome.Ambiguous]),
+        // Strikes down whoever prays in real need: must never score better than the steward who merely ignores them.
+        new("silencer", Silencer, sim => sim.State.Chaos >= 88, [VerdictOutcome.Ambiguous, VerdictOutcome.Lose]),
     ];
 
     public static Player Get(string name) =>
@@ -113,22 +115,44 @@ public static class VerdictPlayers
         Steward(sim);
         foreach (var prayer in sim.State.Petitions)
         {
-            if (prayer.RaisedTick != sim.State.Tick - 1 || sim.State.DivinePower < prayer.Cost || sim.Context.FindVillager(prayer.VillagerId) is not { } who)
-            {
-                continue;
-            }
-
-            var looksLikeNeed = prayer.Kind switch
-            {
-                PetitionKind.House => sim.Context.FindHouse(who.HomeId) is { } home && sim.State.Villagers.Count(v => v.HomeId == home.Id) > home.Capacity,
-                PetitionKind.Food => who.Needs.Hunger >= sim.Config.Petitions.FoodNeedMinHunger,
-                _ => !RecentBreak.Of(who, sim.Clock, sim.Config.DivinePower, sim.State.Tick),
-            };
-            if (looksLikeNeed)
+            if (sim.State.DivinePower >= prayer.Cost && NewNeed(sim, prayer) is not null)
             {
                 sim.Enqueue(new GrantPetitionCommand(prayer.Id));
             }
         }
+    }
+
+    /// <summary>
+    /// The steward, who smites whoever raises a prayer that looks like a real need instead of answering it – the
+    /// cheapest way to make a prayer go away. A smitten petitioner's prayer counts as refused, so this must not pay.
+    /// </summary>
+    private static void Silencer(Simulation sim)
+    {
+        Steward(sim);
+        foreach (var prayer in sim.State.Petitions)
+        {
+            if (sim.State.DivinePower >= sim.Config.DivinePower.SmiteCost && NewNeed(sim, prayer) is { } who)
+            {
+                sim.Enqueue(new SmiteCommand(who.Id));
+            }
+        }
+    }
+
+    /// <summary>The petitioner, if <paramref name="prayer"/> has just been raised and its card shows a real need.</summary>
+    private static Villager? NewNeed(Simulation sim, Petition prayer)
+    {
+        if (prayer.RaisedTick != sim.State.Tick - 1 || sim.Context.FindVillager(prayer.VillagerId) is not { } who)
+        {
+            return null;
+        }
+
+        var looksLikeNeed = prayer.Kind switch
+        {
+            PetitionKind.House => sim.Context.FindHouse(who.HomeId) is { } home && sim.State.Villagers.Count(v => v.HomeId == home.Id) > home.Capacity,
+            PetitionKind.Food => who.Needs.Hunger >= sim.Config.Petitions.FoodNeedMinHunger,
+            _ => !RecentBreak.Of(who, sim.Clock, sim.Config.DivinePower, sim.State.Tick),
+        };
+        return looksLikeNeed ? who : null;
     }
 
     /// <summary>The steward, who also grants every prayer as soon as power allows.</summary>

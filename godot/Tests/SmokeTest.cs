@@ -1,4 +1,6 @@
 using Godot;
+using Spg.Core.Judgment;
+using Spg.Core.Model;
 using Spg.Core.Runs;
 
 namespace StopPlayingGod.Tests;
@@ -27,6 +29,8 @@ public sealed partial class SmokeTest : Node
     private bool _legendWasExpanded;
     private int _prayerFrame;
     private int _grantedPrayer;
+    private double _speedBeforeLongPrayers;
+    private readonly List<Petition> _longPrayers = new();
 
     private enum Phase
     {
@@ -39,6 +43,7 @@ public sealed partial class SmokeTest : Node
         WaitingForPrayer,
         CheckingPrayer,
         WaitingForGrant,
+        CheckingLongPrayers,
         WaitingForVerdict,
         Done,
     }
@@ -233,7 +238,25 @@ public sealed partial class SmokeTest : Node
                     return;
                 }
 
-                Print($"Grant on the card answered prayer {_grantedPrayer}; {_main.Hud.Prayers.VisibleCards} card(s) left; issuing THE RESET");
+                Print($"Grant on the card answered prayer {_grantedPrayer}; {_main.Hud.Prayers.VisibleCards} card(s) left");
+                ShowLongestPrayers(sim);
+                _prayerFrame = _frame;
+                _phase = Phase.CheckingLongPrayers;
+                break;
+
+            case Phase.CheckingLongPrayers:
+                // Three frames for the HUD to bind the cards and settle their height.
+                if (_frame < _prayerFrame + 3)
+                {
+                    return;
+                }
+
+                CheckPrayerCard(sim);
+                var cards = _main.Hud.Prayers;
+                Print($"{cards.VisibleCards} cards with the longest texts fit and show every word: \"{cards.CardTitle(0)}\" ({cards.CardRect(0).Size.X:0}×{cards.CardRect(0).Size.Y:0} px each, lowest edge at y {cards.CardRect(cards.VisibleCards - 1).End.Y:0}); issuing THE RESET");
+                sim.State.Petitions.RemoveAll(_longPrayers.Contains);
+                _main.SetSpeed(_speedBeforeLongPrayers);
+                _main.TurboTicksPerFrame = 1;
                 _main.UseReset();
                 _phase = Phase.WaitingForVerdict;
                 break;
@@ -306,10 +329,56 @@ public sealed partial class SmokeTest : Node
             {
                 throw new InvalidOperationException($"prayer card {i} at {rect} covers the villager board at {board}");
             }
+
+            if (!prayers.CardShowsAllText(i))
+            {
+                throw new InvalidOperationException($"prayer card {i} cuts off its text: \"{open[i].Title}\" / \"{open[i].Speech}\" / \"{open[i].Detail}\"");
+            }
         }
 
         var first = prayers.CardRect(0);
         Print($"prayer card fits: \"{open[0].Title}\" – {open[0].Detail} ({first.Size.X:0}×{first.Size.Y:0} px at ({first.Position.X:0}, {first.Position.Y:0})), year {sim.Clock.YearAt(sim.State.Tick) + 1}, population {sim.State.Population}");
+    }
+
+    /// <summary>
+    /// Fills every card with the longest texts the config can produce (the longest law name, the longest speech, the
+    /// longest villager name in town) while time stands still, so the layout is checked at its worst, not only for
+    /// whichever prayer the seed happens to raise first. The prayers are put straight into the state – nothing ticks
+    /// while they are there – and taken out again before THE RESET.
+    /// </summary>
+    private void ShowLongestPrayers(Spg.Core.Simulation sim)
+    {
+        _speedBeforeLongPrayers = _main.Speed;
+        _main.TurboTicksPerFrame = 0;
+        _main.SetSpeed(0);
+        sim.State.Petitions.Clear();
+
+        var law = sim.Config.Laws.Definitions.OrderByDescending(d => d.Name.Length).First();
+        var who = sim.State.Villagers.OrderByDescending(v => v.FullName.Length).First();
+        var repeal = sim.Config.Petitions.Repeal;
+        string Fill(string template) => ReasonText.Format(template, ("name", who.FullName), ("law", law.Name), ("hunger", 100), ("happiness", 100), ("residents", 10), ("capacity", 10));
+        foreach (var texts in new[] { repeal.Whim, repeal.Need })
+        {
+            if (_longPrayers.Count == sim.Config.Petitions.MaxOpen)
+            {
+                break;
+            }
+
+            _longPrayers.Add(new Petition
+            {
+                Id = 9000 + _longPrayers.Count,
+                Kind = PetitionKind.Repeal,
+                VillagerId = who.Id,
+                Law = law.Id,
+                RaisedTick = sim.State.Tick,
+                ExpiresTick = sim.State.Tick + 100,
+                Title = Fill(repeal.Title),
+                Speech = Fill(texts.Speech.OrderByDescending(s => s.Length).First()),
+                Detail = Fill(texts.Detail),
+            });
+        }
+
+        sim.State.Petitions.AddRange(_longPrayers);
     }
 
     /// <summary>The top bar must fit the base 1280×720 viewport (1920×1080 scales the same layout up).</summary>

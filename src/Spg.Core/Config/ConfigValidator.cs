@@ -320,6 +320,7 @@ public sealed class ConfigValidator
         NonNegative(p.LapsedNeedFaithLoss);
         NonNegative(p.LapsedWhimHappinessLoss);
         NonNegative(p.LapsedWhimFaithLoss);
+        Check(!string.IsNullOrWhiteSpace(p.SmittenText), "petitions.smittenText must not be empty");
         Check(p.House.Weight >= 0 && p.Food.Weight >= 0 && p.Repeal.Weight >= 0 && p.House.Weight + p.Food.Weight + p.Repeal.Weight > 0,
             "petitions: kind weights must be ≥ 0 and at least one above 0");
         foreach (var (name, kind) in new[] { ("house", p.House), ("food", p.Food), ("repeal", p.Repeal) })

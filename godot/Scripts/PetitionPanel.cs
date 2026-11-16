@@ -66,6 +66,26 @@ public sealed partial class PetitionPanel : VBoxContainer
 
     public bool CanGrant(int index) => !_cards[index].Grant.Disabled;
 
+    /// <summary>
+    /// True when a card shows every word of its title, speech and fact line (the smoke test checks the longest law
+    /// name): the fact line is how the god tells a need from a whim, so none of it may be cut off.
+    /// </summary>
+    public bool CardShowsAllText(int index)
+    {
+        var card = _cards[index];
+        foreach (var label in card.Lines)
+        {
+            var needed = label.GetThemeFont("font").GetMultilineStringSize(
+                label.Text, HorizontalAlignment.Left, label.Size.X, label.GetThemeFontSize("font_size"));
+            if (needed.X > label.Size.X + 1 || needed.Y > label.Size.Y + 1)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>Presses a card's Grant button the way a click would.</summary>
     public void PressGrant(int index) => _cards[index].Grant.EmitSignal(BaseButton.SignalName.Pressed);
 
@@ -143,6 +163,7 @@ public sealed partial class PetitionPanel : VBoxContainer
             col.AddChild(Title);
             col.AddChild(Speech);
             col.AddChild(Detail);
+            Lines = [Title, Speech, Detail];
 
             var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
             row.AddThemeConstantOverride("separation", 8);
@@ -166,6 +187,9 @@ public sealed partial class PetitionPanel : VBoxContainer
 
         public Label Detail { get; }
 
+        /// <summary>The three text lines, top to bottom.</summary>
+        public Label[] Lines { get; }
+
         public ProgressBar Wait { get; }
 
         public Button Grant { get; }
@@ -186,12 +210,14 @@ public sealed partial class PetitionPanel : VBoxContainer
             Root.Visible = true;
         }
 
-        /// <summary>A single clipped line, so a long name can never widen the card.</summary>
+        /// <summary>
+        /// Wraps inside the card's fixed width: a long name or law makes the card taller, never wider, and no word is
+        /// cut off ("…lift Limit of Chil…" hid the very thing being asked).
+        /// </summary>
         private static Label Line(int size, Color colour)
         {
             var label = Ui.Label(string.Empty, size, colour);
-            label.ClipText = true;
-            label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             label.MouseFilter = MouseFilterEnum.Ignore;
             return label;
         }

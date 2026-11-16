@@ -59,6 +59,9 @@ public sealed record PetitionsConfig
 
     public required double LapsedWhimFaithLoss { get; init; }
 
+    /// <summary>Feed line when the god smites someone whose prayer was open – that prayer counts as refused.</summary>
+    public required string SmittenText { get; init; }
+
     /// <summary>A house prayer is a need when more people live in the petitioner's house than it holds.</summary>
     public required PetitionKindConfig House { get; init; }
 

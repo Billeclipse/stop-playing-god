@@ -80,7 +80,7 @@ public sealed class PetitionSystemTests
         var prayer = Raise(w);
         Assert.Equal(PetitionKind.House, prayer.Kind);
         Assert.False(prayer.Deserved);
-        Assert.Equal("1 live in their house for 5.", prayer.Detail);
+        Assert.Equal("1 lives in their house for 5.", prayer.Detail);
     }
 
     [Fact]
@@ -147,6 +147,16 @@ public sealed class PetitionSystemTests
         w.Run(new PetitionSystem());
         Assert.Empty(w.State.Petitions);
         Assert.True(w.State.NextPetitionTick > w.State.Tick);
+    }
+
+    [Fact]
+    public void SomeoneStruckDownThisTick_DoesNotPray()
+    {
+        var w = World();
+        w.AddVillager(setup: v => { v.Needs.Hunger = 90; v.PendingDeath = DeathCause.Smitten; });
+        w.Run(new PetitionSystem());
+        Assert.Empty(w.State.Petitions);
+        Assert.Empty(w.EventsOf<PetitionRaised>());
     }
 
     [Fact]
@@ -229,6 +239,76 @@ public sealed class PetitionSystemTests
         repealed.Run(new PetitionSystem());
         Assert.Empty(repealed.State.Petitions);
         Assert.Empty(repealed.EventsOf<PetitionLapsed>());
+    }
+
+    [Fact]
+    public void SmitingThePetitioner_RefusesThePrayer_LikeLettingItLapse()
+    {
+        var w = World();
+        var first = Crowded(w);
+        var prayer = Raise(w);
+        var housemate = w.State.Villagers[1];
+        var cfg = w.Config.Petitions;
+        w.State.DivinePower = 100;
+
+        Assert.True(new SmiteCommand(first.Id).Apply(w.Ctx));
+        Assert.Empty(w.State.Petitions);
+        var refused = Assert.Single(w.EventsOf<PetitionLapsed>());
+        Assert.Equal(prayer.Id, refused.PetitionId);
+        Assert.True(refused.Deserved);
+        Assert.Contains(first.FullName, refused.Outcome, StringComparison.Ordinal);
+        Assert.Contains("struck down", refused.Outcome, StringComparison.Ordinal);
+        Assert.Equal(0.5 - cfg.LapsedNeedFaithLoss, housemate.Traits.Faith, 6);
+        Assert.Equal(60 - w.Config.DivinePower.SmiteHappinessLoss - cfg.LapsedNeedHappinessLoss, housemate.Needs.Happiness, 6);
+    }
+
+    [Fact]
+    public void SmitingSomeoneElse_OrAPetitionerWhoseLawIsAlreadyGone_RefusesNothing()
+    {
+        var other = World();
+        Crowded(other);
+        var prayer = Raise(other);
+        var bystander = other.AddVillager();
+        other.State.DivinePower = 100;
+        Assert.True(new SmiteCommand(bystander.Id).Apply(other.Ctx));
+        Assert.Contains(prayer, other.State.Petitions);
+        Assert.Empty(other.EventsOf<PetitionLapsed>());
+
+        var repealed = World();
+        repealed.State.ActiveLaws.Add(RestDayLaw.Key);
+        var keeper = repealed.AddVillager(setup: v => v.Needs.Happiness = 20);
+        Raise(repealed);
+        repealed.State.ActiveLaws.Clear();
+        repealed.State.DivinePower = 100;
+        Assert.True(new SmiteCommand(keeper.Id).Apply(repealed.Ctx));
+        Assert.Empty(repealed.State.Petitions);
+        Assert.Empty(repealed.EventsOf<PetitionLapsed>());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheLog_RecordsASmittenPetitionersPrayerAsUnanswered(bool paused)
+    {
+        var sim = TownWithAnOpenPrayer(3);
+        var prayer = sim.State.Petitions[0];
+        sim.State.DivinePower = 100;
+        sim.Enqueue(new SmiteCommand(prayer.VillagerId));
+        if (paused)
+        {
+            sim.ApplyPendingCommands();
+        }
+        else
+        {
+            sim.Tick();
+        }
+
+        Assert.DoesNotContain(sim.State.Petitions, p => p.Id == prayer.Id);
+        var record = Assert.Single(sim.State.Log.OfKind(TownActionKinds.Petition));
+        Assert.Equal(ActionSource.World, record.Source);
+        Assert.False(record.HasTag(TownActionKinds.GrantedTag));
+        Assert.Equal(prayer.Deserved, record.HasTag(TownActionKinds.NeedTag));
+        Assert.Equal(prayer.Deserved, !record.HasTag(TownActionKinds.WhimTag));
     }
 
     [Fact]
@@ -412,5 +492,6 @@ public sealed class PetitionSystemTests
     {
         var c = Eager(p => p with { House = p.House with { Need = p.House.Need with { Speech = [] } } });
         Assert.Contains(c.Validate(), e => e.Contains("petitions.house.need", StringComparison.Ordinal));
+        Assert.Contains(Eager(p => p with { SmittenText = " " }).Validate(), e => e.Contains("petitions.smittenText", StringComparison.Ordinal));
     }
 }

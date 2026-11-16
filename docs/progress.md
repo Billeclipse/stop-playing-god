@@ -903,6 +903,14 @@ ALL PLAYERS ON TARGET
   a prayer through the card.
   - Thin: the all-ignoring steward scores 0.21 against a Win line of 0.25.
   - Not built: Mercy and Enact prayers, a key for Grant, counting a manual Bless as an answer.
+- **Prayers review (D75, 2026-11-16):** review of the prayers commit, bugs only. Fixed: smiting a petitioner made
+  their prayer vanish unjudged (a steward who smote the needy won 10/10 seeds; now the prayer counts as refused and
+  that player is Ambiguous, below the steward who merely ignores – new scripted player `silencer`); someone struck
+  down this tick could still raise a prayer; the fact line read "1 live in their house"; prayer cards cut off their
+  text for the longest law name (they now wrap; the SmokeTest fills both cards with the longest texts and checks
+  every word shows). Save/load: 96 mid-run resumes with open prayers and queued grants were identical to the
+  uninterrupted runs; a save from before prayers existed still loads. 297 tests. Open design questions are listed
+  in D75 – nothing else was changed.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

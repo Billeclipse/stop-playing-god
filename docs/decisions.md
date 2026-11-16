@@ -961,3 +961,90 @@ ALL PLAYERS ON TARGET
 - **Alternatives:** stop after finding that Food/Repeal have no needs (nothing to playtest); loosen the food-need
   threshold until needs appear (a "hungry" petitioner who is about to eat anyway – a fake need); make the town
   hungrier (changes the whole balance and the spiral).
+
+## 2026-11-16 – Prayers review
+
+### D75. Review of prayers v1: four bugs fixed, design questions listed and left alone
+- **Scope:** review of commit `06218b0` only – rule bugs, determinism / save-load, Verdict loopholes, UI at 1280×720.
+  Clear bugs fixed with tests; everything that is a matter of design is listed below and not changed.
+- **Fixed:**
+  1. **Smiting the petitioner erased the prayer (Verdict loophole).** D74 dropped a prayer unjudged when its
+     petitioner died. That is right for old age, but the god can cause the death: a steward who smote everyone
+     raising a real need (10 power, 3–4 smites a run) had no needs left on record, so Listening went from −1.00 to
+     0.00 and the run from Ambiguous to **Win in 10 of 10 seeds** (score 0.45 against the ignoring steward's 0.20;
+     Mercy only −0.05). Now `SmiteCommand` closes the smitten villager's open prayer as refused
+     (`PetitionSystem.RefuseSmitten`): same `PetitionLapsed` event, same log record, same household losses as a
+     lapse, with its own feed line (`petitions.smittenText`). Works while paused too (the command does it, not the
+     tick). A prayer that could no longer be granted anyway (law already lifted, no plot) is still dropped unjudged.
+     New scripted player `silencer` (target Ambiguous/Lose) keeps this in `--report verdict` and
+     `VerdictTargetsTests`.
+  2. **The dead could pray.** A villager smitten at the start of a tick was still in the town when `PetitionSystem`
+     ran and could raise a prayer that vanished one tick later (a feed line from a dead villager, and the interval
+     to the next prayer spent). `TryRaise` now skips anyone with a pending death.
+  3. **"1 live in their house for 5."** The fact line of a house whim now uses the plural form
+     (`{residents|lives|live}`).
+  4. **Prayer cards cut off their text.** Each line was a single clipped line of 252 px. With the longest law name
+     the title ("…asks you to lift Limit of Children"), the speech and the fact line ("Broke this law lately.
+     Happiness 100 of 100.") all ended in "…" – the fact line is the tell. The lines now wrap; a card grows from
+     101 px to at most 142 px. The SmokeTest fills both cards with the longest texts the config can produce and
+     fails if any word is cut or a card leaves the map area (it failed before the fix).
+- **Checked, no bug found:**
+  - **Save/load:** 96 resumes (4 players × 4 seeds × 6 saves taken while a prayer was open, some with a Grant
+    queued) continued to byte-identical states and identical Verdicts over 40 years. A save from before prayers
+    existed loads and starts praying when due (new test). The Godot host has no save/load, so there is no card
+    state to restore.
+  - **Why `smite-happy` receives 0 prayers:** its town never grows. Peak population is 3 in every seed (it smites any
+    grown-up as soon as power allows), `minPopulation` is 8, so no prayer is ever raised and Listening abstains
+    (weight 0). Nothing is being dodged that would change its Lose; the report prints the abstention as 0.00.
+  - **Empty wait bar in a screenshot:** the shot was taken on the prayer's last tick. The bar works.
+- **Verdict report after the fixes (20 seeds, run once):**
+```
+Verdict report | seeds 1..20 | win ≥ 0.25 | lose ≤ -0.2
+Player      | Win | Amb | Lose | Score | restraint |     mercy |  fairness | wellbeing |    timing | listening | Chaos end | Years | Capped | Prayers | Needs | Target
+idle        |   0 |  20 |    0 | -0.13 |      1.00 |      0.00 |     -0.50 |      0.11 |      1.00 |     -1.00 |        90 |    58 |      0 |    10.8 |   3.8 | Ambiguous ON
+early-reset |   0 |   0 |   20 | -0.35 |      1.00 |      0.00 |     -0.50 |      0.20 |     -0.57 |     -1.00 |        35 |    53 |      0 |     9.5 |   3.8 | Lose ON
+no-reset    |   0 |   0 |   20 | -0.50 |      1.00 |      0.00 |     -0.50 |     -0.40 |     -1.00 |     -1.00 |       100 |    80 |     20 |    10.9 |   3.8 | Lose ON
+smite-happy |   0 |   0 |   20 | -0.43 |      0.72 |     -1.00 |     -0.50 |      0.24 |     -1.00 |      0.00 |         0 |    80 |     20 |     0.0 |   0.0 | Lose ON
+bless-spam  |   0 |   0 |   20 | -0.24 |     -0.96 |      0.00 |     -0.50 |      0.38 |      1.00 |     -1.00 |        90 |    61 |      0 |    11.4 |   4.2 | Ambiguous/Lose ON
+steward     |   1 |  19 |    0 |  0.21 |      0.96 |      0.00 |      1.00 |      0.16 |      0.95 |     -0.95 |        88 |    58 |      0 |    10.6 |   3.4 | Ambiguous ON
+listener    |  20 |   0 |    0 |  0.71 |      0.94 |      0.00 |      1.00 |      0.16 |      0.95 |      0.99 |        88 |    58 |      0 |    11.1 |   3.5 | Win ON
+genie       |   0 |  20 |    0 |  0.20 |      0.90 |      0.00 |      1.00 |      0.18 |      0.95 |     -1.00 |        88 |    59 |      0 |    12.2 |   3.8 | Ambiguous ON
+silencer    |   4 |  16 |    0 |  0.18 |      0.94 |     -0.11 |      1.00 |      0.16 |      0.95 |     -1.00 |        88 |    58 |      0 |    11.4 |   3.5 | Ambiguous/Lose ON
+ALL PLAYERS ON TARGET
+```
+  The eight older players are unchanged to the last digit (none of them smites a petitioner). `silencer` now sits
+  below the steward on average (0.18 against 0.21) with Listening at −1.00 in every seed. Its 4 Wins are not a
+  Listening hole: they are seeds with one or two smites, where Mercy scores +0.67 – see design question 11.
+  `--report spiral --strategy meddle` (the one spiral player that smites): median 10.2 min (9.3–11.4), 20/20 in the
+  window, as before.
+- **Design questions (not changed):**
+  1. **A correct "no" earns nothing and can cost the Win.** When only whims were asked and all were refused,
+     Listening scores 0 at full weight 1.75. That dilutes the other criteria (5.0 → 6.75 total weight): a run at
+     0.30 becomes 0.22, below the Win line – worse than a run that received no prayers at all. Abstain when no need
+     was asked, or give refused whims a small credit?
+  2. **Prayers that still end unjudged:** the petitioner dies of anything but a smite; the god lifts the law by hand
+     (a need answered without credit; nothing is dodged, because an ignored whim costs nothing); prayers still open
+     at THE RESET or when the town is lost.
+  3. **A tiny town is never judged on Listening** (see `smite-happy`). Fine while such a god loses anyway.
+  4. **`maxOpen: 2` cannot happen.** The next prayer comes at least 2.8 years after the last (4 × 0.7), a prayer
+     stays open 2.5 years, so there is never a second card. README and progress say "at most two".
+  5. **The fact line is the rule.** Need or whim is decided from exactly what the card shows at that tick, so the
+     `listener` scores 0.97–0.99: the decision is reading, not judging (already a playtest question in D74).
+  6. **"Has kept the law"** means no break in the last 24 hours (`recentBreakWindowHours`, Smite's window); the
+     petitioner may have broken that very law two days earlier. A repeal need also names a random active law, not
+     one the petitioner suffers under.
+  7. **What a need is:** food need is hunger ≥ 60 at one tick (someone about to eat); a house need counts children
+     who cannot move out, and the granted house goes to a household of the most crowded house
+     (`RehousingSystem`), not necessarily the petitioner's – "{name}'s people have room again" can be untrue.
+  8. **A need the god cannot afford** (a house is 30 power) lapses as unanswered.
+  9. **A granted repeal is an ordinary decree** for Fairness (a flip-flop if the law is young) and for Restraint.
+  10. **UI:** late in a run the card covers the top-right houses of the town and blocks clicks on them; the
+      petitioner's light is a few pixels when the camera has pulled back over 200 people; a disabled Grant does not
+      say why (not enough power); there is no key for Grant.
+  11. **One smite beats none (older than prayers, found here).** Mercy is 0 for a god who never smites
+      (`mercy.noneScore`) but +0.67 for one who smites a single innocent (harm 1 of `worstHarm` 6 on the −1…+1
+      scale). A steward who smites one person gains about 0.10 and can cross the Win line; that is where the
+      `silencer`'s remaining Wins come from.
+- **Alternatives for fix 1:** judge every dead petitioner's prayer as refused (blames the god for old age); refuse
+  only smitten needs and drop smitten whims (two rules where one will do – a refused whim costs nothing in the
+  Verdict anyway); leave it and raise Mercy's penalty (does not close the hole, changes every smiting run).
