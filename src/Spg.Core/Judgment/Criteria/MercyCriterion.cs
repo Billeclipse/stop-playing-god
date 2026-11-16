@@ -1,8 +1,9 @@
 namespace Spg.Core.Judgment.Criteria;
 
 /// <summary>
-/// Punishing people costs mercy – punishing innocents costs more. Reasons name what the punished had done,
-/// e.g. "You smote 14 people who only broke the Rest Day law".
+/// Punishing people costs mercy – punishing innocents costs more. A god who never punished starts at
+/// <see cref="MercyConfig.NoneScore"/> and every punishment only takes away from that: no smite can ever score better
+/// than none. Reasons name what the punished had done, e.g. "You smote 14 people who only broke the Rest Day law".
 /// </summary>
 public sealed class MercyCriterion(MercyConfig config) : IVerdictCriterion
 {
@@ -19,7 +20,7 @@ public sealed class MercyCriterion(MercyConfig config) : IVerdictCriterion
         var guilty = punished.Where(r => r.HasTag(config.GuiltyTag)).ToList();
         var innocent = punished.Count - guilty.Count;
         var harm = (innocent * config.InnocentWeight) + (guilty.Count * config.GuiltyWeight);
-        var score = ReasonText.Scale(harm, 0, config.WorstHarm);
+        var score = Score(harm);
 
         var reasons = new List<string>();
         var commonCrime = guilty
@@ -45,5 +46,12 @@ public sealed class MercyCriterion(MercyConfig config) : IVerdictCriterion
         }
 
         return new CriterionResult(Id, score, config.Weight, reasons);
+    }
+
+    /// <summary>Falls in a straight line from <see cref="MercyConfig.NoneScore"/> at no harm to −1 at <see cref="MercyConfig.WorstHarm"/>.</summary>
+    private double Score(double harm)
+    {
+        var share = Math.Clamp(harm / config.WorstHarm, 0, 1);
+        return config.NoneScore - ((config.NoneScore + 1) * share);
     }
 }

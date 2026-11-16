@@ -1048,3 +1048,21 @@ ALL PLAYERS ON TARGET
 - **Alternatives for fix 1:** judge every dead petitioner's prayer as refused (blames the god for old age); refuse
   only smitten needs and drop smitten whims (two rules where one will do – a refused whim costs nothing in the
   Verdict anyway); leave it and raise Mercy's penalty (does not close the hole, changes every smiting run).
+
+## 2026-11-16 – Cleanup before v0.1
+
+### D76. Mercy never rises with smiting
+- **Decision:** Mercy is `mercy.noneScore` (0) for a god who never smote and falls in a straight line from there to −1
+  at `mercy.worstHarm` (6 weighted smites; an innocent weighs 1, a recent law-breaker 0.5). Before, a smiting god was
+  scored on the whole −1…+1 scale, so one smitten innocent scored +0.67 against 0 for none (D75, design question 11).
+  No config value changed.
+- **Reason:** "one smite beats none" was the last way the `silencer` still won seeds; it also made a single smite the
+  cheapest +0.1 in the game.
+- **Test:** `Mercy_NeverRisesWithSmiting` checks 0 ≥ 1 ≥ … ≥ 40 smites for innocents and for the guilty, that one smite
+  is strictly below none, and −1 at the far end; `Mercy_OneInnocent_CostsMoreThanOneGuilty_AndBothCost`.
+- **Verdict report (20 seeds):** only the `silencer` row changes – Mercy −0.11 → −0.55, score 0.18 → 0.11,
+  **4 Win / 16 Ambiguous → 0 Win / 20 Ambiguous**. `smite-happy` was at −1.00 already; nobody else smites.
+- **Left as is:** the Win title for Mercy ("The Gentle Hand") can no longer be reached while `noneScore` is 0 – Mercy
+  never contributes above zero. It stays in `verdict.json` for a config that sets `noneScore` above 0.
+- **Alternatives:** keep the full scale and set `noneScore` back to +1 (D67 removed exactly that: never acting earned
+  free Mercy); score only innocents (a god who smites the guilty daily would be merciful).

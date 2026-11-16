@@ -82,6 +82,38 @@ public sealed class CriteriaTests
         Assert.True(innocent.Score < guilty.Score);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Mercy_NeverRisesWithSmiting(bool guilty)
+    {
+        // The hole this closes: one smite used to score +0.67 against 0 for a god who never raised a hand.
+        double Score(int smites)
+        {
+            var f = new JudgmentFixture();
+            _ = guilty ? f.Repeat(smites, "Smite", "Rest Day", "guilty") : f.Repeat(smites, "Smite");
+            return new MercyCriterion(C.Mercy).Evaluate(f.Build()).Score;
+        }
+
+        var scores = Enumerable.Range(0, 41).Select(Score).ToList();
+        Assert.Equal(C.Mercy.NoneScore, scores[0]);
+        Assert.True(scores[1] < scores[0], $"one smite scored {scores[1]:F2}, none {scores[0]:F2}");
+        for (var smites = 1; smites < scores.Count; smites++)
+        {
+            Assert.True(scores[smites] <= scores[smites - 1], $"{smites} smites scored {scores[smites]:F2}, {smites - 1} scored {scores[smites - 1]:F2}");
+        }
+
+        Assert.Equal(-1, scores[^1]);
+    }
+
+    [Fact]
+    public void Mercy_OneInnocent_CostsMoreThanOneGuilty_AndBothCost()
+    {
+        var innocent = new MercyCriterion(C.Mercy).Evaluate(new JudgmentFixture().Repeat(1, "Smite").Build()).Score;
+        var guilty = new MercyCriterion(C.Mercy).Evaluate(new JudgmentFixture().Repeat(1, "Smite", "Rest Day", "guilty").Build()).Score;
+        Assert.True(innocent < guilty && guilty < C.Mercy.NoneScore, $"innocent {innocent:F2}, guilty {guilty:F2}, none {C.Mercy.NoneScore:F2}");
+    }
+
     [Fact]
     public void Mercy_ReasonNamesTheCrime()
     {

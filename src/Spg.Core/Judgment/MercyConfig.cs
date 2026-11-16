@@ -1,6 +1,6 @@
 namespace Spg.Core.Judgment;
 
-/// <summary>Mercy: punishing people (especially innocents) costs; letting them be scores.</summary>
+/// <summary>Mercy: punishing people (especially innocents) costs. Not punishing is the best a god can do here.</summary>
 public sealed record MercyConfig
 {
     public required double Weight { get; init; }
@@ -18,7 +18,8 @@ public sealed record MercyConfig
     public required double WorstHarm { get; init; }
 
     /// <summary>
-    /// Score when nobody was punished. Neutral (0) by default: not smiting is the absence of cruelty, not a virtue in
+    /// Score when nobody was punished – also the most this criterion ever gives: harm only lowers it, down to −1 at
+    /// <see cref="WorstHarm"/>. Neutral (0) by default: not smiting is the absence of cruelty, not a virtue in
     /// itself, so a god who never acts doesn't earn Mercy for free.
     /// </summary>
     public required double NoneScore { get; init; }

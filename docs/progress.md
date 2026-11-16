@@ -912,6 +912,10 @@ ALL PLAYERS ON TARGET
   uninterrupted runs; a save from before prayers existed still loads. 297 tests. Open design questions are listed
   in D75 – nothing else was changed.
 
+## Cleanup before v0.1 (2026-11-16)
+- **Mercy never rises with smiting (D76):** 0 for no smites, only down from there with harm (innocent 1, guilty 0.5,
+  −1 at 6). The `silencer` no longer wins any seed (was 4/20). 300 tests.
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but
