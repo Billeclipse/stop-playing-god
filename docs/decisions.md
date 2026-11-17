@@ -1304,3 +1304,38 @@ ALL PLAYERS ON TARGET
   DONE line. Not investigated further.
 - **Alternatives:** keep the presets out of the repository (every release re-creates them by hand); export from CI
   (no CI here, and the plan rules out external services).
+
+## 2026-11-17 – v0.2 design
+
+### D83. v0.2 = demands with countdowns (pressure) + endings codex, revelations and unlocks (roguelike loop)
+- **Decision:** `docs/design-v0.2.md`. Design only – no code in this commit.
+  - **Pressure:** one queue of *demands* (prayers, dilemmas, events), up to 3 open at once, each with 2–3 options and
+    a countdown in in-game time; cadence ramps from ≈ 26 s to ≈ 10 s between demands as the town grows. A timeout
+    applies the default option (the town acts by itself) and the Verdict judges it like a chosen one (`silent`).
+    Prayers keep Listening; the other kinds feed a new generic hidden criterion, Conscience (`ChoicesCriterion`),
+    whose right / wrong tag is fixed from the card's facts when the demand is raised – no option, including the
+    default, is right in every context. Eight kinds proposed: prayer, trial, strangers, blight, fire, prophet,
+    offering, crowded quarter. Options that use a power are miracles (Restraint counts them); rulings are not.
+  - **Pause = look, not answer:** while paused Core rejects every command except THE RESET (reverses D25/D42 when
+    built). 1× stays at 7 ticks/s – pressure comes from the number of open cards; countdowns in in-game time make
+    speed a risk.
+  - **Loop:** an ending is a Verdict title keyed `{criterion}.{outcome}`; codex with hints, sealed endings (e.g. "The
+    Gentle Hand", unreachable by D76) hidden; one three-tier revelation per run, each backed by a claim test so it can
+    never be false; one unlock per ending (losing teaches – tools; winning raises the stakes – valleys and new demand
+    kinds); `PlayerProfile` in a new `Spg.Core.Progression`, JSON, versioned with migrations, pure `Apply`.
+  - **Slice:** Phase 0 ports prayers to the demand queue with byte-identical reports; Phase 1 adds Trial, Strangers,
+    3 open cards, the pause rule, Conscience, the profile, codex and revelations (no unlocks yet). Unlocks and valleys
+    in Phase 2, the other kinds in Phase 3, balance in Phase 4. SimRunner gains demand policies, a latency player for
+    timeouts (`--report pressure`) and a multi-run `--report campaign`.
+- **Reason:** playtest of v0.1 – "boring, the town runs itself, too few choices". One prayer every ~41 s is the only
+  mid-game decision and can be played from a checklist. Divine Power regenerates too fast to be the cost (design-midgame
+  §1), so the scarce resource is attention. The project owner chose real-time without decision pauses and a roguelike
+  loop (roadmap, 2026-11-17).
+- **Not verified:** every number in the doc (cadence, open times, Conscience weight 2.0, timeout targets) is a starting
+  point by arithmetic on D70/D74/D80, not a run. The "requires" paths in §3.5 are design intent the campaign report
+  must confirm.
+- **Alternatives:** a faster clock (rejected by the owner: pressure must come from decisions); pausing the game at each
+  decision (same); judging timeouts with a flat penalty for silence (makes "always answer" right – the default is
+  judged by context instead); folding prayers into Conscience (would re-balance Listening's D77 numbers for no gain);
+  a pre-run loadout of unlocks (more UI; every earned unlock is simply on, only the valley is chosen); revealing
+  criterion weights or scores between runs (turns the hidden Verdict into a checklist).
