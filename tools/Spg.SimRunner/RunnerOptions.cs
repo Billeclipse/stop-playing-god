@@ -1,0 +1,60 @@
+namespace Spg.SimRunner;
+
+/// <summary>Command-line options for the balancing runner.</summary>
+public sealed record RunnerOptions
+{
+    public long Seed { get; init; } = 42;
+
+    public int Years { get; init; } = 40;
+
+    /// <summary>"none", "all", or a comma list of law names.</summary>
+    public string Laws { get; init; } = "none";
+
+    public string? ConfigPath { get; init; }
+
+    /// <summary>Scripted god behaviour: none, smite, meddle (see <see cref="Strategies"/>).</summary>
+    public string Strategy { get; init; } = "none";
+
+    /// <summary>
+    /// "table" (yearly table, default), "spiral" (multi-seed spiral timing), "minutes" (chaos per real minute),
+    /// "verdict" (scripted play styles) or "collapse" (how long a lost town takes to end by itself).
+    /// </summary>
+    public string Report { get; init; } = "table";
+
+    /// <summary>Number of consecutive seeds (starting at <see cref="Seed"/>) for the spiral report.</summary>
+    public int Seeds { get; init; } = 10;
+
+    /// <summary>Real minutes at 1x covered by the minute report.</summary>
+    public int Minutes { get; init; } = 25;
+
+    /// <summary>Issue a Reset after the last year and print the Verdict.</summary>
+    public bool ResetAtEnd { get; init; } = true;
+
+    /// <summary>Parses <c>--seed N --years N --laws X --config path</c>.</summary>
+    public static RunnerOptions Parse(string[] args)
+    {
+        var options = new RunnerOptions();
+        for (var i = 0; i < args.Length; i++)
+        {
+            string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"Missing value for {args[i]}");
+            options = args[i] switch
+            {
+                "--seed" => options with { Seed = long.Parse(Next()) },
+                "--years" => options with { Years = int.Parse(Next()) },
+                "--laws" => options with { Laws = Next() },
+                "--config" => options with { ConfigPath = Next() },
+                "--strategy" => options with { Strategy = Next() },
+                "--no-reset" => options with { ResetAtEnd = false },
+                "--report" => options with { Report = Next() },
+                "--seeds" => options with { Seeds = int.Parse(Next()) },
+                "--minutes" => options with { Minutes = int.Parse(Next()) },
+                "--help" or "-h" => throw new ArgumentException(Usage),
+                _ => throw new ArgumentException($"Unknown argument '{args[i]}'.\n{Usage}"),
+            };
+        }
+
+        return options;
+    }
+
+    public const string Usage = "Usage: Spg.SimRunner [--seed 42] [--years 40] [--laws none|all|Law1,Law2] [--strategy none|smite|meddle] [--no-reset] [--report table|spiral|minutes|verdict|collapse] [--seeds 10] [--minutes 25] [--config balance.json]";
+}

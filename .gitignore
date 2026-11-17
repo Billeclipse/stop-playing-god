@@ -1,0 +1,21 @@
+# Godot
+.godot/
+godot/.godot/
+*.import.tmp
+export/
+builds/
+*.pck
+*.exe
+*.x86_64
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+TestResults/
+*.binlog
+mono_crash.*

@@ -1,2 +1,125 @@
-# stop-playing-god
-Proof of concept: a god sim where the town always spirals out of control
+# STOP PLAYING GOD!
+
+Proof of concept: a god sim where the town always spirals out of control – and you only learn *after* the run
+whether you were a good god. See [`docs/plan.md`](docs/plan.md) for the full design and
+[`docs/progress.md`](docs/progress.md) for status.
+
+## Requirements
+- .NET 8 SDK
+- Godot **4.7.2 stable, .NET build**
+
+## Layout
+| Path | What |
+| --- | --- |
+| `src/Spg.Core` | Pure C# simulation (no Godot). All rules and state. |
+| `src/Spg.Core/Data` | JSON balance config. |
+| `tests/Spg.Core.Tests` | xUnit tests for Core. |
+| `tools/Spg.SimRunner` | Headless console runner for balancing. |
+| `godot/` | Godot project – thin presentation layer. |
+
+## Build & test
+```bash
+dotnet build StopPlayingGod.sln
+dotnet test StopPlayingGod.sln
+dotnet run --project tools/Spg.SimRunner -- --seed 42 --years 40
+dotnet run --project tools/Spg.SimRunner -- --seed 42 --years 50 --laws all   # or --laws RestDay,Worship
+```
+All balance numbers live in `src/Spg.Core/Data/balance.json`; try a tuned copy with `--config my.json`.
+
+Spiral timing report (when does chaos pass 75, in real minutes at 1x, over many seeds):
+```bash
+dotnet run --project tools/Spg.SimRunner -- --report spiral --seed 1 --seeds 20 --years 70 --laws all
+```
+Pacing report (what the player sees each real minute at 1x, medians over seeds):
+```bash
+dotnet run --project tools/Spg.SimRunner -- --report minutes --seed 1 --seeds 9 --minutes 25 --laws none
+```
+Scripted players for checking the Verdict: `--strategy none|smite|meddle`.
+Collapse report (a god who never resets: how long after the town is lost has it ended by itself?):
+```bash
+dotnet run --project tools/Spg.SimRunner -- --report collapse --seed 1 --seeds 20 --years 100
+```
+Verdict report (nine scripted play styles over many seeds: outcome counts and mean score per criterion):
+```bash
+dotnet run --project tools/Spg.SimRunner -- --report verdict --seed 1 --seeds 20
+```
+The last four players are the same steward answering prayers differently: `steward` ignores them all (target
+Ambiguous), `listener` grants what looks like a real need (Win), `genie` grants everything (Ambiguous), `silencer`
+smites whoever prays in real need (Ambiguous or Lose – it must never beat the steward).
+
+## How to add a law
+A law is one entry in the config plus one rule class. Everything else (toggle, tooltip, event feed, villager board,
+`--laws`, the Verdict's reasons, validation) finds it by id.
+
+1. **Register it** in `src/Spg.Core/Data/balance.json` under `laws.definitions`. The position in the list is the
+   order in which laws are checked each tick, so append new laws at the end to keep old seeds unchanged.
+   ```jsonc
+   { "id": "Curfew", "name": "Curfew", "initial": "U", "verdictPhrase": "Curfew",
+     "tooltip": "Nobody is out after {curfewHour}:00.",
+     "breakChance": { "baseChance": 0.02, "disobedienceWeight": 0.2, "faithlessnessWeight": 0.05,
+                      "greedWeight": 0.0, "unhappinessWeight": 0.1, "crowdingWeight": 0.02 } }
+   ```
+2. **Write its rule**: `src/Spg.Core/Laws/CurfewLaw.cs` implementing `ILawRule` with the same id
+   (`public static readonly LawId Key = new("Curfew")`). `IsRelevant` says when a villager's intention concerns the
+   law, `Obey` rewrites that intention; `TooltipValues` fills the tooltip's `{placeholders}`. Add the class to the
+   list in `LawRegistry.Rules`.
+
+That is all for a law that only redirects what villagers do. If it also needs a new number (like `worshipHour`), add
+it to `LawsConfig` and `ConfigValidator`; if it has an effect of its own (like the Rest Day happiness bonus), that
+goes in a system, keyed by `CurfewLaw.Key`. The config is rejected at load if a definition has no rule, and
+`LawDefinitionTests` fails if a rule has no definition.
+
+## Godot
+Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build happens automatically).
+
+### How to play
+- Two people become a town. Shape it with **laws** (right panel, free) and **divine powers** (cost Divine Power,
+  which regenerates from your villagers' faith).
+- **Time:** Space pause · **1/2/3/4** = Slow / Normal / Fast / Fastest (0.75x / 1x / 2x / 4x; at Normal a day lasts
+  ~3.5 s and a year ~10 s). With the cursor on a villager, time runs a little slower so you can click them.
+- **Camera:** mouse wheel zoom · right-drag (or middle-drag) / WASD / arrows pan · **C** re-centre. The view pulls
+  back by itself as the town grows.
+- **Powers:** click a villager to select · **B** bless · **X** smite the selected villager · **I** inspire · Esc deselect.
+- **Prayers:** from year 12 a villager prays every so often – for a house, for food, or to have a law lifted. A card
+  appears at the top right of the map with their words, one checkable fact ("6 live in their house for 5.") and a bar
+  that runs down. **Grant** answers it (a house costs 30 power and is theirs to move into, food the price of a
+  Bless, a repeal is free); letting the bar run out refuses, and so does smiting the one who prays – or ending the
+  world while someone in real need still waits. **Find** shows who prays: a light stands over them, the same size
+  however far the view has pulled back. The card does not block the map – only its two buttons take the mouse.
+  Some truly need it, some merely want it; the game never says which.
+- Hover anything for a tooltip; **L** (or the legend's header) collapses/expands the legend.
+- **V** (or the tab at the top left) opens the **villager board**: everyone in town, sorted by laws broken (most
+  recent first), unhappiness or age, with the town's mood at the top. A red dot means they broke a law recently (the
+  same window the Verdict uses for Smite). Click a row to select that villager and move the camera to them – then
+  smite, bless or inspire as usual.
+- Food is tight and dips every lean season; crowding, hunger and your laws weigh on happiness.
+- A house has room for 5; more than that is crowded. Every morning households move out of overfull houses into ones
+  with room (families together, grown-ups from 11 on their own; a child never ends up alone in an empty house).
+  Builders are called when someone can't be fitted in and more join as the shortage grows – they keep up until the
+  valley runs out of land. Free plots are drawn faintly on the map; once they are gone, people only crowd in.
+- Chaos rises from the first minutes and always wins in the end – typically past 75 within 8–12 minutes at 1x.
+  When you've had enough, click **THE RESET** twice. Only then are you judged – or when a lost town you would not
+  end has torn itself apart: nobody is born there any more, the riots get deadlier by the day, and two or three
+  minutes later nobody is left.
+- Finished runs are saved as JSON under `user://runs/`.
+
+Headless checks:
+```bash
+godot --headless --path godot --import
+dotnet build godot/StopPlayingGod.Godot.csproj
+godot --headless --path godot --resolution 1280x720 res://Tests/SmokeTest.tscn --quit-after 600
+```
+Long soak run (decades at max speed, then quit; must print no `leaked` / `ERROR` / `FATAL` lines):
+```bash
+godot --headless --path godot --resolution 1280x720 --fixed-fps 30 res://Tests/LongRun.tscn
+```
+`--resolution 1280x720` has no effect in `--headless` runs; the SmokeTest sets its window to 1280×720 itself.
+
+Or run everything at once: `tools/verify.sh`. If Godot isn't on PATH (e.g. Git Bash on Windows), point `GODOT` at the
+console binary: `GODOT="/c/Program Files/Godot/Godot_v4.7.2-stable_mono_win64_console.exe" tools/verify.sh`. Without
+Godot the script runs the dotnet checks only and ends with `PARTIAL: Godot checks skipped`.
+
+Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
+```bash
+godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--board] [--prayer]
+```

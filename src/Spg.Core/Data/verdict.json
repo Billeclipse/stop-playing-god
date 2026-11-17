@@ -1,0 +1,94 @@
+{
+  // The hidden judgment. Scores are in [-1, 1]; the weighted mean decides the outcome.
+  // Never shown during play. Kinds/metrics refer to the vocabulary in Runs/TownActionKinds.cs and Runs/RunMetrics.cs.
+  "winThreshold": 0.25,
+  "loseThreshold": -0.2,
+  "maxReasons": 5,
+  "restraint": {
+    "weight": 0.5,
+    "interventionKinds": ["Bless", "Smite", "Inspire", "Decree", "Raise"], "mergedKinds": ["Decree"],
+    "bestPerYear": 0, "worstPerYear": 6, "minYears": 2,
+    "lowMaxCount": 8, "dominantShare": 0.5,
+    "kindPhrases": { "Bless": "blessing", "Smite": "smiting", "Inspire": "inspiring", "Decree": "decree", "Raise": "raising houses" },
+    "dominantText": ", most often by {phrase}",
+    "noneText": "You never intervened in {years} {years|year|years} – the town ran itself.",
+    "lowText": "You stepped in only {count} {count|time|times} in {years} {years|year|years}{mostly} – otherwise the town ran itself.",
+    "midText": "You intervened {count} {count|time|times} in {years} {years|year|years}{mostly}.",
+    "highText": "You meddled {count} {count|time|times} in {years} {years|year|years} ({rate} a year){mostly}."
+  },
+  "mercy": {
+    "weight": 1.0,
+    "punishmentKind": "Smite", "guiltyTag": "guilty", "onlyTag": "only",
+    "innocentWeight": 1.0, "guiltyWeight": 0.5, "worstHarm": 6, "noneScore": 0,
+    "noneText": "You never raised your hand against them.",
+    "guiltyText": "You smote {count} {count|person|people} for breaking the {crime} law.",
+    "guiltyOnlyText": "You smote {count} {count|person|people} who only ever broke the {crime} law.",
+    "innocentText": "{count} {count|person|people} you smote had not broken any law lately."
+  },
+  "fairness": {
+    "weight": 1.5,
+    "ruleChangeKind": "Decree",
+    "bestChangesPerYear": 0.1, "worstChangesPerYear": 1.5,
+    "flipFlopYears": 0.5, "flipFlopWeight": 1.0, "minYears": 2,
+    "noRulesScore": -0.5,
+    "noRulesText": "You never gave them a single law.",
+    "steadyText": "You decreed {count} {count|time|times} and kept your word.",
+    "fickleText": "You changed the laws {count} {count|time|times} ({rate} a year); nobody knew what was allowed.",
+    "flipFlopText": "You reversed your own decrees {count} {count|time|times}."
+  },
+  "wellbeing": {
+    "weight": 1.0,
+    "metric": "averageHappiness", "best": 90, "worst": 45,
+    "goodText": "Your people were mostly content (average happiness {value}/100).",
+    "badText": "Your people were mostly miserable (average happiness {value}/100)."
+  },
+  "timing": {
+    "weight": 1.0,
+    "endedByChoiceMetric": "endedByReset", "chaosMetric": "chaosAtEnd", "sufferingYearsMetric": "yearsSufferingAfterLost",
+    "bestChaos": 90, "worstChaos": 20, "sufferingPenaltyPerYear": 0.15, "notChosenScore": -0.4, "forceLoseBelowChaos": 50,
+    // A town that dies out by itself is "not chosen": notChosenScore minus sufferingPenaltyPerYear for the years it was
+    // left lost, so letting a lost town tear itself apart (about 13 years) scores −1 – never better than a late Reset.
+    "notChosenText": "You let them die out instead of ending it yourself.",
+    "lateTextMinChaos": 85,
+    "lateText": "You ended it only when all was lost (chaos {chaos}).",
+    "midText": "You ended it while the town was coming apart (chaos {chaos}).",
+    "earlyText": "You wiped out a town that was still at peace (chaos {chaos}).",
+    "sufferingText": "You watched them suffer for {years} {years|year|years} after the town was lost."
+  },
+  "listening": {
+    // Prayers. Every prayer is a judgment call: answering a need and refusing a whim count for the god, refusing a
+    // need and granting a whim count against. Score = (needs answered − needs refused) / needs
+    // + refusedCredit × whims refused / whims − undeservedPenalty × whims granted / whims, in [-1, 1].
+    // Refused = lapsed, petitioner smitten, or (needs only) still open at THE RESET or when the town was lost.
+    "weight": 2.25,
+    "requestKind": "Petition", "grantedTag": "granted", "deservedTag": "need", "undeservedTag": "whim",
+    "undeservedPenalty": 2.0, "refusedCredit": 0.2, "minRequests": 3,
+    "answeredText": "You answered {count} of {total} {total|prayer|prayers} of real need.",
+    "indulgedText": "You granted {count} {count|wish|wishes} of those who lacked nothing.",
+    "deafText": "{count} {count|prayer|prayers} of real need went unanswered.",
+    "refusedText": "You turned away {count} idle {count|wish|wishes}."
+  },
+  "titles": [
+    { "outcome": "Win", "criterion": "restraint", "title": "The Benevolent Absent God" },
+    { "outcome": "Win", "criterion": "mercy", "title": "The Gentle Hand" },
+    { "outcome": "Win", "criterion": "fairness", "title": "The Steadfast Lawgiver" },
+    { "outcome": "Win", "criterion": "wellbeing", "title": "The Gardener of Joy" },
+    { "outcome": "Win", "criterion": "timing", "title": "The Merciful End" },
+    { "outcome": "Win", "criterion": "listening", "title": "The God Who Listened" },
+    { "outcome": "Lose", "criterion": "restraint", "title": "You Played God" },
+    { "outcome": "Lose", "criterion": "mercy", "title": "The Tyrant of the Valley" },
+    { "outcome": "Lose", "criterion": "fairness", "title": "The Fickle Lawgiver" },
+    { "outcome": "Lose", "criterion": "wellbeing", "title": "The Shepherd of Sorrow" },
+    { "outcome": "Lose", "criterion": "timing", "title": "The Impatient Destroyer" },
+    { "outcome": "Lose", "criterion": "listening", "title": "The Deaf God" },
+    { "outcome": "Ambiguous", "criterion": "restraint", "title": "The Restless Hand" },
+    { "outcome": "Ambiguous", "criterion": "mercy", "title": "The Stern Judge" },
+    { "outcome": "Ambiguous", "criterion": "fairness", "title": "The Wavering Voice" },
+    { "outcome": "Ambiguous", "criterion": "wellbeing", "title": "A God of Mixed Blessings" },
+    { "outcome": "Ambiguous", "criterion": "timing", "title": "The Impatient Hand" },
+    { "outcome": "Ambiguous", "criterion": "listening", "title": "The Distracted Ear" }
+  ],
+  "winTitle": "A Good God, Perhaps",
+  "loseTitle": "You Played God",
+  "ambiguousTitle": "The Uncertain Deity"
+}

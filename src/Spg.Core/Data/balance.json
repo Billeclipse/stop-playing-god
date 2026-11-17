@@ -1,0 +1,145 @@
+{
+  // All balance numbers. Rates are per in-game hour unless the name says otherwise.
+  // Calendar: 1x = 2 hours per real second (a day ≈ 12 s); a year is 3 days, so a generation passes in a few minutes.
+  "time": { "hoursPerTick": 1, "hoursPerDay": 24, "daysPerYear": 3, "seasonsPerYear": 4, "nightStartHour": 22, "nightEndHour": 6 },
+  "start": { "ageYears": 16, "food": 60, "hunger": 20, "energy": 80, "happiness": 70 },
+  "layout": { "width": 28, "height": 22, "fieldBandWidth": 3, "houseSpacing": 3, "centreRadius": 3, "gatheringSpread": 1 },
+  "needs": {
+    "hungerPerHour": 4, "sleepingHungerFactor": 0.5, "childHungerFactor": 0.8,
+    "energyDecayPerHour": 3, "workingEnergyDecayPerHour": 5, "sleepEnergyRegenPerHour": 12,
+    "happinessDriftPerHour": 2, "baseHappiness": 70,
+    "hungryThreshold": 40, "hungerUnhappinessPerPoint": 1,
+    "tiredThreshold": 25, "tiredUnhappinessPerPoint": 0.5,
+    "comfortablePeoplePerHouse": 5, "crowdingUnhappinessPerPerson": 3, "lawBurdenPerLaw": 3, "chaosUnhappinessPerPoint": 0.1,
+    "homelessUnhappiness": 15, "faithHappinessBonus": 10
+  },
+  "aging": { "adultAgeYears": 11, "elderAgeYears": 44 },
+  "decision": {
+    "eatThreshold": 50, "eatWeight": 1.6,
+    "sleepWeight": 1.0, "nightSleepBonus": 0.6, "wakeEnergy": 90, "continueSleepBonus": 0.8,
+    "workWeight": 0.7, "foodTargetPerCapita": 4, "workUrgencyWeight": 0.8, "nightWorkFactor": 0.3,
+    "socialiseWeight": 0.6, "socialiseBase": 0.1,
+    "noise": 0.15, "reproduceHour": 21, "reproduceMaxHunger": 80
+  },
+  "work": {
+    "foodPerMeal": 1, "childMealFactor": 0.6, "hungerReliefPerMeal": 50,
+    "gatherPerHour": 0.23, "harvestSeasonAmplitude": 0.4, "foodSpoilagePerDay": 0.05, "elderEfficiency": 0.6, "childWorkAgeYears": 6, "childEfficiency": 0.5,
+    "buildPerHour": 1, "houseCost": 35, "houseCapacity": 5,
+    "builderShare": 0.3, "minFoodPerCapitaToBuild": 1.5,
+    "socialiseHappinessPerHour": 3, "eatHappiness": 2, "reproduceHappiness": 3
+  },
+  "housing": { "pairingChancePerDay": 0.4, "pairingMaxAgeYears": 40, "moveOutAloneAgeYears": 11 },
+  "immigration": { "dailyChance": 0.3, "minAgeYears": 14, "maxAgeYears": 22, "maxPopulation": 80 },
+  "reproduction": {
+    "chancePerAttempt": 0.4, "minFertilityFactor": 0.5, "maxFertilityFactor": 1.5,
+    "fertileMaxAgeYears": 36, "cooldownYears": 1.5, "minFoodPerCapita": 2.5, "populationCap": 600
+  },
+  "death": { "oldAgeChancePerYear": 0.024, "oldAgeChanceIncreasePerYear": 0.0135, "maxAgeYears": 68, "starvationHoursToDeath": 72 },
+  "traits": { "inheritanceWeight": 0.6, "mutationSpread": 0.1 },
+  "laws": {
+    // Break chance per opportunity = base + weights x (1-obedience, 1-faith, greed, 1-happiness/100, crowding above comfort)
+    // One entry per law, in a fixed order (the order matters for determinism). The id must match an ILawRule;
+    // {placeholders} in a tooltip are filled by that rule. See "How to add a law" in the README.
+    "definitions": [
+      { "id": "LimitOfChildren", "name": "Limit of Children", "initial": "C", "verdictPhrase": "Limit of Children",
+        "tooltip": "Couples may have at most {childLimit} children together. Slows growth – if they obey.",
+        "breakChance": { "baseChance": 0.03, "disobedienceWeight": 0.35, "faithlessnessWeight": 0.05, "greedWeight": 0.0, "unhappinessWeight": 0.1, "crowdingWeight": 0.08 } },
+      { "id": "NoStealing", "name": "No Stealing", "initial": "S", "verdictPhrase": "No Stealing",
+        "tooltip": "Food is shared fairly. Greedy villagers may steal anyway.",
+        "breakChance": { "baseChance": 0.02, "disobedienceWeight": 0.15, "faithlessnessWeight": 0.05, "greedWeight": 0.25, "unhappinessWeight": 0.1, "crowdingWeight": 0.02 } },
+      { "id": "RestDay", "name": "Rest Day", "initial": "R", "verdictPhrase": "Rest Day",
+        "tooltip": "Nobody works on the last day of each {restPeriod}. Happier, less productive.",
+        "breakChance": { "baseChance": 0.02, "disobedienceWeight": 0.1, "faithlessnessWeight": 0.05, "greedWeight": 0.15, "unhappinessWeight": 0.05, "crowdingWeight": 0.02 } },
+      { "id": "Worship", "name": "Worship", "initial": "W", "verdictPhrase": "Worship",
+        "tooltip": "Daily worship at {worshipHour}:00 raises faith (and your Divine Power).",
+        "breakChance": { "baseChance": 0.01, "disobedienceWeight": 0.04, "faithlessnessWeight": 0.06, "greedWeight": 0.0, "unhappinessWeight": 0.05, "crowdingWeight": 0.01 } }
+    ],
+    "extraChancePerActiveLaw": 0.01, "maxBreakChance": 0.9,
+    "childLimit": 4, "restDayHappinessPerHour": 1, "worshipHour": 9,
+    "stealMealMultiplier": 2.5, "greedStealThreshold": 0.6, "stealDesire": 0.3,
+    "worshipFaithGain": 0.02, "worshipHappiness": 2,
+    "faithLossPerRecentChange": 0.03, "changePressureDecayPerDay": 0.35
+  },
+  "chaos": {
+    "driftPerHour": 0.3, "sizeReferencePopulation": 200, "minSizeFactor": 0.1,
+    "crowdingWeight": 100, "hungryLevel": 60, "hungerWeight": 120,
+    "lawBreakWeight": 1.5, "lawBreakDecayPerHour": 0.01,
+    "happinessComfort": 65, "unhappinessWeight": 40,
+    "thresholds": [25, 50, 75, 100], "unrestPerRiot": 0.3, "unrestPerFire": 1.5, "unrestPerDefiance": 2.5, "unrestDecayPerDay": 0.012, "unrestWeight": 1, "unrestMax": 60,
+    "lostLevel": 100,
+    "riot":     { "minChaos": 50, "dailyChance": 0.4, "happinessLoss": 25, "deathChance": 0.01, "foodLoss": 0.15 },
+    "fire":     { "minChaos": 65, "dailyChance": 0.35, "happinessLoss": 30, "deathChance": 0.1, "foodLoss": 0.05 },
+    "defiance": { "minChaos": 80, "dailyChance": 0.5, "durationHours": 24, "breakChanceMultiplier": 2 },
+    // A lost town ends by itself if the god does not end it: no births, no newcomers, chaos stays at lostLevel, and
+    // each day since it was lost multiplies the death chance of riots and fires by deathGrowthPerDay (capped at 1).
+    // 1.12: a riot's 1 % is certain death for every grown-up after ~41 days – gone 2–3 real minutes after the fall.
+    "collapse": { "deathGrowthPerDay": 1.12 }
+  },
+  "divinePower": {
+    "start": 50, "max": 100, "baseRegenPerHour": 0.8, "regenPerFaithPerHour": 0.008,
+    "blessCost": 15, "blessFood": 40, "blessFoodPerVillager": 2, "blessHappiness": 15, "blessRadius": 4,
+    "smiteCost": 10, "smiteObedienceGain": 0.03, "smiteHappinessLoss": 8, "recentBreakWindowHours": 24,
+    "inspireCost": 20, "inspireRadius": 5, "inspireDurationHours": 24, "inspireObedienceBonus": 0.4, "blessUnrestRelief": 8, "inspireUnrestRelief": 5
+  },
+  "petitions": {
+    // Prayers: from firstAfterYears a villager asks for something about every meanIntervalYears (4 years ≈ 41 s at 1x)
+    // and waits openYears for an answer – with these numbers one prayer at a time: the next comes at least
+    // meanIntervalYears × (1 − intervalJitter) = 2.8 years after the last. A prayer is secretly a need or a whim; the card shows the facts (detail),
+    // only the Verdict says which it was. House: need = more people in the petitioner's house than it holds.
+    // Food: need = petitioner at least foodNeedMinHunger hungry. Repeal: need = kept the law and unhappy; whim = just broke it.
+    "firstAfterYears": 12, "meanIntervalYears": 4, "intervalJitter": 0.3, "retryDays": 1,
+    "minPopulation": 8, "openYears": 2.5, "whimChance": 0.4,
+    "houseWhimMinGreed": 0.6, "houseCost": 30,
+    "foodNeedMinHunger": 60, "foodWhimMinGreed": 0.6, "repealNeedMaxHappiness": 40,
+    "grantedHappiness": 10, "grantedFaith": 0.04,
+    "lapsedNeedHappinessLoss": 15, "lapsedNeedFaithLoss": 0.06,
+    "lapsedWhimHappinessLoss": 6, "lapsedWhimFaithLoss": 0.02,
+    // Smiting someone whose prayer is open refuses it: same losses and the same Verdict record as a lapsed prayer.
+    "smittenText": "{name} was struck down mid-prayer. No answer came.",
+    // A real need still open at THE RESET or when the town is lost also counts as refused (an open whim is forgotten).
+    "unansweredText": "{name} was still praying. No answer came.",
+    "house": {
+      "weight": 1.5, "title": "{name} prays for a house",
+      "need": { "speech": ["We sleep four to a bed.", "There is no room left under our roof.", "My children sleep on the floor."],
+                "detail": "{residents} {residents|lives|live} in their house for {capacity}.",
+                "granted": "A house rises. {name}'s people have room again.", "lapsed": "{name}'s house stays crowded. They pray less." },
+      "whim": { "speech": ["A finer house would suit me.", "I want a roof of my own.", "Build me something grander."],
+                "detail": "{residents} {residents|lives|live} in their house for {capacity}.",
+                "granted": "A house rises for {name}, who had room enough.", "lapsed": "{name} sulks: no new house came." }
+    },
+    "food": {
+      "weight": 0.5, "title": "{name} prays for food",
+      "need": { "speech": ["My children have not eaten.", "The stores are bare and we are weak.", "We are hungry. Do you see us?"],
+                "detail": "Hunger {hunger} of 100.",
+                "granted": "{name}'s prayer is answered: the hungry eat.", "lapsed": "{name}'s family went hungry. They pray less." },
+      "whim": { "speech": ["A feast would please us.", "Our table could be richer.", "Send us more than our share."],
+                "detail": "Hunger {hunger} of 100.",
+                "granted": "{name} feasts. The neighbours watch.", "lapsed": "{name} grumbles: no feast came." }
+    },
+    "repeal": {
+      "weight": 1, "title": "{name} asks you to lift {law}",
+      "need": { "speech": ["The {law} law is breaking us.", "We cannot bear the {law} law any longer."],
+                "detail": "Has kept the law. Happiness {happiness} of 100.",
+                "granted": "You lifted {law}. {name}'s house breathes again.", "lapsed": "{name} bows to the {law} law, and resents it." },
+      "whim": { "speech": ["Why keep the {law} law at all?", "The {law} law is a nuisance. End it."],
+                "detail": "Broke this law lately. Happiness {happiness} of 100.",
+                "granted": "You lifted {law} for {name}, who had just broken it.", "lapsed": "{name} is told the {law} law stands." }
+    }
+  },
+  "targets": {
+    // Growth: more than 100 people before the spiral window opens (8 min × 5.8 years a minute ≈ 47 years).
+    "growthPopulation": 100, "growthWithinYears": 45,
+    // Spiral goal: a typical run passes spiralChaos within [spiralMinMinutes, spiralMaxMinutes] real minutes at 1x;
+    // the founders' second house stands within secondHouseMaxMinutes. 1x = 7 hours a second (a year ≈ 10 s).
+    "ticksPerSecondAt1x": 7, "spiralChaos": 75, "spiralMinMinutes": 8, "spiralMaxMinutes": 12, "secondHouseMaxMinutes": 2.5,
+    // A town left alone after it was lost has died out collapseMinMinutes–collapseMaxMinutes later (median of seeds).
+    "collapseMinMinutes": 2, "collapseMaxMinutes": 3
+  },
+  "presentation": {
+    // Speeds the player can pick (multipliers of ticksPerSecondAt1x), their names, and the slow-down while aiming at a villager.
+    "speeds": [0.75, 1, 2, 4], "speedNames": ["Slow", "Normal", "Fast", "Fastest"], "defaultSpeedIndex": 1, "hoverSpeed": 0.6,
+    "seasonNames": ["Spring", "Summer", "Autumn", "Winter"],
+    // Villager board mood bands: happy at or above the first, unhappy below the second.
+    "boardHappyAtLeast": 65, "boardUnhappyBelow": 40
+  }
+}

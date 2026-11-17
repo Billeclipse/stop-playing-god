@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Spg.Core</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591 (undocumented members) is off: plan requires docs on every public *type*, which a test enforces. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Extension methods like Chance()/Pick() are used by almost every system. -->
+    <Using Include="Spg.Core.Randomness" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Default balance config ships next to the assembly AND as an embedded resource,
+         so Godot (which loads Spg.Core.dll from its own output) never depends on file layout. -->
+    <EmbeddedResource Include="Data\*.json" LogicalName="Spg.Core.Data.%(Filename)%(Extension)" />
+    <None Include="Data\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

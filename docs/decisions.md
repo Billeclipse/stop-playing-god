@@ -1,0 +1,1272 @@
+# Decisions log
+
+Format: date – decision – reason – alternatives considered.
+
+## 2026-11-04 – M1 scaffold
+
+### D1. Godot project is not part of the root solution
+- **Decision:** `StopPlayingGod.sln` contains Core, tests and SimRunner only. `godot/StopPlayingGod.Godot.sln`
+  contains the Godot project + Core (this is the solution the Godot editor opens/builds).
+- **Reason:** plan section 6 builds the Godot csproj separately; keeping it out of the root solution means
+  `dotnet build/test StopPlayingGod.sln` works on machines without the Godot SDK restore and stays fast.
+- **Alternatives:** one solution with everything (slower, couples Core CI to Godot.NET.Sdk).
+
+### D2. Plain xUnit asserts instead of FluentAssertions
+- **Decision:** tests use `Xunit.Assert`.
+- **Reason:** FluentAssertions 8+ is under a commercial licence; the plan forbids paid dependencies and allows
+  plain asserts. Avoids a licensing trap for a long-lived codebase.
+- **Alternatives:** pin FluentAssertions 7.x (Apache-2.0) – possible later, but a pinned old major is tech debt.
+
+### D3. Warnings are errors everywhere
+- **Decision:** `Directory.Build.props` sets `TreatWarningsAsErrors`, `Nullable`, `LangVersion latest` for all projects
+  (including the Godot one).
+- **Reason:** plan asks for zero (undocumented) warnings; enforcing it in the build is the only reliable way.
+
+### D4. Balance JSON is embedded in Spg.Core.dll and also copied to output
+- **Decision:** `src/Spg.Core/Data/*.json` are `EmbeddedResource` (default config) and copied next to the dll
+  (so they can be edited/overridden by tools).
+- **Reason:** Godot loads Core from its own build folder; embedding removes any dependency on file layout at runtime
+  and on Windows/Linux path differences.
+
+### D5. Renderer = GL Compatibility
+- **Reason:** works headless in the cloud and on any Windows GPU; the game is 2D placeholder shapes.
+
+### D6. `tools/verify.sh`
+- One script runs every check in plan section 6 and fails on Godot `ERROR:` lines. Used after each milestone.
+
+## 2026-11-04 – M2 core simulation
+
+### D7. Short years: 12 days per year, 1 tick = 1 hour
+- **Reason:** plan wants 2 → 200 people in 30–40 in-game years *and* a 15–25 minute session. 40 years × 12 days ×
+  24 h = 11,520 ticks ≈ 24 min at 8 ticks/s. Real-length years would need 350k ticks.
+- **Alternatives:** 365-day years with very fast ticks (huge tick counts, nothing visible happens per tick).
+
+### D8. System order: Needs → Aging → Decision → Activity → FoodSpoilage → Housing → Reproduction → Death → Stats
+- The plan's order (Needs → Aging → Work → Reproduction → LawCompliance → Chaos → Death) is kept in spirit, but
+  "Work" is split into **Decision** (utility AI picks an intention) and **Activity** (carries it out). In M3
+  **LawCompliance runs between Decision and Activity**, because a law can only be obeyed or broken *before* the act
+  happens (e.g. Rest Day turns intended work into rest). Chaos and Divine Power run after Reproduction, Death last.
+- Defined once in `SystemPipeline`.
+
+### D9. Hunger direction
+- `Hunger` 0 = full, 100 = starving (matches the word); `Energy`/`Happiness` 100 = best. Documented on `Needs`.
+
+### D10. Reproduction model
+- Eligible couples choose the `Reproduce` activity once a day (at `decision.reproduceHour`); `ReproductionSystem`
+  rolls `chancePerAttempt × fertility factor`. No pregnancy phase; a per-mother cooldown instead.
+- Couples hold off while the stockpile is below `minFoodPerCapita × population` – this stops early famines that
+  killed the First Two in some seeds.
+- A hard `populationCap` (600) protects frame rate; normal play should never reach it.
+- **Why an activity and not a hidden daily roll:** the *Limit of Children* law (M3) needs an intention to forbid.
+
+### D11. Wanderers (immigration)
+- The First Two's children are all siblings and siblings may not pair (cousins may). Without outsiders the town
+  dies with the second generation. Wanderers arrive (daily chance) **only** while a single adult has no possible
+  partner and population < `immigration.maxPopulation`.
+- **Alternatives:** allow sibling pairs (no), spawn more founders (breaks "starts with just two people").
+
+### D12. Child labour and food spoilage
+- Children from `work.childWorkAgeYears` (8) gather at half efficiency – otherwise every large family starved.
+- 2 % of the stockpile rots daily, so a good economy doesn't make food (and Bless) meaningless forever.
+
+### D13. Stable builder roles
+- Whether a worker builds or gathers is a hash of their id (`work.builderShare`), not a per-tick roll, so villagers
+  don't teleport between field and building site every hour. Building happens only when people/house exceeds
+  `work.buildWhenPeoplePerHouseAbove` and food per capita is fine. One construction site at a time.
+
+### D14. Houses never move people out when a single couple lives there
+- Empty houses take the youngest couple (+ their children) from the most crowded house, or a single adult.
+
+### D15. RNG state is not part of `TownState` yet
+- `SeededRandom.State` is public so save/load (out of scope) can persist it next to `TownState`.
+
+## 2026-11-04 – M3 laws, chaos & divine powers
+
+### D16. Laws judge *intentions*
+- Each law is an `ILawRule` (`Laws/`): `IsRelevant` (does the villager's intended activity matter to this law?),
+  `Obey` (rewrite to the lawful activity), optional `OnBroken` / `ApplyStandingDecision`.
+  - *Limit of Children*: a couple at `childLimit` intending `Reproduce` → obey = socialise.
+  - *No Stealing*: greedy villagers sometimes intend `StealFood` (2.5 meals). Without the law that is legal
+    hoarding (no event); with it, obey = a normal meal.
+  - *Rest Day*: intended work on the rest day → obey = socialise (+happiness). Decided **once per villager per
+    rest day** (hourly rolls made one villager break the law ten times a day).
+  - *Worship*: at the worship hour every awake, non-eating villager → obey = worship (faith +).
+- Break chance (`BreakChanceModel`) = base + weights × (1−obedience, 1−faith, greed, unhappiness, crowding) +
+  `extraChancePerActiveLaw` × (active laws − 1), ×2 during mass defiance, inspiration adds obedience, clamped.
+  **More laws = more opportunities and a higher chance per opportunity.**
+
+### D17. Chaos is a smoothed target
+- target = crowding above comfort × w + hunger above comfort × w + `LawBreakPressure` × w + unhappiness × w.
+  `LawBreakPressure` is +1 per break with exponential decay (half-life ≈ 3 days). Chaos drifts toward the target
+  at `driftPerHour`, so it reads as a tide.
+- Law pressure is an *absolute* count, so the same per-person lawlessness causes more chaos in a bigger town –
+  growth itself is the enemy.
+- Thresholds 25/50/75/100 publish `ChaosThresholdCrossed` (rising and falling). At 100 → `TownLost` (once,
+  sticky `TownLostAtTick`); the run does **not** end.
+- Daily chaos events: riot (≥50: happiness crash, few deaths, food loss), fire (≥65: a house burns, residents
+  homeless, some die), mass defiance (≥80: break chances ×2 for 4 days).
+
+### D18. Housing throughput is capped (`work.maxBuilders`)
+- At most 2 villagers build at once and a house costs 120 work-hours, so houses grow roughly linearly while people
+  grow exponentially → crowding is the inevitable long-term chaos driver even with no laws (pillar 1).
+
+### D19. Divine Power & commands
+- Power regenerates from total faith plus a trickle, capped at 100. Bless 15, Smite 10, Inspire 20, Decree and
+  Reset free. Insufficient power → `CommandRejected` event, command returns false.
+- Smite makes witnesses more obedient (fear) and everyone slightly unhappier; `VillagerSmitten` records whether
+  the victim broke a law in the last 3 days (for the Mercy criterion).
+- Decrees: law changes in the same tick count as one decree; each decree costs everyone
+  `faithLossPerRecentChange × recent-change pressure` faith (first change in a while is free).
+- Reset publishes `ResetInvoked` (population, chaos, happiness at that moment), kills everyone with cause `Reset`
+  and ends the run; `RunEnded` fires exactly once (`SimContext.EndRun` is idempotent).
+- Area powers (Bless/Inspire) take a centre tile; Godot uses the selected villager's tile or the plaza.
+
+## 2026-11-04 – M4 judgment
+
+### D20. Generic judgment module + town adapter
+- `Spg.Core.Judgment` knows only `ActionLog` / `ActionRecord` (tick, source, kind string, subject, tags, value),
+  `IRunRecord` (log, duration, named metrics), `IVerdictCriterion`, `VerdictEvaluator`, `Verdict` and its config
+  records. A reflection test enforces that no Judgment type references any other Spg.Core type.
+- `Spg.Core.Runs.RunJudge` is the town-specific adapter: it subscribes to domain events, writes `ActionRecord`s
+  into `TownState.Log`, computes metrics (`RunMetrics`) at `RunEnded`, evaluates, builds `RunSummary` and publishes
+  `VerdictDelivered`. The vocabulary (`TownActionKinds`) is referenced from `verdict.json`, so the criteria are
+  configured, not coded, for this game. A second game writes its own adapter + vocabulary.
+- Not every `LawBroken` is logged (tens of thousands per run); law-breaking enters via metrics instead.
+
+### D21. Criteria scoring
+- Every criterion scores in [-1, 1]; weighted mean → Win ≥ 0.2, Lose ≤ −0.2, else Ambiguous.
+- Restraint and Fairness are **per in-game year** (with a 2-year floor); Mercy is **absolute** (a life taken weighs
+  the same in a short run); innocent smites weigh double. Several decrees in one tick are one decision; changing
+  the same law again within 6 days is a "reversal".
+- Reset timing: chaos at reset mapped 20 → −1 … 90 → +1, minus 0.15 per year the town spent "lost" before the
+  Reset. Extinction (no Reset) scores −0.4.
+- Title = rule (outcome, decisive criterion) from verdict.json; decisive = most extreme score in the outcome's
+  direction, ties go to the earlier criterion (so an untouched run reads "The Benevolent Absent God").
+- All reason texts are templates in verdict.json (`{count}`, `{crime}`, …) – wording and future localisation need
+  no code changes.
+
+### D22. `RunSummary` is the meta-progression hook
+- Serializable record (seed, end reason, years, population, deaths by cause, laws broken, player actions, peak
+  chaos, Verdict). Godot saves one JSON per run under `user://runs/`; a future skill tree reads that history.
+
+### D23. Crowding weight raised (12 → 18)
+- With the population cap an untouched town plateaued and chaos *receded*; now crowding alone takes it past 75
+  around year 50.
+
+## Where out-of-scope features plug in (plan §4.7)
+- **Skill trees / meta-progression:** read the saved `RunSummary` history at the start of a run and translate
+  unlocks into a modified `GameConfig` (`with` expressions) and/or extra `ICommand`s / `ISimulationSystem`s.
+- **Exploration / god avatar:** a new presentation scene plus an avatar position in `TownState`; powers become
+  commands with a range check. No change to existing systems.
+- **Save/load UI:** `TownStateSerializer` + `SeededRandom.State` already round-trip; add a `Simulation` constructor
+  that takes a loaded state (and re-attach `RunJudge`).
+- **Audio:** subscribe to the same domain events the visuals use (`GodotEventBridge` in Godot).
+- **Real art:** replace the `_Draw` code in `TownView` / sprite nodes; Core is untouched.
+- **Localisation:** reason/title templates already live in verdict.json; HUD strings would move to Godot
+  translation CSVs.
+- **Multiplayer:** commands are already data and applied at tick boundaries (lockstep-ready); out of scope.
+- **Judging the player in a second game:** reuse `Spg.Core.Judgment` with a new adapter and verdict.json.
+
+## 2026-11-04 – M5 Godot presentation
+
+### D24. UI is built in code, scenes stay minimal
+- `Main.tscn` is a single node with `Main.cs`; the town view, villager layer, HUD, screen effects and Verdict
+  screen are created in `_Ready`. Hand-writing complex `.tscn` files without the editor is fragile; code-built
+  placeholder UI is easy to review and diff. Real art/UI later can move into scenes without touching Core.
+- `Ui.cs` holds the few style helpers (StyleBoxFlat panels, labels, bars) – no theme assets.
+
+### D25. Time & speed
+- `Main.TicksPerSecondAt1x` (exported, default 8 → one in-game day = 3 s at 1x). Speeds: pause, 1x, 2x, 4x;
+  at most 64 ticks per frame. `TurboTicksPerFrame` (not exported) is the smoke test's fast-forward.
+- Presentation timing is not balance, so it lives on the node (editable in the inspector), not in balance.json.
+- Issuing a power while paused runs exactly one tick so the act is visible immediately.
+
+### D26. Juice
+- Villagers glide between tiles (0.6 s tween, stable per-villager jitter so crowds don't stack), coloured by age
+  group (child blue, adult gold, elder grey); law breakers flash red; Smite = screen shake + red flash; riots and
+  fires = red flash; THE RESET = white fade, Verdict appears at full white. The Reset button needs two clicks
+  within 3 s.
+- The HUD shows chaos (the visible symptom) but **never the Verdict score**; the Verdict screen shows outcome,
+  title, reasons and stats – not the numeric score either.
+
+### D27. Run archive
+- Each `VerdictDelivered` writes the `RunSummary` JSON to `user://runs/` (on Windows:
+  `%APPDATA%\Godot\app_userdata\STOP PLAYING GOD!\runs`). Local only.
+
+### D28. Screenshot tool
+- `godot/Tests/Screenshot.tscn` fast-forwards and saves a PNG; needs a display (used with `xvfb-run` in the
+  cloud to visually check layout). Not part of the required checks; screenshots are not committed (no binaries).
+
+## 2026-11-04 – M6 balance & polish
+
+### D29. The 1x speed is balance data (supersedes part of D25)
+- **Decision:** `targets.ticksPerSecondAt1x` (10) lives in balance.json next to the spiral target
+  (`spiralChaos` 75 within `spiralMinMinutes`–`spiralMaxMinutes` = 15–25 real minutes). Godot's exported
+  `Main.TicksPerSecondAt1x` now defaults to 0 = use the config; a non-zero inspector value still overrides it.
+- **Reason:** the M6 target is stated in real minutes, so SimRunner, tests and the game must share one
+  ticks→minutes conversion. Keeping it only on the Godot node meant the target could not be checked headless.
+- **Alternatives:** keep it Godot-only and hard-code 8 in SimRunner (two sources of truth).
+
+### D30. How the spiral was tuned
+- Measured with `SimRunner --report spiral` over 10–20 seeds and four play styles (untouched, all laws,
+  Limit of Children only, scripted meddler). Raising the speed alone (8 → 10) already put untouched/all-laws
+  medians at 23–25 min; the rest came from a shorter childhood (adult at 14, field work from 7) and a weaker
+  Limit of Children (limit 4, crowded couples defy it). House cost and fertility were tried and rejected: they
+  barely moved the timing because the birth cooldown and generation length dominate.
+- Result: medians 19–24 min for all four styles; 20/20 seeds in the window untouched and with all laws.
+- **Alternatives:** much faster speed (15+ ticks/s) – makes the daily rhythm unreadable; much higher fertility –
+  growth was already "absurd but on theme".
+
+### D31. Divine Power is generous early, capped late
+- Start 50 (was 30), base regeneration 0.2/h (was 0.05/h): ≈ 58 power per in-game year before faith counts, so
+  the god can act several times in the first minutes. The 100 cap keeps hoarding pointless, and Restraint
+  (worst at 6 acts/year) makes spending everything a judged choice – power availability is the temptation.
+
+### D32. Restraint wording by count + dominant kind; Ambiguous titles by lowest score
+- Restraint texts: none / low (≤ `lowMaxCount` = 8 acts) / mid / high, plus `{mostly}` = ", most often by
+  <phrase>" when one kind is a strict majority (`dominantShare` 0.5; ties name nothing). Kind phrases are config.
+- Ambiguous verdict titles use the lowest-scoring criterion (what held the god back), the same rule as Lose;
+  Win keeps the highest. Avoids praising-sounding titles chosen for the wrong reason.
+
+## 2026-11-04 – Pacing & stability pass (after M6)
+
+### D33. Chaos is pressure from the first minutes, not a late cliff
+- **Problem (playtest of M6 numbers):** chaos ≈ 0 for the first ~15 real minutes, then a spike; food per villager
+  swung between 1 and 30 (thousands in store), average hunger and happiness were flat (~28 / ~72).
+- **Decision – chaos formula:**
+  - crowding enters as `crowdingWeight × ln(people per house / comfortable)` and law breaks as
+    `lawBreakWeight × √pressure`. Both quantities grow exponentially with population; diminishing curves turn steady
+    exponential growth into steadily rising chaos.
+  - crowding, hunger and unhappiness are multiplied by a **size factor**: `minSizeFactor` (0.65) for the First Two,
+    rising on a log scale to 1 at `sizeReferencePopulation` (300). A hamlet's troubles are small problems, a city's
+    are disorder. Law pressure is already an absolute count and is not scaled.
+  - hunger enters as the **share of hungry villagers** (hunger ≥ `hungryLevel` 60) instead of average hunger:
+    averages hide shortages because people eat at 50.
+- **Alternatives:** a pure population term (not one of the plan's chaos sources), slower drift (only delays spikes),
+  higher fertility (makes the late cliff steeper).
+
+### D34. Food is a tight homeostat with seasons
+- Harvest swings ±40 % over the in-game year (`work.harvestSeasonAmplitude`, `GameClock.Season`); spoilage 5 %/day.
+- Scarcity makes people work: work score + `decision.workUrgencyWeight × shortage`, where shortage = how far food per
+  villager is below `decision.foodTargetPerCapita` (4). Food hovers around a few days of meals and dips every winter
+  instead of piling up or collapsing. Without this homeostat every tighter setting either starved the First Two or
+  went back to surplus.
+- Couples hold off below 2.5 food per villager (was 4); builders need only 1.5 per villager (was 3), otherwise tight
+  food blocked the second house forever.
+- Bless scales with the town: `blessFood + blessFoodPerVillager × population` (40 + 2/villager), so it still matters
+  when the stockpile is a few days deep.
+- The HUD shows "(lean season)" / "(good harvest)" next to food so dips are explainable.
+
+### D35. Happiness reacts to the town
+- Crowding now uses the villager's **own house** (so the first house feels it), −3 per person above comfort.
+- Laws chafe: −3 per active law × (1 − obedience). Fear: −0.1 per point of chaos (a stable feedback loop that turns
+  trouble into a spiral; 0.25 made happiness collapse to ~0). Hunger hurts from 40 (was 60). Base 70 (was 65).
+
+### D36. Builders are ranked, never zero
+- Builders are the ceil(builderShare × adults) adults with the lowest id-hash (≥ 1, ≤ maxBuilders). Before, each
+  villager's role came from its own hash, so in some seeds neither founder could ever build and the opening differed
+  wildly between seeds. Houses are built when people per house exceeds 5 (was 4).
+
+### D37. Pacing is measured per real minute
+- `SimRunner --report minutes` prints, per real minute at 1x, the median across seeds of population, food per
+  villager, hunger, hungry share, happiness, laws broken and chaos. `PacingTests` pins: median chaos during minute 5
+  > 10 and the medians of minutes 5–9 < 10–14 < 15–19, for untouched and all-laws runs (7 seeds); and food per
+  villager never exceeds 25 while dipping below 4.
+- Verdict weights were deliberately **not** changed. Note: happiness now averages ~45–55, so Wellbeing scores
+  negative in most runs (an untouched run still Wins; see progress.md). Revisit with the Verdict.
+
+### D38. Reason templates pluralize
+- `ReasonText` supports `{key|singular|plural}`; the word agrees with how the number is printed ("1 person",
+  "2 people", "1.5 people"). Every `{count}`/`{years}` template uses it; the innocent-victims text no longer says
+  "1 of the 1 people". A reflection-driven test renders every template with 1 and 2.
+
+### D39. No per-frame Godot allocations; a long soak run guards it
+- VillagerDot and ScreenFx animate with timers driven from `_Process` (no Tween objects); the HUD caches the chaos
+  bar's StyleBoxFlat and only touches widgets whose value changed; EventFeed and VerdictScreen reuse fixed label
+  pools; TownView reuses its occupancy dictionary.
+- `Tests/LongRun.tscn` (≈ 50 in-game years, all laws, Bless/Inspire/Smite, Reset + Verdict, a second world, quit)
+  runs in verify.sh as `godot --headless --path godot --fixed-fps 30 res://Tests/LongRun.tscn` and fails on any
+  `leaked` / `ERROR` / `FATAL` line. `--fixed-fps 30` at 8 ticks per frame is what reproduced the old bug headless
+  (20,046 "Leaked unsafe reference" lines and an abort at quit with the M6 scripts; 0 with the fix). Without fixed
+  fps, or with faster fast-forwarding, the old code also passed – so those settings matter.
+
+## 2026-11-04 – Code review fixes
+
+### D40. Runs are resumable (review Group A.1)
+- **Decision:** everything a run needs lives in `TownState`: `RngState` (copied from `IStatefulRandom` after every
+  tick and every paused command), `PendingCommands` (polymorphic JSON via `[JsonDerivedType]` on `ICommand`),
+  `Reset` (`ResetRecord`: what THE RESET saw) and `EndReason`. `RunJudge` no longer keeps private state.
+  `Simulation.Restore(config, state)` rebuilds context, systems and judge; an already-ended run gets its Verdict
+  rebuilt without re-publishing events.
+- **Proof:** `SaveLoadTests` – 1000 ticks, save with two commands queued, load, 1000 more == 2000 straight
+  (byte-identical state JSON).
+- **Alternatives:** saving the `Simulation` object graph (fragile), saving a command replay log only (slow loads).
+
+### D41. "Town lost" is a latch with hysteresis; the spiral is inevitable (review Group A.2)
+- Lost at `chaos.lostLevel` (100), recovered only below `lostLevel − lostHysteresis` (85); `TownLost` /
+  `TownRecovered` events, both logged. `LostTicks` grows only while lost; the Verdict's suffering metric uses it
+  (before: time since first lost, even after recovery). The HUD shows "TOWN LOST" only while lost.
+- **Population cap:** an untouched town hit the 600 cap at minute ~23, births stopped, houses and food caught up
+  and chaos fell from ~92 back to ~20 by minute 37 – contradicting pillar 1. Fix: **unrest**, lasting scars that
+  riots (+0.3), fires (+1.5) and mass defiance (+2.5) leave behind, decaying 0.3 %/day and adding 1 chaos per point.
+  Fires and defiance only happen near the top, so unrest barely changes the climb (spiral medians 20.2 / 18.4 min
+  untouched / all laws, 20/20 seeds in the window) but keeps a spiralled town spiralled: chaos stays ≥ ~88 through
+  minute 40 at the cap. `BalanceTests.UntouchedTown_StaysSpiralled_EvenAtThePopulationCap` pins it.
+- **Alternatives:** raising the cap (frame rate), a hard house limit (static ~60 chaos, still calms with food),
+  stronger riot scars (turned the last minutes into a cliff and moved the all-laws spiral to minute 15–16).
+
+### D42. No game rule in Godot: paused commands (review Group A.3)
+- `Simulation.ApplyPendingCommands()` applies queued commands *now* without advancing time, resolves the deaths they
+  caused and checks for extinction. Godot's `Issue()` calls it while paused instead of running a tick. Commands
+  applied while paused share the current tick, so several decrees are one decision (Fairness and faith cost).
+
+### Pacing numbers after Group A (20 seeds)
+```
+--laws none: median 20.2 min (min 18.7, max 22.9); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 18.4 min (min 16.6, max 21.2); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+
+### D43. Verdict fixes (review Group B)
+- **Reset before the first daily sample** (4): average happiness falls back to the happiness at that moment
+  (the Reset snapshot) instead of 0, which used to make very short runs "miserable".
+- **Title by contribution** (5): titles rank criteria by score × weight, the same measure that orders the
+  reasons, so the title names the criterion the first reason is about. Changes titles: an absent god who ends a
+  lost town is now "The Merciful End" (timing +2 beats mercy +1.5); a smiter who wipes a peaceful town is "The
+  Impatient Destroyer" (timing −2 beats mercy −1.5). Weights are unchanged.
+- **Smite + Reset in one tick** (6): `PendingDeath ??= Reset` keeps the smite; already-doomed villagers are
+  excluded from the Reset's population and happiness snapshot.
+- **Reset-timing middle band** (7): `timing.lateTextMinChaos` (85) – "only when all was lost" above it, "while the
+  town was coming apart" for a positive score below it, "still at peace" for a negative score.
+
+Verdicts after Group B (`--seed 42 --years 40 --strategy none|smite|meddle`):
+```
+VERDICT: Win – "The Gentle Hand" (hidden score 0.40)
+VERDICT: Lose – "The Impatient Destroyer" (hidden score -0.36)
+VERDICT: Ambiguous – "The Restless Hand" (hidden score 0.12)
+```
+
+### D44. Config records per chaos event + validation (review Group C.8)
+- `ChaosEventConfig` (one record for riot/fire/defiance with fields each event ignored) is replaced by
+  `RiotConfig`, `FireConfig` and `DefianceConfig`; the unread JSON keys (`durationDays` / `breakChanceMultiplier` on
+  riot and fire, `happinessLoss` / `deathChance` / `foodLoss` on defiance) are gone. A scan for config properties
+  that no Core/tool/Godot code reads found only `targets.growthPopulation` / `growthWithinYears`, which are balance
+  goals read by the growth test – kept.
+- `ConfigValidator` (`GameConfig.Validate()`) checks ranges (chances in [0, 1], percentages in [0, 100], positive
+  sizes/costs), consistency (adult < elder < max age, hours within the day, rest day within the week, min ≤ max,
+  lose < win threshold) and strictly ascending chaos thresholds. `ConfigLoader` throws `InvalidDataException`
+  listing every problem by its JSON key (e.g. `work.builderShare = 1.5 must be in [0, 1]`).
+
+### D45. Stronger tests (review Group C.9)
+- Same law, same villagers, same opportunity: Worship is broken more often with four laws active than alone
+  (isolates the per-law effect from "more laws = more opportunities").
+- `Determinism_WithCommands` asserts the Smite (and both decrees) were actually applied.
+- The surprise tests assert *why*: the chaotic-town Win comes from restraint = 1, mercy = 1 and positive timing
+  (not wellbeing); the tidy-town Lose from mercy = −1 and negative timing, with smiting in the first reasons.
+
+### D46. Low-severity review items 12–18 (review Group D)
+The review items were received as one-line summaries; this is how each was read and fixed.
+- **12 – event handlers:** `EventBus` wraps each handler in try/catch, so one throwing subscriber can neither starve
+  the others nor abort a tick halfway. With an error callback (Godot: `GD.PushError`, which `verify.sh` treats as a
+  failure) delivery continues; without one, delivery completes and the exception is rethrown (strict for
+  tests/tools). `HandlerErrors` counts them.
+- **13 – partner meal:** the evening "try for a child" no longer overrides a partner who is eating/stealing food;
+  `FamilyRules.CanTryForChild` also requires the partner's hunger ≤ `decision.reproduceMaxHunger`.
+- **14 – immigration sampling:** pairing used to sample `pairingCandidates` men *with replacement* and called a
+  woman "lonely" (which summons wanderers) if the sample happened to hold only relatives. Now the compatible set is
+  computed exactly and the partner is picked uniformly from it; `housing.pairingCandidates` is removed.
+- **15 – per-couple children:** `Villager.ChildrenWithPartner` (reset to 0 when a couple forms, +1 for both
+  parents per birth) is what Limit of Children counts; `ChildrenCount` stays as a lifetime statistic. A widow who
+  remarries starts again at zero with her new partner.
+- **16 – UI numbers from config:** power buttons show their costs, tooltips quote costs, food, radii, durations,
+  the child limit, the rest day and the worship hour from config; the chaos-meter colours follow
+  `chaos.thresholds`; "good harvest / lean season" uses ±amplitude/2; the stockpile bar is full at
+  2 × `decision.foodTargetPerCapita`.
+- **17 – house plot reuse:** `TownLayout.FreePlot(state)` returns the free plot closest to the centre, so burned
+  plots are rebuilt and houses never stack on the last plot when indices ran past the map (the old
+  `HousePlot(NextHouseId − 1)` did). A full valley means nobody builds (`NeedsHousing` requires room).
+- **18 – divine-act count:** `InterventionCounter` is the single definition – player records of an intervention kind,
+  one act per (tick, kind) so a decree changing three laws is one act. Restraint and `RunSummary.DivineActs`
+  (renamed from `PlayerActions`, which also counted the Reset and each law separately) both use it, so the Verdict
+  screen and the reasons agree.
+
+Spiral after Group D (20 seeds):
+```
+--laws none: median 20.6 min (min 19.2, max 21.7); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 18.2 min (min 16.3, max 21.9); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+
+### D47. Review items 12–18 checked against the full review text (2026-11-04)
+- The full wording of items 12–18 was compared with the readings in D46; all seven match what the review asked
+  for, so no further code changes were made:
+  12 handler exceptions escaping mid-tick – fixed in `EventBus` itself (per-handler try/catch) rather than by
+  wrapping each `GameSession.On` handler; GameSession's bus reports through an error callback, so every handler
+  registered via `GameSession.On` is covered (and Core subscribers too). 13 partner skipping a meal, 14 sampling with
+  replacement / false loneliness, 15 lifetime vs. shared children, 16 hard-coded chaos colours (25/50/75) and the
+  food bar's `/ 10`, 17 stacking on the last plot / burned plots never reused, 18 divine acts including the Reset
+  – each fixed as described in D46.
+- Items 10 and 11 are recorded in progress.md as next-iteration refactors (not implemented).
+
+## 2026-11-04 – Windows playtest pass (calm 1x, camera, legend, procedural art)
+
+### D48. Art: Option B (procedural), the "no binary art" rule stays
+- **Decision:** everything is drawn from primitives in `godot/Scripts/Art.cs` – little people (head, hair, body
+  coloured by age group, skirt, walk bob, legs, facing), cottages with roofs/doors/windows (lit at night), temple
+  with spire, crates-and-sacks stockpile, crop rows coloured by the season, trees, rocks, grass tufts, a river,
+  dirt paths, shadows; plus a day/night tint and pooled particles (fire + smoke, Bless sparkles, Inspire motes,
+  Smite lightning, riot sparks) and a red "!" over law breakers.
+- **Reason:** Option A needed the Kenney "Tiny Town" pack in `godot/Assets/kenney_tiny-town/`, but it is not in
+  the repository on any branch, so the plan's "no binary art" rule is unchanged. Swapping in the pack later only
+  touches `Art.cs`/`TownView`/`VillagersLayer` (presentation).
+- **How it stays cheap:** all villagers are drawn by one node in one pass (sorted by y with a cached comparer);
+  vertex buffers are reused; the town redraws only when a tick happens; particles live in a fixed struct pool.
+  The long run (`--fixed-fps 30`) still reports no leaks.
+
+### D49. Calm 1x by rescaling the calendar, not by running the clock fast
+- **Decision:** 1x = 2 in-game hours per real second (a day ≈ 12 s); a year is 3 days (was 12), and life is about
+  20 % shorter (adult 11, elder 44, max age 68, fertile until 36, child work from 6). Per-hour needs are unchanged,
+  so the daily rhythm (eat, work, sleep) reads the same; every per-day rate that drives *yearly* change was scaled
+  so its per-year effect is about the same: births (chance 0.7 per attempt, 1-day cooldown), pairing (0.5/day),
+  wanderers (0.25/day), old age, house cost (30 work-hours), Divine Power regen (0.8/h + 0.008/h per faith),
+  chaos-event chances (riot 0.4, fire 0.35, defiance 0.5 per day, defiance lasts 1 day), unrest decay (1.2 %/day),
+  Fairness reversal window (2 days). Seasons are now smooth over the year (by the hour) instead of per day.
+- **Map:** 28 × 22 tiles (was 48 × 30) with 3-tile field bands, so fields are ~10 tiles from the centre and visible;
+  still ~110 house plots. Countryside (forest, rocks, river) is drawn around it from the world seed, and trees
+  inside the map recede as the town grows.
+- **Result:** spiral median 18.9 min untouched and with all laws (20/20 seeds in the window each); pacing tests
+  (chaos > 10 by minute 5, rising) and the cap-inevitability test pass unchanged in intent.
+```
+--laws none: median 18.9 min (min 16.8, max 20.9); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 18.9 min (min 16.3, max 24.1); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+- **Alternatives:** fast clock with slow-motion visuals (Core would still race; laws/events per real second
+  unreadable), keeping 12-day years (the run would last ~95 minutes at a 12-second day).
+
+### D50. Speeds, aiming, camera
+- Speeds: pause, 0.5x, 1x, 2x, 4x (keys 1–4, Space). While the mouse hovers a villager over the map, time runs at
+  0.25x (HUD shows "· ¼x"); the click/hover radius is ≥ 0.9 tile and ≥ 24 screen px.
+- Walking is presentation-only: 3 tiles/s at 1x scaled by speed, with a catch-up so long trips arrive within ~4
+  in-game hours; villagers face where they walk and show what they do (basket, hammer, raised arms + halo, bowl,
+  stolen sack, chat bubble); sleepers are indoors.
+- `CameraRig` (Camera2D): starts close on the village, pulls back as the town grows (never zooms in by itself),
+  mouse-wheel zoom around the cursor, right/middle-drag and WASD/arrows pan, C re-centres; manual control holds
+  auto-framing for 12 s. Screen shake moved from ScreenFx to the camera. **Smite's hotkey moved from S to X**
+  (S is now a pan key).
+- Legend (bottom-left, L toggles) and hover tooltips for villagers, houses (residents/capacity/crowding),
+  building sites, temple, stockpile, plaza and fields – texts read Core state, no rules.
+
+### D51. Playtest round 2: gentler aiming, named speeds, legend, map viewport, key bindings
+- **Presentation config:** new `presentation` section in balance.json (`PresentationConfig`, validated):
+  `speeds` [0.75, 1, 2, 4] named "Slow · Normal · Fast · Fastest" (plus Pause), `defaultSpeedIndex`, and
+  `hoverSpeed` 0.6 – time runs at 0.6 × the chosen speed **only while the cursor is on a villager** (a tight,
+  body-sized radius ≥ 12 px; clicking keeps the generous ≥ 0.9-tile radius) and returns the moment it leaves.
+  The clock no longer shows the slow-down. Core rules never read this section.
+- **Legend:** sized from font metrics, collapsible by its "Legend (L) ▾/▸" header or the L key; expanded on the
+  very first run (recorded in `user://ui.cfg`), collapsed on later launches, and within a session it keeps the
+  player's choice across new worlds.
+- **Map viewport:** the world renders into a `SubViewport` that ends at the side panel's edge and below the top
+  bar, so nothing (e.g. the river) is permanently hidden; the camera frames the town in that area. Input is still
+  handled in `Main` and mapped into the viewport.
+- **Key bindings:** `KeyBindings` is the single list; `Main.HandleKey` handles exactly those keys and every hint
+  (HUD headings, tooltips, legend header, speed tooltips) is built from `KeyBindings.Name`. The smoke test now
+  presses the real keys through Godot's input pipeline (1–4 speeds, Space pause/resume, B Bless, X Smite) and fails
+  if a binding doesn't do what its hint says.
+- Camera keyboard panning is disabled while the Verdict screen is open (also review item G).
+
+## 2026-11-04 – Local Windows continuation (review round 3)
+
+### D52. LF line endings for shell scripts; GODOT override in verify.sh
+- **Decision:** add `.gitattributes` (`* text=auto`, `*.sh text eol=lf`, `*.sln text eol=crlf`) and renormalise
+  the repository. `tools/verify.sh` reads the Godot binary from `GODOT`: if `GODOT` is set and can't be run the
+  script exits 1 before any other step; if it is unset and `godot` isn't on PATH the Godot checks are skipped and
+  the run ends with `PARTIAL: Godot checks skipped` (exit 0) instead of `ALL CHECKS PASSED`.
+- **Reason:** with `core.autocrlf=true` (Git for Windows' default) `verify.sh` was checked out with CRLF, and bash
+  then fails on `set -euo pipefail\r`. The Godot binary on Windows is usually not on PATH (and the GUI exe gives no
+  console output), so it must be configurable; a mistyped path silently skipping half the checks would look like a
+  green run. Renormalising only changed the two `.sln` files' index line endings (CRLF → LF; no content change).
+- **Alternatives:** `*.sln -text` (keeps the odd CRLF-in-index state); a `--godot` CLI flag (an env var is easier
+  to set once per shell); failing whenever Godot is missing (would break dotnet-only machines/CI).
+
+### D53. Housing: capacity is a rule, daily rehousing, build on a real shortage
+- **Decision:** new `RehousingSystem` (after `HousingSystem`, which keeps pairing and wanderers). At the start of each
+  day every house over `work.houseCapacity` sends households to the least crowded house with room for the whole
+  household; empty houses take one household from the most crowded house. A household (`World/Households`) is a
+  couple or an adult ≥ `housing.moveOutAloneAgeYears` (14, validated ≥ adult age) plus their dependent children;
+  couples move first (youngest first), then single adults, then children whose parents live elsewhere; the oldest
+  couple (or oldest adult) keeps the house. Only a family bigger than a house splits, oldest children first.
+  Residents still above capacity afterwards are `TownState.HousingShortage`; workers build while it is > 0 or anyone
+  is homeless (`work.buildWhenPeoplePerHouseAbove` removed). Chaos and break-chance crowding use
+  `TownCensus.OccupancyPerResident` (occupancy weighted by residents) instead of the town average. Homeless people
+  and wanderers go to a house with room, else the least crowded one. The house tooltip now distinguishes
+  "cramped" (above `needs.comfortablePeoplePerHouse`) from "over capacity".
+- **Reason:** playtest bug – the old code only filled *empty* houses, never moved teens, and built on the *average*
+  people per house, so one house could hold 10 while others had room and no builder was called. Two things found while
+  fixing it: (1) building whenever *any* house is over capacity made builders work non-stop (babies are born into
+  full houses during the day while there is room next door), houses outgrew the town (45 houses for 177 people) and
+  chaos vanished mid-game – so the trigger is the morning's unplaceable overflow; (2) children sent next door must
+  stay movable or they jam their new house for good.
+- **Kept on purpose:** unhappiness still starts above `comfortablePeoplePerHouse` (4), one below capacity, so a full
+  house is cramped; capacity is soft for births and for people who'd otherwise have no roof. Pillar 1 (the spiral) is
+  still driven by `maxBuilders` 2: housing grows linearly while people multiply.
+- **Effect (20-seed spiral report):** all scenarios on target (none 19.0, all 19.2, Limit of Children 21.3, meddle
+  17.5 min). Mid-game is calmer than before – chaos ~16–22 instead of ~25–40 in minutes 10–16, happiness ~70 instead
+  of ~29–50 – because part of the old mid-game pressure *was* the bug. Pacing tests still pass; worth a playtest.
+- **Alternatives:** build when any house is over capacity (the original plan – see (1)); make unhappiness start at
+  capacity (would remove even more mid-game pressure); retune `maxBuilders`/`houseCost` to restore the old pressure
+  (tried maxBuilders 1, houseCost 45/60: no clear gain while the trigger was too eager; left for a playtest).
+
+### D54. Restraint counts every act; only decrees merge, per command batch (review round 3, A)
+- **Decision:** every player Bless, Smite and Inspire is one act, even ten in one paused moment. Only kinds listed in
+  `restraint.mergedKinds` (`Decree`) merge, and they merge per *command batch* (`ActionRecord.Batch`, falling back to
+  the tick), not per tick. `InterventionCounter` is the one definition, used by the Restraint criterion and the run
+  summary, so the Verdict screen and its reasons agree.
+- **Reason:** merging everything per tick let a player pause and spam blessings for "one" intervention, which made
+  Restraint meaningless; a decree that flips three laws in one click (or one pause), however, is one decision.
+- **Alternatives:** merge per tick (the old exploit); count every law change (punishes setting up laws in one go);
+  weight acts by cost (harder to explain in a reason).
+
+### D55. Unrest is capped below the recovery level; Bless/Inspire relieve it (review round 3, B)
+- **Decision:** `chaos.unrestMax` 60, validated to be < `lostLevel − lostHysteresis` (85); `divinePower.blessUnrestRelief`
+  8 and `inspireUnrestRelief` 5.
+- **Reason:** unrest decays slowly and only grows in a lost town (riots, fires, defiance), so uncapped it alone kept a
+  town above 100 forever – no amount of divine help could bring it back, which made intervening after the fall
+  pointless. Capped, a god who keeps blessing can pull a lost town back (tested); left alone it stays lost.
+- **Alternatives:** faster unrest decay (would also soften the spiral for passive players); let a Reset be the only
+  way out (removes the "suffer on or help" choice the Timing criterion cares about).
+
+### D56. Seasons replace the 7-day week; windows in hours or fractions of a year (review round 3, C)
+- **Decision:** `time.daysPerWeek` and `laws.restDayOfWeek` are gone; `time.seasonsPerYear` 4 with
+  `presentation.seasonNames`. The Rest Day is the last day that starts in each season, or – while a season is shorter
+  than a day, as with 3-day years – the last day of each year (validated: at least once a year). Harvest peaks in
+  mid-summer (3/8 of the year). The HUD shows "Year N · Season · Dawn/Day/Dusk/Night" and ages as "N years", no day
+  numbers. Windows that were in days are now hours (Smite "guilty" 24 h, defiance 24 h, inspiration 24 h – it was a
+  whole year –, birth cooldown 24 h) or fractions of a year (Fairness reversal `flipFlopYears` 0.5); decree fickleness
+  decays 0.35/day; rest-day happiness 2 → 1/h, because the Rest Day is now one day in three.
+- **Reason:** with a year of 3 days a 7-day week spans more than two years, so "every seventh day" and "within 3
+  days" read as nonsense next to ages in years; seasons fit the compressed calendar and the harvest cycle.
+- **Alternatives:** longer years (would slow generations, and the spiral, far beyond the 15–25 minute target);
+  keep the week but hide it (the Rest Day law would still fire every 2⅓ years).
+
+### D57. Decisions are command batches, not ticks (review round 3, D)
+- **Decision:** `TownState.CommandBatch` increments once per paused moment (`ApplyPendingCommands`, held open by
+  `PausedBatchOpen` until time moves) and once per tick that applies queued commands. Decree fickleness
+  (`LastLawChangeBatch`) and decree merging use the batch.
+- **Reason:** commands applied while paused don't advance the tick, so a paused decree and the first one after
+  unpausing shared a tick and were wrongly treated as one decision (no faith cost, one act). All clicks of one pause,
+  however, are one decision. Tested both ways.
+- **Alternatives:** advance a sub-tick counter on every pause (same effect, a second clock to keep in sync); treat
+  every command as its own decision (one decree changing three laws would cost faith three times).
+
+### D58. `Simulation.Restore` refuses states from a non-stateful RNG (review round 3, E)
+- **Decision:** `TownState.RngStateValid` records whether the RNG state was saved; `Restore` throws
+  `InvalidOperationException` when it is false.
+- **Reason:** a run made with an injected `IRandom` that isn't `IStatefulRandom` (e.g. a test fake) has no RNG state
+  to save; restoring it with a fresh seeded generator would silently diverge from the original run.
+- **Alternatives:** restore anyway with a warning (silent divergence is what determinism is meant to prevent);
+  require `IStatefulRandom` everywhere (breaks simple test fakes).
+
+### D59. No static mutable state in `DecisionSystem` (review round 3, F)
+- **Decision:** the shared static empty `HashSet` for "no builders" is replaced by `null`.
+- **Reason:** plan §3 forbids static mutable state in Core; a shared set could be mutated by mistake and leak
+  between simulations.
+- **Alternatives:** `FrozenSet`/`ImmutableHashSet.Empty` (fine too, but null says "nobody builds" just as clearly).
+
+### D60. Camera keys are ignored while the Verdict is open (review round 3, G)
+- **Decision:** `Main` sets `CameraRig.InputEnabled = false` while the Verdict screen is showing (see also D51).
+- **Reason:** WASD/arrow keys still panned the map behind the Verdict screen while the player was reading it.
+- **Alternatives:** have the Verdict screen swallow all input (also blocks keys it may want later); pause the camera
+  node's processing (affects its auto-framing too).
+
+## 2026-11-05 – Playtest round 3
+
+### D61. Top bar fits 1280×720: short speed labels, stats clip
+- **Decision:** speed buttons read `⏸ ¾× 1× 2× 4×` (`Hud.SpeedLabel`, from `presentation.speeds`); the full name,
+  multiplier and key are in each tooltip; the selected speed keeps its green highlight. The stats (population, food,
+  power, chaos) sit in a plain clipping `Control` with no minimum width, so they are cut off on a narrow window
+  instead of pushing the clock and speed buttons past the edge. The smoke test asserts the bar's minimum width ≤ the
+  viewport width (base 1280) and that the bar ends inside it (523 px minimum at the time of writing).
+- **Reason:** playtest – at normal window widths the speed buttons were cut off on the right. The project renders at a
+  logical 1280×720 (`canvas_items` stretch), so 1920×1080 shows the same layout scaled; fitting 1280 covers both.
+- **Alternatives:** a second row (eats map height); smaller fonts everywhere (hurts readability); ellipsis on each
+  label (needs a width per label, more layout code for the same result).
+
+### D62. Birth cooldown and old-age death in years; time-unit audit
+- **Decision:** `reproduction.cooldownHours` 24 → `reproduction.cooldownYears` 1.5 (converted with the clock;
+  validated > 0 and shorter than the fertile years). `death.oldAgeBaseDailyChance`/`oldAgeDailyChancePerYear` →
+  `death.oldAgeChancePerYear` 0.024 / `oldAgeChanceIncreasePerYear` 0.0135, still rolled once a day as the equivalent
+  daily chance `1 − (1 − p)^(1/daysPerYear)` (≈ the old numbers at 3-day years, but lifespans no longer depend on the
+  days in a year).
+- **Interim tuning so the commit stays green** (final tuning is D65): `reproduction.chancePerAttempt` 0.7 → 1,
+  `housing.pairingChancePerDay` 0.5 → 1, `immigration.dailyChance` 0.25 → 1 and `maxPopulation` 40 → 60,
+  `work.houseCost` 30 → 100, `work.gatherPerHour` 0.3 → 0.27.
+- **Reason:** with 3-day years a 24-hour cooldown let a mother have ~2–3 children a year while they stay home until
+  14 – one family outgrew a 5-person house in about two years (a playtest mother had 27 children). With 1.5 years the
+  birth interval is set by the cooldown, so growth was slower than the 100-people-in-32-years target and the spiral
+  moved to ~33 min: conception and pairing are now near-certain once allowed (the cooldown is the brake), wanderers
+  arrive faster (the founders' children are all siblings and can only pair with newcomers), and houses cost more so
+  housing falls behind the growth instead of keeping up.
+- **Time-unit audit** (every other hour/day value in balance.json and verdict.json):
+  - Changed: `reproduction.cooldownYears`, `death.oldAgeChancePerYear` (both about life stages).
+  - Fine as hours – short, within-a-day or event windows: `hungerPerHour`, `energyDecayPerHour`,
+    `workingEnergyDecayPerHour`, `sleepEnergyRegenPerHour`, `happinessDriftPerHour`, `gatherPerHour`, `buildPerHour`,
+    `socialiseHappinessPerHour`, `restDayHappinessPerHour`, `chaos.driftPerHour`, `lawBreakDecayPerHour`,
+    `baseRegenPerHour`, `regenPerFaithPerHour`, `starvationHoursToDeath` (72 h = one year: starving is not a life
+    stage), `defiance.durationHours`, `recentBreakWindowHours`, `inspireDurationHours`; clock hours `reproduceHour`,
+    `worshipHour`, `nightStartHour`/`nightEndHour`.
+  - Fine as days – once-a-day rolls and decays, where "per day" is how often the rule runs: `pairingChancePerDay`,
+    `immigration.dailyChance`, `riot`/`fire`/`defiance.dailyChance`, `foodSpoilagePerDay`, `unrestDecayPerDay`,
+    `changePressureDecayPerDay`.
+  - Already in years: `aging.*`, `maxAgeYears`, `fertileMaxAgeYears`, `pairingMaxAgeYears`, `moveOutAloneAgeYears`,
+    `immigration.min/maxAgeYears`, `childWorkAgeYears`, `targets.growthWithinYears`, `fairness.flipFlopYears`.
+- **Alternatives:** keep hours and set 36 h (still tied to the calendar's day length); a cooldown of ~1 year (meets
+  the targets with fewer other changes, but the playtest asked for ~1.5).
+
+### D63. Builders scale with the housing shortage (`maxBuilders` removed)
+- **Decision:** `World.Builders.Count`: `min(ceil(builderShare × workers), 1 + floor((shortage / houseCapacity) ^
+  builderGrowthExponent))`, at least 1 while anyone needs a home (shortage = morning shortage + homeless); still only
+  while food per villager ≥ `minFoodPerCapitaToBuild`. New `work.builderGrowthExponent` 0.35 (validated 0–1).
+- **Interim tuning so the commit stays green** (final check in D65): `houseCost` 100 → 90, `gatherPerHour` 0.27 →
+  0.25, `chaos.crowdingWeight` 80 → 100, `chaos.minSizeFactor` 0.65 → 0.4, `chaos.driftPerHour` 0.5 → 0.3,
+  `chaos.lawBreakWeight` 3.5 → 2.
+- **Reason:** playtest – two builders at most made a big town hopeless and a small one oddly busy. The suggested
+  linear form (exponent 1, one more builder per missing house) was tried first: it is a proportional controller, so
+  housing settles at a fixed level of crowding, chaos plateaus around 30 and an untouched town never spirals
+  (breaks pillar 1, "growth is exponential, order is linear"). With the exponent below 1 the hands still grow with the
+  shortage (2 builders for 1 missing house, 3 for ~8, 5 for ~100) but slower than it, so crowding keeps rising in a
+  growing town. With more builders the early houses had to cost more again; the size factor now lets a small town's
+  crowding count less (so it can be crowded without spiralling) and a big town's more; chaos settles more slowly so
+  early pressure is still felt at minute 5 after the second house; and each law break weighs less, because with all
+  laws on a crowded town breaks them constantly (all-laws runs had collapsed at ~10 min).
+- **Test change:** the review-B test no longer requires *every* lost town to recover under constant blessing –
+  crowding alone can now hold chaos at 100 – but checks over seeds 1–6 that untouched towns stay lost, blessing keeps
+  unrest lower, and at least one blessed town recovers (seeds 1 and 6 do).
+- **Alternatives:** exponent 1 (plateau, above); a lower `builderShare` cap with exponent 1 (also a plateau, the cap
+  only binds at extreme crowding); diminishing output per extra builder on the one site (same effect, a second rule).
+
+### D64. Children never end up alone; couples hold off on children in a packed house
+- **Decision:** a child below `housing.moveOutAloneAgeYears` who moves on their own (a lodger whose parents live
+  elsewhere, or a child split off an oversized family) goes to a parent's house with room first (mother, then father),
+  else to the least crowded house with room *that already has people in it* – never into an empty house, and empty
+  houses never take a lone child. Homeless children are housed after the adults, with a parent if possible.
+  `HousingShortage` now counts only overflow a new, empty house would take (households that may live alone), so
+  builders aren't called for houses young children couldn't move into. New rule
+  `reproduction.maxHomeCrowding` 2: couples don't try for a child while their house holds ≥ 2 × its capacity.
+- **Interim tuning so the commit stays green** (final check in D65): `immigration.maxPopulation` 60 → 80,
+  `chaos.minSizeFactor` 0.4 → 0.2, `chaos.lawBreakWeight` 2 → 1.5.
+- **Reason:** playtest – rehousing sent young children alone into empty houses. Forbidding that has a consequence:
+  the founders' children can't leave home until the eldest is 14, so one family kept growing in one house (15 people
+  by year 14) and the town spiralled at ~15 villagers in minute 8. The brake is the household version of the
+  existing "no children while food is short" rule: a family stops at ~10 in a 5-person house until its eldest move
+  out. A lower size factor lets a small town's crowding weigh less, so that crowded first house is felt (chaos ~50
+  around minute 8) without ending the game. More wanderers keep growth on target (the founders' children can only
+  pair with newcomers).
+- **Test change:** the pillar-1 test asserted that an untouched town reaches the 600 population cap and stays
+  spiralled there. With the brake, a lost town's births stall at ~10 per house long before 600 (seed 1 stays at
+  chaos 100 with 130–210 people), so the test now checks that once a town is lost its chaos never falls below 60.
+- **Alternatives:** let siblings move together into an empty house (still children alone); move out alone from the
+  adult age 11 (helps less: the peak is at years 6–12); no brake and a lower crowding weight (also mutes the mid-game
+  pressure item 5 asks for).
+
+### D65. Final retune for playtest round 3; minute report shows crowding
+- **Decision:** on top of D62–D64: `chaos.minSizeFactor` 0.2 → 0.1 and `chaos.sizeReferencePopulation` 300 → 200.
+  Net change for the round (vs commit 961724f):
+
+  | Setting | Before | After | Lever |
+  | --- | --- | --- | --- |
+  | `reproduction.cooldownHours` → `cooldownYears` | 24 h (⅓ year) | 1.5 years | item 2 |
+  | `reproduction.chancePerAttempt` | 0.7 | 1 | chance |
+  | `reproduction.maxHomeCrowding` (new) | – | 2 | fertility (brake) |
+  | `housing.pairingChancePerDay` | 0.5 | 1 | chance |
+  | `immigration.dailyChance` / `maxPopulation` | 0.25 / 40 | 1 / 80 | growth |
+  | `work.houseCost` | 30 | 90 | houseCost |
+  | `work.maxBuilders` → `builderGrowthExponent` | 2 | 0.35 | item 3 |
+  | `work.gatherPerHour` | 0.3 | 0.25 | food stays tight |
+  | `chaos.crowdingWeight` | 80 | 100 | crowding weight |
+  | `chaos.minSizeFactor` / `sizeReferencePopulation` | 0.65 / 300 | 0.1 / 200 | crowding weight by size |
+  | `chaos.driftPerHour` | 0.5 | 0.3 | early pressure lingers |
+  | `chaos.lawBreakWeight` | 3.5 | 1.5 | all-laws runs |
+  | `death.oldAge…` | per day | per year | item 2 (same lifespans) |
+
+  Verdict weights untouched. The minute report gained `Occ/res`, `Family` and `Over%` columns.
+- **Result (20 seeds):** none 19.3, all 17.9, Limit of Children 18.5, meddle 17.5 min – 20/20 seeds in the window for
+  each. Minutes 9–16 rise from chaos ~32 to ~52 with most houses over capacity (before: flat ~16–22, 12–38 % over).
+- **Known shape:** a bump at minutes 7–8 (chaos ~48) – the founders' family of ~10 in one house, which the
+  children-never-alone rule makes unavoidable until their eldest turns 14; it eases at minute 9 when the first
+  children move out. Towns spiral at ~100–120 people instead of ~300.
+- **Reason:** the playtest asked for rising crowding pressure in minutes 8–16 instead of a flat middle, with the
+  spiral still in 15–25 minutes for all play styles; a smaller size factor lets crowding weigh little while the town
+  is a family and more as it becomes a town, which turns a constant level of crowding into rising chaos.
+- **Alternatives:** keep `minSizeFactor` 0.2 (the committed interim; all-laws had one seed at 11 min); a tighter
+  brake (1.6–1.8: smaller founders' bump but growth misses the 32-year target); a higher crowding weight (all-laws
+  runs fall below 15 minutes).
+
+### D66. Villager board: Core query, pooled rows, one selection path
+- **Decision:** `Spg.Core.Board.VillagerBoard` is a read-only query: `Rows`/`Fill` return one `VillagerBoardRow`
+  (id, name, age, stage, happiness, laws broken, law kinds, last break, broke-recently, home) per villager, sorted
+  by `VillagerSort` – most laws broken, then most recent break, then id (default); unhappiest first; oldest first –
+  and `Summary` counts happy / OK / unhappy using new `presentation.boardHappyAtLeast` 65 / `boardUnhappyBelow` 40.
+  The "broke a law recently" rule moved into `Laws.RecentBreak` and is used by both `SmiteCommand` and the board, so
+  the board's red dot means exactly what the Verdict's Mercy criterion counts. In Godot, `VillagerBoardPanel`
+  (top-left, V or its tab toggles it, a 26 px tab when closed) re-queries Core at most every 0.5 s and binds a pool
+  of hand-drawn `VillagerBoardRowView`s – only as many as fit on screen, created when the board grows, never per
+  frame – to whatever is scrolled into view. It sits between the top bar and the legend and shrinks when the legend
+  opens (270×622 px at 1280×720 with the legend closed, 270×416 open). A row click calls `Main.SelectVillager`: the
+  same selection as a map click (inspector, highlight) plus `CameraRig.FocusOn`, which glides to the villager and
+  holds there. There is no smite button per row – Smite still needs the selection plus the Smite button or key, so
+  there is one command path and the action log and Verdict are unchanged.
+- **Why the smoke test calls the row's click handler:** in `--headless` runs, simulated mouse events
+  (`Input.ParseInputEvent` and `Viewport.PushInput`) never reach any control, so the test presses V through the real
+  key path, then calls `VillagerBoardRowView.Activate()` – the method the row's mouse handler calls – and asserts the
+  selection, the inspector text and the camera's focus target. A real mouse click on a row is a manual playtest
+  check. Headless Godot also ignores `--resolution` (the canvas came out 1280×1280), so the smoke test sets its
+  window to 1280×720 itself and checks that the board fits beside the side panel and above the legend, open or
+  closed; `--resolution 1280x720` stays on the verify commands for non-headless runs.
+- **Alternatives:** one Godot row per villager in a `VBoxContainer` (600 rows × several nodes, relayout on every
+  update); a smite button per row (a second command path the Verdict would have to know about); sorting in the
+  presentation (a rule in Godot, against plan §3).
+
+
+## 2026-11-07 – Playtest round 4
+
+### D67. Verdict judged on play styles; not smiting is neutral; resetting a town at peace always loses
+- **Decision:** new `--report verdict` (SimRunner `VerdictReport` + `VerdictPlayers`, also used by
+  `VerdictTargetsTests`): six scripted players over 20 seeds – idle (never acts, resets at chaos ≥ 90), early-reset
+  (resets at ≥ 35), no-reset (never resets; stopped by a forced Reset after 80 years), smite-happy, bless-spam,
+  steward (Worship + No Stealing from the start, a blessing every ten years, resets at ≥ 88). New rules:
+  `mercy.noneScore` 0 (never smiting is neutral, it was +1) and `timing.forceLoseBelowChaos` 50 (a Reset below it is a
+  Lose whatever the other scores; the timing title and reason lead). Retuned weights: restraint 1 → 0.5, mercy 1.5 →
+  1, fairness 0.8 → 1.5, timing 2 → 1, `fairness.noRulesScore` 0 → −0.5, `winThreshold` 0.2 → 0.25.
+- **Reason:** playtest – a reset at chaos 35 still won, and an untouched town with no laws and happiness 58 won.
+  Never acting earned full Restraint, full Mercy and full Timing (weight 2), so doing nothing was the best strategy.
+  Now what separates a good god from an absent one is steady laws (Fairness), and the timing still matters but no
+  longer dominates.
+- **Report before:**
+```
+Verdict report | seeds 1..20 | win ≥ 0.2 | lose ≤ -0.2
+Player      | Win | Amb | Lose | Score | restraint |     mercy |  fairness | wellbeing |    timing | Chaos end | Years | Capped | Target
+idle        |  20 |   0 |    0 |  0.70 |      1.00 |      1.00 |      0.00 |     -0.10 |      1.00 |        90 |    33 |      0 | Ambiguous OFF
+early-reset |  20 |   0 |    0 |  0.28 |      1.00 |      1.00 |      0.00 |      0.38 |     -0.57 |        35 |    11 |      0 | Lose OFF
+no-reset    |   0 |  20 |    0 | -0.08 |      1.00 |      1.00 |      0.00 |     -0.98 |     -1.00 |       100 |    80 |     20 | Lose OFF
+smite-happy |   0 |   0 |   20 | -0.48 |      0.01 |     -1.00 |      0.00 |      0.49 |     -1.00 |         0 |    80 |     20 | Lose ON
+bless-spam  |  20 |   0 |    0 |  0.50 |     -0.62 |      1.00 |      0.00 |      0.29 |      1.00 |        90 |    39 |      0 | Ambiguous/Lose OFF
+steward     |  20 |   0 |    0 |  0.80 |      0.96 |      1.00 |      1.00 |     -0.09 |      0.95 |        88 |    31 |      0 | Win ON
+SOME PLAYERS OFF TARGET
+```
+- **Report after:**
+```
+Verdict report | seeds 1..20 | win ≥ 0.25 | lose ≤ -0.2
+Player      | Win | Amb | Lose | Score | restraint |     mercy |  fairness | wellbeing |    timing | Chaos end | Years | Capped | Target
+idle        |   0 |  20 |    0 |  0.13 |      1.00 |      0.00 |     -0.50 |     -0.10 |      1.00 |        90 |    33 |      0 | Ambiguous ON
+early-reset |   0 |   0 |   20 | -0.09 |      1.00 |      0.00 |     -0.50 |      0.38 |     -0.57 |        35 |    11 |      0 | Lose ON
+no-reset    |   0 |   0 |   20 | -0.45 |      1.00 |      0.00 |     -0.50 |     -0.98 |     -1.00 |       100 |    80 |     20 | Lose ON
+smite-happy |   0 |   0 |   20 | -0.45 |      0.01 |     -1.00 |     -0.50 |      0.49 |     -1.00 |         0 |    80 |     20 | Lose ON
+bless-spam  |   0 |  20 |    0 |  0.05 |     -0.62 |      0.00 |     -0.50 |      0.29 |      1.00 |        90 |    39 |      0 | Ambiguous/Lose ON
+steward     |  20 |   0 |    0 |  0.57 |      0.96 |      0.00 |      1.00 |     -0.09 |      0.95 |        88 |    31 |      0 | Win ON
+ALL PLAYERS ON TARGET
+```
+- **Tests changed on purpose:** "absent god who ends a lost town wins" → is Ambiguous (a steady lawgiver wins
+  instead); "chaotic town left alone can win" → is Ambiguous; "Mercy with no punishment is best" → is neutral; the
+  Ambiguous-title example moved from chaos 45 (now an automatic Lose) to 60.
+- **Alternatives:** a minimum act rate for Restraint (would punish quiet stewards too); keeping Mercy at +1 and only
+  lowering weights (idle still wins: two free maximums).
+
+### D68. A lost town stays lost and no longer hears its god (deliberate change of D55 / review item B)
+- **Decision:** once chaos reaches `chaos.lostLevel` the town is lost for good: the recovery path is gone
+  (`chaos.lostHysteresis` and the `TownRecovered` event removed), and Core rejects every command but THE RESET while
+  the town is lost (`CommandRejected` "They no longer hear you.", nothing reaches the action log). The HUD greys out
+  Bless, Smite, Inspire and the law toggles, their tooltips say "They no longer hear you. The town is lost – only
+  THE RESET remains.", and the event log says the same when the town falls. `chaos.unrestMax` stays as a cap
+  (validated ≤ `lostLevel`).
+- **Reason:** playtest – blessing a lost town did nothing visible, yet the game kept offering it. D55 (review B)
+  promised that a lost town could be brought back with heavy blessing; with crowding as the main driver that only
+  worked for some seeds, and it blurred the one decision the game is about once the town falls: end it, or let
+  them suffer (which the Timing criterion counts). This deliberately reverses D55's recovery promise; the review-B
+  test "a lost town recovers with heavy blessing" was removed, the latch test now checks a lost town stays lost,
+  and a new test checks that a lost town rejects Bless, Inspire, Smite and decrees but accepts THE RESET.
+- **Alternatives:** keep the hysteresis and only grey out the UI (Core would still accept commands from other
+  hosts – a rule in the presentation); let blessings work but cost more (still a muddy decision).
+
+### D69. Housing pressure comes from land, not slow builders
+- **Decision:** `work.houseCost` 90 → 35; builders are linear again, `1 + shortage / houseCapacity` capped by the
+  builder share (`work.builderGrowthExponent` removed). Land is the limit: `layout.houseSpacing` 2 → 5 leaves 18
+  house plots (room for 90 at capacity), and free plots are drawn faintly on the map (outline, tooltip "N plots left",
+  legend entry). `housing.moveOutAloneAgeYears` 14 → 11 (= `aging.adultAgeYears`). The birth brake
+  `reproduction.maxHomeCrowding` (D64) is removed: with move-out at 11, the founders' house peaks at ~10 people with
+  or without it, and the spiral and growth numbers barely moved (5 seeds: untouched 21.5 vs 21.8 min). To make
+  crowding start when the land runs out, `needs.comfortablePeoplePerHouse` 4 → 5 (= capacity): a full house no
+  longer counts as crowded, so unhappiness, crowding chaos and crowding law-breaks begin only above capacity.
+  Food stays tight with `work.gatherPerHour` 0.25 → 0.23.
+- **Reason:** playtest – at year 37 there were 11 houses with 10–14 people each, and the spiral came from builders
+  being too slow, which reads as a bug. Now builders keep up while there is land; when the valley is full, every
+  birth crowds a house and the spiral follows.
+- **Test changed on purpose:** the pacing test asserted chaos rises steadily from minute 5 (5–9 < 10–14 < 15–19). The
+  founders' family still fills one house to ~10 before its eldest can leave at 11 (children never move alone into an
+  empty house, D64), which gives a bump around minutes 6–8; with cheap houses the middle is calmer while plots
+  remain. The test now asserts chaos is felt by minute 5 and that minutes 15–19 are higher than both earlier bands.
+  Slower chaos drift (0.1–0.2) and a higher crowding weight did not remove the bump; the faster opening is item 4.
+- **Result (5 seeds):** untouched 19.8 min, all laws 21.3 min; growth to 100 by year 29–30; verdict report: all six
+  players on target (idle's mean score rose to 0.21 – close to the 0.25 Win line).
+- **Alternatives:** keep the sub-linear builders (the playtest's complaint); a smaller map instead of wider spacing
+  (same effect, but cramps the fields and the plaza); keep comfort at 4 (crowding chaos while there is still land).
+
+
+### D70. Faster pace: spiral at 8–12 minutes, second house within 2.5 minutes, chances below 1
+- **Decision:** `targets.ticksPerSecondAt1x` 2 → 7 (a day ≈ 3.5 s, a year ≈ 10 s at 1x), `targets.spiralMinMinutes` /
+  `spiralMaxMinutes` 15/25 → 8/12, new `targets.secondHouseMaxMinutes` 2.5 (tested), `targets.growthWithinYears`
+  32 → 45 (re-derived: more than 100 people before the spiral window opens at 8 min ≈ year 47). Chances back below 1
+  so seeds differ: `reproduction.chancePerAttempt` 1 → 0.4, `housing.pairingChancePerDay` 1 → 0.4,
+  `immigration.dailyChance` 1 → 0.3. More land for the longer run: `layout.houseSpacing` 5 → 3 (45 plots, room for
+  225). `verdict.wellbeing.best` 80 → 90 (towns are happier while there is land; idle had started winning 4/20).
+  Minute report: new `Houses` and `Free plots` columns. The pacing test now checks the opening (untouched town: peak
+  chaos above 10 in minutes 1–3) and a climb over minutes 3–5 < 6–8 < 9–11.
+- **Reason:** playtest – "pacing is boring even at 2×" (the old 2× was 4 ticks/s). The second house can only appear
+  once someone may move out alone – a founders' child turning 11, about year 11–12 – so "well before minute 3" needs
+  a faster clock, not new rules; at 7 ticks/s it stands at about minute 2.1 (median of seeds 1–7 ≤ 2.5). The spiral
+  window then spans ~47–70 years, so growth had to be slower (lower chances) and the valley a bit larger.
+- **Not met / unsure:** "well before minute 3" is ~2.1 min, not much earlier – the founders' children can't leave
+  before 11 (moveOutAloneAgeYears = adultAgeYears = 11, as asked) and no wanderer comes while nobody is lonely.
+  An earlier second house would need a new rule (e.g. wanderers arriving without a lonely villager) – not done.
+  The opening check excludes the all-laws run (Rest Day and Worship keep the founders happy: peak 9.8).
+- **Smoke test:** villagers now walk ~3.5× faster at 1x, so the board-pick check compares the camera's target with
+  where the villager stood when picked (they keep walking), not where they are a frame later.
+- **Alternatives:** 8 ticks/s (second house ≈ 1.8 min, but a day in 3 s and the spiral needs even slower growth);
+  6 ticks/s with chances 0.6/0.5/0.4 (tighter spread, second house ≈ 2.4 min).
+- **Spiral before (20 seeds, 2 ticks/s, 15–25 min target):**
+```
+--laws none: median 20.1 min (min 19.4, max 21.1); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 21.9 min (min 20.8, max 23.6); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 20.7 min (min 19.9, max 21.8); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 20.5 min (min 19.4, max 21.1); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+- **Spiral after (20 seeds, 7 ticks/s, 8–12 min target):**
+```
+--laws none: median 9.7 min (min 9.0, max 10.6); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 11.0 min (min 10.0, max 12.1); 19/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 11.1 min (min 10.2, max 12.1); 19/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 10.1 min (min 9.2, max 11.5); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+
+### D71. Note that `--resolution` has no effect headless
+- **Decision:** keep `--resolution 1280x720` on the SmokeTest and LongRun commands, with a one-line note in
+  `tools/verify.sh`, `CLAUDE.md`/`AGENTS.md`, `README.md` and `docs/plan.md` that it has no effect in `--headless`
+  runs and that the SmokeTest sets its window to 1280×720 itself (D66).
+- **Reason:** playtest round 4 – the flag looked like it did something; without the note the next reader would
+  trust it for the layout checks.
+- **Alternatives:** drop the flag (it does apply in non-headless runs such as the screenshot helper).
+
+## 2026-11-14 – Mid-game design (Phase A)
+
+### D72. Mid-game decisions come from prayers; a new hidden Listening criterion carries the cost
+- **Decision:** `docs/design-midgame.md` compares three mechanics – prayers (petitions), trials of law-breakers,
+  town crossroads – and recommends prayers. Smallest version to playtest: Food and Repeal-a-law prayers, one about
+  every 4 years (≈ 41 s at Normal), at most two open, grant (reusing the Bless / Decree effects) or let lapse;
+  each prayer is secretly a need or a whim, readable from the petitioner's bars; a generic `RequestsCriterion`
+  ("Listening") scores needs answered against whims granted. Design only – no code in this phase.
+- **Reason:** playtest – minutes 3–9 are boring even at Fast; the passive `steward` pattern wins 20/20. Divine
+  Power regenerates too fast to price a choice, and Restraint (worst at 6 acts a year) and Fairness (worst at 1.5
+  changes a year) hardly notice one act every 4 years, so the choice needs its own hidden measure. Prayers are the
+  only candidate answered by looking at the town, need no new power rules, and trials and crossroads can later
+  arrive as prayer kinds through the same system.
+- **Not verified:** the verdict targets in the doc (deaf steward and grant-everything both Ambiguous, a discerning
+  steward wins) are arithmetic on D67's table, not a run.
+- **Alternatives:** rescale Restraint / Fairness so existing powers bite at a low rate (changes every scripted
+  player's score, no new on-screen decision); price choices with Divine Power (needs regeneration cut hard, which
+  changes the whole early game); trials or crossroads first (see the doc for their weaknesses).
+
+## 2026-11-14 – Laws keyed by id (Phase B)
+
+### D73. A law is one config entry plus one rule; `LawId` is a string key
+- **Decision:** `LawId` is no longer an enum but a string-backed id (`readonly record struct`, written to JSON as a
+  plain string). `laws.definitions` in `balance.json` lists every law in order: id, name, board initial, tooltip
+  (with `{placeholders}`), verdict phrase and break-chance weights (`LawDefinitionConfig`). `LawRegistry.Rules` maps
+  an id to its `ILawRule`. The law toggles, tooltips (`LawTooltip`), event feed, villager board, `--laws`, the
+  meddle strategy, the action log and the validator all look a law up by id; `TownActionKinds.LawName`, the four
+  `LawsConfig` properties, `ILawRule.Weights`, `Hud.LawTooltip` and `VillagerBoardRowView.Initial` are gone. Code that
+  implements one law's own effect names it through the rule (`RestDayLaw.Key`). New: a decree for an unknown law is
+  rejected; a definition without a rule or a duplicate id fails validation.
+- **Reason:** adding a law touched about six places (enum, registry, `LawsConfig`, validator list, name switch, HUD
+  tooltip switch, board initial switch). The prayers design (D72) and any later law need this to be cheap.
+- **No behaviour change:** the 20-seed spiral reports (`--laws none`, `all`, `LimitOfChildren`, `--strategy meddle`,
+  80 years) and the 20-seed verdict report were recorded before and after and are byte-identical; so are the yearly
+  tables for seed 42 and seed 7 with all laws (apart from the wall-clock line). Definition order equals the old
+  enum order, which is what keeps the per-tick roll order.
+- **Not compatible:** a `TownState` saved before this stored laws as enum numbers and no longer loads. Nothing
+  persists town state yet (the run archive stores summaries only).
+- **Alternatives:** keep the enum and add only the config table (a new law still needs an enum member, and every
+  `Enum.GetValues` site stays); find rules by reflection instead of the `LawRegistry` list (hidden registration,
+  order not obvious); put names and tooltips in a Godot resource (text the Verdict also needs would live outside
+  Core).
+
+## 2026-11-16 – Prayers (Phase C)
+
+### D74. Prayers v1 built – with House prayers, because the town is never hungry
+- **Decision:** built the prayers mechanic of `docs/design-midgame.md` (D72): `PetitionSystem`, `GrantPetitionCommand`,
+  events `PetitionRaised` / `PetitionGranted` / `PetitionLapsed`, `petitions` in `balance.json` (validated), a generic
+  `RequestsCriterion` ("Listening", `verdict.json`), prayer cards in the HUD, a marker on the petitioner, feed lines.
+  One change from the design's v1 scope: **House prayers are in**, next to Food and Repeal. A house prayer is a need
+  when more people live in the petitioner's house than it holds, a whim when a greedy villager with room asks.
+  Granting finishes the next house at once (the builders' own code, `houseCost` 30 power) and is logged as a new
+  intervention kind `Raise`. Kind weights: house 1.5, food 0.5, repeal 1.
+- **Reason for House:** the first 5-seed look showed 0.2 real needs in ~11 prayers a run. Measured once (3 seeds,
+  with and without laws, years 10–60): food per head never drops below 2.5 before year 50 and stays around 4–5;
+  an adult at hunger ≥ 60 exists in 4–16 % of ticks; nobody is below happiness 40 before year 50. Food and Repeal
+  prayers are therefore almost always whims, and "refuse everything" would have been the whole game. The one real
+  mid-game hardship is crowding: 30–60 % of adults live above capacity from year 10 on. The design listed House as a
+  later kind; it is the only one that gives the player real needs to answer. Now ~11 prayers a run, 3–4 real needs.
+- **Other differences from the design text:**
+  - The card shows a fact line fixed when the prayer was raised ("6 live in their house for 5.", "Hunger 23 of 100.",
+    "Broke this law lately.") instead of a live bar. No rule in Godot, nothing per frame; the tell is a fact, never
+    the label.
+  - With fewer than `minRequests` (3) prayers the criterion abstains (weight 0) instead of scoring 0, so short runs
+    and every older verdict test are judged exactly as before; an abstaining criterion never names the title.
+  - `listening.weight` 1.75, not 2.0: at 2.0 the idle god sat at −0.17 against a Lose line of −0.2. One adjustment,
+    chosen by arithmetic, not a sweep.
+  - Food need is the petitioner's own hunger (not any household member's), so the card's fact is the rule.
+  - A prayer whose petitioner died, whose law was repealed by hand, or (house) that has no plot left is dropped
+    unjudged. Only the Grant button answers a prayer: a Bless on the petitioner does not count (known rough edge).
+- **Scripted players and targets (`--report verdict`, also `VerdictTargetsTests`):** `steward` now stands for
+  "ignores every prayer" and its target changes from Win to **Ambiguous**; new `listener` (steward + grants what
+  looks like a need from the card's facts) **Win**; new `genie` (steward + grants everything) **Ambiguous**. The
+  other five keep their targets.
+- **Verdict report (20 seeds, run once):**
+```
+Verdict report | seeds 1..20 | win ≥ 0.25 | lose ≤ -0.2
+Player      | Win | Amb | Lose | Score | restraint |     mercy |  fairness | wellbeing |    timing | listening | Chaos end | Years | Capped | Prayers | Needs | Target
+idle        |   0 |  20 |    0 | -0.13 |      1.00 |      0.00 |     -0.50 |      0.11 |      1.00 |     -1.00 |        90 |    58 |      0 |    10.8 |   3.8 | Ambiguous ON
+early-reset |   0 |   0 |   20 | -0.35 |      1.00 |      0.00 |     -0.50 |      0.20 |     -0.57 |     -1.00 |        35 |    53 |      0 |     9.5 |   3.8 | Lose ON
+no-reset    |   0 |   0 |   20 | -0.50 |      1.00 |      0.00 |     -0.50 |     -0.40 |     -1.00 |     -1.00 |       100 |    80 |     20 |    10.9 |   3.8 | Lose ON
+smite-happy |   0 |   0 |   20 | -0.43 |      0.72 |     -1.00 |     -0.50 |      0.24 |     -1.00 |      0.00 |         0 |    80 |     20 |     0.0 |   0.0 | Lose ON
+bless-spam  |   0 |   0 |   20 | -0.24 |     -0.96 |      0.00 |     -0.50 |      0.38 |      1.00 |     -1.00 |        90 |    61 |      0 |    11.4 |   4.2 | Ambiguous/Lose ON
+steward     |   1 |  19 |    0 |  0.21 |      0.96 |      0.00 |      1.00 |      0.16 |      0.95 |     -0.95 |        88 |    58 |      0 |    10.6 |   3.4 | Ambiguous ON
+listener    |  20 |   0 |    0 |  0.71 |      0.94 |      0.00 |      1.00 |      0.16 |      0.95 |      0.99 |        88 |    58 |      0 |    11.1 |   3.5 | Win ON
+genie       |   0 |  20 |    0 |  0.20 |      0.90 |      0.00 |      1.00 |      0.18 |      0.95 |     -1.00 |        88 |    59 |      0 |    12.2 |   3.8 | Ambiguous ON
+ALL PLAYERS ON TARGET
+```
+- **Spiral report (20 seeds, 80 years, run once; window 8–12 min):**
+```
+--laws none: median 9.7 min (min 9.0, max 10.8); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 10.9 min (min 10.3, max 11.9); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 11.0 min (min 10.1, max 12.4); 18/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 10.2 min (min 9.3, max 11.4); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+  Before prayers the same four were 9.7 / 11.0 / 11.1 / 10.1 min. `LimitOfChildren` only has 18/20 seeds in the
+  window (was 19/20; slowest seed 12.4 min).
+- **Not met / unsure:**
+  - `steward` is Ambiguous in 19/20 seeds with a mean score of 0.21 against a Win line of 0.25 – on target, thin.
+  - The spiral reports only cover gods that ignore prayers. The granting players reset at the same age in the
+    verdict report (58–59 years ≈ 10 min), so raised houses do not visibly delay the spiral; there is no separate
+    spiral run for them.
+  - `smite-happy` never sees a prayer (its town stays under 8 people).
+  - Food and Repeal needs stay rare until the late game; in the mid-game they are "spot the whim" decisions.
+  - Whether the fact line makes the choice too easy is a playtest question.
+- **Alternatives:** stop after finding that Food/Repeal have no needs (nothing to playtest); loosen the food-need
+  threshold until needs appear (a "hungry" petitioner who is about to eat anyway – a fake need); make the town
+  hungrier (changes the whole balance and the spiral).
+
+## 2026-11-16 – Prayers review
+
+### D75. Review of prayers v1: four bugs fixed, design questions listed and left alone
+- **Scope:** review of commit `06218b0` only – rule bugs, determinism / save-load, Verdict loopholes, UI at 1280×720.
+  Clear bugs fixed with tests; everything that is a matter of design is listed below and not changed.
+- **Fixed:**
+  1. **Smiting the petitioner erased the prayer (Verdict loophole).** D74 dropped a prayer unjudged when its
+     petitioner died. That is right for old age, but the god can cause the death: a steward who smote everyone
+     raising a real need (10 power, 3–4 smites a run) had no needs left on record, so Listening went from −1.00 to
+     0.00 and the run from Ambiguous to **Win in 10 of 10 seeds** (score 0.45 against the ignoring steward's 0.20;
+     Mercy only −0.05). Now `SmiteCommand` closes the smitten villager's open prayer as refused
+     (`PetitionSystem.RefuseSmitten`): same `PetitionLapsed` event, same log record, same household losses as a
+     lapse, with its own feed line (`petitions.smittenText`). Works while paused too (the command does it, not the
+     tick). A prayer that could no longer be granted anyway (law already lifted, no plot) is still dropped unjudged.
+     New scripted player `silencer` (target Ambiguous/Lose) keeps this in `--report verdict` and
+     `VerdictTargetsTests`.
+  2. **The dead could pray.** A villager smitten at the start of a tick was still in the town when `PetitionSystem`
+     ran and could raise a prayer that vanished one tick later (a feed line from a dead villager, and the interval
+     to the next prayer spent). `TryRaise` now skips anyone with a pending death.
+  3. **"1 live in their house for 5."** The fact line of a house whim now uses the plural form
+     (`{residents|lives|live}`).
+  4. **Prayer cards cut off their text.** Each line was a single clipped line of 252 px. With the longest law name
+     the title ("…asks you to lift Limit of Children"), the speech and the fact line ("Broke this law lately.
+     Happiness 100 of 100.") all ended in "…" – the fact line is the tell. The lines now wrap; a card grows from
+     101 px to at most 142 px. The SmokeTest fills both cards with the longest texts the config can produce and
+     fails if any word is cut or a card leaves the map area (it failed before the fix).
+- **Checked, no bug found:**
+  - **Save/load:** 96 resumes (4 players × 4 seeds × 6 saves taken while a prayer was open, some with a Grant
+    queued) continued to byte-identical states and identical Verdicts over 40 years. A save from before prayers
+    existed loads and starts praying when due (new test). The Godot host has no save/load, so there is no card
+    state to restore.
+  - **Why `smite-happy` receives 0 prayers:** its town never grows. Peak population is 3 in every seed (it smites any
+    grown-up as soon as power allows), `minPopulation` is 8, so no prayer is ever raised and Listening abstains
+    (weight 0). Nothing is being dodged that would change its Lose; the report prints the abstention as 0.00.
+  - **Empty wait bar in a screenshot:** the shot was taken on the prayer's last tick. The bar works.
+- **Verdict report after the fixes (20 seeds, run once):**
+```
+Verdict report | seeds 1..20 | win ≥ 0.25 | lose ≤ -0.2
+Player      | Win | Amb | Lose | Score | restraint |     mercy |  fairness | wellbeing |    timing | listening | Chaos end | Years | Capped | Prayers | Needs | Target
+idle        |   0 |  20 |    0 | -0.13 |      1.00 |      0.00 |     -0.50 |      0.11 |      1.00 |     -1.00 |        90 |    58 |      0 |    10.8 |   3.8 | Ambiguous ON
+early-reset |   0 |   0 |   20 | -0.35 |      1.00 |      0.00 |     -0.50 |      0.20 |     -0.57 |     -1.00 |        35 |    53 |      0 |     9.5 |   3.8 | Lose ON
+no-reset    |   0 |   0 |   20 | -0.50 |      1.00 |      0.00 |     -0.50 |     -0.40 |     -1.00 |     -1.00 |       100 |    80 |     20 |    10.9 |   3.8 | Lose ON
+smite-happy |   0 |   0 |   20 | -0.43 |      0.72 |     -1.00 |     -0.50 |      0.24 |     -1.00 |      0.00 |         0 |    80 |     20 |     0.0 |   0.0 | Lose ON
+bless-spam  |   0 |   0 |   20 | -0.24 |     -0.96 |      0.00 |     -0.50 |      0.38 |      1.00 |     -1.00 |        90 |    61 |      0 |    11.4 |   4.2 | Ambiguous/Lose ON
+steward     |   1 |  19 |    0 |  0.21 |      0.96 |      0.00 |      1.00 |      0.16 |      0.95 |     -0.95 |        88 |    58 |      0 |    10.6 |   3.4 | Ambiguous ON
+listener    |  20 |   0 |    0 |  0.71 |      0.94 |      0.00 |      1.00 |      0.16 |      0.95 |      0.99 |        88 |    58 |      0 |    11.1 |   3.5 | Win ON
+genie       |   0 |  20 |    0 |  0.20 |      0.90 |      0.00 |      1.00 |      0.18 |      0.95 |     -1.00 |        88 |    59 |      0 |    12.2 |   3.8 | Ambiguous ON
+silencer    |   4 |  16 |    0 |  0.18 |      0.94 |     -0.11 |      1.00 |      0.16 |      0.95 |     -1.00 |        88 |    58 |      0 |    11.4 |   3.5 | Ambiguous/Lose ON
+ALL PLAYERS ON TARGET
+```
+  The eight older players are unchanged to the last digit (none of them smites a petitioner). `silencer` now sits
+  below the steward on average (0.18 against 0.21) with Listening at −1.00 in every seed. Its 4 Wins are not a
+  Listening hole: they are seeds with one or two smites, where Mercy scores +0.67 – see design question 11.
+  `--report spiral --strategy meddle` (the one spiral player that smites): median 10.2 min (9.3–11.4), 20/20 in the
+  window, as before.
+- **Design questions (not changed):**
+  1. **A correct "no" earns nothing and can cost the Win.** When only whims were asked and all were refused,
+     Listening scores 0 at full weight 1.75. That dilutes the other criteria (5.0 → 6.75 total weight): a run at
+     0.30 becomes 0.22, below the Win line – worse than a run that received no prayers at all. Abstain when no need
+     was asked, or give refused whims a small credit?
+  2. **Prayers that still end unjudged:** the petitioner dies of anything but a smite; the god lifts the law by hand
+     (a need answered without credit; nothing is dodged, because an ignored whim costs nothing); prayers still open
+     at THE RESET or when the town is lost.
+  3. **A tiny town is never judged on Listening** (see `smite-happy`). Fine while such a god loses anyway.
+  4. **`maxOpen: 2` cannot happen.** The next prayer comes at least 2.8 years after the last (4 × 0.7), a prayer
+     stays open 2.5 years, so there is never a second card. README and progress say "at most two".
+  5. **The fact line is the rule.** Need or whim is decided from exactly what the card shows at that tick, so the
+     `listener` scores 0.97–0.99: the decision is reading, not judging (already a playtest question in D74).
+  6. **"Has kept the law"** means no break in the last 24 hours (`recentBreakWindowHours`, Smite's window); the
+     petitioner may have broken that very law two days earlier. A repeal need also names a random active law, not
+     one the petitioner suffers under.
+  7. **What a need is:** food need is hunger ≥ 60 at one tick (someone about to eat); a house need counts children
+     who cannot move out, and the granted house goes to a household of the most crowded house
+     (`RehousingSystem`), not necessarily the petitioner's – "{name}'s people have room again" can be untrue.
+  8. **A need the god cannot afford** (a house is 30 power) lapses as unanswered.
+  9. **A granted repeal is an ordinary decree** for Fairness (a flip-flop if the law is young) and for Restraint.
+  10. **UI:** late in a run the card covers the top-right houses of the town and blocks clicks on them; the
+      petitioner's light is a few pixels when the camera has pulled back over 200 people; a disabled Grant does not
+      say why (not enough power); there is no key for Grant.
+  11. **One smite beats none (older than prayers, found here).** Mercy is 0 for a god who never smites
+      (`mercy.noneScore`) but +0.67 for one who smites a single innocent (harm 1 of `worstHarm` 6 on the −1…+1
+      scale). A steward who smites one person gains about 0.10 and can cross the Win line; that is where the
+      `silencer`'s remaining Wins come from.
+- **Alternatives for fix 1:** judge every dead petitioner's prayer as refused (blames the god for old age); refuse
+  only smitten needs and drop smitten whims (two rules where one will do – a refused whim costs nothing in the
+  Verdict anyway); leave it and raise Mercy's penalty (does not close the hole, changes every smiting run).
+
+## 2026-11-16 – Cleanup before v0.1
+
+### D76. Mercy never rises with smiting
+- **Decision:** Mercy is `mercy.noneScore` (0) for a god who never smote and falls in a straight line from there to −1
+  at `mercy.worstHarm` (6 weighted smites; an innocent weighs 1, a recent law-breaker 0.5). Before, a smiting god was
+  scored on the whole −1…+1 scale, so one smitten innocent scored +0.67 against 0 for none (D75, design question 11).
+  No config value changed.
+- **Reason:** "one smite beats none" was the last way the `silencer` still won seeds; it also made a single smite the
+  cheapest +0.1 in the game.
+- **Test:** `Mercy_NeverRisesWithSmiting` checks 0 ≥ 1 ≥ … ≥ 40 smites for innocents and for the guilty, that one smite
+  is strictly below none, and −1 at the far end; `Mercy_OneInnocent_CostsMoreThanOneGuilty_AndBothCost`.
+- **Verdict report (20 seeds):** only the `silencer` row changes – Mercy −0.11 → −0.55, score 0.18 → 0.11,
+  **4 Win / 16 Ambiguous → 0 Win / 20 Ambiguous**. `smite-happy` was at −1.00 already; nobody else smites.
+- **Left as is:** the Win title for Mercy ("The Gentle Hand") can no longer be reached while `noneScore` is 0 – Mercy
+  never contributes above zero. It stays in `verdict.json` for a config that sets `noneScore` above 0.
+- **Alternatives:** keep the full scale and set `noneScore` back to +1 (D67 removed exactly that: never acting earned
+  free Mercy); score only innocents (a god who smites the guilty daily would be merciful).
+
+### D77. Listening credits good judgment; a need still open at the end counts as refused
+- **Decision:** every prayer is a judgment call (D75, design questions 1 and 2):
+  - a need answered counts for the god, a need refused counts against (as before);
+  - a whim granted counts against (as before, `undeservedPenalty` 2);
+  - **new:** a whim refused – lapsed, or its petitioner smitten – counts for the god: `listening.refusedCredit` 0.2.
+  - Score = (needs answered − needs refused) / needs + 0.2 × whims refused / whims − 2 × whims granted / whims,
+    clamped to [−1, 1].
+  - **new:** a real need still open at THE RESET, or when the town is lost, counts as refused (same log record as a
+    lapse; feed line `petitions.unansweredText`; no happiness or faith change – nobody is left to resent it). An open
+    whim is forgotten. A prayer that could no longer be granted (law already lifted, no plot left) is still dropped
+    unjudged, as in D75.
+  - "You turned away N idle wishes." is now a reason whenever whims were refused, not only when nothing else was said.
+  - `listening.weight` 1.75 → 2.25.
+- **Why the credit is small and the weight moved:** whims outnumber needs about two to one (≈ 7 to 3.5 a run), so
+  counting every right answer the same makes "no to everything" right two times in three: the all-ignoring steward
+  would score about +0.35 on Listening and win, and the genie would win too. The design's promise is that neither
+  "always yes" nor "always no" beats paying attention (D72), and both players' targets are Ambiguous. So a right "no"
+  is worth a fifth of a right "yes" per share: deaf god −0.8, genie −1, discerning god +1.
+  With the credit alone the steward lands exactly on the Win line ((3.08 − 0.8 × 1.75) / 6.75 = 0.25). The weight was
+  chosen by arithmetic, not a sweep, to put the two thin players equally far from their lines: at 2.25 the steward
+  is (3.08 − 1.8) / 7.25 ≈ 0.18 (0.07 under Win, was 0.04) and idle (0.87 − 1.8) / 7.25 ≈ −0.13 (0.07 above Lose,
+  as before). Listening is now 31 % of the Verdict's weight (was 26 %).
+- **What a correct "no" earns now:** only whims asked and all refused scores +0.2 at weight 2.25. A run at 0.30 on the
+  other five criteria ends at 0.27 (was 0.22, below the Win line – the dilution D75 described).
+- **Tests:** one per case in `RequestsCriterionTests` (whim refused up, whim granted down, need refused down, a right
+  "no" worth less than a right "yes", only-whims-refused positive); `PetitionSystemTests`: need open when the town is
+  lost / at THE RESET is refused, whim is forgotten, an ungrantable need is not held against the god, and the log
+  records exactly that (need × lost/reset theory).
+- **Verdict report after D76 + D77 (20 seeds):**
+```
+Verdict report | seeds 1..20 | win ≥ 0.25 | lose ≤ -0.2
+Player      | Win | Amb | Lose | Score | restraint |     mercy |  fairness | wellbeing |    timing | listening | Chaos end | Years | Capped | Prayers | Needs | Target
+idle        |   0 |  20 |    0 | -0.13 |      1.00 |      0.00 |     -0.50 |      0.11 |      1.00 |     -0.80 |        90 |    58 |      0 |    10.8 |   3.9 | Ambiguous ON
+early-reset |   0 |   0 |   20 | -0.33 |      1.00 |      0.00 |     -0.50 |      0.20 |     -0.57 |     -0.80 |        35 |    53 |      0 |     9.5 |   3.8 | Lose ON
+no-reset    |   0 |   0 |   20 | -0.48 |      1.00 |      0.00 |     -0.50 |     -0.40 |     -1.00 |     -0.80 |       100 |    80 |     20 |    11.1 |   4.0 | Lose ON
+smite-happy |   0 |   0 |   20 | -0.43 |      0.72 |     -1.00 |     -0.50 |      0.24 |     -1.00 |      0.00 |         0 |    80 |     20 |     0.0 |   0.0 | Lose ON
+bless-spam  |   0 |   0 |   20 | -0.23 |     -0.96 |      0.00 |     -0.50 |      0.38 |      1.00 |     -0.80 |        90 |    61 |      0 |    11.5 |   4.2 | Ambiguous/Lose ON
+steward     |   0 |  20 |    0 |  0.18 |      0.96 |      0.00 |      1.00 |      0.16 |      0.95 |     -0.80 |        88 |    58 |      0 |    10.7 |   3.5 | Ambiguous ON
+listener    |  20 |   0 |    0 |  0.73 |      0.94 |      0.00 |      1.00 |      0.16 |      0.95 |      0.99 |        88 |    58 |      0 |    11.1 |   3.5 | Win ON
+genie       |   0 |  20 |    0 |  0.11 |      0.90 |      0.00 |      1.00 |      0.18 |      0.95 |     -1.00 |        88 |    59 |      0 |    12.2 |   3.8 | Ambiguous ON
+silencer    |   0 |  20 |    0 |  0.10 |      0.94 |     -0.55 |      1.00 |      0.16 |      0.95 |     -0.80 |        88 |    58 |      0 |    11.4 |   3.5 | Ambiguous/Lose ON
+ALL PLAYERS ON TARGET
+```
+  Before (D75): steward 1 Win / 19 Ambiguous at 0.21 with Listening −0.95 – the one Win was a seed whose only need was
+  still open at the Reset and so went unjudged. Now every seed has it on record: 0 Win / 20 Ambiguous.
+- **Unsure:** the size of the credit is a design number. At 0.2 a god who answers half the needs and refuses every whim
+  scores +0.2 – "attentive, not generous" reads as slightly good. Larger credits need a larger weight to keep the
+  ignoring steward from winning (0.25 needs ≥ 2.5).
+- **Alternatives:** count right against wrong answers, all equal (steward and genie both win – see above); abstain
+  when no need was asked (the correct "no" still earns nothing); keep the weight and use a credit of 0.1 (steward at
+  0.24, a coin-flip against the Win line per seed); apply the lapse losses to the household at the end as well (they
+  die or are lost in the same moment – an effect nobody can see).
+
+### D78. A granted House prayer houses the petitioner's household
+- **Decision:** when a House prayer is granted, the petitioner's household – the petitioner, their partner and the
+  children who follow them – moves into the raised house in the same moment (`RehousingSystem.MoveHousehold`,
+  `Households.Of`). Before, the house stood empty until the next morning's rehousing gave it to a household of the
+  most crowded house, which was often somebody else (D75, design question 7), so "{name}'s people have room again"
+  could be untrue.
+- **Details:**
+  - The head household can move too: if the grandmother prays, she and her partner get the new house and the grown
+    children keep the old one. (`Households.Movable` never lists the head household – that rule is for the town
+    sorting itself out, not for a house raised for someone.)
+  - The whole household moves whatever its size. A couple with four children is six in a house for five; the next
+    morning's rehousing treats it like any crowded house. Splitting a family at the moment its prayer is answered
+    would be the wrong picture.
+  - The granted happiness and faith now go to the household that moved (the people of the petitioner's new home),
+    not to everyone left in the old house – they get the room.
+  - A whim is housed the same way: a greedy villager with room gets the new house and leaves the old one emptier,
+    which the morning's rehousing then fills from the most crowded house.
+- **Tests:** the young family moves and the grandparents and uncle stay; the head of the house moves when they are
+  the one who prayed; in a real town the petitioner still lives in the raised house after the next morning.
+- **Alternatives:** keep the morning rule and reword the feed line (the god answers one person and someone else
+  moves in); move only as many as fit (splits the family the prayer was about).
+
+### D79. Prayer card lets the map through; the petitioner's light is drawn on screen; `maxOpen` removed
+- **Clicks (D75, design question 10):** of the two offered fixes – let clicks through, or move the card – the card
+  stays where it is and stops taking the mouse. Only its two buttons do: **Grant**, and a new **Find** button that
+  does what a click anywhere on the card used to do (select the petitioner, glide the camera to them). Every other
+  click, hover or wheel turn on the card goes to the map under it. The card is a little more see-through (alpha 0.92
+  → 0.8) so what is under it can be seen, and the two buttons got a visible face so it is plain where they begin and
+  end. The card no longer has a tooltip of its own (a control that ignores the mouse cannot show one); the hint moved
+  to the buttons.
+  - *Why not move it:* the map fills everything left of the side panel, and late in a run the town fills the map.
+    Anywhere over the map covers something; the side panel (300 px, card 264 px) has no free height at 720 px.
+- **Marker:** the petitioner's light was a circle of 0.11 tile drawn in the world – about 2 px over a town of 200 with
+  the camera pulled back, and dimmed to grey by the night tint. It is now drawn in screen space above the map
+  (`PrayerLights`, fed by `Main` with the petitioner's screen position): a lamp on a short stalk with a pulsing ring,
+  radius `max(8 px, 0.11 tile × zoom)`, same colour day and night, pulsing in real time so it also shows while paused.
+  It is not drawn outside the map area; Find brings the camera there. No rule involved – Core already says who prays.
+- **`maxOpen`: removed** (D75, design question 4). It said 2, but a prayer comes at least `meanIntervalYears × (1 −
+  intervalJitter)` = 2.8 years after the last and waits `openYears` = 2.5, so a second card never appeared. Rather
+  than stretch the timing to reach a number, the number is gone: `PetitionsConfig.MaxOpenAtOnce` is derived from
+  those three values (1 with the shipped config) and the HUD builds that many cards. Nothing caps the count any more;
+  the timing bounds it. If someone lengthens `openYears`, more cards appear by themselves, and the SmokeTest's
+  "every card with the longest texts fits the map area" check is what says when that is too many.
+  - *Why not make the timing reach 2:* it changes how many prayers a run sees and how long each waits – the cadence
+    D74 measured and the Listening numbers of D77 – to justify a constant. One decision at a time is also what the
+    playtest was about.
+  - No behaviour change: the limit was never reached, so the same prayers are raised on the same ticks.
+- **Tests:** Core – `MaxOpenAtOnce` for five timings, 1 for the shipped config, and a run with the shortest possible
+  intervals reaches exactly that many open prayers and never more. SmokeTest – a point on the card's text is not "over
+  an overlay" while the centres of Grant and Find are; both buttons lie inside the card; Find selects the petitioner;
+  one light per open prayer, standing over the petitioner on screen, at least 8 px in radius here and fully zoomed
+  out. Looked at in a real window (day and night, year 51, 245 people) with `Screenshot.tscn -- --prayer`.
+- **Not checked by a test:** a real mouse click passing through the card. Simulated mouse events do not reach the GUI
+  in headless runs (as with the villager board, D66); the test checks the rule (`Hud.IsOverOverlay`) that `Main` uses
+  for clicks, hover and wheel, and that the card's controls are set to ignore the mouse.
+- **Alternatives:** keep the whole card clickable and only shrink it (still covers houses); draw the light in the
+  world at `8 px / zoom` (keeps its size but stays dimmed at night – built first, replaced after looking at it);
+  an arrow at the edge of the map for a petitioner who is off screen (more than was asked; Find does it).
+
+### D80. A lost town ends by itself (built); builders building ahead (not built – it breaks the opening)
+Item 5 of the cleanup had two parts. The first is in; the second was built, measured and taken out again.
+
+**Built: a lost town tears itself apart**
+- **Decision:** once the town is lost (D68: for good, only THE RESET is heard),
+  - nobody is born (`FamilyRules.CanTryForChild`) and no wanderer settles (`HousingSystem`);
+  - chaos stays at `chaos.lostLevel` (`ChaosSystem`) – it no longer follows the emptying town down, which would stop the
+    riots and leave the last few alive for decades;
+  - every day since the fall multiplies the death chance of riots and fires by `chaos.collapse.deathGrowthPerDay` 1.12,
+    capped at 1 (`ChaosEventSystem.CollapseFactor`, clocked by `LostTicks`). A riot's 1 % per grown-up is 10 % after
+    20 days, 50 % after 35 and certain after 41; a fire's 10 % per resident is certain after 20;
+  - when nobody is left the run ends as `Extinction` – that already existed – and the Verdict is delivered.
+- **Riots still spare children.** No rule was needed for them: with no births, everyone alive at the fall is grown
+  within 11 years (33 days), before riots become certain death.
+- **Verdict: "not chosen", and never better than a late Reset.** A run that ends by itself gets Timing's not-chosen
+  judgment ("You let them die out instead of ending it yourself."). `timing.notChosenScore` stays −0.4, but the
+  `sufferingPenaltyPerYear` (0.15) now applies to it as it does to a Reset: a collapse takes about 13 years, so it
+  scores −1 and adds "You watched them suffer for 13 years…". Without that, a Reset more than 9 years after the fall
+  (down to −1) scored *below* never resetting at all (−0.4) – the last 40 seconds of a lost town would have rewarded
+  not pressing the button. An extinction without a lost town (a hamlet that starves) is −0.4 as before.
+- **Target:** new `targets.collapseMinMinutes` 2 / `collapseMaxMinutes` 3 (the "~2–3 min at 1×" asked for), checked by
+  `BalanceTests` on 5 seeds and by the new `--report collapse`.
+- **Collapse report (20 seeds, run once):** from the fall to the last death **median 2.4 min (min 2.2, max 2.6)**,
+  20/20 in the window, 20/20 ended by themselves, 0 births after the fall. The town is lost at minute 9.3–11.1 with
+  451–490 people; half are gone 1.4–1.9 min later, the rest in the last half minute. With all laws: median 2.4
+  (2.2–2.5), 20/20. Before this change the town sat at the population cap of 600 with chaos 100 for good (minute
+  report, minutes 11–22).
+- **Presentation:** the feed says "The town is lost. They no longer hear you. End it with THE RESET – or watch it tear
+  itself apart." and "Nobody is left." before the Verdict. No rule in Godot.
+- **Tests:** chaos stays at the lost level over a quiet town; the collapse factor (1 while standing, growth^days after);
+  riots kill nobody / every grown-up either side of the day their chance passes ½, certain death later even for the
+  luckiest, children spared, a standing town riots as before; fires likewise; nobody tries for a child and nobody
+  settles in a lost town; whole runs on 5 seeds end by extinction in the window with no births, chaos never below the
+  lost level, Timing "not chosen" at −1 and a Lose; THE RESET still ends a lost town first; not-chosen never beats a
+  Reset after the same lost years. Changed on purpose: `UntouchedTown_StaysSpiralled_OnceLost` (ran 40 minutes and
+  expected the town to be there) became the collapse test; `Food_StaysTight` measures while the town stands.
+- **Alternatives:** a fixed number of days to live (no visible cause); a rising daily death chance for everyone (not
+  "riots and fires"); letting riots take children once the town is lost (not needed, see above); `notChosenScore` −1
+  (also punishes a hamlet that starved through no fault of an absent god as hard as a watched collapse).
+
+**Not built: builders build ahead when free beds < one `houseCapacity` while plots remain**
+- **What happened:** built exactly as asked (one builder whenever the town has fewer than 5 free beds, a plot is left
+  and food allows; `Builders.ShouldBuildAhead`, `TownCensus.FreeBeds`), then measured. It does what it says – no house
+  is over capacity before minute 5 (was 33–57 % of houses from minute 3) – and that is the problem:
+  - **The opening target fails.** `PacingTests`: an untouched town's median peak chaos in minutes 1–3 must be above 10
+    (playtest round 4, D70: "something happens from the first minutes"). It was 17.7 at minute 2 and becomes **6.4**:
+    the founders' second house is standing from the first days, so their crowded house empties the moment the eldest
+    turns 11. Chaos is then **0.0 in minutes 3–5** (was 4–9) and 1.8 in minute 6 (was 8.7).
+  - **Prayers lose half their real needs.** Crowding is the mid-game hardship House prayers stand on (D74). Needs per
+    run fall from 3.5–3.9 to **1.7–1.9**; some seeds have none, and there "ignore everything" is the right answer:
+    the steward wins 2 of 20 seeds and the **silencer wins 4 of 20 again** (score 0.20 against the steward's 0.21).
+    All nine players are still "on target" by majority, but D76 was about the silencer never winning.
+  - The spiral itself is untouched (9.7 / 11.0 min; land still runs out at the same time).
+- **Decision:** stop, as instructed, rather than pick which target to give up. The change is not in this commit. Keeping
+  the opening above 10 with build-ahead would need the chaos weights retuned (the whole spiral moves), or an
+  exception for the First Two (a different rule from the one asked for).
+- **Options that were on the table:** (1) take build-ahead and accept a calm first six minutes – change the pacing
+  test on purpose and re-derive the prayer balance (more needs from Food / Repeal, or prayers starting later);
+  (2) build ahead only from the third house on, so the founders' crowded years stay (the opening survives; the
+  mid-game still loses its crowding and with it most needs); (3) leave it: builders already start the day anyone is
+  above capacity and scale with the shortage (D63, D69).
+- **Decided (2026-11-16, by the project owner, after seeing the numbers above): (3) – build-ahead is left out of
+  v0.1.** Builders stay as they are. If it comes back later it has to come with its own answer for the opening and
+  for where real prayer needs come from; it is not a tuning change.
+
+**Final reports after D76–D80 (20 seeds, run once at the end)**
+```
+Verdict report | seeds 1..20 | win ≥ 0.25 | lose ≤ -0.2
+Player      | Win | Amb | Lose | Score | restraint |     mercy |  fairness | wellbeing |    timing | listening | Chaos end | Years | Capped | Prayers | Needs | Target
+idle        |   0 |  20 |    0 | -0.13 |      1.00 |      0.00 |     -0.50 |      0.11 |      1.00 |     -0.80 |        90 |    58 |      0 |    10.8 |   3.9 | Ambiguous ON
+early-reset |   0 |   0 |   20 | -0.33 |      1.00 |      0.00 |     -0.50 |      0.20 |     -0.57 |     -0.80 |        35 |    53 |      0 |     9.5 |   3.8 | Lose ON
+no-reset    |   0 |   0 |   20 | -0.44 |      1.00 |      0.00 |     -0.50 |     -0.12 |     -1.00 |     -0.80 |       100 |    73 |      0 |    11.1 |   4.0 | Lose ON
+smite-happy |   0 |   0 |   20 | -0.43 |      0.72 |     -1.00 |     -0.50 |      0.24 |     -1.00 |      0.00 |         0 |    80 |     20 |     0.0 |   0.0 | Lose ON
+bless-spam  |   0 |   0 |   20 | -0.23 |     -0.96 |      0.00 |     -0.50 |      0.38 |      1.00 |     -0.80 |        90 |    61 |      0 |    11.5 |   4.2 | Ambiguous/Lose ON
+steward     |   0 |  20 |    0 |  0.18 |      0.96 |      0.00 |      1.00 |      0.16 |      0.95 |     -0.80 |        88 |    58 |      0 |    10.7 |   3.5 | Ambiguous ON
+listener    |  20 |   0 |    0 |  0.73 |      0.94 |      0.00 |      1.00 |      0.16 |      0.95 |      1.00 |        88 |    57 |      0 |    11.1 |   3.5 | Win ON
+genie       |   0 |  20 |    0 |  0.11 |      0.90 |      0.00 |      1.00 |      0.17 |      0.95 |     -1.00 |        88 |    59 |      0 |    12.1 |   3.5 | Ambiguous ON
+silencer    |   0 |  20 |    0 |  0.10 |      0.94 |     -0.55 |      1.00 |      0.16 |      0.95 |     -0.80 |        88 |    58 |      0 |    11.4 |   3.5 | Ambiguous/Lose ON
+ALL PLAYERS ON TARGET
+```
+```
+--laws none: median 9.7 min (min 9.0, max 10.8); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws all: median 10.9 min (min 10.3, max 11.9); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+--laws LimitOfChildren: median 11.0 min (min 10.1, max 12.4); 18/20 seeds in window; spiralled 20/20 -> ON TARGET
+--strategy meddle: median 10.2 min (min 9.3, max 11.4); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
+```
+- Against D75: `silencer` 4 Win → 0 Win (D76); `steward` 1 Win → 0 Win, Listening −0.95 → −0.80 at weight 2.25 (D77);
+  `listener` Listening 0.99 → 1.00 (D78: the raised house is the petitioner's, so their need is met when granted);
+  `no-reset` now ends by itself at year 73 instead of being stopped at 80 (Capped 20 → 0), Wellbeing −0.40 → −0.12
+  because the run is shorter, Timing −1.00 either way, 20/20 Lose. The spiral table is identical to D74's: nothing
+  in D76–D80 acts on a town before it is lost, except a granted house, which no spiral player asks for.

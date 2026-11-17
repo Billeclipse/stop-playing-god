@@ -172,8 +172,9 @@ dotnet run --project tools/Spg.SimRunner -- --seed 42 --years 40
 # Godot (headless): import assets, build C#, run the smoke test
 godot --headless --path godot --import
 dotnet build godot/StopPlayingGod.Godot.csproj
-godot --headless --path godot res://Tests/SmokeTest.tscn --quit-after 600
+godot --headless --path godot --resolution 1280x720 res://Tests/SmokeTest.tscn --quit-after 600
 ```
+- `--resolution 1280x720` has no effect in `--headless` runs; the SmokeTest sets its window to 1280×720 itself.
 - Create `godot/Tests/SmokeTest.tscn` + script: loads the main scene, runs the simulation at max speed for a few in-game years, issues a Bless, a Smite and a Reset, waits for the Verdict screen, prints `SMOKE TEST PASSED` and exits with code 0 (or prints the failure and exits with code 1).
 - Treat any `ERROR:` / `SCRIPT ERROR:` line in Godot's headless output as a failure and fix it.
 - If `godot` is not available in the environment, still complete everything else, and note it in `docs/progress.md`.
