@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using Spg.Core.Model;
 
 namespace Spg.Core.Config;
@@ -25,15 +24,6 @@ public sealed record PetitionsConfig
 
     /// <summary>How long a prayer waits for an answer before it lapses.</summary>
     public required double OpenYears { get; init; }
-
-    /// <summary>
-    /// The most prayers that can ever be open at once. Not a setting: it follows from the timing – a prayer comes no
-    /// sooner than <see cref="MeanIntervalYears"/> × (1 − <see cref="IntervalJitter"/>) after the last one and waits
-    /// <see cref="OpenYears"/>. Hosts build this many prayer cards. (A separate <c>maxOpen</c> used to say 2 while the
-    /// timing only ever allowed 1.)
-    /// </summary>
-    [JsonIgnore]
-    public int MaxOpenAtOnce => Math.Max(1, (int)Math.Ceiling(OpenYears / (MeanIntervalYears * (1 - IntervalJitter))));
 
     /// <summary>Chance that a prayer is a whim when both a need and a whim could be raised.</summary>
     public required double WhimChance { get; init; }
@@ -65,6 +55,9 @@ public sealed record PetitionsConfig
     public required double LapsedWhimHappinessLoss { get; init; }
 
     public required double LapsedWhimFaithLoss { get; init; }
+
+    /// <summary>Label of the card's one button. Letting the countdown run out is the refusal, so it has no button.</summary>
+    public required string GrantLabel { get; init; }
 
     /// <summary>Feed line when the god smites someone whose prayer was open – that prayer counts as refused.</summary>
     public required string SmittenText { get; init; }

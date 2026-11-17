@@ -20,18 +20,28 @@ public static class ConfigLoader
     /// <summary>Embedded resource name of the default verdict file.</summary>
     public const string VerdictResource = "Spg.Core.Data.verdict.json";
 
+    /// <summary>Embedded resource name of the default demands file.</summary>
+    public const string DemandsResource = "Spg.Core.Data.demands.json";
+
     /// <summary>Serializer options used for all config files.</summary>
     public static JsonSerializerOptions JsonOptions { get; } = CreateOptions();
 
     /// <summary>Loads the built-in default configuration.</summary>
     public static GameConfig LoadDefault() =>
-        Load(ReadResource(BalanceResource), ReadResource(NamesResource), ReadResource(VerdictResource));
+        Load(ReadResource(BalanceResource), ReadResource(NamesResource), ReadResource(VerdictResource), ReadResource(DemandsResource));
 
-    /// <summary>Parses a balance JSON document (and optional names JSON).</summary>
-    public static GameConfig Load(string balanceJson, string? namesJson = null, string? verdictJson = null)
+    /// <summary>
+    /// Parses a balance JSON document, optional names and verdict JSON, and the demands JSON (the embedded default
+    /// when none is given – there is no valid game without demands).
+    /// </summary>
+    public static GameConfig Load(string balanceJson, string? namesJson = null, string? verdictJson = null, string? demandsJson = null)
     {
         var config = JsonSerializer.Deserialize<GameConfig>(balanceJson, JsonOptions)
             ?? throw new InvalidDataException("balance.json is empty.");
+
+        var demands = JsonSerializer.Deserialize<DemandsConfig>(demandsJson ?? ReadResource(DemandsResource), JsonOptions)
+            ?? throw new InvalidDataException("demands.json is empty.");
+        config = config with { Demands = demands };
 
         if (namesJson is not null)
         {
@@ -58,7 +68,7 @@ public static class ConfigLoader
 
     /// <summary>Loads a balance file from disk (e.g. a tuned copy passed to SimRunner).</summary>
     public static GameConfig LoadFile(string balancePath) =>
-        Load(File.ReadAllText(balancePath), ReadResource(NamesResource), ReadResource(VerdictResource));
+        Load(File.ReadAllText(balancePath), ReadResource(NamesResource), ReadResource(VerdictResource), ReadResource(DemandsResource));
 
     /// <summary>Reads one of the embedded default JSON files.</summary>
     public static string ReadResource(string name)

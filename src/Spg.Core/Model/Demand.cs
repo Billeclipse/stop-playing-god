@@ -25,4 +25,22 @@ public abstract class Demand
 
     /// <summary>The asker's own words.</summary>
     public string Speech { get; set; } = string.Empty;
+
+    /// <summary>The answers the card offers, fixed when the demand was raised; exactly one is the default.</summary>
+    public List<DemandOption> Options { get; set; } = new();
+
+    /// <summary>Which kind of demand this is (the id its rules are registered under, e.g. "prayer").</summary>
+    [JsonIgnore]
+    public abstract string KindId { get; }
+
+    /// <summary>The villager the demand is about (who prays, who is accused), or null when it concerns the whole town.</summary>
+    [JsonIgnore]
+    public abstract int? SubjectId { get; }
+
+    /// <summary>What the town does by itself when the countdown runs out.</summary>
+    [JsonIgnore]
+    public DemandOption Default => Options.Find(o => o.IsDefault) ?? throw new InvalidOperationException($"Demand {Id} has no default option.");
+
+    /// <summary>The option with this id, or null.</summary>
+    public DemandOption? Option(string id) => Options.Find(o => o.Id == id);
 }

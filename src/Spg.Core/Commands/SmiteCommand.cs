@@ -41,7 +41,7 @@ public sealed record SmiteCommand(int VillagerId) : ICommand
         ctx.Publish(new VillagerSmitten(ctx.Tick, target.Id, target.FullName, target.LawsBroken, target.LastLawBroken, target.LawsBrokenKinds.ToArray(), recent));
 
         // Striking down someone who prays answers them with a no.
-        Systems.PetitionSystem.RefuseSmitten(ctx, target);
+        Systems.DemandSystem.OnSmitten(ctx, target);
         return true;
     }
 }

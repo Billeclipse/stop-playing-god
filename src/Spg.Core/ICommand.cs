@@ -14,6 +14,7 @@ namespace Spg.Core;
 [JsonDerivedType(typeof(SmiteCommand), "smite")]
 [JsonDerivedType(typeof(InspireCommand), "inspire")]
 [JsonDerivedType(typeof(GrantPetitionCommand), "grantPetition")]
+[JsonDerivedType(typeof(AnswerDemandCommand), "answerDemand")]
 [JsonDerivedType(typeof(ResetCommand), "reset")]
 public interface ICommand
 {

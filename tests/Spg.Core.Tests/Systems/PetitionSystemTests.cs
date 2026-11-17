@@ -17,8 +17,8 @@ public sealed class PetitionSystemTests
     /// <summary>Prayers from the first tick, no population floor.</summary>
     private static GameConfig Eager(Func<PetitionsConfig, PetitionsConfig>? tweak = null)
     {
-        var petitions = TestConfig.Default.Petitions with { FirstAfterYears = 0, MinPopulation = 0 };
-        return TestConfig.Default with { Petitions = tweak?.Invoke(petitions) ?? petitions };
+        var petitions = TestConfig.Default.Demands.Prayer with { FirstAfterYears = 0, MinPopulation = 0 };
+        return TestConfig.Default with { Demands = TestConfig.Default.Demands with { Prayer = tweak?.Invoke(petitions) ?? petitions } };
     }
 
     /// <summary>A world whose random always rolls 0: the first possible kind, a whim whenever one is possible, the first petitioner.</summary>
@@ -26,7 +26,7 @@ public sealed class PetitionSystemTests
 
     private static Petition Raise(TestWorld w)
     {
-        w.Run(new PetitionSystem());
+        w.Run(new DemandSystem());
         return Assert.Single(w.State.Demands.All<Petition>());
     }
 
@@ -47,12 +47,12 @@ public sealed class PetitionSystemTests
     {
         var early = new TestWorld(random: new FixedRandom(0));
         Crowded(early, 10);
-        early.Run(new PetitionSystem());
+        early.Run(new DemandSystem());
         Assert.Empty(early.State.Demands.All<Petition>());
 
         var small = World(Eager(p => p with { MinPopulation = 50 }));
         Crowded(small);
-        small.Run(new PetitionSystem());
+        small.Run(new DemandSystem());
         Assert.Empty(small.State.Demands.All<Petition>());
     }
 
@@ -65,7 +65,7 @@ public sealed class PetitionSystemTests
         Assert.Equal(PetitionKind.House, prayer.Kind);
         Assert.True(prayer.Deserved);
         Assert.Equal(first.Id, prayer.VillagerId);
-        Assert.Equal(w.Config.Petitions.HouseCost, prayer.Cost);
+        Assert.Equal(w.Config.Demands.Prayer.HouseCost, prayer.Cost);
         Assert.Equal("6 live in their house for 5.", prayer.Detail);
         Assert.Contains(first.FullName, prayer.Title, StringComparison.Ordinal);
         Assert.Single(w.EventsOf<PetitionRaised>());
@@ -93,7 +93,7 @@ public sealed class PetitionSystemTests
             w.State.Houses.Add(new House { Id = w.State.NextHouseId++, Capacity = 5, Tile = plot });
         }
 
-        w.Run(new PetitionSystem());
+        w.Run(new DemandSystem());
         Assert.DoesNotContain(w.State.Demands.All<Petition>(), p => p.Kind == PetitionKind.House);
         Assert.NotNull(crowded);
     }
@@ -144,7 +144,7 @@ public sealed class PetitionSystemTests
         var w = World();
         w.AddVillager();
         w.AddVillager(ageYears: 5, setup: v => { v.Needs.Hunger = 90; v.Traits.Greed = 1; });
-        w.Run(new PetitionSystem());
+        w.Run(new DemandSystem());
         Assert.Empty(w.State.Demands.All<Petition>());
         Assert.True(w.State.NextPetitionTick > w.State.Tick);
     }
@@ -154,27 +154,43 @@ public sealed class PetitionSystemTests
     {
         var w = World();
         w.AddVillager(setup: v => { v.Needs.Hunger = 90; v.PendingDeath = DeathCause.Smitten; });
-        w.Run(new PetitionSystem());
+        w.Run(new DemandSystem());
         Assert.Empty(w.State.Demands.All<Petition>());
         Assert.Empty(w.EventsOf<PetitionRaised>());
     }
 
-    [Theory]
-    [InlineData(4, 0.3, 2.5, 1)]   // balance.json: the next prayer comes 2.8 years after the last at the earliest
-    [InlineData(4, 0.3, 2.8, 1)]
-    [InlineData(4, 0.3, 2.9, 2)]
-    [InlineData(1, 0, 2.5, 3)]
-    [InlineData(1, 0.5, 2.5, 5)]
-    public void TheMostPrayersOpenAtOnce_FollowsFromTheTiming(double meanIntervalYears, double jitter, double openYears, int expected)
+    /// <summary>The most prayers the timing alone lets be open at once (no cap).</summary>
+    private static int OpenAtOnceByTiming(PetitionsConfig p) =>
+        Math.Max(1, (int)Math.Ceiling(p.OpenYears / (p.MeanIntervalYears * (1 - p.IntervalJitter))));
+
+    [Fact]
+    public void TheShippedTiming_OpensOnePrayerAtATime_SoMaxOpenNeverHoldsOneBack()
     {
-        var p = TestConfig.Default.Petitions with { MeanIntervalYears = meanIntervalYears, IntervalJitter = jitter, OpenYears = openYears };
-        Assert.Equal(expected, p.MaxOpenAtOnce);
+        // demands.json: the next prayer comes 2.8 years after the last at the earliest and waits 2.5.
+        Assert.Equal(1, OpenAtOnceByTiming(TestConfig.Default.Demands.Prayer));
+        Assert.True(TestConfig.Default.Demands.MaxOpen >= 1);
     }
 
     [Fact]
-    public void TheShippedTiming_OpensOnePrayerAtATime()
+    public void ADuePrayer_WaitsWhileMaxOpenDemandsAreOpen()
     {
-        Assert.Equal(1, TestConfig.Default.Petitions.MaxOpenAtOnce);
+        var cfg = Eager(p => p with { MeanIntervalYears = 1, IntervalJitter = 0, OpenYears = 2.5 });
+        var w = new TestWorld(cfg with { Demands = cfg.Demands with { MaxOpen = 2 } }, new FixedRandom(0));
+        for (var i = 0; i < 12; i++)
+        {
+            w.AddVillager(setup: v => v.Traits.Greed = 0.9);
+        }
+
+        var system = new DemandSystem();
+        var most = 0;
+        for (var tick = 0; tick < w.Ctx.Clock.TicksPerYear * 8; tick++)
+        {
+            w.State.Tick = tick;
+            w.Run(system);
+            most = Math.Max(most, w.State.Demands.Count);
+        }
+
+        Assert.Equal(2, most);
     }
 
     [Theory]
@@ -183,14 +199,15 @@ public sealed class PetitionSystemTests
     [InlineData(4, 0.3, 2.5)]
     public void AsManyPrayersOpenAsTheTimingAllows_NeverMore_AndOnePrayerPerVillager(double meanIntervalYears, double jitter, double openYears)
     {
-        // No cap is enforced: the count below is reached, and bounded, by the timing alone.
-        var w = new TestWorld(Eager(p => p with { MeanIntervalYears = meanIntervalYears, IntervalJitter = jitter, OpenYears = openYears }), new FixedRandom(0));
+        // With no effective cap (maxOpen 99) the count below is reached, and bounded, by the timing alone.
+        var cfg = Eager(p => p with { MeanIntervalYears = meanIntervalYears, IntervalJitter = jitter, OpenYears = openYears });
+        var w = new TestWorld(cfg with { Demands = cfg.Demands with { MaxOpen = 99 } }, new FixedRandom(0));
         for (var i = 0; i < 12; i++)
         {
             w.AddVillager(setup: v => v.Traits.Greed = 0.9);
         }
 
-        var system = new PetitionSystem();
+        var system = new DemandSystem();
         var most = 0;
         for (var tick = 0; tick < w.Ctx.Clock.TicksPerYear * 12; tick++)
         {
@@ -201,7 +218,7 @@ public sealed class PetitionSystemTests
         }
 
         // FixedRandom(0) rolls the shortest interval every time – the worst case the bound is about.
-        Assert.Equal(w.Config.Petitions.MaxOpenAtOnce, most);
+        Assert.Equal(OpenAtOnceByTiming(w.Config.Demands.Prayer), most);
     }
 
     [Fact]
@@ -212,15 +229,15 @@ public sealed class PetitionSystemTests
         var prayer = Raise(w);
         var housemate = w.State.Villagers[1];
         var outsider = w.AddVillager();
-        var cfg = w.Config.Petitions;
+        var cfg = w.Config.Demands.Prayer;
 
         w.State.Tick = prayer.ExpiresTick - 1;
-        w.Run(new PetitionSystem());
+        w.Run(new DemandSystem());
         Assert.Contains(prayer, w.State.Demands.All<Petition>());
         Assert.Empty(w.EventsOf<PetitionLapsed>());
 
         w.State.Tick = prayer.ExpiresTick;
-        w.Run(new PetitionSystem());
+        w.Run(new DemandSystem());
         Assert.DoesNotContain(prayer, w.State.Demands.All<Petition>());
         var lapsed = Assert.Single(w.EventsOf<PetitionLapsed>());
         Assert.True(lapsed.Deserved);
@@ -238,9 +255,9 @@ public sealed class PetitionSystemTests
         var greedy = w.AddVillager(homeId: house.Id, setup: v => v.Traits.Greed = 0.9);
         var prayer = Raise(w);
         w.State.Tick = prayer.ExpiresTick;
-        w.Run(new PetitionSystem());
-        Assert.Equal(60 - w.Config.Petitions.LapsedWhimHappinessLoss, greedy.Needs.Happiness, 6);
-        Assert.True(w.Config.Petitions.LapsedWhimHappinessLoss < w.Config.Petitions.LapsedNeedHappinessLoss);
+        w.Run(new DemandSystem());
+        Assert.Equal(60 - w.Config.Demands.Prayer.LapsedWhimHappinessLoss, greedy.Needs.Happiness, 6);
+        Assert.True(w.Config.Demands.Prayer.LapsedWhimHappinessLoss < w.Config.Demands.Prayer.LapsedNeedHappinessLoss);
     }
 
     [Fact]
@@ -251,7 +268,7 @@ public sealed class PetitionSystemTests
         Raise(dead);
         dead.Ctx.RemoveVillager(petitioner);
         dead.State.Tick = 1;
-        dead.Run(new PetitionSystem());
+        dead.Run(new DemandSystem());
         Assert.Empty(dead.State.Demands.All<Petition>());
         Assert.Empty(dead.EventsOf<PetitionLapsed>());
 
@@ -261,7 +278,7 @@ public sealed class PetitionSystemTests
         Raise(repealed);
         repealed.State.ActiveLaws.Clear();
         repealed.State.Tick = 1;
-        repealed.Run(new PetitionSystem());
+        repealed.Run(new DemandSystem());
         Assert.Empty(repealed.State.Demands.All<Petition>());
         Assert.Empty(repealed.EventsOf<PetitionLapsed>());
     }
@@ -273,7 +290,7 @@ public sealed class PetitionSystemTests
         var first = Crowded(w);
         var prayer = Raise(w);
         var housemate = w.State.Villagers[1];
-        var cfg = w.Config.Petitions;
+        var cfg = w.Config.Demands.Prayer;
         w.State.DivinePower = 100;
 
         Assert.True(new SmiteCommand(first.Id).Apply(w.Ctx));
@@ -345,7 +362,7 @@ public sealed class PetitionSystemTests
         Assert.True(prayer.Deserved);
         w.State.IsLost = true;
         w.State.Tick = 1;
-        w.Run(new PetitionSystem());
+        w.Run(new DemandSystem());
         Assert.Empty(w.State.Demands.All<Petition>());
         var refused = Assert.Single(w.EventsOf<PetitionLapsed>());
         Assert.Equal(prayer.Id, refused.PetitionId);
@@ -355,7 +372,7 @@ public sealed class PetitionSystemTests
         // Nobody hears them any more: the record is all that changes, and nothing new is asked.
         Assert.Equal(60, first.Needs.Happiness, 6);
         w.State.Tick = 2;
-        w.Run(new PetitionSystem());
+        w.Run(new DemandSystem());
         Assert.Empty(w.State.Demands.All<Petition>());
         Assert.Single(w.EventsOf<PetitionLapsed>());
     }
@@ -369,7 +386,7 @@ public sealed class PetitionSystemTests
         Assert.False(Raise(w).Deserved);
         w.State.IsLost = true;
         w.State.Tick = 1;
-        w.Run(new PetitionSystem());
+        w.Run(new DemandSystem());
         Assert.Empty(w.State.Demands.All<Petition>());
         Assert.Empty(w.EventsOf<PetitionLapsed>());
     }
@@ -456,11 +473,11 @@ public sealed class PetitionSystemTests
         Assert.True(new GrantPetitionCommand(prayer.Id).Apply(w.Ctx));
         Assert.Equal(houses + 1, w.State.Houses.Count);
         Assert.Null(w.State.Construction);
-        Assert.Equal(100 - w.Config.Petitions.HouseCost, w.State.DivinePower, 6);
+        Assert.Equal(100 - w.Config.Demands.Prayer.HouseCost, w.State.DivinePower, 6);
         Assert.Empty(w.State.Demands.All<Petition>());
         Assert.Single(w.EventsOf<HouseBuilt>());
         Assert.True(Assert.Single(w.EventsOf<PetitionGranted>()).Deserved);
-        Assert.Equal(60 + w.Config.Petitions.GrantedHappiness, first.Needs.Happiness, 6);
+        Assert.Equal(60 + w.Config.Demands.Prayer.GrantedHappiness, first.Needs.Happiness, 6);
     }
 
     [Fact]
@@ -482,7 +499,7 @@ public sealed class PetitionSystemTests
         var uncle = w.AddVillager(Sex.Male, ageYears: 20, homeId: old.Id, setup: u => u.MotherId = grandmother.Id);
 
         // The grandmother is the first who could ask; make the young mother the one who does.
-        w.Run(new PetitionSystem());
+        w.Run(new DemandSystem());
         var prayer = Assert.Single(w.State.Demands.All<Petition>());
         Assert.Equal(PetitionKind.House, prayer.Kind);
         Assert.True(prayer.Deserved);
@@ -498,7 +515,7 @@ public sealed class PetitionSystemTests
 
         // The feed line is true now, and the cheer goes to the people who moved.
         Assert.Contains("have room again", Assert.Single(w.EventsOf<PetitionGranted>()).Outcome, StringComparison.Ordinal);
-        Assert.Equal(60 + w.Config.Petitions.GrantedHappiness, father.Needs.Happiness, 6);
+        Assert.Equal(60 + w.Config.Demands.Prayer.GrantedHappiness, father.Needs.Happiness, 6);
         Assert.Equal(60, uncle.Needs.Happiness, 6);
     }
 
@@ -681,14 +698,14 @@ public sealed class PetitionSystemTests
     public void BadPrayerNumbers_AreReportedByValidation(double meanIntervalYears, double jitter)
     {
         var c = Eager(p => p with { MeanIntervalYears = meanIntervalYears, IntervalJitter = jitter });
-        Assert.Contains(c.Validate(), e => e.StartsWith("petitions.", StringComparison.Ordinal));
+        Assert.Contains(c.Validate(), e => e.StartsWith("demands.prayer.", StringComparison.Ordinal));
     }
 
     [Fact]
     public void MissingPrayerTexts_AreReportedByValidation()
     {
         var c = Eager(p => p with { House = p.House with { Need = p.House.Need with { Speech = [] } } });
-        Assert.Contains(c.Validate(), e => e.Contains("petitions.house.need", StringComparison.Ordinal));
-        Assert.Contains(Eager(p => p with { SmittenText = " " }).Validate(), e => e.Contains("petitions.smittenText", StringComparison.Ordinal));
+        Assert.Contains(c.Validate(), e => e.Contains("demands.prayer.house.need", StringComparison.Ordinal));
+        Assert.Contains(Eager(p => p with { SmittenText = " " }).Validate(), e => e.Contains("demands.prayer.smittenText", StringComparison.Ordinal));
     }
 }

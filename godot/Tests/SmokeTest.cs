@@ -417,11 +417,11 @@ public sealed partial class SmokeTest : Node
 
         var law = sim.Config.Laws.Definitions.OrderByDescending(d => d.Name.Length).First();
         var who = sim.State.Villagers.OrderByDescending(v => v.FullName.Length).First();
-        var repeal = sim.Config.Petitions.Repeal;
+        var repeal = sim.Config.Demands.Prayer.Repeal;
         string Fill(string template) => ReasonText.Format(template, ("name", who.FullName), ("law", law.Name), ("hunger", 100), ("happiness", 100), ("residents", 10), ("capacity", 10));
         foreach (var texts in new[] { repeal.Whim, repeal.Need })
         {
-            if (_longPrayers.Count == sim.Config.Petitions.MaxOpenAtOnce)
+            if (_longPrayers.Count == sim.Config.Demands.MaxOpen)
             {
                 break;
             }
@@ -437,6 +437,11 @@ public sealed partial class SmokeTest : Node
                 Title = Fill(repeal.Title),
                 Speech = Fill(texts.Speech.OrderByDescending(s => s.Length).First()),
                 Detail = Fill(texts.Detail),
+                Options =
+                [
+                    new DemandOption(Petition.GrantOption, sim.Config.Demands.Prayer.GrantLabel, 0, IsDefault: false, Choosable: true),
+                    new DemandOption(Petition.UnansweredOption, string.Empty, 0, IsDefault: true, Choosable: false),
+                ],
             });
         }
 

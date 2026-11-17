@@ -18,7 +18,7 @@ public sealed record ResetCommand : ICommand
         ctx.Publish(new ResetInvoked(ctx.Tick, wiped.Count, state.Chaos, happiness));
 
         // Whoever was still praying in real need gets no answer now: that is a refusal.
-        PetitionSystem.CloseUnanswered(ctx);
+        DemandSystem.CloseAll(ctx);
 
         foreach (var v in state.Villagers)
         {

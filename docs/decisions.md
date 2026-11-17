@@ -1393,3 +1393,27 @@ ALL PLAYERS ON TARGET
 - **Alternatives:** keep `List<Petition>` and add a parallel queue of references (two lists to keep in step); a
   `Demand` record holding an optional `Petition` payload (every later kind would add another nullable field); the
   whole §4 Phase 0 in one commit (config move + new system + new command at once – harder to prove identical).
+
+## 2026-11-17 – v0.2 Phase 1a
+
+### D86. Phase 0 completed: DemandSystem, demands.json, AnswerDemandCommand, Demand* events
+- **Decision:** the §4 Phase 0 items D85 left out are built, still with no change in play.
+  - `src/Spg.Core/Data/demands.json` (embedded, strict like the other files, validated): `maxOpen` and the
+    `prayer` section, which is v0.1's `balance.json → petitions` moved as it was plus `grantLabel`.
+    `GameConfig.Demands` (`DemandsConfig`) replaces `GameConfig.Petitions`; `ConfigLoader.Load` takes a fourth,
+    optional demands JSON (the embedded default when none is given).
+  - `maxOpen` is config again (1). `PetitionsConfig.MaxOpenAtOnce`, the bound derived from the timing (D79), is gone;
+    a test keeps the shipped prayer timing at one prayer at a time, so the cap never holds a prayer back.
+  - `Systems/DemandSystem` replaces `PetitionSystem`: drops moot demands, applies the default when a countdown runs
+    out, raises when due and fewer than `maxOpen` are open. The rules of a kind live in an `IDemandKind`
+    (`Demands/PrayerKind` holds v0.1's prayer rules unchanged), registered in `DemandKinds` in a fixed order – the
+    same pattern as laws (one config entry plus one rule class).
+  - A `Demand` carries its `Options` (`DemandOption`: id, label, cost, default, choosable), fixed when raised, so
+    hosts draw buttons without asking a rule. A prayer has `grant` and the default `unanswered`, which is not a button.
+  - `AnswerDemandCommand(demandId, optionId)`; `GrantPetitionCommand` is a thin alias. Events `DemandRaised`,
+    `DemandAnswered`, `DemandTimedOut`, `DemandDropped` are published next to the prayer events (Listening and the
+    feed still read those).
+- **Proof:** built before (`a682d2d`) and after into separate folders: the 20-seed verdict report and the four
+  70-year spiral reports are byte-identical; the seed-42 table differs only in its wall-clock line.
+- **Alternatives:** the fully data-driven kind (typed conditions and an effect vocabulary in JSON, design §5) – see
+  D87; keeping `PetitionSystem` beside a new system (two clocks for one queue).

@@ -20,7 +20,7 @@ public static class SystemPipeline
         new HousingSystem(),
         new RehousingSystem(),
         new ReproductionSystem(),
-        new PetitionSystem(),
+        new DemandSystem(),
         new ChaosSystem(),
         new ChaosEventSystem(),
         new DivinePowerSystem(),

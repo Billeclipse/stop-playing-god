@@ -17,7 +17,7 @@ public sealed partial class PetitionPanel : VBoxContainer
 
     private readonly Card[] _cards;
 
-    /// <param name="cards">The most prayers Core can have open at once (<c>PetitionsConfig.MaxOpenAtOnce</c>).</param>
+    /// <param name="cards">The most prayers Core can have open at once (<c>demands.maxOpen</c>).</param>
     public PetitionPanel(int cards)
     {
         MouseFilter = MouseFilterEnum.Ignore;

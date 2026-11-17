@@ -953,6 +953,8 @@ ALL PLAYERS ON TARGET
   `TownState.Petitions` / `NextPetitionId` are gone. 338 tests (5 new for the queue).
 - **No behaviour change, proven:** the 20-seed verdict report and the four 70-year spiral reports are
   byte-identical before and after; the seed-42 table differs only in its "simulated in 0.2s / 0.3s" line.
+- **Phase 0 completed (D86):** `DemandSystem` replaces `PetitionSystem`, `demands.json` holds `maxOpen` and the
+  prayer settings, `AnswerDemandCommand` + `Demand*` events; reports still byte-identical. 345 tests.
 - **Next – Phase 1a:** first the §4 Phase 0 items D85 left out (`DemandSystem`, `maxOpen` config, `demands.json`,
   `AnswerDemandCommand`, `Demand*` events), then Trial, Strangers, the pause rule, Conscience, claim-only cards and
   the demand rail.

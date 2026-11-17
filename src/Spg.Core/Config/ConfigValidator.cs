@@ -33,7 +33,7 @@ public sealed class ConfigValidator
         v.Death(c);
         v.Laws(c);
         v.Chaos(c.Chaos);
-        v.Petitions(c.Petitions);
+        v.Demands(c.Demands);
         v.Power(c.DivinePower);
         v.Targets(c.Targets);
         v.Presentation(c.Presentation);
@@ -299,9 +299,22 @@ public sealed class ConfigValidator
         Probability(p.InspireObedienceBonus);
     }
 
+    private void Demands(DemandsConfig? d)
+    {
+        _section = "demands";
+        Check(d is not null, "demands.json is missing");
+        if (d is null)
+        {
+            return;
+        }
+
+        Check(d.MaxOpen >= 1, "demands.maxOpen must be at least 1");
+        Petitions(d.Prayer);
+    }
+
     private void Petitions(PetitionsConfig p)
     {
-        _section = "petitions";
+        _section = "demands.prayer";
         NonNegative(p.FirstAfterYears);
         Positive(p.MeanIntervalYears);
         Range(p.IntervalJitter, 0, 0.9);
@@ -320,18 +333,19 @@ public sealed class ConfigValidator
         NonNegative(p.LapsedNeedFaithLoss);
         NonNegative(p.LapsedWhimHappinessLoss);
         NonNegative(p.LapsedWhimFaithLoss);
-        Check(!string.IsNullOrWhiteSpace(p.SmittenText), "petitions.smittenText must not be empty");
-        Check(!string.IsNullOrWhiteSpace(p.UnansweredText), "petitions.unansweredText must not be empty");
+        Check(!string.IsNullOrWhiteSpace(p.GrantLabel), "demands.prayer.grantLabel must not be empty");
+        Check(!string.IsNullOrWhiteSpace(p.SmittenText), "demands.prayer.smittenText must not be empty");
+        Check(!string.IsNullOrWhiteSpace(p.UnansweredText), "demands.prayer.unansweredText must not be empty");
         Check(p.House.Weight >= 0 && p.Food.Weight >= 0 && p.Repeal.Weight >= 0 && p.House.Weight + p.Food.Weight + p.Repeal.Weight > 0,
-            "petitions: kind weights must be ≥ 0 and at least one above 0");
+            "demands.prayer: kind weights must be ≥ 0 and at least one above 0");
         foreach (var (name, kind) in new[] { ("house", p.House), ("food", p.Food), ("repeal", p.Repeal) })
         {
-            Check(!string.IsNullOrWhiteSpace(kind.Title), $"petitions.{name}.title must not be empty");
+            Check(!string.IsNullOrWhiteSpace(kind.Title), $"demands.prayer.{name}.title must not be empty");
             foreach (var (sort, texts) in new[] { ("need", kind.Need), ("whim", kind.Whim) })
             {
                 Check(texts.Speech.Count > 0 && texts.Speech.All(s => !string.IsNullOrWhiteSpace(s)) &&
                       !string.IsNullOrWhiteSpace(texts.Detail) && !string.IsNullOrWhiteSpace(texts.Granted) && !string.IsNullOrWhiteSpace(texts.Lapsed),
-                    $"petitions.{name}.{sort} needs speech, detail, granted and lapsed texts");
+                    $"demands.prayer.{name}.{sort} needs speech, detail, granted and lapsed texts");
             }
         }
     }

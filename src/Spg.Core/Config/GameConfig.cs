@@ -36,11 +36,13 @@ public sealed record GameConfig
 
     public required DivinePowerConfig DivinePower { get; init; }
 
-    public required PetitionsConfig Petitions { get; init; }
 
     public required TargetsConfig Targets { get; init; }
 
     public required PresentationConfig Presentation { get; init; }
+
+    /// <summary>Demands (prayers and, later, trials and strangers); loaded from demands.json.</summary>
+    public DemandsConfig Demands { get; init; } = null!;
 
     /// <summary>Verdict tuning; loaded from verdict.json.</summary>
     public Judgment.VerdictConfig? Verdict { get; init; }

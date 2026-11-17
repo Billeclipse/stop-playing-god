@@ -99,7 +99,7 @@ public sealed partial class Hud : CanvasLayer
         Board.VillagerChosen += id => VillagerChosen?.Invoke(id);
         root.AddChild(Board);
 
-        Prayers = new PetitionPanel(Config.Petitions.MaxOpenAtOnce) { Name = "Prayers" };
+        Prayers = new PetitionPanel(Config.Demands.MaxOpen) { Name = "Prayers" };
         Prayers.AnchorLeft = 1;
         Prayers.AnchorRight = 1;
         Prayers.OffsetLeft = -SidePanelWidth - PetitionPanel.CardWidth - 10;

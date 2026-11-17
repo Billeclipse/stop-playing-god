@@ -149,7 +149,7 @@ public static class VerdictPlayers
         var looksLikeNeed = prayer.Kind switch
         {
             PetitionKind.House => sim.Context.FindHouse(who.HomeId) is { } home && sim.State.Villagers.Count(v => v.HomeId == home.Id) > home.Capacity,
-            PetitionKind.Food => who.Needs.Hunger >= sim.Config.Petitions.FoodNeedMinHunger,
+            PetitionKind.Food => who.Needs.Hunger >= sim.Config.Demands.Prayer.FoodNeedMinHunger,
             _ => !RecentBreak.Of(who, sim.Clock, sim.Config.DivinePower, sim.State.Tick),
         };
         return looksLikeNeed ? who : null;

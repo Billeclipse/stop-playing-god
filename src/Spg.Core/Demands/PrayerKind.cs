@@ -1,52 +1,89 @@
+using Spg.Core.Commands;
 using Spg.Core.Config;
 using Spg.Core.Events;
 using Spg.Core.Judgment;
 using Spg.Core.Laws;
 using Spg.Core.Model;
-using Spg.Core.Randomness;
+using Spg.Core.Systems;
 using Spg.Core.World;
 
-namespace Spg.Core.Systems;
+namespace Spg.Core.Demands;
 
 /// <summary>
-/// Prayers. At a steady pace a villager asks the god for a house, for food or for a law to be lifted; some truly
-/// need it, some merely want it. This system raises prayers from the town's state and lets unanswered ones lapse
-/// (the household loses happiness and faith). Granting is <see cref="Commands.GrantPetitionCommand"/>; smiting the
-/// petitioner is a refusal (<see cref="RefuseSmitten"/>), and so is a real need left open when the god can no longer
-/// answer (<see cref="CloseUnanswered"/>). A lost town does not pray.
+/// Prayers, the first kind of demand. A villager asks the god for a house, for food or for a law to be lifted; some
+/// truly need it, some merely want it. Granting is the card's one button (a house finished at once, a Bless on their
+/// home, a Decree lifting the law); the default is no answer, and an unanswered prayer lapses (the household loses
+/// happiness and faith). Smiting the petitioner is a refusal, and so is a real need left open when the god can no
+/// longer answer. Judged by Listening, not Conscience.
 /// </summary>
-public sealed class PetitionSystem : ISimulationSystem
+public sealed class PrayerKind : IDemandKind
 {
     private static readonly PetitionKind[] Kinds = Enum.GetValues<PetitionKind>();
 
     /// <inheritdoc />
-    public void Update(SimContext ctx)
+    public string Id => Petition.KindName;
+
+    /// <inheritdoc />
+    public bool IsMoot(SimContext ctx, Demand demand) =>
+        ctx.FindVillager(((Petition)demand).VillagerId) is null || CannotBeAnswered(ctx, (Petition)demand);
+
+    /// <inheritdoc />
+    public DemandJudgment? Apply(SimContext ctx, Demand demand, DemandOption option, bool silent)
     {
-        var state = ctx.State;
-        var cfg = ctx.Config.Petitions;
-        if (state.IsLost)
+        var p = (Petition)demand;
+        var petitioner = ctx.FindVillager(p.VillagerId);
+        if (option.Id != Petition.GrantOption)
         {
-            CloseUnanswered(ctx);
-            return;
+            // Nobody answered: the prayer lapses.
+            if (petitioner is not null)
+            {
+                var kind = ctx.Config.Demands.Prayer.Kind(p.Kind);
+                Refuse(ctx, p, petitioner, (p.Deserved ? kind.Need : kind.Whim).Lapsed);
+            }
+
+            return DemandJudgment.None;
         }
 
-        CloseOld(ctx, cfg);
-
-        state.NextPetitionTick ??= (long)Math.Round(cfg.FirstAfterYears * ctx.Clock.TicksPerYear);
-        if (ctx.Tick < state.NextPetitionTick || state.Villagers.Count < cfg.MinPopulation)
+        if (petitioner is null)
         {
-            return;
+            ctx.Publish(new CommandRejected(ctx.Tick, nameof(AnswerDemandCommand), "That prayer has passed."));
+            return null;
         }
 
-        if (TryRaise(ctx, cfg))
+        return Grant(ctx, p, petitioner) ? DemandJudgment.None : null;
+    }
+
+    /// <summary>
+    /// The god can no longer answer – the town is lost, or THE RESET falls. A real need that was still open counts as
+    /// refused (the Verdict hears of it; the household is past caring, so nothing else changes); an open whim is
+    /// forgotten, and so is a prayer that could not have been granted anyway. Waiting out the clock is no way to
+    /// leave a need off the record.
+    /// </summary>
+    public void CloseUnanswered(SimContext ctx, Demand demand)
+    {
+        var p = (Petition)demand;
+        if (p.Deserved && ctx.FindVillager(p.VillagerId) is { } petitioner && !CannotBeAnswered(ctx, p))
         {
-            var spread = 1 + (cfg.IntervalJitter * ((2 * ctx.Random.NextDouble()) - 1));
-            state.NextPetitionTick = ctx.Tick + Math.Max(1, (long)Math.Round(cfg.MeanIntervalYears * ctx.Clock.TicksPerYear * spread));
+            ctx.Publish(new PetitionLapsed(ctx.Tick, p.Id, p.Kind, p.VillagerId, p.Deserved,
+                Text(ctx, ctx.Config.Demands.Prayer.UnansweredText, petitioner, p.Law)));
         }
-        else
+    }
+
+    /// <summary>
+    /// The god smote the petitioner while their prayer was open. The prayer does not die unjudged with them: it counts
+    /// as refused, exactly like one left to lapse – otherwise striking down whoever asks would be the cheapest way never
+    /// to be found deaf.
+    /// </summary>
+    public DemandJudgment? OnSubjectSmitten(SimContext ctx, Demand demand, Villager subject)
+    {
+        var p = (Petition)demand;
+        if (CannotBeAnswered(ctx, p))
         {
-            state.NextPetitionTick = ctx.Tick + Math.Max(1, (long)Math.Round(cfg.RetryDays * ctx.Clock.TicksPerDay));
+            return null;
         }
+
+        Refuse(ctx, p, subject, ctx.Config.Demands.Prayer.SmittenText);
+        return DemandJudgment.None;
     }
 
     /// <summary>True while a house could still be raised: a site is open or a plot is free.</summary>
@@ -81,73 +118,58 @@ public sealed class PetitionSystem : ISimulationSystem
     }
 
     /// <summary>
-    /// The god smote <paramref name="petitioner"/> while their prayer was open. The prayer does not die unjudged with
-    /// them: it counts as refused, exactly like one left to lapse – otherwise striking down whoever asks would be
-    /// the cheapest way never to be found deaf.
+    /// Grants the prayer: a house prayer finishes the next house at once and the petitioner's household moves in, a
+    /// food prayer is a Bless on the petitioner's home, a repeal prayer is a Decree lifting the law. Each is recorded as
+    /// that act, marked as asked for, so the Verdict sees a granted prayer exactly as it sees the same act done unasked
+    /// – plus how the god listened. False (with a rejection published) when it cannot be done now.
     /// </summary>
-    internal static void RefuseSmitten(SimContext ctx, Villager petitioner)
+    private static bool Grant(SimContext ctx, Petition petition, Villager petitioner)
     {
-        var open = ctx.State.Demands.Open;
-        for (var i = open.Count - 1; i >= 0; i--)
+        switch (petition.Kind)
         {
-            if (open[i] is not Petition p || p.VillagerId != petitioner.Id)
-            {
-                continue;
-            }
+            case PetitionKind.House:
+                if (!HasRoomForAHouse(ctx))
+                {
+                    ctx.Publish(new CommandRejected(ctx.Tick, nameof(AnswerDemandCommand), "The valley is full – there is nowhere to raise a house."));
+                    return false;
+                }
 
-            open.RemoveAt(i);
-            if (!CannotBeAnswered(ctx, p))
-            {
-                Refuse(ctx, p, petitioner, ctx.Config.Petitions.SmittenText);
-            }
+                if (!ctx.TrySpendPower(petition.Cost, nameof(AnswerDemandCommand)))
+                {
+                    return false;
+                }
+
+                // The god does the builders' work: whatever is left of the next house is done now – and it is the
+                // petitioner's. (Left to the morning's rehousing it went to whoever was most crowded.)
+                if (ActivitySystem.Build(ctx, ctx.Config.Work.HouseCost) is { } raised)
+                {
+                    RehousingSystem.MoveHousehold(ctx, petitioner, raised);
+                }
+
+                break;
+            case PetitionKind.Food:
+                if (!ctx.TrySpendPower(petition.Cost, nameof(AnswerDemandCommand)))
+                {
+                    return false;
+                }
+
+                BlessCommand.Give(ctx, ctx.FindHouse(petitioner.HomeId)?.Tile ?? petitioner.Tile, asked: true);
+                break;
+            default:
+                if (petition.Law is not { } law || !SetLawCommand.Change(ctx, law, enabled: false, asked: true))
+                {
+                    return false;
+                }
+
+                break;
         }
-    }
 
-    /// <summary>
-    /// The god can no longer answer – the town is lost, or THE RESET falls. A real need that was still open counts as
-    /// refused (the Verdict hears of it; the household is past caring, so nothing else changes); an open whim is
-    /// forgotten, and so is a prayer that could not have been granted anyway. Waiting out the clock is no way to
-    /// leave a need off the record.
-    /// </summary>
-    internal static void CloseUnanswered(SimContext ctx)
-    {
-        foreach (var p in ctx.State.Demands.TakeAll<Petition>())
-        {
-            if (p.Deserved && ctx.FindVillager(p.VillagerId) is { } petitioner && !CannotBeAnswered(ctx, p))
-            {
-                ctx.Publish(new PetitionLapsed(ctx.Tick, p.Id, p.Kind, p.VillagerId, p.Deserved,
-                    Text(ctx, ctx.Config.Petitions.UnansweredText, petitioner, p.Law)));
-            }
-        }
-    }
-
-    /// <summary>Drops prayers that can no longer be answered (unjudged) and lets the overdue ones lapse.</summary>
-    private static void CloseOld(SimContext ctx, PetitionsConfig cfg)
-    {
-        var open = ctx.State.Demands.Open;
-        for (var i = 0; i < open.Count; i++)
-        {
-            if (open[i] is not Petition p)
-            {
-                continue;
-            }
-
-            var petitioner = ctx.FindVillager(p.VillagerId);
-            var moot = petitioner is null || CannotBeAnswered(ctx, p);
-            if (!moot && ctx.Tick < p.ExpiresTick)
-            {
-                continue;
-            }
-
-            open.RemoveAt(i--);
-            if (moot)
-            {
-                continue;
-            }
-
-            var texts = p.Deserved ? cfg.Kind(p.Kind).Need : cfg.Kind(p.Kind).Whim;
-            Refuse(ctx, p, petitioner!, texts.Lapsed);
-        }
+        var cfg = ctx.Config.Demands.Prayer;
+        TouchHousehold(ctx, petitioner, cfg.GrantedHappiness, cfg.GrantedFaith);
+        var texts = petition.Deserved ? cfg.Kind(petition.Kind).Need : cfg.Kind(petition.Kind).Whim;
+        ctx.Publish(new PetitionGranted(ctx.Tick, petition.Id, petition.Kind, petition.VillagerId, petition.Deserved,
+            Text(ctx, texts.Granted, petitioner, petition.Law)));
+        return true;
     }
 
     /// <summary>True when granting is no longer possible: the law is already gone, or no house can be raised.</summary>
@@ -157,15 +179,17 @@ public sealed class PetitionSystem : ISimulationSystem
     /// <summary>An unanswered prayer: the household loses happiness and faith, and the Verdict hears of it.</summary>
     private static void Refuse(SimContext ctx, Petition p, Villager petitioner, string outcomeTemplate)
     {
-        var cfg = ctx.Config.Petitions;
+        var cfg = ctx.Config.Demands.Prayer;
         TouchHousehold(ctx, petitioner,
             -(p.Deserved ? cfg.LapsedNeedHappinessLoss : cfg.LapsedWhimHappinessLoss),
             -(p.Deserved ? cfg.LapsedNeedFaithLoss : cfg.LapsedWhimFaithLoss));
         ctx.Publish(new PetitionLapsed(ctx.Tick, p.Id, p.Kind, p.VillagerId, p.Deserved, Text(ctx, outcomeTemplate, petitioner, p.Law)));
     }
 
-    private static bool TryRaise(SimContext ctx, PetitionsConfig cfg)
+    /// <inheritdoc />
+    public Demand? Raise(SimContext ctx)
     {
+        var cfg = ctx.Config.Demands.Prayer;
         var state = ctx.State;
         var needs = new List<Villager>[Kinds.Length];
         var whims = new List<Villager>[Kinds.Length];
@@ -234,7 +258,7 @@ public sealed class PetitionSystem : ISimulationSystem
 
         if (total <= 0)
         {
-            return false;
+            return null;
         }
 
         var roll = ctx.Random.NextDouble() * total;
@@ -255,7 +279,7 @@ public sealed class PetitionSystem : ISimulationSystem
         var kindWhims = whims[(int)kind];
         if (kindNeeds.Count + kindWhims.Count == 0)
         {
-            return false;
+            return null;
         }
 
         var deserved = kindWhims.Count == 0 || (kindNeeds.Count > 0 && !ctx.Random.Chance(cfg.WhimChance));
@@ -281,17 +305,21 @@ public sealed class PetitionSystem : ISimulationSystem
             Title = Text(ctx, kindConfig.Title, petitioner, law),
             Speech = Text(ctx, texts.Speech[id % texts.Speech.Count], petitioner, law),
             Detail = Text(ctx, texts.Detail, petitioner, law),
+            Options =
+            [
+                new DemandOption(Petition.GrantOption, cfg.GrantLabel, Cost(ctx, kind), IsDefault: false, Choosable: true),
+                new DemandOption(Petition.UnansweredOption, string.Empty, 0, IsDefault: true, Choosable: false),
+            ],
         };
-        state.Demands.Add(petition);
         ctx.Publish(new PetitionRaised(ctx.Tick, id, kind, petitioner.Id, petition.Title, petition.Speech));
-        return true;
+        return petition;
     }
 
     /// <summary>Divine Power a grant of this kind costs.</summary>
     private static double Cost(SimContext ctx, PetitionKind kind) => kind switch
     {
         PetitionKind.Food => ctx.Config.DivinePower.BlessCost,
-        PetitionKind.House => ctx.Config.Petitions.HouseCost,
+        PetitionKind.House => ctx.Config.Demands.Prayer.HouseCost,
         _ => 0,
     };
 }
