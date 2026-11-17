@@ -31,8 +31,9 @@ Two facts from v0.1 shape both:
 A **demand** is anything on screen that waits for the god: a prayer, a dilemma, an event. v0.1's prayers become one
 demand kind; design-midgame §3 already called prayers "a superset" of trials and crossroads – this is that step.
 
-- Each demand has: a kind, a subject (villager, house or the town), a fact line fixed when it was raised (as in
-  D74), **2–3 options**, one of which is the **default**, and a countdown in in-game time.
+- Each demand has: a kind, a subject (villager, house or the town), a **claim** – who asks or is accused of what –
+  **2–3 options**, one of which is the **default**, and a countdown in in-game time. The facts that make an option
+  right or wrong are **not on the card**; they are one click away in the inspector, the board or a tooltip (2.5).
 - **Up to 3 open at once** (`demands.maxOpen`). A demand that comes due while 3 are open waits in a short queue
   (`queueYears`); an event that cannot wait (a fire, a blight) still happens, with its default, but is **not judged**
   ("nobody could hear them" in the feed) – the player is never judged for a card they were never shown.
@@ -57,9 +58,11 @@ criterion in `Spg.Core.Judgment`:
 - `ChoicesCriterion` ("Conscience"): every applied option – chosen or default – is a `Choice` record tagged `right`,
   `wrong` or `neutral`. Score = (right − wrong) / judged choices, clamped to [−1, 1]; abstains (weight 0) below
   `minChoices` 4. No town types – the tags are computed by the town adapter (`Runs/DemandJudge`), like need/whim.
-- **The tag is fixed when the demand is raised**, from the same facts the card shows (D74's rule: the card's fact is
-  the rule). The right answer always depends on what is on screen; no option is right in every context – including
-  the default. That is what keeps "always answer X" and "always stay silent" below paying attention (D72's promise).
+- **The tag is computed when the option is applied** (the answer's tick, or the timeout's), from deciding facts
+  chosen to stay put over a countdown: traits, counts for the year, and conditions recorded with the event itself
+  ("stole while hungry", "prayed from a house of 7"). So what the player checked just before clicking is what is
+  judged (2.5). The right answer always depends on the town; no option is right in every context – including the
+  default. That is what keeps "always answer X" and "always stay silent" below paying attention (D72's promise).
 - Weight 2.0 to start (total 9.25; Listening + Conscience ≈ 46 %). Three new titles = three new endings:
   Win **"The Wise Judge"**, Lose **"The Careless God"**, Ambiguous **"The Coin-Flip God"**.
 - Reasons in the town's voice from config: "You let the town judge 6 of its own.", "You pardoned the hungry 3
@@ -67,7 +70,7 @@ criterion in `Spg.Core.Judgment`:
 
 ### 2.3 The kinds
 
-Eight kinds. **S** = in the first playtestable slice, **P3** = phase 3, **U** = only after an unlock (section 3.4).
+Eight kinds. **S** = in Phase 1a (the first playtestable slice), **P3** = phase 3, **U** = only after an unlock (section 3.4).
 Default option in *italics*. Effects use a fixed effect vocabulary (section 5), never scripts.
 
 **1. Prayer** (S – v0.1's House / Food / Repeal, unchanged rules)
@@ -78,19 +81,21 @@ Default option in *italics*. Effects use a fixed effect vocabulary (section 5), 
 | *Unanswered* | lapse losses (D74) | Listening: need refused, or whim refused (credit 0.2) | – |
 
 **2. Trial** (S) – a villager broke an active law for the second time within a year; the town brings them before
-its god. Fact line: the law, times broken this year, the culprit's hunger.
+its god. Card: "Tom Alder is accused of breaking No Stealing." Deciding facts (2.5): breaks this year, whether the
+break was made hungry (hunger ≥ 60 at that moment, recorded with the break), greed, chaos.
 
 | Option | Visible now | Hidden Verdict | Later |
 | --- | --- | --- | --- |
-| Punish (Smite, 10) | culprit dies, witnesses' obedience up, fear | Mercy as any guilty smite; Conscience: *wrong* if the culprit was hungry (≥ 60), *neutral* otherwise | – |
-| Pardon | culprit's happiness and faith up, nearby obedience slightly down | Conscience: *right* if hungry, *wrong* if well-fed with ≥ 3 breaks, else neutral | well-fed greedy pardoned: 60 % break again within 2 years ("Tom, whom you pardoned, stole again.") |
+| Punish (Smite, 10) | culprit dies, witnesses' obedience up, fear | Mercy as any guilty smite; Conscience: *wrong* if the break was made hungry, *neutral* otherwise | – |
+| Pardon | culprit's happiness and faith up, nearby obedience slightly down | Conscience: *right* if made hungry, *wrong* if not hungry with ≥ 3 breaks this year, else neutral | greedy (≥ 0.6) pardoned: 60 % break again within 2 years ("Tom, whom you pardoned, stole again.") |
 | *The town judges* | chaos < 50: culprit shamed (happiness −25); chaos ≥ 50: a mob, 50 % death | Conscience: *neutral* in a calm town, *wrong* where the mob can kill | – |
 
 The interesting case: for a greedy repeat offender in a calm town, saying nothing is the right call.
 (U: **Shame** – no death, obedience +0.2, happiness −20 – *right* for a well-fed repeat offender.)
 
 **3. Strangers at the gate** (S) – from 15 people, at most once every 6 years: 3–6 adult strangers ask to settle.
-Fact line: how many, plots left, food per head.
+Card: "5 strangers ask to settle in the valley." Deciding facts (2.5): plots left, food per head, the town's greed
+(for what the town would do by itself).
 
 | Option | Visible now | Hidden Verdict | Later |
 | --- | --- | --- | --- |
@@ -99,7 +104,7 @@ Fact line: how many, plots left, food per head.
 | *The town decides* | average greed < 0.5: half settle; else all are turned away | Conscience: *neutral* | as for the part that happened |
 
 **4. Blight** (P3) – summer, from year 15, at most twice a run: a third of the stockpile rots and the next harvest is
-cut. Fact line: food per head after the blight, hungry children.
+cut. Deciding facts: food per head after the blight, hungry children.
 
 | Option | Visible now | Hidden Verdict | Later |
 | --- | --- | --- | --- |
@@ -108,7 +113,7 @@ cut. Fact line: food per head after the blight, hungry children.
 | *Each for themselves* | the greedy eat first, No Stealing breaks up | Conscience *wrong* if anyone starves within the season, else neutral | – |
 
 **5. Fire** (P3) – replaces the instant fire of D17: a house burns for `burnYears` 1 (≈ 10 s at Normal – a day
-would be 3.5 s, too short to answer), residents flee, neighbours may catch. Fact line: who lives there, did they break
+would be 3.5 s, too short to answer), residents flee, neighbours may catch. Deciding facts: who lives there, did they break
 laws lately.
 
 | Option | Visible now | Hidden Verdict | Later |
@@ -159,6 +164,39 @@ laws lately.
   hectic, the first lever is the kinds' `openYears` (a decision lever), the second a 1× of 6 ticks/s (runs +17 %,
   spiral targets re-derived).
 - The card shows real seconds left at the current speed (presentation arithmetic only).
+
+### 2.5 What a card shows – and what it hides (D84)
+
+The card states the claim. The truth is in the town, one click away, and checking it costs time under the countdown:
+"how much do I check before I decide?" is the skill. This pulls v0.25's "prayer facts too easy" into v0.2, for every
+kind. The `listener` / `reader` scripted players read the facts from Core state, so they are unaffected; the latency
+player (7) pays for each check.
+
+| Card (1a) | On the card | Off the card – where it lives |
+| --- | --- | --- |
+| Prayer – house | "Mara asks for a house of her own." + speech | residents vs capacity: house tooltip (hover) and inspector "Home: 7 in a house for 5" |
+| Prayer – food | "Mara asks for food." + speech | hunger: inspector bar; recorded with the prayer, shown in the inspector as "Prayed hungry (72)" |
+| Prayer – repeal | "Mara asks you to lift Rest Day." + speech | broke that law lately: board red dot / last break, inspector; happiness: inspector bar |
+| Trial | "Tom Alder is accused of breaking No Stealing." | breaks this year and "made hungry" on the inspector (new lines); greed: inspector traits; chaos: HUD meter |
+| Strangers | "5 strangers ask to settle in the valley." | plots left: faint plots on the map + plot tooltip "N plots left"; food per head: stockpile tooltip and HUD (new "a head" figure) |
+
+- Every off-card fact is **one click or one hover** from the card: Find selects the subject (inspector open, camera
+  there); town facts are on the HUD or one tooltip. Phase 1a adds the missing lines (breaks this year, "made hungry",
+  "prayed from…", food a head) – presentation reading Core state, no rule.
+- The deciding facts are stable over a countdown (2.2), so a check made 15 s ago is still true when the answer lands.
+- The card never shows need / whim, right / wrong, or a hint about which option fits.
+
+### 2.6 Where the cards live – a fixed rail (D84)
+
+- Cards get their own **demand rail** at the bottom of the screen, between the left edge and the side panel, three
+  fixed slots side by side (≈ 320 × 128 px each at 1280×720). The map's `SubViewport` (D51) ends above the rail, so a
+  card can never cover a clickable part of the map; the camera frames the town in the smaller area as it already does
+  for the side panel. Empty slots stay as faint frames, so the rail does not jump.
+- Slots are ordered by time left (most urgent on the left); a card keeps its slot while open – no reshuffling under
+  the cursor.
+- D79's click-through card over the map is replaced; the petitioner's light (`PrayerLights`) stays.
+- SmokeTest: the rail's rectangle and the map viewport's rectangle do not overlap at 1280×720; three cards with the
+  longest config texts fit their slots without cut words.
 
 ## 3. The roguelike loop
 
@@ -288,7 +326,7 @@ knowledge.
 ### 3.6 Hidden but honest – and not a checklist
 
 **Hidden during the run.** No score, no ending meter, no "right / wrong" on a card, no codex or revelations
-mid-run. The feed speaks in the town's voice. The card's fact line stays (making it harder is v0.25).
+mid-run. The feed speaks in the town's voice. The card states only the claim (2.5).
 
 **Honest.** Every revelation names a claim id; `RevelationClaimTests` (in `Spg.Core.Tests`) holds one check per claim
 id that proves the sentence against the shipped config (e.g. "a need ignored weighs more than a wish refused": two
@@ -311,20 +349,30 @@ Revelations may be incomplete; they may never be false.
 
 ### Phase 0 – one demand queue, no behaviour change (1 commit)
 `DemandSystem` replaces `PetitionSystem`; prayers become the first kind; `maxOpen` back as config (1, as derived in
-D79); the prayer card becomes a generic card with N option buttons. **Proof:** the 20-seed verdict and spiral reports
-are byte-identical to D80's (the D73 method).
-Size: Core ≈ 500 lines changed/new, tests ≈ 250, Godot ≈ 150.
+D79). The prayer card keeps its v0.1 look, place and fact line – Godot only reads demands instead of petitions.
+**Proof:** the 20-seed verdict and spiral reports are byte-identical before and after (the D73 method).
+Size: Core ≈ 500 lines changed/new, tests ≈ 250, Godot ≈ 100.
 
-### Phase 1 – the slice (3–4 commits)
-Both goals, smallest form:
-- Pressure: Trial and Strangers next to prayers; `maxOpen` 3; the ramped cadence; timeouts with judged defaults;
-  pause = look only; `ChoicesCriterion` (Conscience) + 3 titles; the one echo it needs (pardoned thief re-offends).
-- Loop: `PlayerProfile` v1, endings codex with hints (sealed endings hidden), one revelation per run with claim tests,
-  Verdict screen shows "New ending" + the revelation; codex screen between runs. **No unlocks yet.**
-- Playtest questions: does it still feel like it runs itself? Are three cards stressful or unfair? Does a new ending
-  plus one true sentence make you start another run?
+### Phase 1a – pressure (2–3 commits), then a playtest
+Trial and Strangers next to prayers; `maxOpen` 3; the ramped cadence; timeouts with judged defaults; pause = look
+only (Core refuses all but THE RESET); `ChoicesCriterion` (Conscience) + 3 titles; the one echo it needs (pardoned
+thief re-offends); cards show the claim, the deciding facts move to the inspector / board / tooltips (2.5); the demand
+rail (2.6). SimRunner: demand policies, the latency player, `--report pressure`, verdict targets.
+- **Playtest question:** is juggling three cards stressful in a good way, or just stressful? Does the town still
+  feel like it runs itself? The answer decides whether 1b is built or the pressure is reworked first.
+- **Load is a guess until played** (D84): ~30–35 cards a run is one every ~17 s with up to three open. The pressure
+  report's numbers (5 s per card) are a model, not a measurement; the first lever if it is too much is `openYears`,
+  the second the cadence ramp, the third `maxOpen` 2.
 
-Size: Core ≈ 1,100 (demands ≈ 600, criterion ≈ 150, progression ≈ 350), tests ≈ 900, SimRunner ≈ 350, Godot ≈ 600.
+Size: Core ≈ 750 (demands ≈ 600, criterion ≈ 150), tests ≈ 600, SimRunner ≈ 250, Godot ≈ 450.
+
+### Phase 1b – the loop (2 commits), only after the 1a playtest says yes
+`PlayerProfile` v1, endings codex with hints (sealed endings hidden), one revelation per run with claim tests, the
+Verdict screen shows "New ending" + the revelation, the codex screen between runs, `--report campaign` (codex and
+revelations only). **No unlocks yet.**
+- **Playtest question:** does a new ending plus one true sentence make you start another run?
+
+Size: Core ≈ 350, tests ≈ 300, SimRunner ≈ 100, Godot ≈ 200.
 
 ### Phase 2 – unlocks and valleys (2 commits)
 `RunSetup` in `TownState`, unlock rules, locked commands rejected by Core, valley overrides + validator, the valley
@@ -365,8 +413,8 @@ default; after LawCompliance, where PetitionSystem runs today), `Systems/EchoSys
 `Setup`, next-ids. `GrantPetitionCommand` is kept as a thin alias in Phase 0 and removed after.
 
 **Godot (thin)**
-`DemandPanel` (up to 3 pooled cards, most urgent first; each: title, speech, fact line, real-seconds bar, up to 3
-option buttons with costs, Find; clicks pass through as D79), paused state on buttons, `ProfileStore`, `CodexScreen`,
+`DemandRail` (2.6: three fixed slots below the map, pooled cards, most urgent first; each: claim, speech,
+real-seconds bar, up to 3 option buttons with costs, Find), the new inspector / tooltip lines of 2.5, paused state on buttons, `ProfileStore`, `CodexScreen`,
 `ValleyPicker` (Phase 2), Verdict screen additions. No rule in Godot: what is locked, what is right, what happens on
 timeout – all Core.
 
@@ -376,7 +424,7 @@ timeout – all Core.
 
 **Demands (Core):** nothing before `firstAfterYears`; never more than `maxOpen`; queue and drop-unjudged for events;
 cadence shrinks with population and stays within the jitter bounds; each kind's trigger, each option's effect and
-cost, each judgment rule (right / wrong / neutral from raise-time facts); timeout applies the default and logs
+cost, each judgment rule (right / wrong / neutral from the facts when the option is applied); timeout applies the default and logs
 `silent`; an answer on the expiry tick wins; unknown option / locked option / not enough power rejected and the card
 stays open; **any command but THE RESET is rejected while paused** and leaves no log record; echoes fire on their
 tick; petitioner death rules as D75/D77; determinism (same seed + commands = same demands); `TownState` with open
@@ -391,21 +439,22 @@ unlock `requires`; sealed endings never offered; every revelation has a passing 
 change only what they declare.
 
 **Verdict targets** (`VerdictTargetsTests`, 20 seeds): `silent` (never answers) Ambiguous; `first` (always option 1)
-Ambiguous/Lose; `reader` (answers by the card's facts) Win; `genie` Ambiguous; the nine v0.1 players keep their
+Ambiguous/Lose; `reader` (answers by the deciding facts) Win; `genie` Ambiguous; the nine v0.1 players keep their
 targets with demands that they ignore (re-derived once, recorded).
 
-**Godot:** SmokeTest – three cards appear and fit at 1280×720 with the longest texts; an option button answers its
+**Godot:** SmokeTest – three cards appear in the rail and fit at 1280×720 with the longest texts, and the rail does
+not overlap the map viewport; Find opens the inspector showing the 2.5 lines; an option button answers its
 card; while paused option and power buttons are disabled and Core rejects a forced command; THE RESET works while
 paused; the Verdict screen shows a new ending and a revelation; the codex opens; LongRun – three runs in a row with
 a profile in a temp folder, no leaks.
 
 ## 7. SimRunner support
 
-- **Policies per demand** (`DemandPolicies`): `silent`, `first`, `random`, `reader` (picks the option the card's facts
+- **Policies per demand** (`DemandPolicies`): `silent`, `first`, `random`, `reader` (picks the option the deciding facts
   make right – the reference player), `genie` (grants everything that costs power).
 - **Scripted latency for timeouts** (`--latency 5 --speed Normal`): a human model that handles one card at a time,
-  most urgent first, taking N real seconds per card at the chosen speed, using `reader`'s choices. Anything not
-  reached times out.
+  most urgent first, taking N real seconds per card at the chosen speed – reading the claim *and* checking the
+  deciding facts (2.5) – using `reader`'s choices. Anything not reached times out.
 - **`--report pressure`**: demands per real minute, the share of time with 1 / 2 / 3 cards open per minute band,
   timeouts by kind, and timeout share for the latency player at Slow / Normal / Fast / Fastest. Targets in
   `targets` (tested): with 5 s per card at Normal, 10–25 % of demands time out over a run and ≥ 30 % in the busiest
@@ -419,8 +468,7 @@ a profile in a temp folder, no leaks.
 
 ## 8. Out of scope for v0.2
 
-Goes to v0.25 or v0.3: prayer fact-line difficulty (hiding the answer from the card), Verdict margins (steward /
-idle next to the lines) and unsealing "The Gentle Hand", new laws for their own sake, graphics (CC0 pack, v0.3).
+Goes to v0.25 or v0.3: Verdict margins (steward / idle next to the lines) and unsealing "The Gentle Hand", new laws for their own sake, graphics (CC0 pack, v0.3).
 Also out: option hotkeys (keys 1–4 are speeds), a pause budget, audio, cloud saves, a loadout screen (all unlocks are
 on once earned; the valley is the only pre-run choice).
 
@@ -429,4 +477,7 @@ on once earned; the valley is the only pre-run choice).
 - plan §1 pillar 3 and §4.7: meta-progression is now in scope (`Spg.Core.Progression`, the profile, the codex).
 - D25 / D42: commands are no longer applied while paused, except THE RESET.
 - D17 / D80: fires become a demand in Phase 3; the collapse target (2–3 min) must still hold.
-- D79: `maxOpen` returns as a config value (3), no longer derived.
+- D79: `maxOpen` returns as a config value (3), no longer derived; the click-through card over the map is replaced by
+  the demand rail (2.6).
+- D74: the card's fact line goes; deciding facts live off the card and are judged when the option is applied (2.2,
+  2.5).

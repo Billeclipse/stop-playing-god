@@ -1339,3 +1339,27 @@ ALL PLAYERS ON TARGET
   judged by context instead); folding prayers into Conscience (would re-balance Listening's D77 numbers for no gain);
   a pre-run loadout of unlocks (more UI; every earned unlock is simply on, only the valley is chosen); revealing
   criterion weights or scores between runs (turns the hidden Verdict into a checklist).
+
+### D84. v0.2 design approved with three changes: Phase 1 split, claim-only cards, a fixed card rail
+- **Decision:** the project owner approved D83 with these changes, now in `docs/design-v0.2.md`:
+  1. **Phase 1 is split.** 1a = demand queue + Trial + Strangers + pause rule + Conscience (+ claim-only cards and the
+     rail); 1b = profile + codex + revelations, built only after a 1a playtest says the pressure is fun (§4).
+  2. **Cards show the claim, not the deciding facts** ("Tom Alder is accused of breaking No Stealing."). The facts
+     that make an option right or wrong live one click or hover away (inspector, board, HUD, tooltips); §2.5 lists
+     what each 1a card shows and hides. Because checking now takes time, the facts a judgment uses must not drift
+     during a countdown: judgments are computed **when the option is applied** (answer or timeout) from stable facts
+     – traits, counts for the year, and conditions recorded with the event ("stole while hungry", "prayed from a house
+     of 7"). This reverses D74's "the card's fact line is the rule" and pulls the v0.25 item "prayer facts too easy"
+     into v0.2, for every kind.
+  3. **Cards have a fixed screen area**: a demand rail of three slots below the map; the map viewport ends above it,
+     so a card never covers a clickable part of the map at 1280×720 (§2.6). Replaces D79's click-through card.
+  - Also recorded: the ~30–35 cards a run (one every ~17 s, up to three open) and the 5-s-per-card report are a model
+    until played; the levers, in order, are `openYears`, the cadence ramp, `maxOpen` 2.
+- **Reason:** review of D83 – the slice as written was ~2,000 lines before anything could be played, and "is the
+  pressure fun?" is the riskiest question; the loop only matters if the answer is yes. A fact line on the card turns
+  each card into read-and-click (the v0.1 prayer problem), which removes exactly the pressure v0.2 is for. The prayer
+  card already covered houses (D75 q10, D79).
+- **Alternatives:** keep the fact line and only hide need/whim (still read-and-click); judge on raise-time facts with
+  hidden facts (a fact checked 15 s later may no longer match – the player would be judged on something they could not
+  see); cards in the side panel (no free height at 720 px, D79); a left-hand rail (narrows the map more than a bottom
+  strip and collides with the villager board).
