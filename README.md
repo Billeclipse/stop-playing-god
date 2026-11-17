@@ -147,6 +147,16 @@ Or run everything at once: `tools/verify.sh`. If Godot isn't on PATH (e.g. Git B
 console binary: `GODOT="/c/Program Files/Godot/Godot_v4.7.2-stable_mono_win64_console.exe" tools/verify.sh`. Without
 Godot the script runs the dotnet checks only and ends with `PARTIAL: Godot checks skipped`.
 
+Release builds: `godot/export_presets.cfg` has a Windows x64 and a Linux x86_64 preset (test scenes left out, output
+in the git-ignored `builds/`). Install Godot 4.7.2's .NET export templates once (editor: Editor → Manage Export
+Templates), then:
+```bash
+godot --headless --path godot --export-release "Windows Desktop" ../builds/windows/StopPlayingGod.exe
+godot --headless --path godot --export-release "Linux" ../builds/linux/StopPlayingGod.x86_64
+```
+Ship the whole output folder: the `data_…` folder next to the executable holds the .NET runtime and the game's code.
+On Windows the export may not exit after printing `savepack` DONE; the files are complete by then (D82).
+
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
 ```bash
 godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12]

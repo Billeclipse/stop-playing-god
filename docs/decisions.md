@@ -1286,3 +1286,21 @@ ALL PLAYERS ON TARGET
   them with the helper (same seed and flags) or delete them.
 - **Alternatives:** attach them to the GitHub release only (README images would need links to a private release's
   assets, which do not render for everyone); host them elsewhere (an external service – ruled out by the plan).
+
+### D82. Export presets for Windows and Linux are part of the project
+- **Decision:** `godot/export_presets.cfg` holds two presets, "Windows Desktop" (x86_64) and "Linux" (x86_64): release
+  builds, the `.pck` embedded in the executable, `Tests/*` left out, output under the git-ignored `builds/`. Windows
+  resources are not modified (`application/modify_resources=false`), so no rcedit or signing tool is needed.
+- **Reason:** the v0.1-prototype release now carries Windows and Linux downloads. With the presets in the repository,
+  the next release is built the same way: install Godot 4.7.2's .NET export templates once, then two commands
+  (README, "Release builds").
+- **How v0.1's builds were made and checked:** the official `Godot_v4.7.2-stable_mono_export_templates.tpz`
+  (SHA-512 checked against Godot's published list) was installed, both presets exported from the tagged commit
+  `3548b2e`, and each build packed with a short README.txt (zip for Windows, tar.gz for Linux so the binary keeps its
+  executable bit). The Windows build ran 600 frames in a real window, from the export folder and again from the
+  extracted zip, and quit with exit code 0 and no errors in its log. The Linux build was not run (no Linux machine).
+- **Known rough edge:** on Windows the headless export finishes (`dotnet_publish_project` and `savepack` both DONE)
+  but the Godot process then does not exit. The files are complete by then; the process was stopped after the
+  DONE line. Not investigated further.
+- **Alternatives:** keep the presets out of the repository (every release re-creates them by hand); export from CI
+  (no CI here, and the plan rules out external services).
