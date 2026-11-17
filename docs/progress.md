@@ -944,6 +944,19 @@ ALL PLAYERS ON TARGET
   `StopPlayingGod-v0.1-prototype-linux-x86_64.tar.gz` (not run), exported from the tag with Godot's official .NET
   export templates. The export presets are now in `godot/export_presets.cfg`.
 
+## v0.2 Phase 0 – the demand queue (2026-11-17)
+- **Design:** `docs/design-v0.2.md` – demands with countdowns plus the roguelike loop (D83), approved with three
+  changes (D84): Phase 1 split into 1a (pressure) and 1b (loop, after a 1a playtest); cards show the claim while the
+  deciding facts live in the inspector / board / tooltips; a fixed three-slot demand rail below the map.
+- **Phase 0 (D85):** `Demand` + `DemandQueue` in Core (`TownState.Demands`); `Petition` is the first kind of demand.
+  `PetitionSystem`, `GrantPetitionCommand`, the SimRunner players and the Godot scripts use the queue.
+  `TownState.Petitions` / `NextPetitionId` are gone. 338 tests (5 new for the queue).
+- **No behaviour change, proven:** the 20-seed verdict report and the four 70-year spiral reports are
+  byte-identical before and after; the seed-42 table differs only in its "simulated in 0.2s / 0.3s" line.
+- **Next – Phase 1a:** first the §4 Phase 0 items D85 left out (`DemandSystem`, `maxOpen` config, `demands.json`,
+  `AnswerDemandCommand`, `Demand*` events), then Trial, Strangers, the pause rule, Conscience, claim-only cards and
+  the demand rail.
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but

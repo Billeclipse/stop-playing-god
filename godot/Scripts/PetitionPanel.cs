@@ -113,12 +113,19 @@ public sealed partial class PetitionPanel : VBoxContainer
     public void Refresh(Simulation sim)
     {
         var state = sim.State;
-        var open = state.Petitions;
+        var open = state.Demands.Open;
         var showing = !state.RunEnded && !state.TownLost;
+        var next = 0;
         for (var i = 0; i < _cards.Length; i++)
         {
             var card = _cards[i];
-            if (!showing || i >= open.Count)
+            Petition? prayer = null;
+            while (showing && prayer is null && next < open.Count)
+            {
+                prayer = open[next++] as Petition;
+            }
+
+            if (prayer is null)
             {
                 if (card.Root.Visible)
                 {
@@ -129,7 +136,6 @@ public sealed partial class PetitionPanel : VBoxContainer
                 continue;
             }
 
-            var prayer = open[i];
             if (card.PetitionId != prayer.Id)
             {
                 card.Bind(prayer);

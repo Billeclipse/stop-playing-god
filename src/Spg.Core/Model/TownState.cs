@@ -83,13 +83,11 @@ public sealed class TownState
     /// <summary>Ticks spent lost so far – the "suffering" the Verdict counts, and the clock of the collapse.</summary>
     public long LostTicks { get; set; }
 
-    /// <summary>Prayers waiting for an answer, oldest first.</summary>
-    public List<Petition> Petitions { get; set; } = new();
+    /// <summary>Everything the town waits on its god for – prayers and, later, other kinds of demand – oldest first.</summary>
+    public DemandQueue Demands { get; set; } = new();
 
     /// <summary>Tick at which the next prayer is due (null until the first tick schedules it).</summary>
     public long? NextPetitionTick { get; set; }
-
-    public int NextPetitionId { get; set; } = 1;
 
     /// <summary>Full state of the run's random generator after the last tick (see <see cref="Randomness.IStatefulRandom"/>).</summary>
     public ulong RngState { get; set; }

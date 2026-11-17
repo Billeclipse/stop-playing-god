@@ -88,16 +88,16 @@ public sealed class SaveLoadTests
         var sim = new Simulation(TestConfig.Default, 23);
         sim.Run(sim.Clock.TicksPerYear * 14);
         var json = System.Text.Json.Nodes.JsonNode.Parse(TownStateSerializer.Serialize(sim.State))!.AsObject();
-        Assert.True(json.Remove("petitions") & json.Remove("nextPetitionTick") & json.Remove("nextPetitionId"));
+        Assert.True(json.Remove("demands") & json.Remove("nextPetitionTick"));
 
         var resumed = Simulation.Restore(TestConfig.Default, TownStateSerializer.Deserialize(json.ToJsonString()));
-        Assert.Empty(resumed.State.Petitions);
+        Assert.Equal(0, resumed.State.Demands.Count);
         Assert.Null(resumed.State.NextPetitionTick);
         var raised = 0;
         resumed.Events.Subscribe<Spg.Core.Events.PetitionRaised>(_ => raised++);
         resumed.Run(resumed.Clock.TicksPerYear * 10);
         Assert.True(raised > 0, "an old save past the first prayer year never raised a prayer");
-        Assert.All(resumed.State.Petitions, p => Assert.True(p.Id >= 1));
+        Assert.All(resumed.State.Demands.Open, p => Assert.True(p.Id >= 1));
     }
 
     [Fact]

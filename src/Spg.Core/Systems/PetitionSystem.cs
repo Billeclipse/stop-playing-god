@@ -87,11 +87,10 @@ public sealed class PetitionSystem : ISimulationSystem
     /// </summary>
     internal static void RefuseSmitten(SimContext ctx, Villager petitioner)
     {
-        var open = ctx.State.Petitions;
+        var open = ctx.State.Demands.Open;
         for (var i = open.Count - 1; i >= 0; i--)
         {
-            var p = open[i];
-            if (p.VillagerId != petitioner.Id)
+            if (open[i] is not Petition p || p.VillagerId != petitioner.Id)
             {
                 continue;
             }
@@ -112,15 +111,7 @@ public sealed class PetitionSystem : ISimulationSystem
     /// </summary>
     internal static void CloseUnanswered(SimContext ctx)
     {
-        var open = ctx.State.Petitions;
-        if (open.Count == 0)
-        {
-            return;
-        }
-
-        var closing = open.ToList();
-        open.Clear();
-        foreach (var p in closing)
+        foreach (var p in ctx.State.Demands.TakeAll<Petition>())
         {
             if (p.Deserved && ctx.FindVillager(p.VillagerId) is { } petitioner && !CannotBeAnswered(ctx, p))
             {
@@ -133,10 +124,14 @@ public sealed class PetitionSystem : ISimulationSystem
     /// <summary>Drops prayers that can no longer be answered (unjudged) and lets the overdue ones lapse.</summary>
     private static void CloseOld(SimContext ctx, PetitionsConfig cfg)
     {
-        var open = ctx.State.Petitions;
+        var open = ctx.State.Demands.Open;
         for (var i = 0; i < open.Count; i++)
         {
-            var p = open[i];
+            if (open[i] is not Petition p)
+            {
+                continue;
+            }
+
             var petitioner = ctx.FindVillager(p.VillagerId);
             var moot = petitioner is null || CannotBeAnswered(ctx, p);
             if (!moot && ctx.Tick < p.ExpiresTick)
@@ -180,13 +175,13 @@ public sealed class PetitionSystem : ISimulationSystem
             whims[k] = new List<Villager>();
         }
 
-        var laws = state.ActiveLaws.Where(law => !state.Petitions.Any(p => p.Law == law)).ToList();
-        var houseOpen = HasRoomForAHouse(ctx) && !state.Petitions.Any(p => p.Kind == PetitionKind.House);
+        var laws = state.ActiveLaws.Where(law => !state.Demands.Any<Petition>(p => p.Law == law)).ToList();
+        var houseOpen = HasRoomForAHouse(ctx) && !state.Demands.Any<Petition>(p => p.Kind == PetitionKind.House);
         var occupancy = houseOpen ? HouseChoice.Occupancy(state) : null;
         foreach (var v in state.Villagers)
         {
             // Children do not pray, nobody prays twice at once, and neither does someone the god struck down this tick.
-            if (v.Stage == LifeStage.Child || v.PendingDeath is not null || state.Petitions.Any(p => p.VillagerId == v.Id))
+            if (v.Stage == LifeStage.Child || v.PendingDeath is not null || state.Demands.Any<Petition>(p => p.VillagerId == v.Id))
             {
                 continue;
             }
@@ -272,7 +267,7 @@ public sealed class PetitionSystem : ISimulationSystem
 
         var kindConfig = cfg.Kind(kind);
         var texts = deserved ? kindConfig.Need : kindConfig.Whim;
-        var id = state.NextPetitionId++;
+        var id = state.Demands.TakeId();
         var petition = new Petition
         {
             Id = id,
@@ -287,7 +282,7 @@ public sealed class PetitionSystem : ISimulationSystem
             Speech = Text(ctx, texts.Speech[id % texts.Speech.Count], petitioner, law),
             Detail = Text(ctx, texts.Detail, petitioner, law),
         };
-        state.Petitions.Add(petition);
+        state.Demands.Add(petition);
         ctx.Publish(new PetitionRaised(ctx.Tick, id, kind, petitioner.Id, petition.Title, petition.Speech));
         return true;
     }

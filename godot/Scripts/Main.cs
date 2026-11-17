@@ -359,9 +359,9 @@ public sealed partial class Main : Node2D
         }
 
         var toScreen = _mapViewport.GetCanvasTransform();
-        foreach (var prayer in sim.State.Petitions)
+        foreach (var demand in sim.State.Demands.Open)
         {
-            if (_villagers.PositionOf(prayer.VillagerId) is { } feet)
+            if (demand is Petition prayer && _villagers.PositionOf(prayer.VillagerId) is { } feet)
             {
                 _prayerLights.Add(mapRect.Position + (toScreen * (feet + new Vector2(0, -TileSize * 0.62f))));
             }

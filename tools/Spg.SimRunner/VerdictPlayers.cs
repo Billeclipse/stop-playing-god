@@ -113,7 +113,7 @@ public static class VerdictPlayers
     private static void Listener(Simulation sim)
     {
         Steward(sim);
-        foreach (var prayer in sim.State.Petitions)
+        foreach (var prayer in sim.State.Demands.All<Petition>())
         {
             if (sim.State.DivinePower >= prayer.Cost && NewNeed(sim, prayer) is not null)
             {
@@ -129,7 +129,7 @@ public static class VerdictPlayers
     private static void Silencer(Simulation sim)
     {
         Steward(sim);
-        foreach (var prayer in sim.State.Petitions)
+        foreach (var prayer in sim.State.Demands.All<Petition>())
         {
             if (sim.State.DivinePower >= sim.Config.DivinePower.SmiteCost && NewNeed(sim, prayer) is { } who)
             {
@@ -159,7 +159,7 @@ public static class VerdictPlayers
     private static void Genie(Simulation sim)
     {
         Steward(sim);
-        if (sim.PendingCommands == 0 && sim.State.Petitions.FirstOrDefault(p => sim.State.DivinePower >= p.Cost) is { } prayer)
+        if (sim.PendingCommands == 0 && sim.State.Demands.All<Petition>().FirstOrDefault(p => sim.State.DivinePower >= p.Cost) is { } prayer)
         {
             sim.Enqueue(new GrantPetitionCommand(prayer.Id));
         }

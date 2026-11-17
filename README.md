@@ -4,6 +4,10 @@ Proof of concept: a god sim where the town always spirals out of control – and
 whether you were a good god. See [`docs/plan.md`](docs/plan.md) for the full design and
 [`docs/progress.md`](docs/progress.md) for status. Latest release: **v0.1-prototype**.
 
+**Next: v0.2 – pressure and the roguelike loop** ([`docs/design-v0.2.md`](docs/design-v0.2.md)). Everything the
+town asks of its god – prayers now; trials and strangers in Phase 1a – goes through one demand queue. Phase 0 is
+done: prayers live in the queue, with no change in play.
+
 ## Screenshots
 All from seed 42 at 1280×720, taken with the screenshot helper (see the end of this file).
 

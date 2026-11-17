@@ -65,7 +65,7 @@ public sealed partial class Screenshot : Node
                 return;
             }
 
-            if (_prayer && (sim.State.Petitions.Count == 0 || (_hour >= 0 && sim.Clock.HourOfDay(sim.State.Tick) != _hour)) && !sim.State.TownLost)
+            if (_prayer && (sim.State.Demands.Count == 0 || (_hour >= 0 && sim.Clock.HourOfDay(sim.State.Tick) != _hour)) && !sim.State.TownLost)
             {
                 _main.TurboTicksPerFrame = 1;
                 return;

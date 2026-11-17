@@ -186,7 +186,7 @@ public sealed partial class SmokeTest : Node
                 break;
 
             case Phase.WaitingForPrayer:
-                if (sim.State.Petitions.Count == 0)
+                if (sim.State.Demands.All<Petition>().Count == 0)
                 {
                     return;
                 }
@@ -203,7 +203,7 @@ public sealed partial class SmokeTest : Node
                     return;
                 }
 
-                if (sim.State.Petitions.Count == 0)
+                if (sim.State.Demands.All<Petition>().Count == 0)
                 {
                     _main.TurboTicksPerFrame = PrayerTurbo;
                     _phase = Phase.WaitingForPrayer;
@@ -228,13 +228,13 @@ public sealed partial class SmokeTest : Node
                     return;
                 }
 
-                if (sim.State.Petitions.Any(p => p.Id == _grantedPrayer))
+                if (sim.State.Demands.All<Petition>().Any(p => p.Id == _grantedPrayer))
                 {
                     throw new InvalidOperationException("the granted prayer is still open");
                 }
 
                 // The card leaves with the next HUD refresh.
-                if (_main.Hud.Prayers.VisibleCards != sim.State.Petitions.Count)
+                if (_main.Hud.Prayers.VisibleCards != sim.State.Demands.All<Petition>().Count)
                 {
                     return;
                 }
@@ -255,7 +255,7 @@ public sealed partial class SmokeTest : Node
                 CheckPrayerCard(sim);
                 var cards = _main.Hud.Prayers;
                 Print($"{cards.VisibleCards} card(s) with the longest texts fit and show every word: \"{cards.CardTitle(0)}\" ({cards.CardRect(0).Size.X:0}×{cards.CardRect(0).Size.Y:0} px each, lowest edge at y {cards.CardRect(cards.VisibleCards - 1).End.Y:0}); issuing THE RESET");
-                sim.State.Petitions.RemoveAll(_longPrayers.Contains);
+                sim.State.Demands.Open.RemoveAll(d => d is Petition p && _longPrayers.Contains(p));
                 _main.SetSpeed(_speedBeforeLongPrayers);
                 _main.TurboTicksPerFrame = 1;
                 _main.UseReset();
@@ -305,7 +305,7 @@ public sealed partial class SmokeTest : Node
     private void CheckPrayerCard(Spg.Core.Simulation sim)
     {
         var prayers = _main.Hud.Prayers;
-        var open = sim.State.Petitions;
+        var open = sim.State.Demands.All<Petition>();
         if (prayers.VisibleCards != open.Count)
         {
             throw new InvalidOperationException($"{open.Count} open prayers but {prayers.VisibleCards} cards");
@@ -367,7 +367,7 @@ public sealed partial class SmokeTest : Node
     /// </summary>
     private void CheckFindAndLight(Spg.Core.Simulation sim)
     {
-        var petitioner = sim.State.Petitions[0].VillagerId;
+        var petitioner = sim.State.Demands.All<Petition>()[0].VillagerId;
         _main.Villagers.Select(null);
         _main.Hud.Prayers.PressFind(0);
         if (_main.Villagers.SelectedId != petitioner)
@@ -376,9 +376,9 @@ public sealed partial class SmokeTest : Node
         }
 
         var lights = _main.PrayerLights;
-        if (!_main.Villagers.IsPraying(petitioner) || lights.Count != sim.State.Petitions.Count)
+        if (!_main.Villagers.IsPraying(petitioner) || lights.Count != sim.State.Demands.All<Petition>().Count)
         {
-            throw new InvalidOperationException($"villager {petitioner} prays but there {(lights.Count == 1 ? "is 1 light" : $"are {lights.Count} lights")} for {sim.State.Petitions.Count} open prayer(s)");
+            throw new InvalidOperationException($"villager {petitioner} prays but there {(lights.Count == 1 ? "is 1 light" : $"are {lights.Count} lights")} for {sim.State.Demands.All<Petition>().Count} open prayer(s)");
         }
 
         // The lamp stands right over the petitioner: within a few radii of where they are on screen.
@@ -413,7 +413,7 @@ public sealed partial class SmokeTest : Node
         _speedBeforeLongPrayers = _main.Speed;
         _main.TurboTicksPerFrame = 0;
         _main.SetSpeed(0);
-        sim.State.Petitions.Clear();
+        sim.State.Demands.Open.Clear();
 
         var law = sim.Config.Laws.Definitions.OrderByDescending(d => d.Name.Length).First();
         var who = sim.State.Villagers.OrderByDescending(v => v.FullName.Length).First();
@@ -440,7 +440,7 @@ public sealed partial class SmokeTest : Node
             });
         }
 
-        sim.State.Petitions.AddRange(_longPrayers);
+        sim.State.Demands.Open.AddRange(_longPrayers);
     }
 
     /// <summary>The top bar must fit the base 1280×720 viewport (1920×1080 scales the same layout up).</summary>

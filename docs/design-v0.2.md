@@ -352,6 +352,9 @@ Revelations may be incomplete; they may never be false.
 D79). The prayer card keeps its v0.1 look, place and fact line – Godot only reads demands instead of petitions.
 **Proof:** the 20-seed verdict and spiral reports are byte-identical before and after (the D73 method).
 Size: Core ≈ 500 lines changed/new, tests ≈ 250, Godot ≈ 100.
+**As built (D85):** the queue only – `Demand`, `DemandQueue`, `TownState.Demands`, `Petition` as the first kind;
+reports byte-identical. `DemandSystem`, `maxOpen` config, `demands.json`, `AnswerDemandCommand` and the `Demand*`
+events open Phase 1a.
 
 ### Phase 1a – pressure (2–3 commits), then a playtest
 Trial and Strangers next to prayers; `maxOpen` 3; the ramped cadence; timeouts with judged defaults; pause = look

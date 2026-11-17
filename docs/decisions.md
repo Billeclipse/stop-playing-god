@@ -1363,3 +1363,33 @@ ALL PLAYERS ON TARGET
   hidden facts (a fact checked 15 s later may no longer match – the player would be judged on something they could not
   see); cards in the side panel (no free height at 720 px, D79); a left-hand rail (narrows the map more than a bottom
   strip and collides with the villager board).
+
+### D85. Phase 0: prayers live in a demand queue, with no behaviour change
+- **Decision:** Core gains `Model/Demand` (abstract: id, raised and expiry tick, title, speech; JSON-polymorphic
+  with `"$demand"`, `Petition` = `"prayer"`) and `Model/DemandQueue` (open demands oldest first, the shared id
+  counter, `Front`, `Find<T>`, `All<T>`, `Any<T>`, `TakeAll<T>`). `TownState.Demands` replaces `Petitions` and
+  `NextPetitionId`; `Petition` now derives from `Demand` and keeps its own facts (kind, petitioner, law, need/whim,
+  cost, detail). `NextPetitionTick` stays with prayers for now. `PetitionSystem`, `GrantPetitionCommand`, the
+  SimRunner players and the Godot scripts go through the queue; per-frame Godot code walks `Demands.Open` with a
+  type test instead of allocating a filtered list. The prayer card keeps its v0.1 look, place and fact line.
+- **Smaller than design-v0.2 §4 Phase 0, on purpose:** the queue and the data move are what can be proven
+  identical in one step. These §4/§5 items are **not** in Phase 0 and move to the start of Phase 1a:
+  `DemandSystem` replacing `PetitionSystem`, `maxOpen` back as config, `balance.json → petitions` moving into
+  `demands.json`, `AnswerDemandCommand` (with `GrantPetitionCommand` as its alias), the `Demand*` events, and the
+  options/default/subject fields of a demand. Each is re-proven with the same byte-identical reports where it
+  claims no behaviour change.
+- **Why it changes nothing:** with prayers the only kind, the queue holds exactly the old list in the same order,
+  ids come from the same counter sequence (so speech lines, which are picked by id, are the same), and no random
+  number is drawn in a different place.
+- **Proof (20 seeds, built before and after into separate folders, run with the same arguments):**
+  `--report verdict --seed 1 --seeds 20` and `--report spiral --seed 1 --seeds 20 --years 70` with `--laws none`,
+  `--laws all`, `--laws LimitOfChildren` and `--strategy meddle` are byte-identical (SHA-256 prefixes after:
+  verdict `57947a501303`, none `e6f9f03a2721`, all `f0fd24d6ace8`, LimitOfChildren `d08a67e1b681`, meddle
+  `9bcc462b44bd`). Every player and spiral row equals the D80 table. The `--seed 42 --years 40` table differs only
+  in its wall-clock line ("Simulated 2880 ticks in 0.2s" vs "0.3s").
+- **Saves:** a state JSON from v0.1 still loads, but its `petitions` key is ignored, so its open prayers are dropped
+  and demand ids restart at 1. No host stores a `TownState` (only `RunSummary`), so nothing real is lost; ids never
+  reach the Action log.
+- **Alternatives:** keep `List<Petition>` and add a parallel queue of references (two lists to keep in step); a
+  `Demand` record holding an optional `Petition` payload (every later kind would add another nullable field); the
+  whole §4 Phase 0 in one commit (config move + new system + new command at once – harder to prove identical).

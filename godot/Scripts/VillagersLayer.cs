@@ -59,9 +59,12 @@ public sealed partial class VillagersLayer : Node2D
     public void Sync(Simulation sim)
     {
         _praying.Clear();
-        foreach (var prayer in sim.State.Petitions)
+        foreach (var demand in sim.State.Demands.Open)
         {
-            _praying.Add(prayer.VillagerId);
+            if (demand is Petition prayer)
+            {
+                _praying.Add(prayer.VillagerId);
+            }
         }
 
         _alive.Clear();

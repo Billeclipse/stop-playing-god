@@ -15,7 +15,7 @@ public sealed record GrantPetitionCommand(int PetitionId) : ICommand
     public bool Apply(SimContext ctx)
     {
         var state = ctx.State;
-        var petition = state.Petitions.Find(p => p.Id == PetitionId);
+        var petition = state.Demands.Find<Petition>(PetitionId);
         var petitioner = petition is null ? null : ctx.FindVillager(petition.VillagerId);
         if (petition is null || petitioner is null)
         {
@@ -61,7 +61,7 @@ public sealed record GrantPetitionCommand(int PetitionId) : ICommand
         }
 
         var cfg = ctx.Config.Petitions;
-        state.Petitions.Remove(petition);
+        state.Demands.Remove(petition);
         PetitionSystem.TouchHousehold(ctx, petitioner, cfg.GrantedHappiness, cfg.GrantedFaith);
         var texts = petition.Deserved ? cfg.Kind(petition.Kind).Need : cfg.Kind(petition.Kind).Whim;
         ctx.Publish(new PetitionGranted(ctx.Tick, petition.Id, petition.Kind, petition.VillagerId, petition.Deserved,
