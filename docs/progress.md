@@ -935,6 +935,12 @@ ALL PLAYERS ON TARGET
 - **Final reports (20 seeds):** all nine scripted players on target; spiral medians 9.7 / 10.9 / 11.0 / 10.2 min,
   unchanged. Tables in D80.
 
+## After v0.1-prototype (2026-11-17)
+- PR #1 merged into `main` with a merge commit; annotated tag `v0.1-prototype` on it and a GitHub release for it.
+- **README screenshots (D81):** five gameplay shots of seed 42 in `docs/screenshots/` – a prayer, the villager board,
+  the full valley, the lost town, the Verdict. Committed images are documentation only; the game still draws
+  everything in code.
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but

@@ -2,7 +2,35 @@
 
 Proof of concept: a god sim where the town always spirals out of control – and you only learn *after* the run
 whether you were a good god. See [`docs/plan.md`](docs/plan.md) for the full design and
-[`docs/progress.md`](docs/progress.md) for status.
+[`docs/progress.md`](docs/progress.md) for status. Latest release: **v0.1-prototype**.
+
+## Screenshots
+All from seed 42 at 1280×720, taken with the screenshot helper (see the end of this file).
+
+**A prayer, mid-game (year 32).** Kaia asks for a feast; the card's one fact – hunger 40 of 100 – is all the god
+gets to tell a need from a whim. The light over the temple is Kaia.
+
+![A prayer card at the top right of the map, with a light over the petitioner](docs/screenshots/prayer.png)
+
+**The villager board (V) and the inspector (year 42).** Everyone in town, sorted by laws broken, with each one's
+mood; the selected villager's needs and traits on the right.
+
+![The villager board on the left and a villager's details in the right panel](docs/screenshots/board.png)
+
+**The valley is full (year 59).** Every plot is built on, houses are over capacity (the red counts), fires smoke and
+chaos is at 88.
+
+![A crowded town with chaos at 88 and smoke rising from burned houses](docs/screenshots/crowded.png)
+
+**The town is lost (year 65).** Only THE RESET is still heard. Left alone, a lost town tears itself apart within a
+few minutes.
+
+![The town-lost state: powers and laws greyed out, only THE RESET active](docs/screenshots/lost.png)
+
+**The Verdict.** Only after the run does the god learn how they were judged – here a steady lawgiver who let two
+real needs go unanswered.
+
+![The Verdict screen: Ambiguous, The Distracted Ear, with five reasons](docs/screenshots/verdict.png)
 
 ## Requirements
 - .NET 8 SDK
@@ -121,5 +149,5 @@ Godot the script runs the dotnet checks only and ends with `PARTIAL: Godot check
 
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
 ```bash
-godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--board] [--prayer]
+godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12]
 ```
