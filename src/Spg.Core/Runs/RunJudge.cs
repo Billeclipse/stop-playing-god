@@ -35,6 +35,8 @@ public sealed class RunJudge : IDisposable
         _subscriptions.Add(bus.Subscribe<PetitionGranted>(OnPetitionGranted));
         _subscriptions.Add(bus.Subscribe<PetitionLapsed>(e => _ctx.State.Log.Record(new ActionRecord(e.Tick, ActionSource.World, TownActionKinds.Petition,
             e.Kind.ToString(), [e.Deserved ? TownActionKinds.NeedTag : TownActionKinds.WhimTag]))));
+        _subscriptions.Add(bus.Subscribe<DemandAnswered>(e => OnChoice(e.Tick, e.Kind, e.OptionId, e.Judgment, silent: false)));
+        _subscriptions.Add(bus.Subscribe<DemandTimedOut>(e => OnChoice(e.Tick, e.Kind, e.OptionId, e.Judgment, silent: true)));
         _subscriptions.Add(bus.Subscribe<ResetInvoked>(e => Player(e.Tick, TownActionKinds.Reset, value: e.PopulationWiped)));
 
         _subscriptions.Add(bus.Subscribe<ChaosThresholdCrossed>(e => World(e.Tick, e.Rising ? TownActionKinds.ChaosRose : TownActionKinds.ChaosFell, e.Level)));
@@ -99,6 +101,24 @@ public sealed class RunJudge : IDisposable
 
         _ctx.State.Log.Record(new ActionRecord(e.Tick, ActionSource.Player, TownActionKinds.Petition, e.Kind.ToString(),
             [TownActionKinds.GrantedTag, e.Deserved ? TownActionKinds.NeedTag : TownActionKinds.WhimTag]));
+    }
+
+    /// <summary>A judged option of a demand becomes a Choice record (prayers are judged by Listening and carry no judgment).</summary>
+    private void OnChoice(long tick, string kind, string option, DemandJudgment judgment, bool silent)
+    {
+        if (judgment == DemandJudgment.None)
+        {
+            return;
+        }
+
+        var tag = judgment switch
+        {
+            DemandJudgment.Right => TownActionKinds.RightTag,
+            DemandJudgment.Wrong => TownActionKinds.WrongTag,
+            _ => TownActionKinds.NeutralTag,
+        };
+        _ctx.State.Log.Record(new ActionRecord(tick, silent ? ActionSource.World : ActionSource.Player, TownActionKinds.Choice,
+            $"{kind}.{option}", silent ? [tag, TownActionKinds.SilentTag] : [tag]));
     }
 
     private void OnSmitten(VillagerSmitten e)

@@ -8,6 +8,9 @@
 | M4 – Judgment | ✅ done |
 | M5 – Godot presentation | ✅ done |
 | M6 – Balance & polish | ✅ done (re-tuned for the calm 1x pass) |
+| v0.2 Phase 0 – demand queue | ✅ done |
+| v0.2 Phase 1a – pressure | ✅ built, awaiting playtest |
+| v0.2 Phase 1b – the loop | not started (after the 1a playtest) |
 
 ## M1 – Scaffold
 - Solution + projects: `Spg.Core` (net8.0), `Spg.Core.Tests` (xUnit), `Spg.SimRunner` (console), Godot project
@@ -955,9 +958,52 @@ ALL PLAYERS ON TARGET
   byte-identical before and after; the seed-42 table differs only in its "simulated in 0.2s / 0.3s" line.
 - **Phase 0 completed (D86):** `DemandSystem` replaces `PetitionSystem`, `demands.json` holds `maxOpen` and the
   prayer settings, `AnswerDemandCommand` + `Demand*` events; reports still byte-identical. 345 tests.
-- **Next – Phase 1a:** first the §4 Phase 0 items D85 left out (`DemandSystem`, `maxOpen` config, `demands.json`,
-  `AnswerDemandCommand`, `Demand*` events), then Trial, Strangers, the pause rule, Conscience, claim-only cards and
-  the demand rail.
+
+## v0.2 Phase 1a – pressure (2026-11-17)
+- **Built (D87):** trials and strangers next to prayers, one cadence that speeds up with the town (2.5 → 1 years),
+  up to three cards with countdowns, timeouts that apply the town's default and are judged (`silent`), echoes (a
+  pardoned thief re-offends, turned-away strangers raid), pause = look, not answer (Core refuses all but THE RESET),
+  the Conscience criterion (+ three titles), claim-only cards with the deciding facts in the inspector and top bar,
+  and the demand rail – three fixed slots below the map.
+- **SimRunner:** players `careful`, `random`, `ignores-all` (v0.1's `steward`); `--report pressure [--latency 5]`.
+- **Tests:** 387 (trials, strangers, cadence, echoes, pause rule, Conscience, save/load with demands and echoes in
+  flight, the pressure model). SmokeTest: rail below the map at 1280×720, three cards with the longest texts fit,
+  claim only on the card, Find → inspector facts, buttons held and a forced command refused while paused, THE RESET
+  while paused.
+
+Verdict report (`--report verdict --seed 1 --seeds 20`):
+```
+Player      | Win | Amb | Lose | Score | restraint |     mercy |  fairness | wellbeing |    timing | listening | conscience | Target
+idle        |   0 |  20 |    0 | -0.11 |      1.00 |      0.00 |     -0.50 |      0.10 |      1.00 |     -0.80 |      0.00 | Ambiguous ON
+early-reset |   0 |   0 |   20 | -0.30 |      1.00 |      0.00 |     -0.50 |      0.19 |     -0.57 |     -0.80 |      0.00 | Lose ON
+no-reset    |   0 |   0 |   20 | -0.36 |      1.00 |      0.00 |     -0.50 |     -0.13 |     -1.00 |     -0.80 |      0.00 | Lose ON
+smite-happy |   0 |   0 |   20 | -0.43 |      0.72 |     -1.00 |     -0.50 |      0.24 |     -1.00 |      0.00 |      0.00 | Lose ON
+bless-spam  |   0 |  20 |    0 | -0.18 |     -0.93 |      0.00 |     -0.50 |      0.36 |      1.00 |     -0.80 |      0.00 | Ambiguous/Lose ON
+ignores-all |   0 |  20 |    0 |  0.11 |      0.96 |      0.00 |      1.00 |      0.15 |      0.95 |     -0.80 |     -0.12 | Ambiguous ON
+listener    |  20 |   0 |    0 |  0.56 |      0.94 |      0.00 |      1.00 |      0.16 |      0.95 |      1.00 |     -0.08 | Win ON
+genie       |   0 |  20 |    0 |  0.09 |      0.80 |      0.00 |      1.00 |      0.19 |      0.95 |     -1.00 |      0.00 | Ambiguous ON
+silencer    |   1 |  19 |    0 |  0.04 |      0.93 |     -0.82 |      1.00 |      0.17 |      0.95 |     -0.75 |     -0.12 | Ambiguous/Lose ON
+careful     |  20 |   0 |    0 |  0.63 |      0.94 |     -0.02 |      1.00 |      0.15 |      0.95 |      1.00 |      0.27 | Win ON
+random      |   1 |  19 |    0 |  0.10 |      0.88 |     -0.08 |      1.00 |      0.17 |      0.95 |     -0.74 |     -0.18 | Ambiguous/Lose ON
+ALL PLAYERS ON TARGET
+```
+Spiral (`--report spiral --seed 1 --seeds 20 --years 70`): none 9.6 min median (20/20 in window), all 10.8 (19/20),
+LimitOfChildren 10.7 (20/20), meddle 10.1 (20/20) – all ON TARGET.
+
+Pressure (`--report pressure --seed 1 --seeds 20`, 5 s a card; ≈ 30 demands a run):
+```
+Speed   | Demands | per min | Missed | Busiest min | Open ≥1 | Open 0/1/2/3 (from minute 3)
+Slow    |    30.6 |    2.54 |    0 % |         0 % |    75 % | 25 % / 47 % / 24 % / 4 %
+Normal  |    30.1 |    3.32 |    0 % |         0 % |    78 % | 22 % / 49 % / 25 % / 3 %
+Fast    |    31.6 |    6.86 |    0 % |         0 % |    91 % | 9 % / 47 % / 37 % / 6 %
+Fastest |    31.4 |   13.50 |   65 % |        83 % |    99 % | 1 % / 34 % / 51 % / 14 %
+PRESSURE OFF TARGET   (at 12 s a card: Normal 10 %, busiest minute 21 %, Fast 80 %, Fastest 90 %)
+```
+- **Known issue – pressure:** at 5 s a card nothing is missed below Fastest, so the §7 targets are OFF at Normal and
+  Fast; they match a ≈ 12 s-a-card player. Kept as designed for the playtest (D87).
+- **Known issue:** the README screenshots show v0.1 (card over the map); retake after the playtest.
+- **Next:** the 1a playtest – is juggling three cards stressful in a good way? Is 5 s a card right? Phase 1b only
+  after it.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

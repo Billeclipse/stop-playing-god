@@ -29,8 +29,7 @@ public sealed partial class SmokeTest : Node
     private bool _legendWasExpanded;
     private int _prayerFrame;
     private int _grantedPrayer;
-    private double _speedBeforeLongPrayers;
-    private readonly List<Petition> _longPrayers = new();
+    private readonly List<Demand> _longDemands = new();
 
     private enum Phase
     {
@@ -43,7 +42,8 @@ public sealed partial class SmokeTest : Node
         WaitingForPrayer,
         CheckingPrayer,
         WaitingForGrant,
-        CheckingLongPrayers,
+        CheckingPause,
+        CheckingLongDemands,
         WaitingForVerdict,
         Done,
     }
@@ -203,22 +203,25 @@ public sealed partial class SmokeTest : Node
                     return;
                 }
 
-                if (sim.State.Demands.All<Petition>().Count == 0)
+                var prayers = sim.State.Demands.All<Petition>();
+                if (prayers.Count == 0)
                 {
                     _main.TurboTicksPerFrame = PrayerTurbo;
                     _phase = Phase.WaitingForPrayer;
                     return;
                 }
 
-                if (!_main.Hud.Prayers.CanGrant(0))
+                var rail = _main.Hud.Rail;
+                var slot = rail.SlotOf(prayers[0].Id);
+                if (slot < 0 || !rail.CanPress(slot, Petition.GrantOption))
                 {
                     return;
                 }
 
-                CheckPrayerCard(sim);
-                CheckFindAndLight(sim);
-                _grantedPrayer = _main.Hud.Prayers.CardPetitionId(0);
-                _main.Hud.Prayers.PressGrant(0);
+                CheckRail(sim);
+                CheckFindAndLight(sim, prayers[0], slot);
+                _grantedPrayer = prayers[0].Id;
+                rail.PressOption(slot, Petition.GrantOption);
                 _phase = Phase.WaitingForGrant;
                 break;
 
@@ -228,36 +231,56 @@ public sealed partial class SmokeTest : Node
                     return;
                 }
 
-                if (sim.State.Demands.All<Petition>().Any(p => p.Id == _grantedPrayer))
+                if (sim.State.Demands.Find<Demand>(_grantedPrayer) is not null)
                 {
                     throw new InvalidOperationException("the granted prayer is still open");
                 }
 
                 // The card leaves with the next HUD refresh.
-                if (_main.Hud.Prayers.VisibleCards != sim.State.Demands.All<Petition>().Count)
+                if (_main.Hud.Rail.VisibleCards != sim.State.Demands.Count)
                 {
                     return;
                 }
 
-                Print($"Grant on the card answered prayer {_grantedPrayer}; {_main.Hud.Prayers.VisibleCards} card(s) left");
-                ShowLongestPrayers(sim);
+                Print($"Grant on the card answered prayer {_grantedPrayer}; {_main.Hud.Rail.VisibleCards} card(s) left");
+                _main.TurboTicksPerFrame = 0;
+                _main.SetSpeed(0);
                 _prayerFrame = _frame;
-                _phase = Phase.CheckingLongPrayers;
+                _phase = Phase.CheckingPause;
                 break;
 
-            case Phase.CheckingLongPrayers:
-                // Three frames for the HUD to bind the cards and settle their height.
+            case Phase.CheckingPause:
+                if (_frame < _prayerFrame + 2)
+                {
+                    return;
+                }
+
+                CheckPauseIsForLooking(sim);
+                ShowLongestDemands(sim);
+                _prayerFrame = _frame;
+                _phase = Phase.CheckingLongDemands;
+                break;
+
+            case Phase.CheckingLongDemands:
+                // Three frames for the HUD to bind the cards and settle their layout.
                 if (_frame < _prayerFrame + 3)
                 {
                     return;
                 }
 
-                CheckPrayerCard(sim);
-                var cards = _main.Hud.Prayers;
-                Print($"{cards.VisibleCards} card(s) with the longest texts fit and show every word: \"{cards.CardTitle(0)}\" ({cards.CardRect(0).Size.X:0}×{cards.CardRect(0).Size.Y:0} px each, lowest edge at y {cards.CardRect(cards.VisibleCards - 1).End.Y:0}); issuing THE RESET");
-                sim.State.Demands.Open.RemoveAll(d => d is Petition p && _longPrayers.Contains(p));
-                _main.SetSpeed(_speedBeforeLongPrayers);
-                _main.TurboTicksPerFrame = 1;
+                CheckRail(sim);
+                var inspector = _main.Hud.InspectorText;
+                if (!inspector.Contains("Home: ", StringComparison.Ordinal) || (!inspector.Contains("this year", StringComparison.Ordinal) && !inspector.Contains("Laws broken: never", StringComparison.Ordinal)))
+                {
+                    throw new InvalidOperationException("the inspector does not hold the deciding facts: " + inspector.Replace("\n", " | ", StringComparison.Ordinal));
+                }
+
+                var cards = _main.Hud.Rail;
+                Print($"{cards.VisibleCards} cards with the longest texts fit the rail and show every word: \"{cards.CardTitle(1)}\" " +
+                      $"({cards.CardRect(0).Size.X:0}×{cards.CardRect(0).Size.Y:0} px each, rail {cards.RailRect.Position.Y:0}–{cards.RailRect.End.Y:0} px, map ends at {_main.MapRect.End.Y:0} px)");
+                sim.State.Demands.Open.RemoveAll(_longDemands.Contains);
+
+                // Still paused: THE RESET is the one command that works while time stands still.
                 _main.UseReset();
                 _phase = Phase.WaitingForVerdict;
                 break;
@@ -273,6 +296,8 @@ public sealed partial class SmokeTest : Node
                 {
                     throw new InvalidOperationException("Reset did not wipe the town");
                 }
+
+                Print("THE RESET worked while time stood still");
 
                 if (verdict.Reasons.Count < 3)
                 {
@@ -299,96 +324,107 @@ public sealed partial class SmokeTest : Node
     }
 
     /// <summary>
-    /// A raised prayer shows as a card that says what Core says, sits inside the map area of the 1280×720 canvas and
-    /// stays clear of the top bar, the side panel and the open villager board.
+    /// The demand rail at 1280×720: below the map and never over it, one card per open demand, each card stating
+    /// what Core says and only the claim – a prayer's deciding fact line (its <c>Detail</c>) is never on the card –
+    /// with every word and every button inside it.
     /// </summary>
-    private void CheckPrayerCard(Spg.Core.Simulation sim)
+    private void CheckRail(Spg.Core.Simulation sim)
     {
-        var prayers = _main.Hud.Prayers;
-        var open = sim.State.Demands.All<Petition>();
-        if (prayers.VisibleCards != open.Count)
-        {
-            throw new InvalidOperationException($"{open.Count} open prayers but {prayers.VisibleCards} cards");
-        }
-
-        if (prayers.CardPetitionId(0) != open[0].Id || prayers.CardTitle(0) != open[0].Title)
-        {
-            throw new InvalidOperationException($"card shows '{prayers.CardTitle(0)}', Core says '{open[0].Title}'");
-        }
-
+        var rail = _main.Hud.Rail;
+        var map = _main.MapRect;
+        var railRect = rail.RailRect;
         var view = GetViewport().GetVisibleRect().Size;
-        var board = _main.Hud.Board.GetGlobalRect();
-        for (var i = 0; i < prayers.VisibleCards; i++)
+        if (railRect.Intersects(map) || railRect.End.Y > view.Y + 0.5f || railRect.End.X > view.X - Hud.SidePanelWidth + 0.5f)
         {
-            var rect = prayers.CardRect(i);
-            if (rect.Position.X < 0 || rect.Position.Y < Hud.TopBarHeight || rect.End.X > view.X - Hud.SidePanelWidth || rect.End.Y > view.Y || rect.Size.X > PetitionPanel.CardWidth + 1)
+            throw new InvalidOperationException($"the demand rail {railRect} overlaps the map {map} or leaves the {view.X:0}×{view.Y:0} canvas");
+        }
+
+        var open = sim.State.Demands.Open;
+        if (rail.VisibleCards != Math.Min(open.Count, DemandRail.Slots))
+        {
+            throw new InvalidOperationException($"{open.Count} open demands but {rail.VisibleCards} cards");
+        }
+
+        foreach (var demand in open)
+        {
+            var slot = rail.SlotOf(demand.Id);
+            if (slot < 0)
             {
-                throw new InvalidOperationException($"prayer card {i} at {rect} leaves the map area of a {view.X:0}×{view.Y:0} canvas");
+                throw new InvalidOperationException($"demand {demand.Id} ({demand.KindId}) has no card");
             }
 
-            if (rect.Intersects(board))
+            var rect = rail.CardRect(slot);
+            if (!railRect.Encloses(rect) || rect.Intersects(map))
             {
-                throw new InvalidOperationException($"prayer card {i} at {rect} covers the villager board at {board}");
+                throw new InvalidOperationException($"card {slot} at {rect} is not inside the rail {railRect}, or covers the map {map}");
             }
 
-            if (!prayers.CardShowsAllText(i))
+            if (rail.CardTitle(slot) != demand.Title)
             {
-                throw new InvalidOperationException($"prayer card {i} cuts off its text: \"{open[i].Title}\" / \"{open[i].Speech}\" / \"{open[i].Detail}\"");
+                throw new InvalidOperationException($"card {slot} shows '{rail.CardTitle(slot)}', Core says '{demand.Title}'");
             }
 
-            // The card lies over houses: only its two buttons may keep the mouse from the map.
-            var body = rect.Position + new Vector2(rect.Size.X / 2, 10);
-            if (_main.Hud.IsOverOverlay(body))
+            if (demand is Petition { Detail.Length: > 0 } p && rail.CardText(slot).Contains(p.Detail, StringComparison.Ordinal))
             {
-                throw new InvalidOperationException($"prayer card {i} keeps the mouse from the map at {body} (its text, not a button)");
+                throw new InvalidOperationException($"card {slot} shows the deciding fact \"{p.Detail}\" – cards state only the claim");
             }
 
-            foreach (var (name, button) in new[] { ("Grant", prayers.GrantRect(i)), ("Find", prayers.FindRect(i)) })
+            if (!rail.CardShowsAllText(slot))
             {
+                throw new InvalidOperationException($"card {slot} cuts off its text or buttons: \"{demand.Title}\" / \"{demand.Speech}\"");
+            }
+
+            foreach (var option in demand.Options.Where(o => o.Choosable))
+            {
+                var button = rail.OptionRect(slot, option.Id);
                 if (!rect.Encloses(button) || button.Size.X < 20 || button.Size.Y < 16)
                 {
-                    throw new InvalidOperationException($"the {name} button of prayer card {i} at {button} is not a usable button inside the card at {rect}");
+                    throw new InvalidOperationException($"the '{option.Label}' button of card {slot} at {button} is not a usable button inside {rect}");
                 }
+            }
 
-                if (!_main.Hud.IsOverOverlay(button.GetCenter()))
-                {
-                    throw new InvalidOperationException($"a click on the {name} button of prayer card {i} would also go to the map");
-                }
+            if (demand.SubjectId is not null != rail.HasFind(slot))
+            {
+                throw new InvalidOperationException($"card {slot}: Find is {(rail.HasFind(slot) ? "shown" : "missing")} for a demand {(demand.SubjectId is null ? "about the whole town" : "about a villager")}");
             }
         }
 
-        var first = prayers.CardRect(0);
-        Print($"prayer card fits: \"{open[0].Title}\" – {open[0].Detail} ({first.Size.X:0}×{first.Size.Y:0} px at ({first.Position.X:0}, {first.Position.Y:0})), year {sim.Clock.YearAt(sim.State.Tick) + 1}, population {sim.State.Population}");
+        if (open.Count > 0)
+        {
+            var first = rail.CardRect(rail.SlotOf(open[0].Id));
+            Print($"rail fits: \"{open[0].Title}\" ({first.Size.X:0}×{first.Size.Y:0} px at ({first.Position.X:0}, {first.Position.Y:0})), map {map.Size.X:0}×{map.Size.Y:0} above it, year {sim.Clock.YearAt(sim.State.Tick) + 1}, population {sim.State.Population}");
+        }
     }
 
     /// <summary>
-    /// Find on the card selects the one who prays, exactly like a click on them; a light stands over that villager,
-    /// and it keeps a readable size on screen even with the camera pulled back as far as it goes.
+    /// Find on the card selects the one who prays, exactly like a click on them; the inspector then holds the facts the
+    /// card does not show (design-v0.2 §2.5); a light stands over that villager, and it keeps a readable size on screen
+    /// even with the camera pulled back as far as it goes.
     /// </summary>
-    private void CheckFindAndLight(Spg.Core.Simulation sim)
+    private void CheckFindAndLight(Spg.Core.Simulation sim, Petition prayer, int slot)
     {
-        var petitioner = sim.State.Demands.All<Petition>()[0].VillagerId;
+        var petitioner = prayer.VillagerId;
         _main.Villagers.Select(null);
-        _main.Hud.Prayers.PressFind(0);
+        _main.Hud.Rail.PressFind(slot);
         if (_main.Villagers.SelectedId != petitioner)
         {
             throw new InvalidOperationException($"Find selected {_main.Villagers.SelectedId?.ToString() ?? "nobody"}, the prayer is villager {petitioner}'s");
         }
 
         var lights = _main.PrayerLights;
-        if (!_main.Villagers.IsPraying(petitioner) || lights.Count != sim.State.Demands.All<Petition>().Count)
+        if (!_main.Villagers.IsPraying(petitioner) || lights.Count != sim.State.Demands.Open.Count(d => d.SubjectId is not null))
         {
-            throw new InvalidOperationException($"villager {petitioner} prays but there {(lights.Count == 1 ? "is 1 light" : $"are {lights.Count} lights")} for {sim.State.Demands.All<Petition>().Count} open prayer(s)");
+            throw new InvalidOperationException($"villager {petitioner} prays but there {(lights.Count == 1 ? "is 1 light" : $"are {lights.Count} lights")} for {sim.State.Demands.Count} open demand(s)");
         }
 
         // The lamp stands right over the petitioner: within a few radii of where they are on screen.
-        var map = new Rect2(0, Hud.TopBarHeight, GetViewport().GetVisibleRect().Size.X - Hud.SidePanelWidth, GetViewport().GetVisibleRect().Size.Y - Hud.TopBarHeight);
+        var map = _main.MapRect;
         var lamp = lights.LampAt(0);
         var feet = _main.Villagers.PositionOf(petitioner) ?? throw new InvalidOperationException("the petitioner is not on the map");
         var feetOnScreen = map.Position + (_main.Camera.GetCanvasTransform() * feet);
         var zoom = _main.Camera.Zoom.X;
         var reach = (Main.TileSize * zoom) + (lights.CurrentRadius * 3);
-        if (lamp.DistanceTo(feetOnScreen) > reach || lamp.Y > feetOnScreen.Y)
+        if (lights.Count == 1 && (lamp.DistanceTo(feetOnScreen) > reach || lamp.Y > feetOnScreen.Y))
         {
             throw new InvalidOperationException($"the prayer light is at {lamp}, the petitioner at {feetOnScreen} (zoom {zoom:0.00})");
         }
@@ -403,49 +439,93 @@ public sealed partial class SmokeTest : Node
     }
 
     /// <summary>
-    /// Fills every card with the longest texts the config can produce (the longest law name, the longest speech, the
-    /// longest villager name in town) while time stands still, so the layout is checked at its worst, not only for
-    /// whichever prayer the seed happens to raise first. The prayers are put straight into the state – nothing ticks
-    /// while they are there – and taken out again before THE RESET.
+    /// Pause is for looking, not answering (design-v0.2 §2.4): while time stands still every option and power button is
+    /// off, Core itself refuses a command forced past the HUD and records nothing; the inspector (the facts) still works.
     /// </summary>
-    private void ShowLongestPrayers(Spg.Core.Simulation sim)
+    private void CheckPauseIsForLooking(Spg.Core.Simulation sim)
     {
-        _speedBeforeLongPrayers = _main.Speed;
-        _main.TurboTicksPerFrame = 0;
-        _main.SetSpeed(0);
-        sim.State.Demands.Open.Clear();
-
-        var law = sim.Config.Laws.Definitions.OrderByDescending(d => d.Name.Length).First();
-        var who = sim.State.Villagers.OrderByDescending(v => v.FullName.Length).First();
-        var repeal = sim.Config.Demands.Prayer.Repeal;
-        string Fill(string template) => ReasonText.Format(template, ("name", who.FullName), ("law", law.Name), ("hunger", 100), ("happiness", 100), ("residents", 10), ("capacity", 10));
-        foreach (var texts in new[] { repeal.Whim, repeal.Need })
+        var rail = _main.Hud.Rail;
+        foreach (var demand in sim.State.Demands.Open)
         {
-            if (_longPrayers.Count == sim.Config.Demands.MaxOpen)
+            var slot = rail.SlotOf(demand.Id);
+            foreach (var option in demand.Options.Where(o => o.Choosable))
             {
-                break;
+                if (slot >= 0 && rail.CanPress(slot, option.Id))
+                {
+                    throw new InvalidOperationException($"while paused the '{option.Label}' button of card {slot} can still be pressed");
+                }
             }
-
-            _longPrayers.Add(new Petition
-            {
-                Id = 9000 + _longPrayers.Count,
-                Kind = PetitionKind.Repeal,
-                VillagerId = who.Id,
-                Law = law.Id,
-                RaisedTick = sim.State.Tick,
-                ExpiresTick = sim.State.Tick + 100,
-                Title = Fill(repeal.Title),
-                Speech = Fill(texts.Speech.OrderByDescending(s => s.Length).First()),
-                Detail = Fill(texts.Detail),
-                Options =
-                [
-                    new DemandOption(Petition.GrantOption, sim.Config.Demands.Prayer.GrantLabel, 0, IsDefault: false, Choosable: true),
-                    new DemandOption(Petition.UnansweredOption, string.Empty, 0, IsDefault: true, Choosable: false),
-                ],
-            });
         }
 
-        sim.State.Demands.Open.AddRange(_longPrayers);
+        if (!_main.Hud.PowersHeld)
+        {
+            throw new InvalidOperationException("while paused a power or law button can still be pressed");
+        }
+
+        var blessings = sim.State.Log.Count(TownActionKinds.Bless);
+        sim.State.DivinePower = sim.Config.DivinePower.Max;
+        sim.Enqueue(new Spg.Core.Commands.BlessCommand(sim.Layout.Plaza));
+        sim.ApplyPendingCommands();
+        if (sim.State.Log.Count(TownActionKinds.Bless) != blessings || sim.PendingCommands != 0)
+        {
+            throw new InvalidOperationException("a Bless forced while paused was applied (or left queued)");
+        }
+
+        var who = sim.State.Villagers[0];
+        _main.SelectVillager(who.Id);
+        Print($"paused: {sim.State.Demands.Count} card(s) and every power held, a forced Bless refused by Core (\"{Spg.Core.Simulation.TimeStandsStill}\")");
+    }
+
+    /// <summary>
+    /// Fills the three slots with the longest texts the config can produce – a repeal prayer, a trial and strangers, with
+    /// the longest law name, villager name, speech and count – while time stands still, so the rail is checked at its
+    /// worst, not only for whatever the seed happens to raise. The demands are put straight into the state (nothing
+    /// ticks while they are there) and taken out again before THE RESET.
+    /// </summary>
+    private void ShowLongestDemands(Spg.Core.Simulation sim)
+    {
+        sim.State.Demands.Open.Clear();
+        var cfg = sim.Config.Demands;
+        var law = sim.Config.Laws.Definitions.OrderByDescending(d => d.Name.Length).First();
+        var who = sim.State.Villagers.OrderByDescending(v => v.FullName.Length).First();
+        string Fill(string template) => ReasonText.Format(template, ("name", who.FullName), ("law", law.Name), ("count", cfg.Strangers.MaxCount),
+            ("hunger", 100), ("happiness", 100), ("residents", 10), ("capacity", 10));
+        string Longest(IEnumerable<string> lines) => Fill(lines.OrderByDescending(l => Fill(l).Length).First());
+        var tick = sim.State.Tick;
+        var repeal = cfg.Prayer.Repeal;
+        _longDemands.Add(new Petition
+        {
+            Id = 9000, Kind = PetitionKind.Repeal, VillagerId = who.Id, Law = law.Id, RaisedTick = tick, ExpiresTick = tick + 100,
+            Title = Fill(repeal.Title), Speech = Longest(repeal.Need.Speech.Concat(repeal.Whim.Speech)), Detail = Fill(repeal.Need.Detail),
+            Options =
+            [
+                new DemandOption(Petition.GrantOption, cfg.Prayer.GrantLabel, 0, IsDefault: false, Choosable: true),
+                new DemandOption(Petition.UnansweredOption, string.Empty, 0, IsDefault: true, Choosable: false),
+            ],
+        });
+        _longDemands.Add(new Trial
+        {
+            Id = 9001, CulpritId = who.Id, Law = law.Id, RaisedTick = tick, ExpiresTick = tick + 100,
+            Title = Fill(cfg.Trial.Title), Speech = Longest(cfg.Trial.Speech),
+            Options =
+            [
+                new DemandOption(Trial.PunishOption, cfg.Trial.PunishLabel, sim.Config.DivinePower.SmiteCost, IsDefault: false, Choosable: true),
+                new DemandOption(Trial.PardonOption, cfg.Trial.PardonLabel, 0, IsDefault: false, Choosable: true),
+                new DemandOption(Trial.TownOption, cfg.Trial.TownLabel, 0, IsDefault: true, Choosable: true),
+            ],
+        });
+        _longDemands.Add(new Strangers
+        {
+            Id = 9002, Count = cfg.Strangers.MaxCount, RaisedTick = tick, ExpiresTick = tick + 100,
+            Title = Fill(cfg.Strangers.Title), Speech = Longest(cfg.Strangers.Speech),
+            Options =
+            [
+                new DemandOption(Strangers.WelcomeOption, cfg.Strangers.WelcomeLabel, 0, IsDefault: false, Choosable: true),
+                new DemandOption(Strangers.TurnAwayOption, cfg.Strangers.TurnAwayLabel, 0, IsDefault: false, Choosable: true),
+                new DemandOption(Strangers.TownOption, cfg.Strangers.TownLabel, 0, IsDefault: true, Choosable: true),
+            ],
+        });
+        sim.State.Demands.Open.AddRange(_longDemands);
     }
 
     /// <summary>The top bar must fit the base 1280×720 viewport (1920×1080 scales the same layout up).</summary>

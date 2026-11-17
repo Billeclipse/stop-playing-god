@@ -16,8 +16,9 @@ public sealed class DemandSystemTests
 {
     private static TestWorld World()
     {
-        var prayer = TestConfig.Default.Demands.Prayer with { FirstAfterYears = 0, MinPopulation = 0 };
-        var w = new TestWorld(TestConfig.Default with { Demands = TestConfig.Default.Demands with { Prayer = prayer } }, new FixedRandom(0));
+        var d = TestConfig.Default.Demands;
+        var only = d with { FirstAfterYears = 0, MinPopulation = 0, Trial = d.Trial with { Weight = 0 }, Strangers = d.Strangers with { Weight = 0 } };
+        var w = new TestWorld(TestConfig.Default with { Demands = only }, new FixedRandom(0));
         var house = w.AddHouse();
         for (var i = 0; i < 7; i++)
         {

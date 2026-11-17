@@ -1,4 +1,7 @@
 namespace Spg.Core.Events;
 
-/// <summary>A wanderer settled in town (keeps the early gene pool from being only siblings).</summary>
-public sealed record VillagerArrived(long Tick, int VillagerId) : IDomainEvent;
+/// <summary>
+/// Someone settled in town: a wanderer (keeps the early gene pool from being only siblings), or – when
+/// <paramref name="Invited"/> – one of the strangers the god or the town let in through the gate.
+/// </summary>
+public sealed record VillagerArrived(long Tick, int VillagerId, bool Invited = false) : IDomainEvent;

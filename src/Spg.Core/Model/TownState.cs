@@ -86,8 +86,14 @@ public sealed class TownState
     /// <summary>Everything the town waits on its god for – prayers and, later, other kinds of demand – oldest first.</summary>
     public DemandQueue Demands { get; set; } = new();
 
-    /// <summary>Tick at which the next prayer is due (null until the first tick schedules it).</summary>
-    public long? NextPetitionTick { get; set; }
+    /// <summary>Tick at which the next demand is due (null until the first tick schedules it).</summary>
+    public long? NextDemandTick { get; set; }
+
+    /// <summary>When strangers last came to the gate.</summary>
+    public long? LastStrangersTick { get; set; }
+
+    /// <summary>Consequences waiting to come back (a pardoned thief, raiders), in the order they were scheduled.</summary>
+    public List<ScheduledEcho> Echoes { get; set; } = new();
 
     /// <summary>Full state of the run's random generator after the last tick (see <see cref="Randomness.IStatefulRandom"/>).</summary>
     public ulong RngState { get; set; }

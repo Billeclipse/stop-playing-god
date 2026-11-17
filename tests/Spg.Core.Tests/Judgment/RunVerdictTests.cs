@@ -91,30 +91,24 @@ public sealed class RunVerdictTests
     }
 
     [Fact]
-    public void SpammingActsWhilePaused_CountsEveryAct_ButOneDecreePerPause()
+    public void ActsSpammedWhilePaused_AreRejected_AndNeverCounted()
     {
         var sim = new Simulation(TestConfig.Default, 16);
         sim.Run(100);
         sim.State.DivinePower = sim.Config.DivinePower.Max;
 
-        // One pause: three blessings, one inspiration and a decree changing three laws over two clicks.
-        sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
         sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
         sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
         sim.Enqueue(new InspireCommand(sim.Layout.Plaza));
         sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true));
-        sim.Enqueue(new SetLawCommand(RestDayLaw.Key, true));
-        sim.ApplyPendingCommands();
-        sim.Enqueue(new SetLawCommand(NoStealingLaw.Key, true));
         sim.ApplyPendingCommands();
 
         sim.Run(10);
         sim.Enqueue(new ResetCommand());
         sim.Tick();
 
-        Assert.Equal(3, sim.State.Log.OfKind(TownActionKinds.Bless).Count());
-        Assert.Equal(5, sim.Summary!.DivineActs); // 3 blessings + 1 inspiration + 1 decree
-        Assert.Contains(sim.Verdict!.Reasons, r => r.Contains("5 times", StringComparison.Ordinal));
+        Assert.Empty(sim.State.Log.OfKind(TownActionKinds.Bless));
+        Assert.Equal(0, sim.Summary!.DivineActs);
     }
 
     [Fact]

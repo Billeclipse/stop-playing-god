@@ -21,6 +21,7 @@ public static class SystemPipeline
         new RehousingSystem(),
         new ReproductionSystem(),
         new DemandSystem(),
+        new EchoSystem(),
         new ChaosSystem(),
         new ChaosEventSystem(),
         new DivinePowerSystem(),

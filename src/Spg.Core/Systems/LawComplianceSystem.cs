@@ -39,17 +39,7 @@ public sealed class LawComplianceSystem : ISimulationSystem
                 var chance = BreakChanceModel.Compute(ctx, v, weights);
                 if (ctx.Random.Chance(chance))
                 {
-                    v.LawsBroken++;
-                    v.LastLawBroken = rule.Id;
-                    if (!v.LawsBrokenKinds.Contains(rule.Id))
-                    {
-                        v.LawsBrokenKinds.Add(rule.Id);
-                        v.LawsBrokenKinds.Sort();
-                    }
-
-                    v.LastLawBrokenTick = ctx.Tick;
-                    state.Stats.LawsBroken++;
-                    state.LawBreakPressure += 1;
+                    RecordBreak(ctx, v, rule.Id);
                     rule.OnBroken(ctx, v);
                     ctx.Publish(new LawBroken(ctx.Tick, v.Id, rule.Id));
                 }
@@ -60,4 +50,32 @@ public sealed class LawComplianceSystem : ISimulationSystem
             }
         }
     }
+
+    /// <summary>
+    /// Everything a law break leaves behind: the villager's record (count, last law, when, how hungry they were – a
+    /// trial's deciding facts) and the town's break pressure. Shared with echoes, where a pardoned culprit breaks the
+    /// same law again. The caller publishes <see cref="LawBroken"/>.
+    /// </summary>
+    public static void RecordBreak(SimContext ctx, Villager v, LawId law)
+    {
+        var state = ctx.State;
+        v.LawsBroken++;
+        v.LastLawBroken = law;
+        if (!v.LawsBrokenKinds.Contains(law))
+        {
+            v.LawsBrokenKinds.Add(law);
+            v.LawsBrokenKinds.Sort();
+        }
+
+        v.LastLawBrokenTick = ctx.Tick;
+        v.LastBreakHunger = v.Needs.Hunger;
+        var keep = BreakMemoryYears * ctx.Clock.TicksPerYear;
+        v.RecentBreakTicks.RemoveAll(t => ctx.Tick - t > keep);
+        v.RecentBreakTicks.Add(ctx.Tick);
+        state.Stats.LawsBroken++;
+        state.LawBreakPressure += 1;
+    }
+
+    /// <summary>How long <see cref="Villager.RecentBreakTicks"/> remembers – longer than any trial's year plus its countdown.</summary>
+    private const int BreakMemoryYears = 4;
 }

@@ -9,7 +9,7 @@ namespace Spg.Core.Demands;
 public static class DemandKinds
 {
     /// <summary>Every kind, in rule order.</summary>
-    public static IReadOnlyList<IDemandKind> All { get; } = [new PrayerKind()];
+    public static IReadOnlyList<IDemandKind> All { get; } = [new PrayerKind(), new TrialKind(), new StrangersKind()];
 
     /// <summary>The kind registered under <paramref name="id"/>.</summary>
     public static IDemandKind Get(string id)

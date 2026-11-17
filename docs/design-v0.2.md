@@ -372,6 +372,13 @@ rail (2.6). SimRunner: demand policies, the latency player, `--report pressure`,
 
 Size: Core ≈ 750 (demands ≈ 600, criterion ≈ 150), tests ≈ 600, SimRunner ≈ 250, Godot ≈ 450.
 
+**As built (D87):** everything above. Differences from the text: each kind is one `IDemandKind` class with typed
+config in `demands.json` (the typed conditions / effect vocabulary of §5 wait for Phase 3, when kinds become
+mostly content); plots left and food a head are top-bar figures, not a plot tooltip; the scripted players are
+`careful` (= `reader`), `random` and `ignores-all` (= `silent`, v0.1's `steward`). The pressure report at 5 s per card
+misses nothing at Normal or Fast with these countdowns – the §7 targets correspond to ≈ 12 s per card (D87); that
+is the playtest's first question.
+
 ### Phase 1b – the loop (2 commits), only after the 1a playtest says yes
 `PlayerProfile` v1, endings codex with hints (sealed endings hidden), one revelation per run with claim tests, the
 Verdict screen shows "New ending" + the revelation, the codex screen between runs, `--report campaign` (codex and

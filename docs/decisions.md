@@ -1417,3 +1417,69 @@ ALL PLAYERS ON TARGET
   70-year spiral reports are byte-identical; the seed-42 table differs only in its wall-clock line.
 - **Alternatives:** the fully data-driven kind (typed conditions and an effect vocabulary in JSON, design §5) – see
   D87; keeping `PetitionSystem` beside a new system (two clocks for one queue).
+
+### D87. Phase 1a built: trials, strangers, three cards, timeouts judged, pause = look, Conscience, the demand rail
+- **Decision:** design-v0.2 §4 Phase 1a as written (D83 + D84), with these choices where the text left room:
+  - **One cadence for all kinds** (`demands.json`): from year 8 and 8 people, every 2.5 → 1 years on a log ramp over
+    8 → 150 people, ±30 %; the kind is picked by weight (prayer 2, trial 1.5, strangers 1) among those someone could
+    raise; `maxOpen` 3; a due demand waits at most `queueYears` 1 for a slot, then is let go. Prayers lost their own
+    cadence (D74's `firstAfterYears` 12 / every 4 years).
+  - **A kind is one `IDemandKind` class plus typed config** (`TrialKind`, `StrangersKind`, `PrayerKind`), like laws.
+    §5's typed conditions and effect vocabulary in JSON are left for Phase 3, when kinds become mostly content; with
+    three kinds they would be an interpreter for three cases.
+  - **Trial** as §2.3 #2: raised for a grown-up whose last break (within `freshHours` 24) of an active law is at least
+    the 2nd within a year, not tried in the last year. Facts recorded with each break (`RecentBreakTicks`,
+    `LastBreakHunger`) decide; "breaks this year" for an accused is the count at the accusation plus breaks during the
+    countdown, so it can only grow. Punish = a Smite (counted as a guilty smite however long the case waited);
+    Pardon = happiness +20 / faith +0.05, neighbours' obedience −0.03, and a greedy (≥ 0.6) culprit re-offends with
+    60 % within 2 years (the echo); the town's judgment = shame below chaos 50, a mob (50 % death, new `DeathCause.Mob`)
+    from it. Smiting the accused with a plain Smite is the Punish ruling.
+  - **Strangers** as §2.3 #3: from 15 people, at most every 6 years, 3–6 adults. Room = ≥ 2 free plots and ≥ 3 food a
+    head (measured: towns run at 2.5–3 a head, so the line really splits them). Turned-away strangers return as raiders
+    with 50 % after 3 years (food −20 %, a riot with 50 %). The town's default: half settle below average greed 0.5.
+  - **Timeouts** apply the default and are logged as a `Choice` from the World with tag `silent` – judged like an
+    answer. Demands whose subject died, and every demand open at THE RESET or when the town is lost, are dropped
+    unjudged (a real-need prayer still counts as refused, as in D77).
+  - **Conscience** = `Judgment/Criteria/ChoicesCriterion` (generic: kind `Choice`, tags right / wrong / neutral /
+    silent, subjects "{kind}.{option}"), weight 2.0, abstains below 4 choices, titles "The Wise Judge" / "The
+    Careless God" / "The Coin-Flip God". Tags come from `DemandResolution`, computed by the kind when the option is
+    applied.
+  - **Pause = look, not answer** (reverses D25/D42): `Simulation.ApplyPendingCommands` – the host's paused path –
+    applies only THE RESET and rejects every other command with "Time stands still. Let it run to answer.", leaving
+    no record. The HUD greys powers, laws and card buttons while paused and says why.
+  - **Cards show the claim** (D84): title, the asker's words, a countdown in real seconds at the current speed, one
+    button per option (Punish shows its cost), Find when the card is about a villager. The deciding facts are in the
+    inspector (`DemandFacts`: "Home: 7 in a house for 5", breaks this year, last break made hungry or not, "Prayed
+    hungry (72)") and on the top bar ("N plots left", "x.x a head") – one click or none from the card. The rules and
+    the HUD read the same `DemandFacts`, so what the god checks is what is judged.
+  - **The demand rail** (D84): `DemandRail`, three fixed 319×128 slots along the bottom between the left edge and the
+    side panel; the map viewport, legend and villager board end above it (map 980×536 at 1280×720). A card keeps its
+    slot while open; a new card takes the leftmost free slot (so "most urgent left" holds only until a left slot frees –
+    keeping slots still wins). `PetitionPanel` and the click-through card (D79) are gone.
+  - **SimRunner:** `DemandPolicies` (`Careful` = §7's `reader`, `Random`), players `careful` (Win), `random`
+    (Ambiguous/Lose), `ignores-all` (Ambiguous; v0.1's `steward`, renamed – same play); `--report pressure` with the
+    latency player.
+- **Results (20 seeds, final code):** every player on target – careful 20 Win (score 0.63, Conscience 0.27), random
+  19 Ambiguous + 1 Win, ignores-all 20 Ambiguous (0.11), listener 20 Win (0.56), genie 20 Ambiguous, silencer 19
+  Ambiguous + 1 Win; the five players without laws see no trials and score Conscience 0 (strangers' defaults are
+  neutral). Spiral (`--years 70`): none 9.6 min median (20/20 in window), all 10.8 (19/20), LimitOfChildren 10.7
+  (20/20), meddle 10.1 (20/20) – all ON TARGET. About 30 demands a run (19 prayers, 7.8 trials, 3.6 strangers);
+  1 / 2 / 3 cards open 49 / 25 / 3 % of the time from minute 3 at Normal, at least one 78 %.
+- **Pressure – the design's numbers disagree with each other.** At 5 s per card the latency player misses 0 % at
+  Slow, Normal and Fast and 65 % at Fastest: with countdowns of 20–26 s (§2.1) and at most three cards, 3 × 5 s is
+  always enough below Fastest. The §7 targets (10–25 % at Normal, ≥ 30 % in the busiest minute, ≥ 35 % at Fast) are
+  what a ≈ 12 s-per-card player gets: 10 % at Normal, 21 % in the busiest minute, 80 % at Fast. Meeting them at 5 s
+  would take countdowns of ≈ 10 s (`openYears` ≈ 1), which contradicts §2.1 and makes Fastest unplayable. D84 calls
+  the load a guess until played, so the approved countdowns stay, the targets stay in `balance.json → targets` as
+  written, and `--report pressure` prints OFF for Normal and Fast. The playtest decides which number was wrong: the
+  5 s (likely – reading a claim and checking the inspector is slower) or the countdowns. Levers if it is too easy:
+  `openYears`, then the ramp's `intervalYearsAtMax`; if too hard: the same, the other way, then `maxOpen` 2.
+- **Reason:** the approved slice; every choice above is the smallest that keeps the design's promises (facts that
+  cannot drift, silence judged, no option right everywhere, a card never over the map).
+- **Alternatives:** keep a prayer card over the map with click-through (D84 rules it out); judge on raise-time facts
+  only (a fact checked later might not match); count a trial's Punish by the 24-hour window (a fair, slow trial would
+  read as smiting an innocent); tune `openYears` to the 5 s model now (tuning a feel number blind, before the playtest
+  D84 asks for).
+- **Not done (1a scope):** the Godot SmokeTest checks the rail and the pause rule but not a real mouse click on a card
+  button (headless input does not reach the GUI – a manual playtest check, as for the board); the README screenshots still show
+  v0.1. Phase 1b (profile, codex, revelations) not started, as agreed.

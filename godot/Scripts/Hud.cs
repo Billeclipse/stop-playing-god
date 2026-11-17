@@ -1,6 +1,7 @@
 using Godot;
 using Spg.Core;
 using Spg.Core.Config;
+using Spg.Core.Demands;
 using Spg.Core.Laws;
 using Spg.Core.Model;
 using Spg.Core.Runs;
@@ -33,7 +34,7 @@ public sealed partial class Hud : CanvasLayer
     private Button _reset = null!;
     private double _resetArmedUntil;
     private readonly Dictionary<Control, string> _heardTooltips = new();
-    private bool _showingLost;
+    private Held _showingHeld;
 
     /// <summary>What the god is told when a lost town ignores them (Core rejects the command with the same words).</summary>
     public const string NoLongerHeard = Simulation.NoLongerHeard;
@@ -50,10 +51,10 @@ public sealed partial class Hud : CanvasLayer
 
     public event Action? ResetRequested;
 
-    /// <summary>The god pressed Grant on a prayer card (the prayer's id).</summary>
-    public event Action<int>? PetitionGrantRequested;
+    /// <summary>The god pressed an option on a demand card: (demand id, option id).</summary>
+    public event Action<int, string>? AnswerRequested;
 
-    /// <summary>A villager was picked on the board or on a prayer card (select them like a click on the map).</summary>
+    /// <summary>A villager was picked on the board or with a card's Find (select them like a click on the map).</summary>
     public event Action<int>? VillagerChosen;
 
     public bool LegendExpanded => _legend.Expanded;
@@ -61,14 +62,17 @@ public sealed partial class Hud : CanvasLayer
     /// <summary>Screen rectangle of the legend (the smoke test checks the board stays clear of it).</summary>
     public Rect2 LegendRect => _legend.GetGlobalRect();
 
+    /// <summary>True when no power or law button can be pressed (paused or lost); THE RESET is not one of them.</summary>
+    public bool PowersHeld => _bless.Disabled && _inspire.Disabled && _smite.Disabled && _lawButtons.Values.All(b => b.Disabled);
+
     /// <summary>What the inspector shows right now (the smoke test reads it).</summary>
     public string InspectorText => _inspector.Text;
 
     /// <summary>The villager board (collapsed to a tab until opened).</summary>
     public VillagerBoardPanel Board { get; private set; } = null!;
 
-    /// <summary>The open prayers, top right of the map.</summary>
-    public PetitionPanel Prayers { get; private set; } = null!;
+    /// <summary>The open demands: three fixed slots along the bottom, below the map.</summary>
+    public DemandRail Rail { get; private set; } = null!;
 
     public EventFeed Feed { get; private set; } = null!;
 
@@ -99,15 +103,11 @@ public sealed partial class Hud : CanvasLayer
         Board.VillagerChosen += id => VillagerChosen?.Invoke(id);
         root.AddChild(Board);
 
-        Prayers = new PetitionPanel(Config.Demands.MaxOpen) { Name = "Prayers" };
-        Prayers.AnchorLeft = 1;
-        Prayers.AnchorRight = 1;
-        Prayers.OffsetLeft = -SidePanelWidth - PetitionPanel.CardWidth - 10;
-        Prayers.OffsetRight = -SidePanelWidth - 10;
-        Prayers.OffsetTop = TopBarHeight + 10;
-        Prayers.GrantRequested += id => PetitionGrantRequested?.Invoke(id);
-        Prayers.PetitionerChosen += id => VillagerChosen?.Invoke(id);
-        root.AddChild(Prayers);
+        Rail = new DemandRail();
+        Rail.AnswerRequested += (id, option) => AnswerRequested?.Invoke(id, option);
+        Rail.SubjectChosen += id => VillagerChosen?.Invoke(id);
+        root.AddChild(Rail);
+        Board.SetBottomInset(DemandRail.Height + _legend.CustomMinimumSize.Y + 20);
     }
 
     public void ToggleBoard() => Board.Expanded = !Board.Expanded;
@@ -115,11 +115,11 @@ public sealed partial class Hud : CanvasLayer
     public void ToggleLegend() => _legend.Expanded = !_legend.Expanded;
 
     /// <summary>
-    /// True if <paramref name="screenPoint"/> is over a HUD overlay that keeps the mouse from the map: the legend, the
-    /// villager board, or a button of a prayer card (the rest of a card lets the map through).
+    /// True if <paramref name="screenPoint"/> is over a HUD overlay that keeps the mouse from the map: the legend or the
+    /// villager board. (The demand rail is not over the map at all – the map ends above it.)
     /// </summary>
     public bool IsOverOverlay(Vector2 screenPoint) =>
-        _legend.GetGlobalRect().HasPoint(screenPoint) || Board.GetGlobalRect().HasPoint(screenPoint) || Prayers.TakesMouseAt(screenPoint);
+        _legend.GetGlobalRect().HasPoint(screenPoint) || Board.GetGlobalRect().HasPoint(screenPoint) || Rail.GetGlobalRect().HasPoint(screenPoint);
 
     /// <summary>
     /// Updates every widget from Core state. Called every frame, so it only touches a widget when its value
@@ -131,8 +131,9 @@ public sealed partial class Hud : CanvasLayer
         var season = sim.Clock.Season(s.Tick, sim.Config.Work.HarvestSeasonAmplitude);
         var amplitude = sim.Config.Work.HarvestSeasonAmplitude;
         var harvest = season > 1 + (amplitude / 2) ? " (good harvest)" : season < 1 - (amplitude / 2) ? " (lean)" : string.Empty;
-        SetText(_population, $"Population {s.Population}");
-        SetText(_food, $"Food {s.Food:0}{harvest}");
+        // Two of the cards' deciding facts live here: room for strangers is plots left and food a head (design-v0.2 §2.5).
+        SetText(_population, $"Population {s.Population} · {DemandFacts.FreePlots(sim.Context)} plots left");
+        SetText(_food, $"Food {s.Food:0} · {DemandFacts.FoodPerHead(s):0.0} a head{harvest}");
         SetText(_power, $"Divine Power {s.DivinePower:0}");
         SetValue(_powerBar, Math.Round(s.DivinePower));
         SetValue(_chaosBar, Math.Round(s.Chaos));
@@ -155,7 +156,9 @@ public sealed partial class Hud : CanvasLayer
             }
         }
 
+        // Pause is for looking, not answering: every power and law waits for time to move (only THE RESET does not).
         var lost = s.TownLost;
+        var held = lost || speed <= 0;
         foreach (var (law, button) in _lawButtons)
         {
             if (button.ButtonPressed != s.IsLawActive(law))
@@ -163,14 +166,14 @@ public sealed partial class Hud : CanvasLayer
                 button.SetPressedNoSignal(s.IsLawActive(law));
             }
 
-            SetDisabled(button, lost || s.RunEnded);
+            SetDisabled(button, held || s.RunEnded);
         }
 
         var dp = sim.Config.DivinePower;
-        SetDisabled(_bless, s.DivinePower < dp.BlessCost || s.RunEnded || lost);
-        SetDisabled(_inspire, s.DivinePower < dp.InspireCost || s.RunEnded || lost);
-        SetDisabled(_smite, s.DivinePower < dp.SmiteCost || selected is null || s.RunEnded || lost);
-        ShowLost(lost);
+        SetDisabled(_bless, s.DivinePower < dp.BlessCost || s.RunEnded || held);
+        SetDisabled(_inspire, s.DivinePower < dp.InspireCost || s.RunEnded || held);
+        SetDisabled(_smite, s.DivinePower < dp.SmiteCost || selected is null || s.RunEnded || held);
+        ShowHeld(lost ? Held.Lost : speed <= 0 ? Held.Paused : Held.No);
         SetDisabled(_reset, s.RunEnded);
         if (_resetArmedUntil > 0 && Time.GetTicksMsec() / 1000.0 > _resetArmedUntil)
         {
@@ -184,25 +187,25 @@ public sealed partial class Hud : CanvasLayer
         {
             // Keep the board clear of the legend below it.
             _legendExpandedLast = _legend.Expanded;
-            Board.SetBottomInset(_legend.CustomMinimumSize.Y + 20);
+            Board.SetBottomInset(DemandRail.Height + _legend.CustomMinimumSize.Y + 20);
         }
 
         Board.Refresh(sim, selected?.Id);
-        Prayers.Refresh(sim);
+        Rail.Refresh(sim, speed);
     }
 
     /// <summary>
-    /// Once the town is lost, every power and law says why it no longer works; only THE RESET keeps its tooltip.
-    /// Runs only when the state flips (new world: back to the normal tooltips).
+    /// Once the town is lost, or while time stands still, every power and law says why it does not work now; only THE
+    /// RESET keeps its tooltip. Runs only when the state flips (back to the normal tooltips when time moves again).
     /// </summary>
-    private void ShowLost(bool lost)
+    private void ShowHeld(Held held)
     {
-        if (lost == _showingLost)
+        if (held == _showingHeld)
         {
             return;
         }
 
-        _showingLost = lost;
+        _showingHeld = held;
         if (_heardTooltips.Count == 0)
         {
             foreach (var control in _lawButtons.Values.Cast<Control>().Append(_bless).Append(_smite).Append(_inspire))
@@ -213,7 +216,12 @@ public sealed partial class Hud : CanvasLayer
 
         foreach (var (control, tooltip) in _heardTooltips)
         {
-            control.TooltipText = lost ? $"{NoLongerHeard} The town is lost – only THE RESET remains." : tooltip;
+            control.TooltipText = held switch
+            {
+                Held.Lost => $"{NoLongerHeard} The town is lost – only THE RESET remains.",
+                Held.Paused => $"{Simulation.TimeStandsStill} (THE RESET still works.)",
+                _ => tooltip,
+            };
         }
     }
 
@@ -410,14 +418,26 @@ public sealed partial class Hud : CanvasLayer
         var partner = sim.Context.FindVillager(v.PartnerId);
         var n = v.Needs;
         var t = v.Traits;
-        var broken = v.LawsBroken == 0 ? "never" : $"{v.LawsBroken}× (last: {(v.LastLawBroken is { } l ? sim.Config.Laws.Get(l).Name : "?")})";
+        var ctx = sim.Context;
+        var broken = v.LawsBroken == 0 ? "never"
+            : $"{v.LawsBroken}× (last: {(v.LastLawBroken is { } l ? sim.Config.Laws.Get(l).Name : "?")}) · {DemandFacts.BreaksThisYear(ctx, v)} this year";
+        var home = DemandFacts.Home(ctx, v) is { } h ? $"{h.Residents} in a house for {h.Capacity}" : "homeless";
+
+        // The demand cards' deciding facts (design-v0.2 §2.5): they live here, one click from the card, never on it.
+        var lastBreak = DemandFacts.LastBreakMadeHungry(ctx, v) switch
+        {
+            true => "\nLast break: made hungry",
+            false => "\nLast break: not hungry",
+            _ => string.Empty,
+        };
+        var prayed = DemandFacts.PrayedHungry(ctx, v) is { } hunger ? $"\nPrayed hungry ({hunger:0})" : string.Empty;
         return $"{v.FullName}\n" +
                $"{v.Sex}, {sim.Context.YearsOld(v):0} years ({v.Stage}) – {v.Activity}\n" +
                $"Hunger {n.Hunger:0}  Energy {n.Energy:0}  Happiness {n.Happiness:0}\n" +
                $"Obedience {t.Obedience:0.00}  Faith {t.Faith:0.00}\nFertility {t.Fertility:0.00}  Greed {t.Greed:0.00}\n" +
                $"Partner: {partner?.FullName ?? "none"}\n" +
                $"Children: {v.ChildrenCount} ({v.ChildrenWithPartner} with partner)\n" +
-               $"Home: {(v.HomeId is { } h ? $"house #{h}" : "homeless")}\nLaws broken: {broken}";
+               $"Home: {home}\nLaws broken: {broken}{lastBreak}{prayed}";
     }
 
     private static readonly Color[] ChaosBands = [Palette.Good, Palette.Ambiguous, new Color(1f, 0.6f, 0.25f), Palette.Warning];
@@ -435,5 +455,13 @@ public sealed partial class Hud : CanvasLayer
         }
 
         return ChaosBands[Math.Min(band, ChaosBands.Length - 1)];
+    }
+
+    /// <summary>Why the powers and laws are held back right now, if they are.</summary>
+    private enum Held
+    {
+        No,
+        Paused,
+        Lost,
     }
 }

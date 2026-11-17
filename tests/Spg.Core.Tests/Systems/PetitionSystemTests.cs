@@ -14,11 +14,26 @@ namespace Spg.Core.Tests.Systems;
 /// <summary>Prayers: when they are raised, what makes one a need, what granting and ignoring do.</summary>
 public sealed class PetitionSystemTests
 {
-    /// <summary>Prayers from the first tick, no population floor.</summary>
-    private static GameConfig Eager(Func<PetitionsConfig, PetitionsConfig>? tweak = null)
+    /// <summary>
+    /// Demands from the first tick, no population floor, and only prayers (trials and strangers weigh 0). The cadence can
+    /// be fixed to <paramref name="intervalYears"/> at every town size.
+    /// </summary>
+    private static GameConfig Eager(Func<PetitionsConfig, PetitionsConfig>? tweak = null, double? intervalYears = null, double? jitter = null, int minPopulation = 0)
     {
-        var petitions = TestConfig.Default.Demands.Prayer with { FirstAfterYears = 0, MinPopulation = 0 };
-        return TestConfig.Default with { Demands = TestConfig.Default.Demands with { Prayer = tweak?.Invoke(petitions) ?? petitions } };
+        var d = TestConfig.Default.Demands;
+        var prayer = tweak?.Invoke(d.Prayer) ?? d.Prayer;
+        var demands = d with
+        {
+            FirstAfterYears = 0,
+            MinPopulation = minPopulation,
+            IntervalYearsAtMin = intervalYears ?? d.IntervalYearsAtMin,
+            IntervalYearsAtMax = intervalYears ?? d.IntervalYearsAtMax,
+            IntervalJitter = jitter ?? d.IntervalJitter,
+            Prayer = prayer,
+            Trial = d.Trial with { Weight = 0 },
+            Strangers = d.Strangers with { Weight = 0 },
+        };
+        return TestConfig.Default with { Demands = demands };
     }
 
     /// <summary>A world whose random always rolls 0: the first possible kind, a whim whenever one is possible, the first petitioner.</summary>
@@ -50,7 +65,7 @@ public sealed class PetitionSystemTests
         early.Run(new DemandSystem());
         Assert.Empty(early.State.Demands.All<Petition>());
 
-        var small = World(Eager(p => p with { MinPopulation = 50 }));
+        var small = World(Eager(minPopulation: 50));
         Crowded(small);
         small.Run(new DemandSystem());
         Assert.Empty(small.State.Demands.All<Petition>());
@@ -146,7 +161,7 @@ public sealed class PetitionSystemTests
         w.AddVillager(ageYears: 5, setup: v => { v.Needs.Hunger = 90; v.Traits.Greed = 1; });
         w.Run(new DemandSystem());
         Assert.Empty(w.State.Demands.All<Petition>());
-        Assert.True(w.State.NextPetitionTick > w.State.Tick);
+        Assert.True(w.State.NextDemandTick > w.State.Tick);
     }
 
     [Fact]
@@ -160,21 +175,13 @@ public sealed class PetitionSystemTests
     }
 
     /// <summary>The most prayers the timing alone lets be open at once (no cap).</summary>
-    private static int OpenAtOnceByTiming(PetitionsConfig p) =>
-        Math.Max(1, (int)Math.Ceiling(p.OpenYears / (p.MeanIntervalYears * (1 - p.IntervalJitter))));
-
-    [Fact]
-    public void TheShippedTiming_OpensOnePrayerAtATime_SoMaxOpenNeverHoldsOneBack()
-    {
-        // demands.json: the next prayer comes 2.8 years after the last at the earliest and waits 2.5.
-        Assert.Equal(1, OpenAtOnceByTiming(TestConfig.Default.Demands.Prayer));
-        Assert.True(TestConfig.Default.Demands.MaxOpen >= 1);
-    }
+    private static int OpenAtOnceByTiming(double openYears, double intervalYears, double jitter) =>
+        Math.Max(1, (int)Math.Ceiling(openYears / (intervalYears * (1 - jitter))));
 
     [Fact]
     public void ADuePrayer_WaitsWhileMaxOpenDemandsAreOpen()
     {
-        var cfg = Eager(p => p with { MeanIntervalYears = 1, IntervalJitter = 0, OpenYears = 2.5 });
+        var cfg = Eager(p => p with { OpenYears = 2.5 }, intervalYears: 1, jitter: 0);
         var w = new TestWorld(cfg with { Demands = cfg.Demands with { MaxOpen = 2 } }, new FixedRandom(0));
         for (var i = 0; i < 12; i++)
         {
@@ -200,7 +207,7 @@ public sealed class PetitionSystemTests
     public void AsManyPrayersOpenAsTheTimingAllows_NeverMore_AndOnePrayerPerVillager(double meanIntervalYears, double jitter, double openYears)
     {
         // With no effective cap (maxOpen 99) the count below is reached, and bounded, by the timing alone.
-        var cfg = Eager(p => p with { MeanIntervalYears = meanIntervalYears, IntervalJitter = jitter, OpenYears = openYears });
+        var cfg = Eager(p => p with { OpenYears = openYears }, intervalYears: meanIntervalYears, jitter: jitter);
         var w = new TestWorld(cfg with { Demands = cfg.Demands with { MaxOpen = 99 } }, new FixedRandom(0));
         for (var i = 0; i < 12; i++)
         {
@@ -218,7 +225,7 @@ public sealed class PetitionSystemTests
         }
 
         // FixedRandom(0) rolls the shortest interval every time – the worst case the bound is about.
-        Assert.Equal(OpenAtOnceByTiming(w.Config.Demands.Prayer), most);
+        Assert.Equal(OpenAtOnceByTiming(openYears, meanIntervalYears, jitter), most);
     }
 
     [Fact]
@@ -263,7 +270,7 @@ public sealed class PetitionSystemTests
     [Fact]
     public void APrayerWhosePetitionerDied_OrWhoseLawIsGone_IsDroppedUnjudged()
     {
-        var dead = World(Eager(p => p with { MeanIntervalYears = 50 }));
+        var dead = World(Eager(intervalYears: 50));
         var petitioner = Crowded(dead);
         Raise(dead);
         dead.Ctx.RemoveVillager(petitioner);
@@ -272,7 +279,7 @@ public sealed class PetitionSystemTests
         Assert.Empty(dead.State.Demands.All<Petition>());
         Assert.Empty(dead.EventsOf<PetitionLapsed>());
 
-        var repealed = World(Eager(p => p with { MeanIntervalYears = 50 }));
+        var repealed = World(Eager(intervalYears: 50));
         repealed.State.ActiveLaws.Add(RestDayLaw.Key);
         repealed.AddVillager(setup: v => v.Needs.Happiness = 20);
         Raise(repealed);
@@ -327,23 +334,14 @@ public sealed class PetitionSystemTests
         Assert.Empty(repealed.EventsOf<PetitionLapsed>());
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void TheLog_RecordsASmittenPetitionersPrayerAsUnanswered(bool paused)
+    [Fact]
+    public void TheLog_RecordsASmittenPetitionersPrayerAsUnanswered()
     {
         var sim = TownWithAnOpenPrayer(3);
         var prayer = sim.State.Demands.All<Petition>()[0];
         sim.State.DivinePower = 100;
         sim.Enqueue(new SmiteCommand(prayer.VillagerId));
-        if (paused)
-        {
-            sim.ApplyPendingCommands();
-        }
-        else
-        {
-            sim.Tick();
-        }
+        sim.Tick();
 
         Assert.DoesNotContain(sim.State.Demands.All<Petition>(), p => p.Id == prayer.Id);
         var record = Assert.Single(sim.State.Log.OfKind(TownActionKinds.Petition));
@@ -697,8 +695,8 @@ public sealed class PetitionSystemTests
     [InlineData(4, 1.5)]
     public void BadPrayerNumbers_AreReportedByValidation(double meanIntervalYears, double jitter)
     {
-        var c = Eager(p => p with { MeanIntervalYears = meanIntervalYears, IntervalJitter = jitter });
-        Assert.Contains(c.Validate(), e => e.StartsWith("demands.prayer.", StringComparison.Ordinal));
+        var c = Eager(intervalYears: meanIntervalYears, jitter: jitter);
+        Assert.Contains(c.Validate(), e => e.StartsWith("demands.", StringComparison.Ordinal));
     }
 
     [Fact]

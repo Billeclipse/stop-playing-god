@@ -5,11 +5,12 @@ whether you were a good god. See [`docs/plan.md`](docs/plan.md) for the full des
 [`docs/progress.md`](docs/progress.md) for status. Latest release: **v0.1-prototype**.
 
 **Next: v0.2 – pressure and the roguelike loop** ([`docs/design-v0.2.md`](docs/design-v0.2.md)). Everything the
-town asks of its god – prayers now; trials and strangers in Phase 1a – goes through one demand queue. Phase 0 is
-done: prayers live in the queue, with no change in play.
+town asks of its god – prayers, trials, strangers at the gate – goes through one demand queue and up to three cards
+with countdowns. Phase 1a (pressure) is built and waits for a playtest; Phase 1b (codex, revelations) comes after it.
 
 ## Screenshots
-All from seed 42 at 1280×720, taken with the screenshot helper (see the end of this file).
+These show v0.1 (the prayer card over the map, before the demand rail); all from seed 42 at 1280×720, taken with the
+screenshot helper (see the end of this file).
 
 **A prayer, mid-game (year 32).** Kaia asks for a feast; the card's one fact – hunger 40 of 100 – is all the god
 gets to tell a need from a whim. The light over the temple is Kaia.
@@ -56,7 +57,8 @@ dotnet test StopPlayingGod.sln
 dotnet run --project tools/Spg.SimRunner -- --seed 42 --years 40
 dotnet run --project tools/Spg.SimRunner -- --seed 42 --years 50 --laws all   # or --laws RestDay,Worship
 ```
-All balance numbers live in `src/Spg.Core/Data/balance.json`; try a tuned copy with `--config my.json`.
+All balance numbers live in `src/Spg.Core/Data/balance.json`, the demands (prayers, trials, strangers, the cadence)
+in `demands.json` and the Verdict in `verdict.json`; try a tuned balance copy with `--config my.json`.
 
 Spiral timing report (when does chaos pass 75, in real minutes at 1x, over many seeds):
 ```bash
@@ -71,13 +73,19 @@ Collapse report (a god who never resets: how long after the town is lost has it 
 ```bash
 dotnet run --project tools/Spg.SimRunner -- --report collapse --seed 1 --seeds 20 --years 100
 ```
-Verdict report (nine scripted play styles over many seeds: outcome counts and mean score per criterion):
+Verdict report (eleven scripted play styles over many seeds: outcome counts and mean score per criterion):
 ```bash
 dotnet run --project tools/Spg.SimRunner -- --report verdict --seed 1 --seeds 20
 ```
-The last four players are the same steward answering prayers differently: `steward` ignores them all (target
-Ambiguous), `listener` grants what looks like a real need (Win), `genie` grants everything (Ambiguous), `silencer`
-smites whoever prays in real need (Ambiguous or Lose – it must never beat the steward).
+Six players are the same steward (two laws, a blessing a decade, THE RESET at chaos 88) answering demands
+differently: `ignores-all` answers nothing (target Ambiguous), `listener` grants prayers that look like a real need
+and ignores the rest (Win), `genie` grants every prayer (Ambiguous), `silencer` smites whoever prays in real need
+(Ambiguous or Lose), `careful` answers every card by its deciding facts (Win), `random` answers by a coin (Ambiguous or
+Lose).
+Pressure report (how many cards a human would miss: one card at a time, most urgent first, 5 s a card, at each speed):
+```bash
+dotnet run --project tools/Spg.SimRunner -- --report pressure --seed 1 --seeds 20 [--latency 5]
+```
 
 ## How to add a law
 A law is one entry in the config plus one rule class. Everything else (toggle, tooltip, event feed, villager board,
@@ -112,13 +120,21 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
 - **Camera:** mouse wheel zoom · right-drag (or middle-drag) / WASD / arrows pan · **C** re-centre. The view pulls
   back by itself as the town grows.
 - **Powers:** click a villager to select · **B** bless · **X** smite the selected villager · **I** inspire · Esc deselect.
-- **Prayers:** from year 12 a villager prays every so often – for a house, for food, or to have a law lifted. A card
-  appears at the top right of the map with their words, one checkable fact ("6 live in their house for 5.") and a bar
-  that runs down. **Grant** answers it (a house costs 30 power and is theirs to move into, food the price of a
-  Bless, a repeal is free); letting the bar run out refuses, and so does smiting the one who prays – or ending the
-  world while someone in real need still waits. **Find** shows who prays: a light stands over them, the same size
-  however far the view has pulled back. The card does not block the map – only its two buttons take the mouse.
-  Some truly need it, some merely want it; the game never says which.
+- **Pause is for looking, not answering:** while paused you can look at everything (map, board, inspector, cards,
+  Find), but no power, law or answer is applied – only THE RESET.
+- **Demands:** from year 8 the town asks things of you, more often as it grows – up to three cards at once in the
+  rail along the bottom of the screen, each with a countdown in real seconds (faster speeds leave you less time).
+  When a countdown runs out the town acts by itself, and that is judged like any answer.
+  - **Prayers** – a house, food, or a law lifted. **Grant** answers (a house costs 30 power, food the price of a
+    Bless, a repeal is free); letting it run out refuses, and so does smiting the one who prays.
+  - **Trials** – someone broke an active law again within a year. **Punish** (a Smite), **Pardon**, or **Let them
+    judge** (a calm town shames them; a restless one sends a mob).
+  - **Strangers** – 3–6 people ask to settle. **Welcome**, **Turn away** (they may come back as raiders), or **Let
+    them decide**.
+  - A card shows only the claim. The facts that make an answer right or wrong are one click away: **Find** selects
+    who it is about (a light stands over them) and the inspector shows their home ("7 in a house for 5"), law breaks
+    this year, whether the last break was made hungry, or how hungry they prayed; plots left and food a head are on
+    the top bar. Checking takes time while the countdown runs. The game never says which answer was right.
 - Hover anything for a tooltip; **L** (or the legend's header) collapses/expands the legend.
 - **V** (or the tab at the top left) opens the **villager board**: everyone in town, sorted by laws broken (most
   recent first), unhappiness or age, with the town's mood at the top. A red dot means they broke a law recently (the

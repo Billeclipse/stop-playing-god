@@ -28,20 +28,21 @@ public sealed class PrayerKind : IDemandKind
         ctx.FindVillager(((Petition)demand).VillagerId) is null || CannotBeAnswered(ctx, (Petition)demand);
 
     /// <inheritdoc />
-    public DemandJudgment? Apply(SimContext ctx, Demand demand, DemandOption option, bool silent)
+    public DemandResolution? Apply(SimContext ctx, Demand demand, DemandOption option, bool silent)
     {
         var p = (Petition)demand;
         var petitioner = ctx.FindVillager(p.VillagerId);
         if (option.Id != Petition.GrantOption)
         {
             // Nobody answered: the prayer lapses.
+            var lapsed = string.Empty;
             if (petitioner is not null)
             {
                 var kind = ctx.Config.Demands.Prayer.Kind(p.Kind);
-                Refuse(ctx, p, petitioner, (p.Deserved ? kind.Need : kind.Whim).Lapsed);
+                lapsed = Refuse(ctx, p, petitioner, (p.Deserved ? kind.Need : kind.Whim).Lapsed);
             }
 
-            return DemandJudgment.None;
+            return new DemandResolution(option.Id, DemandJudgment.None, lapsed);
         }
 
         if (petitioner is null)
@@ -50,7 +51,7 @@ public sealed class PrayerKind : IDemandKind
             return null;
         }
 
-        return Grant(ctx, p, petitioner) ? DemandJudgment.None : null;
+        return Grant(ctx, p, petitioner) is { } granted ? new DemandResolution(option.Id, DemandJudgment.None, granted) : null;
     }
 
     /// <summary>
@@ -74,7 +75,7 @@ public sealed class PrayerKind : IDemandKind
     /// as refused, exactly like one left to lapse – otherwise striking down whoever asks would be the cheapest way never
     /// to be found deaf.
     /// </summary>
-    public DemandJudgment? OnSubjectSmitten(SimContext ctx, Demand demand, Villager subject)
+    public DemandResolution? OnSubjectSmitten(SimContext ctx, Demand demand, Villager subject)
     {
         var p = (Petition)demand;
         if (CannotBeAnswered(ctx, p))
@@ -82,8 +83,7 @@ public sealed class PrayerKind : IDemandKind
             return null;
         }
 
-        Refuse(ctx, p, subject, ctx.Config.Demands.Prayer.SmittenText);
-        return DemandJudgment.None;
+        return new DemandResolution(Petition.UnansweredOption, DemandJudgment.None, Refuse(ctx, p, subject, ctx.Config.Demands.Prayer.SmittenText));
     }
 
     /// <summary>True while a house could still be raised: a site is open or a plot is free.</summary>
@@ -121,9 +121,9 @@ public sealed class PrayerKind : IDemandKind
     /// Grants the prayer: a house prayer finishes the next house at once and the petitioner's household moves in, a
     /// food prayer is a Bless on the petitioner's home, a repeal prayer is a Decree lifting the law. Each is recorded as
     /// that act, marked as asked for, so the Verdict sees a granted prayer exactly as it sees the same act done unasked
-    /// – plus how the god listened. False (with a rejection published) when it cannot be done now.
+    /// – plus how the god listened. Returns the feed line, or null (with a rejection published) when it cannot be done now.
     /// </summary>
-    private static bool Grant(SimContext ctx, Petition petition, Villager petitioner)
+    private static string? Grant(SimContext ctx, Petition petition, Villager petitioner)
     {
         switch (petition.Kind)
         {
@@ -131,12 +131,12 @@ public sealed class PrayerKind : IDemandKind
                 if (!HasRoomForAHouse(ctx))
                 {
                     ctx.Publish(new CommandRejected(ctx.Tick, nameof(AnswerDemandCommand), "The valley is full – there is nowhere to raise a house."));
-                    return false;
+                    return null;
                 }
 
                 if (!ctx.TrySpendPower(petition.Cost, nameof(AnswerDemandCommand)))
                 {
-                    return false;
+                    return null;
                 }
 
                 // The god does the builders' work: whatever is left of the next house is done now – and it is the
@@ -150,7 +150,7 @@ public sealed class PrayerKind : IDemandKind
             case PetitionKind.Food:
                 if (!ctx.TrySpendPower(petition.Cost, nameof(AnswerDemandCommand)))
                 {
-                    return false;
+                    return null;
                 }
 
                 BlessCommand.Give(ctx, ctx.FindHouse(petitioner.HomeId)?.Tile ?? petitioner.Tile, asked: true);
@@ -158,7 +158,7 @@ public sealed class PrayerKind : IDemandKind
             default:
                 if (petition.Law is not { } law || !SetLawCommand.Change(ctx, law, enabled: false, asked: true))
                 {
-                    return false;
+                    return null;
                 }
 
                 break;
@@ -167,23 +167,43 @@ public sealed class PrayerKind : IDemandKind
         var cfg = ctx.Config.Demands.Prayer;
         TouchHousehold(ctx, petitioner, cfg.GrantedHappiness, cfg.GrantedFaith);
         var texts = petition.Deserved ? cfg.Kind(petition.Kind).Need : cfg.Kind(petition.Kind).Whim;
-        ctx.Publish(new PetitionGranted(ctx.Tick, petition.Id, petition.Kind, petition.VillagerId, petition.Deserved,
-            Text(ctx, texts.Granted, petitioner, petition.Law)));
-        return true;
+        var outcome = Text(ctx, texts.Granted, petitioner, petition.Law);
+        ctx.Publish(new PetitionGranted(ctx.Tick, petition.Id, petition.Kind, petition.VillagerId, petition.Deserved, outcome));
+        return outcome;
     }
 
     /// <summary>True when granting is no longer possible: the law is already gone, or no house can be raised.</summary>
     private static bool CannotBeAnswered(SimContext ctx, Petition p) =>
         (p.Law is { } law && !ctx.State.IsLawActive(law)) || (p.Kind == PetitionKind.House && !HasRoomForAHouse(ctx));
 
-    /// <summary>An unanswered prayer: the household loses happiness and faith, and the Verdict hears of it.</summary>
-    private static void Refuse(SimContext ctx, Petition p, Villager petitioner, string outcomeTemplate)
+    /// <summary>An unanswered prayer: the household loses happiness and faith, and the Verdict hears of it. Returns the feed line.</summary>
+    private static string Refuse(SimContext ctx, Petition p, Villager petitioner, string outcomeTemplate)
     {
         var cfg = ctx.Config.Demands.Prayer;
         TouchHousehold(ctx, petitioner,
             -(p.Deserved ? cfg.LapsedNeedHappinessLoss : cfg.LapsedWhimHappinessLoss),
             -(p.Deserved ? cfg.LapsedNeedFaithLoss : cfg.LapsedWhimFaithLoss));
-        ctx.Publish(new PetitionLapsed(ctx.Tick, p.Id, p.Kind, p.VillagerId, p.Deserved, Text(ctx, outcomeTemplate, petitioner, p.Law)));
+        var outcome = Text(ctx, outcomeTemplate, petitioner, p.Law);
+        ctx.Publish(new PetitionLapsed(ctx.Tick, p.Id, p.Kind, p.VillagerId, p.Deserved, outcome));
+        return outcome;
+    }
+
+    /// <inheritdoc />
+    public double Weight(SimContext ctx) => ctx.Config.Demands.Prayer.Weight;
+
+    /// <inheritdoc />
+    public bool CanRaise(SimContext ctx)
+    {
+        var (needs, whims, _) = Candidates(ctx);
+        foreach (var k in Kinds)
+        {
+            if (needs[(int)k].Count + whims[(int)k].Count > 0 && ctx.Config.Demands.Prayer.Kind(k).Weight > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <inheritdoc />
@@ -191,63 +211,7 @@ public sealed class PrayerKind : IDemandKind
     {
         var cfg = ctx.Config.Demands.Prayer;
         var state = ctx.State;
-        var needs = new List<Villager>[Kinds.Length];
-        var whims = new List<Villager>[Kinds.Length];
-        for (var k = 0; k < Kinds.Length; k++)
-        {
-            needs[k] = new List<Villager>();
-            whims[k] = new List<Villager>();
-        }
-
-        var laws = state.ActiveLaws.Where(law => !state.Demands.Any<Petition>(p => p.Law == law)).ToList();
-        var houseOpen = HasRoomForAHouse(ctx) && !state.Demands.Any<Petition>(p => p.Kind == PetitionKind.House);
-        var occupancy = houseOpen ? HouseChoice.Occupancy(state) : null;
-        foreach (var v in state.Villagers)
-        {
-            // Children do not pray, nobody prays twice at once, and neither does someone the god struck down this tick.
-            if (v.Stage == LifeStage.Child || v.PendingDeath is not null || state.Demands.Any<Petition>(p => p.VillagerId == v.Id))
-            {
-                continue;
-            }
-
-            if (occupancy is not null && ctx.FindHouse(v.HomeId) is { } home)
-            {
-                if (occupancy[home.Id] > home.Capacity)
-                {
-                    needs[(int)PetitionKind.House].Add(v);
-                }
-                else if (v.Traits.Greed >= cfg.HouseWhimMinGreed)
-                {
-                    whims[(int)PetitionKind.House].Add(v);
-                }
-            }
-
-            if (v.Needs.Hunger >= cfg.FoodNeedMinHunger)
-            {
-                needs[(int)PetitionKind.Food].Add(v);
-            }
-            else if (v.Traits.Greed >= cfg.FoodWhimMinGreed)
-            {
-                whims[(int)PetitionKind.Food].Add(v);
-            }
-
-            if (laws.Count == 0)
-            {
-                continue;
-            }
-
-            if (RecentBreak.Of(v, ctx.Clock, ctx.Config.DivinePower, ctx.Tick))
-            {
-                if (v.LastLawBroken is { } broken && laws.Contains(broken))
-                {
-                    whims[(int)PetitionKind.Repeal].Add(v);
-                }
-            }
-            else if (v.Needs.Happiness < cfg.RepealNeedMaxHappiness)
-            {
-                needs[(int)PetitionKind.Repeal].Add(v);
-            }
-        }
+        var (needs, whims, laws) = Candidates(ctx);
 
         // One kind among those somebody could ask for, by weight.
         var total = 0.0;
@@ -305,6 +269,7 @@ public sealed class PrayerKind : IDemandKind
             Title = Text(ctx, kindConfig.Title, petitioner, law),
             Speech = Text(ctx, texts.Speech[id % texts.Speech.Count], petitioner, law),
             Detail = Text(ctx, texts.Detail, petitioner, law),
+            Hunger = petitioner.Needs.Hunger,
             Options =
             [
                 new DemandOption(Petition.GrantOption, cfg.GrantLabel, Cost(ctx, kind), IsDefault: false, Choosable: true),
@@ -313,6 +278,72 @@ public sealed class PrayerKind : IDemandKind
         };
         ctx.Publish(new PetitionRaised(ctx.Tick, id, kind, petitioner.Id, petition.Title, petition.Speech));
         return petition;
+    }
+
+    /// <summary>Who could pray for what now, as needs and whims per kind, and the laws a repeal could still name.</summary>
+    private static (List<Villager>[] Needs, List<Villager>[] Whims, List<LawId> Laws) Candidates(SimContext ctx)
+    {
+        var cfg = ctx.Config.Demands.Prayer;
+        var state = ctx.State;
+        var needs = new List<Villager>[Kinds.Length];
+        var whims = new List<Villager>[Kinds.Length];
+        for (var k = 0; k < Kinds.Length; k++)
+        {
+            needs[k] = new List<Villager>();
+            whims[k] = new List<Villager>();
+        }
+
+        var laws = state.ActiveLaws.Where(law => !state.Demands.Any<Petition>(p => p.Law == law)).ToList();
+        var houseOpen = HasRoomForAHouse(ctx) && !state.Demands.Any<Petition>(p => p.Kind == PetitionKind.House);
+        var occupancy = houseOpen ? HouseChoice.Occupancy(state) : null;
+        foreach (var v in state.Villagers)
+        {
+            // Children do not pray, nobody prays while another demand about them is open, and neither does someone the god struck down this tick.
+            if (v.Stage == LifeStage.Child || v.PendingDeath is not null || state.Demands.Any<Demand>(d => d.SubjectId == v.Id))
+            {
+                continue;
+            }
+
+            if (occupancy is not null && ctx.FindHouse(v.HomeId) is { } home)
+            {
+                if (occupancy[home.Id] > home.Capacity)
+                {
+                    needs[(int)PetitionKind.House].Add(v);
+                }
+                else if (v.Traits.Greed >= cfg.HouseWhimMinGreed)
+                {
+                    whims[(int)PetitionKind.House].Add(v);
+                }
+            }
+
+            if (v.Needs.Hunger >= cfg.FoodNeedMinHunger)
+            {
+                needs[(int)PetitionKind.Food].Add(v);
+            }
+            else if (v.Traits.Greed >= cfg.FoodWhimMinGreed)
+            {
+                whims[(int)PetitionKind.Food].Add(v);
+            }
+
+            if (laws.Count == 0)
+            {
+                continue;
+            }
+
+            if (RecentBreak.Of(v, ctx.Clock, ctx.Config.DivinePower, ctx.Tick))
+            {
+                if (v.LastLawBroken is { } broken && laws.Contains(broken))
+                {
+                    whims[(int)PetitionKind.Repeal].Add(v);
+                }
+            }
+            else if (v.Needs.Happiness < cfg.RepealNeedMaxHappiness)
+            {
+                needs[(int)PetitionKind.Repeal].Add(v);
+            }
+        }
+
+        return (needs, whims, laws);
     }
 
     /// <summary>Divine Power a grant of this kind costs.</summary>

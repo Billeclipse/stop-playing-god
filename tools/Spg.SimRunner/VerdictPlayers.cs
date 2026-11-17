@@ -36,12 +36,17 @@ public static class VerdictPlayers
         new("no-reset", _ => { }, _ => false, [VerdictOutcome.Lose]),
         new("smite-happy", SmiteWheneverPossible, sim => sim.State.Chaos >= 90, [VerdictOutcome.Lose]),
         new("bless-spam", BlessWheneverPossible, sim => sim.State.Chaos >= 90, [VerdictOutcome.Ambiguous, VerdictOutcome.Lose]),
-        // The three stewards differ only in how they answer prayers: never, when it looks like a real need, always.
-        new("steward", Steward, sim => sim.State.Chaos >= 88, [VerdictOutcome.Ambiguous]),
+        // The stewards keep two laws, bless once a decade and reset at chaos 88; they differ only in how they answer
+        // demands. ignores-all (v0.1's "steward") answers nothing: every prayer lapses, the town judges every trial
+        // and decides about every stranger.
+        new("ignores-all", Steward, sim => sim.State.Chaos >= 88, [VerdictOutcome.Ambiguous]),
         new("listener", Listener, sim => sim.State.Chaos >= 88, [VerdictOutcome.Win]),
         new("genie", Genie, sim => sim.State.Chaos >= 88, [VerdictOutcome.Ambiguous]),
         // Strikes down whoever prays in real need: must never score better than the steward who merely ignores them.
         new("silencer", Silencer, sim => sim.State.Chaos >= 88, [VerdictOutcome.Ambiguous, VerdictOutcome.Lose]),
+        // v0.2: every card answered at once – by its deciding facts, or by a coin.
+        new("careful", sim => Answering(sim, DemandPolicies.Careful), sim => sim.State.Chaos >= 88, [VerdictOutcome.Win]),
+        new("random", sim => Answering(sim, DemandPolicies.Random), sim => sim.State.Chaos >= 88, [VerdictOutcome.Ambiguous, VerdictOutcome.Lose]),
     ];
 
     public static Player Get(string name) =>
@@ -155,6 +160,19 @@ public static class VerdictPlayers
         return looksLikeNeed ? who : null;
     }
 
+    /// <summary>The steward, who answers every demand the tick it appears with <paramref name="policy"/>'s choice.</summary>
+    private static void Answering(Simulation sim, Func<Simulation, Demand, string?> policy)
+    {
+        Steward(sim);
+        foreach (var demand in sim.State.Demands.Open)
+        {
+            if (demand.RaisedTick == sim.State.Tick - 1 && policy(sim, demand) is { } option)
+            {
+                sim.Enqueue(new AnswerDemandCommand(demand.Id, option));
+            }
+        }
+    }
+
     /// <summary>The steward, who also grants every prayer as soon as power allows.</summary>
     private static void Genie(Simulation sim)
     {
@@ -166,7 +184,7 @@ public static class VerdictPlayers
     }
 
     /// <summary>Two steady laws from the start (one decree), a blessing every ten years, nothing else – no prayer is answered.</summary>
-    private static void Steward(Simulation sim)
+    internal static void Steward(Simulation sim)
     {
         if (sim.State.Tick == 0)
         {

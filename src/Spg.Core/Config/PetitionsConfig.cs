@@ -3,24 +3,13 @@ using Spg.Core.Model;
 namespace Spg.Core.Config;
 
 /// <summary>
-/// Prayers: how often villagers ask their god for something, who counts as in real need, and what granting or
-/// ignoring does to the household. The cadence is what gives the mid-game a decision every half minute or so.
+/// Prayers: who counts as in real need, and what granting or ignoring does to the household. When a prayer comes is
+/// the demand cadence's business (<see cref="DemandsConfig"/>).
 /// </summary>
 public sealed record PetitionsConfig
 {
-    /// <summary>No prayers before this many years.</summary>
-    public required double FirstAfterYears { get; init; }
-
-    /// <summary>Mean time between prayers – independent of population, so the god's workload stays steady.</summary>
-    public required double MeanIntervalYears { get; init; }
-
-    /// <summary>Each interval is the mean × (1 ± this).</summary>
-    public required double IntervalJitter { get; init; }
-
-    /// <summary>When nobody has anything to ask, look again after this many days.</summary>
-    public required double RetryDays { get; init; }
-
-    public required int MinPopulation { get; init; }
+    /// <summary>Relative chance that a due demand is a prayer, among the kinds someone could raise.</summary>
+    public required double Weight { get; init; }
 
     /// <summary>How long a prayer waits for an answer before it lapses.</summary>
     public required double OpenYears { get; init; }

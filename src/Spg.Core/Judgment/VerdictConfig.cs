@@ -22,6 +22,8 @@ public sealed record VerdictConfig
     /// <summary>How the player answered what was asked of them (prayers in this game).</summary>
     public required RequestsConfig Listening { get; init; }
 
+    public required ChoicesConfig Conscience { get; init; }
+
     public required IReadOnlyList<TitleRule> Titles { get; init; }
 
     public required string WinTitle { get; init; }

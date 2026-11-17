@@ -30,6 +30,9 @@ public sealed class Petition : Demand
     /// </summary>
     public bool Deserved { get; set; }
 
+    /// <summary>The petitioner's hunger when they prayed – the inspector shows it ("Prayed hungry (72)").</summary>
+    public double Hunger { get; set; }
+
     /// <summary>Divine Power a grant costs (0 for a decree).</summary>
     public double Cost { get; set; }
 

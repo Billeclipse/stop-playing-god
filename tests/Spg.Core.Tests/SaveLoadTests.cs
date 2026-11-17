@@ -88,11 +88,11 @@ public sealed class SaveLoadTests
         var sim = new Simulation(TestConfig.Default, 23);
         sim.Run(sim.Clock.TicksPerYear * 14);
         var json = System.Text.Json.Nodes.JsonNode.Parse(TownStateSerializer.Serialize(sim.State))!.AsObject();
-        Assert.True(json.Remove("demands") & json.Remove("nextPetitionTick"));
+        Assert.True(json.Remove("demands") & json.Remove("nextDemandTick"));
 
         var resumed = Simulation.Restore(TestConfig.Default, TownStateSerializer.Deserialize(json.ToJsonString()));
         Assert.Equal(0, resumed.State.Demands.Count);
-        Assert.Null(resumed.State.NextPetitionTick);
+        Assert.Null(resumed.State.NextDemandTick);
         var raised = 0;
         resumed.Events.Subscribe<Spg.Core.Events.PetitionRaised>(_ => raised++);
         resumed.Run(resumed.Clock.TicksPerYear * 10);

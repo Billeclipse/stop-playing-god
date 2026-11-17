@@ -72,6 +72,9 @@ public sealed partial class Main : Node2D
 
     public PrayerLights PrayerLights => _prayerLights;
 
+    /// <summary>Screen rectangle of the map (the smoke test checks the demand rail stays below it).</summary>
+    public Rect2 MapRect => _mapContainer.GetGlobalRect();
+
     public Hud Hud => _hud;
 
     public CameraRig Camera => _camera;
@@ -91,6 +94,7 @@ public sealed partial class Main : Node2D
         _mapContainer.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _mapContainer.OffsetTop = Hud.TopBarHeight;
         _mapContainer.OffsetRight = -Hud.SidePanelWidth;
+        _mapContainer.OffsetBottom = -DemandRail.Height; // the demand rail lives below the map, never over it
         mapLayer.AddChild(_mapContainer);
         _mapViewport = new SubViewport { Name = "MapViewport", HandleInputLocally = false, RenderTargetUpdateMode = SubViewport.UpdateMode.Always };
         _mapContainer.AddChild(_mapViewport);
@@ -129,7 +133,7 @@ public sealed partial class Main : Node2D
         _hud.InspireRequested += UseInspire;
         _hud.ResetRequested += UseReset;
         _hud.VillagerChosen += SelectVillager;
-        _hud.PetitionGrantRequested += id => Issue(new GrantPetitionCommand(id));
+        _hud.AnswerRequested += (id, option) => Issue(new AnswerDemandCommand(id, option));
         _verdict.NewWorldRequested += () => StartNewRun();
 
         StartNewRun(FixedSeed == 0 ? null : FixedSeed);
@@ -361,7 +365,7 @@ public sealed partial class Main : Node2D
         var toScreen = _mapViewport.GetCanvasTransform();
         foreach (var demand in sim.State.Demands.Open)
         {
-            if (demand is Petition prayer && _villagers.PositionOf(prayer.VillagerId) is { } feet)
+            if (demand.SubjectId is { } subject && _villagers.PositionOf(subject) is { } feet)
             {
                 _prayerLights.Add(mapRect.Position + (toScreen * (feet + new Vector2(0, -TileSize * 0.62f))));
             }
@@ -442,6 +446,30 @@ public sealed partial class Main : Node2D
         s.On<PetitionRaised>(e => feed.Add($"{e.Title}: “{e.Speech}”", Palette.Ambiguous));
         s.On<PetitionGranted>(e => feed.Add(e.Outcome, Palette.Good));
         s.On<PetitionLapsed>(e => feed.Add(e.Outcome, Palette.TextDim));
+
+        // Trials and strangers: the claim when they come, what was done when they close. Never right or wrong.
+        s.On<DemandRaised>(e =>
+        {
+            if (e.Kind != Petition.KindName)
+            {
+                feed.Add($"{e.Title} “{e.Speech}”", Palette.Ambiguous);
+            }
+        });
+        s.On<DemandAnswered>(e =>
+        {
+            if (e.Kind != Petition.KindName && e.Outcome.Length > 0)
+            {
+                feed.Add(e.Outcome, Palette.Good);
+            }
+        });
+        s.On<DemandTimedOut>(e =>
+        {
+            if (e.Kind != Petition.KindName && e.Outcome.Length > 0)
+            {
+                feed.Add(e.Outcome, Palette.TextDim);
+            }
+        });
+        s.On<EchoFired>(e => feed.Add(e.Text, Palette.Warning));
         s.On<VillagerBorn>(e =>
         {
             if (Sim.State.Population <= 25)
@@ -449,7 +477,13 @@ public sealed partial class Main : Node2D
                 feed.Add($"{Name(e.VillagerId)} was born.");
             }
         });
-        s.On<VillagerArrived>(e => feed.Add($"A wanderer, {Name(e.VillagerId)}, settled in town."));
+        s.On<VillagerArrived>(e =>
+        {
+            if (!e.Invited)
+            {
+                feed.Add($"A wanderer, {Name(e.VillagerId)}, settled in town.");
+            }
+        });
         s.On<VillagerDied>(e =>
         {
             if (e.Cause is DeathCause.Starvation or DeathCause.OldAge && Sim.State.Population <= 40)

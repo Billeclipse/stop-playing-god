@@ -33,6 +33,16 @@ public static class TownActionKinds
     /// <summary>On a Bless or Decree that answered a prayer.</summary>
     public const string AskedTag = "asked";
 
+    /// <summary>An applied option of a trial or strangers (Player when answered, World when the town acted alone).</summary>
+    public const string Choice = "Choice";
+
+    public const string RightTag = "right";
+    public const string WrongTag = "wrong";
+    public const string NeutralTag = "neutral";
+
+    /// <summary>On a Choice the town made by itself because the god said nothing.</summary>
+    public const string SilentTag = "silent";
+
     public const string GuiltyTag = "guilty";
     public const string OnlyCrimeTag = "only";
 }

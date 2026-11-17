@@ -12,7 +12,7 @@ public static class VerdictReport
 {
     public static int Run(GameConfig config, RunnerOptions options)
     {
-        var criteria = new[] { "restraint", "mercy", "fairness", "wellbeing", "timing", "listening" };
+        var criteria = new[] { "restraint", "mercy", "fairness", "wellbeing", "timing", "listening", "conscience" };
         Console.WriteLine($"Verdict report | seeds {options.Seed}..{options.Seed + options.Seeds - 1} | win ≥ {config.Verdict!.WinThreshold} | lose ≤ {config.Verdict.LoseThreshold}");
         Console.WriteLine("Player      | Win | Amb | Lose | Score | " + string.Join(" | ", criteria.Select(c => $"{c,9}")) + " | Chaos end | Years | Capped | Prayers | Needs | Target");
         var allOnTarget = true;

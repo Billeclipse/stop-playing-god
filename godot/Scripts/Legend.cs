@@ -106,8 +106,8 @@ public sealed partial class Legend : Control
         CustomMinimumSize = new Vector2(width, height);
         OffsetLeft = Margin;
         OffsetRight = Margin + width;
-        OffsetBottom = -Margin;
-        OffsetTop = -Margin - height;
+        OffsetBottom = -Margin - DemandRail.Height;
+        OffsetTop = -Margin - DemandRail.Height - height;
         QueueRedraw();
     }
 

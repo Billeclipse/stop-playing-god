@@ -17,7 +17,7 @@ public sealed record RunnerOptions
 
     /// <summary>
     /// "table" (yearly table, default), "spiral" (multi-seed spiral timing), "minutes" (chaos per real minute),
-    /// "verdict" (scripted play styles) or "collapse" (how long a lost town takes to end by itself).
+    /// "verdict" (scripted play styles), "pressure" (missed demand cards at each speed) or "collapse" (how long a lost town takes to end by itself).
     /// </summary>
     public string Report { get; init; } = "table";
 
@@ -26,6 +26,9 @@ public sealed record RunnerOptions
 
     /// <summary>Real minutes at 1x covered by the minute report.</summary>
     public int Minutes { get; init; } = 25;
+
+    /// <summary>Real seconds the pressure report's latency player takes per card (default: targets.pressureLatencySeconds).</summary>
+    public double? Latency { get; init; }
 
     /// <summary>Issue a Reset after the last year and print the Verdict.</summary>
     public bool ResetAtEnd { get; init; } = true;
@@ -48,6 +51,7 @@ public sealed record RunnerOptions
                 "--report" => options with { Report = Next() },
                 "--seeds" => options with { Seeds = int.Parse(Next()) },
                 "--minutes" => options with { Minutes = int.Parse(Next()) },
+                "--latency" => options with { Latency = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture) },
                 "--help" or "-h" => throw new ArgumentException(Usage),
                 _ => throw new ArgumentException($"Unknown argument '{args[i]}'.\n{Usage}"),
             };
@@ -56,5 +60,5 @@ public sealed record RunnerOptions
         return options;
     }
 
-    public const string Usage = "Usage: Spg.SimRunner [--seed 42] [--years 40] [--laws none|all|Law1,Law2] [--strategy none|smite|meddle] [--no-reset] [--report table|spiral|minutes|verdict|collapse] [--seeds 10] [--minutes 25] [--config balance.json]";
+    public const string Usage = "Usage: Spg.SimRunner [--seed 42] [--years 40] [--laws none|all|Law1,Law2] [--strategy none|smite|meddle] [--no-reset] [--report table|spiral|minutes|verdict|pressure|collapse] [--seeds 10] [--minutes 25] [--latency 5] [--config balance.json]";
 }

@@ -309,17 +309,72 @@ public sealed class ConfigValidator
         }
 
         Check(d.MaxOpen >= 1, "demands.maxOpen must be at least 1");
+        NonNegative(d.FirstAfterYears);
+        NonNegative(d.MinPopulation);
+        Positive(d.IntervalYearsAtMin);
+        Positive(d.IntervalYearsAtMax);
+        Check(d.RampMinPopulation >= 1 && d.RampMaxPopulation > d.RampMinPopulation,
+            "demands.rampMinPopulation must be ≥ 1 and below demands.rampMaxPopulation");
+        Range(d.IntervalJitter, 0, 0.9);
+        Positive(d.RetryDays);
+        NonNegative(d.QueueYears);
+        Check(!string.IsNullOrWhiteSpace(d.SilentText), "demands.silentText must not be empty");
+        Check(d.Prayer.Weight >= 0 && d.Trial.Weight >= 0 && d.Strangers.Weight >= 0 && d.Prayer.Weight + d.Trial.Weight + d.Strangers.Weight > 0,
+            "demands: kind weights must be ≥ 0 and at least one above 0");
         Petitions(d.Prayer);
+        Trial(d.Trial);
+        Strangers(d.Strangers);
     }
+
+    private void Trial(TrialConfig t)
+    {
+        _section = "demands.trial";
+        Positive(t.OpenYears);
+        Check(t.MinBreaksInYear >= 1, "demands.trial.minBreaksInYear must be at least 1");
+        Positive(t.FreshHours);
+        NonNegative(t.RetryYears);
+        Percent(t.MadeHungryMinHunger);
+        Check(t.RepeatOffenderBreaks >= 1, "demands.trial.repeatOffenderBreaks must be at least 1");
+        Percent(t.MobMinChaos);
+        Probability(t.MobDeathChance);
+        Percent(t.ShameHappinessLoss);
+        Percent(t.PardonHappiness);
+        Probability(t.PardonFaith);
+        NonNegative(t.PardonNearbyRadius);
+        Probability(t.PardonNearbyObedienceLoss);
+        Probability(t.ReoffendMinGreed);
+        Probability(t.ReoffendChance);
+        Positive(t.ReoffendWithinYears);
+        Texts("demands.trial", t.Speech, t.Title, t.PunishLabel, t.PardonLabel, t.TownLabel, t.PunishedText, t.PardonedText,
+            t.ShamedText, t.MobSparedText, t.MobKilledText, t.ReoffendText);
+    }
+
+    private void Strangers(StrangersConfig s)
+    {
+        _section = "demands.strangers";
+        Positive(s.OpenYears);
+        NonNegative(s.MinPopulation);
+        Positive(s.CooldownYears);
+        Check(s.MinCount >= 1 && s.MaxCount >= s.MinCount, "demands.strangers: 1 ≤ minCount ≤ maxCount");
+        NonNegative(s.RoomMinPlots);
+        NonNegative(s.RoomMinFoodPerHead);
+        Probability(s.TownWelcomesBelowGreed);
+        Probability(s.RaidChance);
+        Positive(s.RaidAfterYears);
+        Probability(s.RaidFoodLoss);
+        Probability(s.RaidRiotChance);
+        Texts("demands.strangers", s.Speech, s.Title, s.WelcomeLabel, s.TurnAwayLabel, s.TownLabel, s.WelcomedText, s.TurnedAwayText,
+            s.TownHalfText, s.TownNoneText, s.RaidText);
+    }
+
+    /// <summary>A kind needs at least one speech line and no empty title, label or feed line.</summary>
+    private void Texts(string section, IReadOnlyList<string> speech, params string[] texts) =>
+        Check(speech.Count > 0 && speech.All(t => !string.IsNullOrWhiteSpace(t)) && texts.All(t => !string.IsNullOrWhiteSpace(t)),
+            $"{section} needs speech lines and non-empty title, labels and feed texts");
 
     private void Petitions(PetitionsConfig p)
     {
         _section = "demands.prayer";
-        NonNegative(p.FirstAfterYears);
-        Positive(p.MeanIntervalYears);
-        Range(p.IntervalJitter, 0, 0.9);
-        Positive(p.RetryDays);
-        NonNegative(p.MinPopulation);
         Positive(p.OpenYears);
         Probability(p.WhimChance);
         Probability(p.HouseWhimMinGreed);
@@ -357,6 +412,13 @@ public sealed class ConfigValidator
         Positive(t.GrowthWithinYears);
         Positive(t.TicksPerSecondAt1x);
         Check(t.SpiralChaos is > 0 and <= 100, "targets.spiralChaos must be in (0, 100]");
+        Positive(t.PressureLatencySeconds);
+        NonNegative(t.PressureFromMinute);
+        Check(t.PressureNormalMissMin is >= 0 and <= 1 && t.PressureNormalMissMax >= t.PressureNormalMissMin && t.PressureNormalMissMax <= 1,
+            "targets.pressureNormalMissMin ≤ pressureNormalMissMax, both in [0, 1]");
+        Probability(t.PressureBusiestMinuteMissMin);
+        Probability(t.PressureFastMissMin);
+        Probability(t.PressureOpenShareMin);
         Check(t.SpiralMinMinutes > 0 && t.SpiralMaxMinutes >= t.SpiralMinMinutes, "targets spiral window must be positive and min ≤ max");
         Check(t.SecondHouseMaxMinutes > 0 && t.SecondHouseMaxMinutes < t.SpiralMinMinutes, "targets.secondHouseMaxMinutes must be positive and before the spiral window");
         Check(t.CollapseMinMinutes > 0 && t.CollapseMaxMinutes >= t.CollapseMinMinutes, "targets collapse window must be positive and min ≤ max");
@@ -389,7 +451,7 @@ public sealed class ConfigValidator
         Check(v.LoseThreshold is >= -1 and <= 1 && v.WinThreshold is >= -1 and <= 1 && v.LoseThreshold < v.WinThreshold,
             "verdict thresholds must be in [-1, 1] with loseThreshold < winThreshold");
         Positive(v.MaxReasons);
-        foreach (var (name, weight) in new[] { ("restraint", v.Restraint.Weight), ("mercy", v.Mercy.Weight), ("fairness", v.Fairness.Weight), ("wellbeing", v.Wellbeing.Weight), ("timing", v.Timing.Weight), ("listening", v.Listening.Weight) })
+        foreach (var (name, weight) in new[] { ("restraint", v.Restraint.Weight), ("mercy", v.Mercy.Weight), ("fairness", v.Fairness.Weight), ("wellbeing", v.Wellbeing.Weight), ("timing", v.Timing.Weight), ("listening", v.Listening.Weight), ("conscience", v.Conscience.Weight) })
         {
             Check(weight >= 0, $"verdict.{name}.weight must be ≥ 0");
         }
@@ -413,6 +475,8 @@ public sealed class ConfigValidator
         Probability(v.Listening.RefusedCredit);
         Positive(v.Listening.MinRequests);
         Check(!string.IsNullOrWhiteSpace(v.Listening.RequestKind), "verdict.listening.requestKind must not be empty");
+        Positive(v.Conscience.MinChoices);
+        Check(!string.IsNullOrWhiteSpace(v.Conscience.ChoiceKind), "verdict.conscience.choiceKind must not be empty");
     }
 
     private void Check(bool ok, string message)

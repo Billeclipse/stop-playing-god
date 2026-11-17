@@ -7,8 +7,10 @@ namespace Spg.Core.Systems;
 /// <summary>
 /// The demand queue's clock (docs/design-v0.2.md §2.1). Every tick it drops demands that can no longer be answered,
 /// lets the town act by itself on those whose countdown ran out (the default option – judged like an answer), and
-/// raises a new demand when one is due and fewer than <c>maxOpen</c> are open. What a demand asks and what each
-/// answer does belongs to its <see cref="IDemandKind"/>. A lost town asks for nothing.
+/// raises a new demand when one is due and fewer than <c>maxOpen</c> are open. One cadence serves every kind and speeds
+/// up as the town grows (pillar 1: the god is always slightly losing); the kind is picked by weight among those someone
+/// could raise. What a demand asks and what each answer does belongs to its <see cref="IDemandKind"/>. A lost town asks
+/// for nothing.
 /// </summary>
 public sealed class DemandSystem : ISimulationSystem
 {
@@ -25,45 +27,57 @@ public sealed class DemandSystem : ISimulationSystem
 
         CloseOld(ctx);
 
-        var prayers = cfg.Prayer;
-        state.NextPetitionTick ??= (long)Math.Round(prayers.FirstAfterYears * ctx.Clock.TicksPerYear);
-        if (ctx.Tick < state.NextPetitionTick || state.Villagers.Count < prayers.MinPopulation || state.Demands.Count >= cfg.MaxOpen)
+        state.NextDemandTick ??= (long)Math.Round(cfg.FirstAfterYears * ctx.Clock.TicksPerYear);
+        if (ctx.Tick < state.NextDemandTick || state.Villagers.Count < cfg.MinPopulation)
         {
-            // Not due yet – or due, but every slot is taken: the demand waits for one.
             return;
         }
 
-        if (DemandKinds.Get(Petition.KindName).Raise(ctx) is { } raised)
+        if (state.Demands.Count >= cfg.MaxOpen)
+        {
+            // Due, but every slot is taken: the demand waits for one – not for ever.
+            if (ctx.Tick - state.NextDemandTick > cfg.QueueYears * ctx.Clock.TicksPerYear)
+            {
+                Schedule(ctx);
+            }
+
+            return;
+        }
+
+        if (PickKind(ctx)?.Raise(ctx) is { } raised)
         {
             Open(ctx, raised);
-            var spread = 1 + (prayers.IntervalJitter * ((2 * ctx.Random.NextDouble()) - 1));
-            state.NextPetitionTick = ctx.Tick + Math.Max(1, (long)Math.Round(prayers.MeanIntervalYears * ctx.Clock.TicksPerYear * spread));
+            Schedule(ctx);
         }
         else
         {
-            state.NextPetitionTick = ctx.Tick + Math.Max(1, (long)Math.Round(prayers.RetryDays * ctx.Clock.TicksPerDay));
+            state.NextDemandTick = ctx.Tick + Math.Max(1, (long)Math.Round(cfg.RetryDays * ctx.Clock.TicksPerDay));
         }
     }
 
     /// <summary>
     /// Answers <paramref name="demand"/> with <paramref name="option"/> on the god's behalf. False if it could not be
-    /// applied now (the rejection is published and the demand stays open).
+    /// applied now (the rejection is published and the demand stays open, in its place).
     /// </summary>
     public static bool Answer(SimContext ctx, Demand demand, DemandOption option)
     {
-        if (DemandKinds.Of(demand).Apply(ctx, demand, option, silent: false) is not { } judgment)
+        // Out of the queue while the answer is applied, so effects that settle demands (a Smite) never see it.
+        var open = ctx.State.Demands.Open;
+        var index = open.IndexOf(demand);
+        open.RemoveAt(index);
+        if (DemandKinds.Of(demand).Apply(ctx, demand, option, silent: false) is not { } resolution)
         {
+            open.Insert(index, demand);
             return false;
         }
 
-        ctx.State.Demands.Remove(demand);
-        ctx.Publish(new DemandAnswered(ctx.Tick, demand.Id, demand.KindId, option.Id, judgment));
+        ctx.Publish(new DemandAnswered(ctx.Tick, demand.Id, demand.KindId, resolution.OptionId, resolution.Judgment, resolution.Outcome));
         return true;
     }
 
     /// <summary>
     /// The god can no longer answer anything – THE RESET falls or the town is lost. Every open demand leaves the queue;
-    /// each kind settles what it owes the record (a real need left open counts as refused).
+    /// each kind settles what it owes the record (a real need left open counts as refused). Nothing is judged silent.
     /// </summary>
     public static void CloseAll(SimContext ctx)
     {
@@ -95,15 +109,58 @@ public sealed class DemandSystem : ISimulationSystem
             }
 
             open.RemoveAt(i);
-            if (DemandKinds.Of(demand).OnSubjectSmitten(ctx, demand, target) is { } judgment)
+            if (DemandKinds.Of(demand).OnSubjectSmitten(ctx, demand, target) is { } resolution)
             {
-                ctx.Publish(new DemandAnswered(ctx.Tick, demand.Id, demand.KindId, demand.Default.Id, judgment));
+                ctx.Publish(new DemandAnswered(ctx.Tick, demand.Id, demand.KindId, resolution.OptionId, resolution.Judgment, resolution.Outcome));
             }
             else
             {
                 ctx.Publish(new DemandDropped(ctx.Tick, demand.Id, demand.KindId));
             }
         }
+    }
+
+    /// <summary>One of the kinds someone could raise now, by weight; null if none can.</summary>
+    private static IDemandKind? PickKind(SimContext ctx)
+    {
+        var total = 0.0;
+        var eligible = new List<(IDemandKind Kind, double Weight)>();
+        foreach (var kind in DemandKinds.All)
+        {
+            var weight = kind.Weight(ctx);
+            if (weight > 0 && kind.CanRaise(ctx))
+            {
+                eligible.Add((kind, weight));
+                total += weight;
+            }
+        }
+
+        if (eligible.Count <= 1)
+        {
+            return eligible.Count == 0 ? null : eligible[0].Kind;
+        }
+
+        var roll = ctx.Random.NextDouble() * total;
+        foreach (var (kind, weight) in eligible)
+        {
+            if (roll < weight)
+            {
+                return kind;
+            }
+
+            roll -= weight;
+        }
+
+        return eligible[^1].Kind;
+    }
+
+    /// <summary>The next demand is due after the cadence's interval for a town this size, with jitter.</summary>
+    private static void Schedule(SimContext ctx)
+    {
+        var cfg = ctx.Config.Demands;
+        var spread = 1 + (cfg.IntervalJitter * ((2 * ctx.Random.NextDouble()) - 1));
+        var years = cfg.IntervalYears(ctx.State.Villagers.Count) * spread;
+        ctx.State.NextDemandTick = ctx.Tick + Math.Max(1, (long)Math.Round(years * ctx.Clock.TicksPerYear));
     }
 
     private static void Open(SimContext ctx, Demand demand)
@@ -127,10 +184,12 @@ public sealed class DemandSystem : ISimulationSystem
             }
 
             open.RemoveAt(i--);
-            var option = demand.Default;
-            if (!moot && kind.Apply(ctx, demand, option, silent: true) is { } judgment)
+            if (!moot && kind.Apply(ctx, demand, demand.Default, silent: true) is { } resolution)
             {
-                ctx.Publish(new DemandTimedOut(ctx.Tick, demand.Id, demand.KindId, option.Id, judgment));
+                var outcome = demand.KindId == Petition.KindName || resolution.Outcome.Length == 0
+                    ? resolution.Outcome
+                    : $"{ctx.Config.Demands.SilentText} {resolution.Outcome}";
+                ctx.Publish(new DemandTimedOut(ctx.Tick, demand.Id, demand.KindId, resolution.OptionId, resolution.Judgment, outcome));
             }
             else
             {

@@ -24,7 +24,19 @@ public sealed record SmiteCommand(int VillagerId) : ICommand
             return false;
         }
 
-        var recent = Laws.RecentBreak.Of(target, ctx.Clock, cfg, ctx.Tick);
+        Strike(ctx, target);
+        return true;
+    }
+
+    /// <summary>
+    /// The smite itself, once paid for: the target dies this tick, the others obey a little more and are a little
+    /// sadder, and every open demand about the target is settled. Also what a trial's Punish does – then the target is
+    /// <paramref name="convicted"/>: the Verdict counts it as a guilty smite however long the trial waited.
+    /// </summary>
+    internal static void Strike(SimContext ctx, Villager target, bool convicted = false)
+    {
+        var cfg = ctx.Config.DivinePower;
+        var recent = convicted || Laws.RecentBreak.Of(target, ctx.Clock, cfg, ctx.Tick);
         target.PendingDeath = DeathCause.Smitten;
 
         foreach (var v in ctx.State.Villagers)
@@ -40,8 +52,7 @@ public sealed record SmiteCommand(int VillagerId) : ICommand
 
         ctx.Publish(new VillagerSmitten(ctx.Tick, target.Id, target.FullName, target.LawsBroken, target.LastLawBroken, target.LawsBrokenKinds.ToArray(), recent));
 
-        // Striking down someone who prays answers them with a no.
+        // Striking down someone who prays answers them with a no; striking down the accused is a ruling.
         Systems.DemandSystem.OnSmitten(ctx, target);
-        return true;
     }
 }

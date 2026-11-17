@@ -88,7 +88,12 @@
     // the founders' second house stands within secondHouseMaxMinutes. 1x = 7 hours a second (a year ≈ 10 s).
     "ticksPerSecondAt1x": 7, "spiralChaos": 75, "spiralMinMinutes": 8, "spiralMaxMinutes": 12, "secondHouseMaxMinutes": 2.5,
     // A town left alone after it was lost has died out collapseMinMinutes–collapseMaxMinutes later (median of seeds).
-    "collapseMinMinutes": 2, "collapseMaxMinutes": 3
+    "collapseMinMinutes": 2, "collapseMaxMinutes": 3,
+    // Pressure (docs/design-v0.2.md §7, --report pressure): a human model who handles one card at a time, most urgent
+    // first, pressureLatencySeconds a card. A model until played: these say "busy, not hopeless".
+    "pressureLatencySeconds": 5, "pressureFromMinute": 3,
+    "pressureNormalMissMin": 0.10, "pressureNormalMissMax": 0.25, "pressureBusiestMinuteMissMin": 0.30,
+    "pressureFastMissMin": 0.35, "pressureOpenShareMin": 0.70
   },
   "presentation": {
     // Speeds the player can pick (multipliers of ticksPerSecondAt1x), their names, and the slow-down while aiming at a villager.

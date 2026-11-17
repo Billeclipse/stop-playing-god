@@ -61,9 +61,9 @@ public sealed partial class VillagersLayer : Node2D
         _praying.Clear();
         foreach (var demand in sim.State.Demands.Open)
         {
-            if (demand is Petition prayer)
+            if (demand.SubjectId is { } subject)
             {
-                _praying.Add(prayer.VillagerId);
+                _praying.Add(subject);
             }
         }
 

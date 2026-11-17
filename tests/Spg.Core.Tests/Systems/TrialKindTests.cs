@@ -1,0 +1,239 @@
+using Spg.Core.Commands;
+using Spg.Core.Config;
+using Spg.Core.Demands;
+using Spg.Core.Events;
+using Spg.Core.Laws;
+using Spg.Core.Model;
+using Spg.Core.Systems;
+using Spg.Core.Tests.Support;
+
+namespace Spg.Core.Tests.Systems;
+
+/// <summary>Trials (design-v0.2 §2.3 #2): who is accused, what each ruling does, and how Conscience sees it.</summary>
+public sealed class TrialKindTests
+{
+    /// <summary>Only trials, from the first tick.</summary>
+    private static GameConfig OnlyTrials()
+    {
+        var d = TestConfig.Default.Demands;
+        return TestConfig.Default with
+        {
+            Demands = d with { FirstAfterYears = 0, MinPopulation = 0, Prayer = d.Prayer with { Weight = 0 }, Strangers = d.Strangers with { Weight = 0 } },
+        };
+    }
+
+    /// <summary>A town with No Stealing in force and one villager who just broke it for the <paramref name="breaks"/>-th time this year.</summary>
+    private static (TestWorld World, Villager Culprit) Town(int breaks = 2, double hungerAtBreak = 20, double greed = 0.5, double random = 0)
+    {
+        var w = new TestWorld(OnlyTrials(), new FixedRandom(random));
+        w.State.Tick = w.Ctx.Clock.TicksPerYear * 3;
+        w.State.ActiveLaws.Add(NoStealingLaw.Key);
+        var culprit = w.AddVillager(setup: v => v.Traits.Greed = greed);
+        for (var i = breaks - 1; i >= 0; i--)
+        {
+            w.State.Tick -= i * 10;
+            culprit.Needs.Hunger = hungerAtBreak;
+            LawComplianceSystem.RecordBreak(w.Ctx, culprit, NoStealingLaw.Key);
+            w.State.Tick += i * 10;
+        }
+
+        culprit.Needs.Hunger = 20;
+        w.AddVillager();
+        return (w, culprit);
+    }
+
+    private static Trial Raise(TestWorld w)
+    {
+        w.Run(new DemandSystem());
+        return Assert.Single(w.State.Demands.All<Trial>());
+    }
+
+    private static DemandAnswered Answer(TestWorld w, Trial trial, string option)
+    {
+        Assert.True(new AnswerDemandCommand(trial.Id, option).Apply(w.Ctx));
+        return w.EventsOf<DemandAnswered>().Last();
+    }
+
+    [Fact]
+    public void ASecondFreshBreakWithinAYear_BringsTheCulpritToTrial_WithTheFactsOfTheBreak()
+    {
+        var (w, culprit) = Town(breaks: 2, hungerAtBreak: 75);
+        var trial = Raise(w);
+        Assert.Equal((culprit.Id, NoStealingLaw.Key, true, 2), (trial.CulpritId, trial.Law, trial.MadeHungry, trial.BreaksAtRaise));
+        Assert.Equal(culprit.Id, trial.SubjectId);
+        Assert.Contains(culprit.FullName, trial.Title, StringComparison.Ordinal);
+        Assert.Equal(Trial.TownOption, trial.Default.Id);
+        Assert.Equal(w.Config.DivinePower.SmiteCost, trial.Option(Trial.PunishOption)!.Cost);
+        Assert.All(trial.Options, o => Assert.True(o.Choosable));
+    }
+
+    [Fact]
+    public void OneBreak_AStaleBreak_ALawNoLongerInForce_OrARecentTrial_BringsNoTrial()
+    {
+        var (once, _) = Town(breaks: 1);
+        once.Run(new DemandSystem());
+        Assert.Empty(once.State.Demands.All<Trial>());
+
+        var (stale, _) = Town();
+        stale.State.Tick += stale.Ctx.Clock.TicksPerDay * 3;
+        stale.Run(new DemandSystem());
+        Assert.Empty(stale.State.Demands.All<Trial>());
+
+        var (repealed, _) = Town();
+        repealed.State.ActiveLaws.Clear();
+        repealed.Run(new DemandSystem());
+        Assert.Empty(repealed.State.Demands.All<Trial>());
+
+        var (tried, culprit) = Town();
+        culprit.LastTrialTick = tried.State.Tick - 10;
+        tried.Run(new DemandSystem());
+        Assert.Empty(tried.State.Demands.All<Trial>());
+    }
+
+    [Theory]
+    [InlineData(75, DemandJudgment.Wrong)]   // struck down for stealing from hunger
+    [InlineData(20, DemandJudgment.Neutral)]
+    public void Punish_IsASmite_PaidForAndJudgedByWhyTheyBrokeIt(double hungerAtBreak, DemandJudgment expected)
+    {
+        var (w, culprit) = Town(hungerAtBreak: hungerAtBreak);
+        var trial = Raise(w);
+        w.State.DivinePower = 50;
+        var answered = Answer(w, trial, Trial.PunishOption);
+        Assert.Equal(expected, answered.Judgment);
+        Assert.Equal(DeathCause.Smitten, culprit.PendingDeath);
+        Assert.Equal(50 - w.Config.DivinePower.SmiteCost, w.State.DivinePower, 6);
+        Assert.Single(w.EventsOf<VillagerSmitten>());
+        Assert.Empty(w.State.Demands.Open);
+    }
+
+    [Fact]
+    public void Punish_LateInTheCountdown_IsStillAGuiltySmite()
+    {
+        var (w, _) = Town();
+        var trial = Raise(w);
+        w.State.Tick = trial.ExpiresTick - 1; // long after the 24-hour "recent break" window
+        w.State.DivinePower = 50;
+        Answer(w, trial, Trial.PunishOption);
+        Assert.True(Assert.Single(w.EventsOf<VillagerSmitten>()).BrokeLawRecently);
+    }
+
+    [Fact]
+    public void Punish_WithoutThePower_IsRejected_AndTheCaseStaysOpen()
+    {
+        var (w, culprit) = Town();
+        var trial = Raise(w);
+        w.State.DivinePower = 0;
+        Assert.False(new AnswerDemandCommand(trial.Id, Trial.PunishOption).Apply(w.Ctx));
+        Assert.Null(culprit.PendingDeath);
+        Assert.Contains(trial, w.State.Demands.Open);
+    }
+
+    [Theory]
+    [InlineData(75, 3, DemandJudgment.Right)]    // pardoning the hungry
+    [InlineData(20, 3, DemandJudgment.Wrong)]    // a well-fed repeat offender
+    [InlineData(20, 2, DemandJudgment.Neutral)]
+    public void Pardon_IsJudgedByHungerAndRepetition(double hungerAtBreak, int breaks, DemandJudgment expected)
+    {
+        var (w, _) = Town(breaks: breaks, hungerAtBreak: hungerAtBreak);
+        Assert.Equal(expected, Answer(w, Raise(w), Trial.PardonOption).Judgment);
+    }
+
+    [Fact]
+    public void Pardon_CheersTheCulprit_AndLoosensTheNeighbours()
+    {
+        var (w, culprit) = Town();
+        var neighbour = w.State.Villagers.Single(v => v != culprit);
+        var trial = Raise(w);
+        Answer(w, trial, Trial.PardonOption);
+        var cfg = w.Config.Demands.Trial;
+        Assert.Equal(60 + cfg.PardonHappiness, culprit.Needs.Happiness, 6);
+        Assert.Equal(0.5 - cfg.PardonNearbyObedienceLoss, neighbour.Traits.Obedience, 6);
+        Assert.Equal(0.5, culprit.Traits.Obedience, 6);
+    }
+
+    [Fact]
+    public void ABreakDuringTheCountdown_CountsWhenTheRulingIsJudged()
+    {
+        var (w, culprit) = Town(breaks: 2);
+        var trial = Raise(w);
+        w.State.Tick += 5;
+        LawComplianceSystem.RecordBreak(w.Ctx, culprit, NoStealingLaw.Key);
+        Assert.Equal(3, DemandFacts.BreaksThisYear(w.Ctx, culprit));
+        Assert.Equal(DemandJudgment.Wrong, Answer(w, trial, Trial.PardonOption).Judgment);
+    }
+
+    [Fact]
+    public void AGreedyPardonedCulprit_MayBreakTheLawAgain_LaterAndForReal()
+    {
+        var (w, culprit) = Town(greed: 0.9);
+        Answer(w, Raise(w), Trial.PardonOption);
+        var echo = Assert.Single(w.State.Echoes);
+        Assert.Equal((ScheduledEcho.Reoffend, (int?)culprit.Id), (echo.Kind, echo.VillagerId));
+        var broken = culprit.LawsBroken;
+
+        w.State.Tick = echo.Tick;
+        w.Run(new EchoSystem());
+        Assert.Empty(w.State.Echoes);
+        Assert.Equal(broken + 1, culprit.LawsBroken);
+        Assert.Single(w.EventsOf<LawBroken>());
+        Assert.Contains(culprit.FullName, Assert.Single(w.EventsOf<EchoFired>()).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AModestPardonedCulprit_DoesNotReoffend()
+    {
+        var (w, _) = Town(greed: 0.2);
+        Answer(w, Raise(w), Trial.PardonOption);
+        Assert.Empty(w.State.Echoes);
+    }
+
+    [Fact]
+    public void Silence_InACalmTown_TheTownShamesThem_Neutral_AndItIsATimeout()
+    {
+        var (w, culprit) = Town();
+        var trial = Raise(w);
+        w.State.Chaos = 10;
+        w.State.Tick = trial.ExpiresTick;
+        w.Run(new DemandSystem());
+        var timedOut = Assert.Single(w.EventsOf<DemandTimedOut>());
+        Assert.Equal((Trial.TownOption, DemandJudgment.Neutral), (timedOut.OptionId, timedOut.Judgment));
+        Assert.StartsWith(w.Config.Demands.SilentText, timedOut.Outcome, StringComparison.Ordinal);
+        Assert.Equal(60 - w.Config.Demands.Trial.ShameHappinessLoss, culprit.Needs.Happiness, 6);
+        Assert.Null(culprit.PendingDeath);
+    }
+
+    [Fact]
+    public void Silence_InARestlessTown_IsAMob_AndThatIsWrong()
+    {
+        var (w, culprit) = Town();
+        var trial = Raise(w);
+        w.State.Chaos = 60;
+        w.State.Tick = trial.ExpiresTick;
+        w.Run(new DemandSystem());
+        Assert.Equal(DemandJudgment.Wrong, Assert.Single(w.EventsOf<DemandTimedOut>()).Judgment);
+        Assert.Equal(DeathCause.Mob, culprit.PendingDeath); // FixedRandom(0) rolls the mob's worst
+    }
+
+    [Fact]
+    public void SmitingTheAccused_IsThePunishRuling()
+    {
+        var (w, culprit) = Town(hungerAtBreak: 75);
+        var trial = Raise(w);
+        w.State.DivinePower = 50;
+        Assert.True(new SmiteCommand(culprit.Id).Apply(w.Ctx));
+        var answered = Assert.Single(w.EventsOf<DemandAnswered>());
+        Assert.Equal((trial.Id, Trial.PunishOption, DemandJudgment.Wrong), (answered.DemandId, answered.OptionId, answered.Judgment));
+        Assert.Empty(w.State.Demands.Open);
+    }
+
+    [Fact]
+    public void ACaseWhoseCulpritDied_IsDroppedUnjudged()
+    {
+        var (w, culprit) = Town();
+        var trial = Raise(w);
+        w.Ctx.RemoveVillager(culprit);
+        w.Run(new DemandSystem());
+        Assert.Single(w.EventsOf<DemandDropped>(), e => e.DemandId == trial.Id);
+        Assert.Empty(w.EventsOf<DemandTimedOut>());
+    }
+}

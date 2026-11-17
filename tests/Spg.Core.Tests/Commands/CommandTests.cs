@@ -128,62 +128,54 @@ public sealed class CommandTests
     }
 
     [Fact]
-    public void PausedDecrees_AreAppliedWithoutTime_AndCountAsOneDecision()
+    public void WhileTimeStandsStill_EveryCommandButTheReset_IsRejected_AndLeavesNoRecord()
+    {
+        // Pause = look, not answer (design-v0.2 §2.4; reverses D25/D42).
+        var sim = new Simulation(TestConfig.Default, 4);
+        sim.Run(100);
+        sim.State.DivinePower = sim.Config.DivinePower.Max;
+        var tick = sim.State.Tick;
+        var population = sim.State.Population;
+        var food = sim.State.Food;
+        var rejected = new List<CommandRejected>();
+        sim.Events.Subscribe<CommandRejected>(rejected.Add);
+
+        sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
+        sim.Enqueue(new InspireCommand(sim.Layout.Plaza));
+        sim.Enqueue(new SmiteCommand(sim.State.Villagers[0].Id));
+        sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true));
+        sim.Enqueue(new AnswerDemandCommand(1, "grant"));
+        sim.ApplyPendingCommands();
+
+        Assert.Equal(5, rejected.Count);
+        Assert.All(rejected, r => Assert.Equal(Simulation.TimeStandsStill, r.Reason));
+        Assert.Equal(0, sim.PendingCommands);
+        Assert.Equal(tick, sim.State.Tick);
+        Assert.Equal(sim.Config.DivinePower.Max, sim.State.DivinePower);
+        Assert.Equal(population, sim.State.Population);
+        Assert.Equal(food, sim.State.Food);
+        Assert.Empty(sim.State.ActiveLaws);
+        Assert.Empty(sim.State.Log.BySource(Spg.Core.Judgment.ActionSource.Player));
+    }
+
+    [Fact]
+    public void TheReset_WhileTimeStandsStill_EndsTheRunAtOnce_AndTheRestIsRejected()
     {
         var sim = new Simulation(TestConfig.Default, 4);
         sim.Run(100);
         var tick = sim.State.Tick;
-        var faith = sim.State.Villagers.Select(v => v.Traits.Faith).ToList();
+        var rejected = new List<CommandRejected>();
+        sim.Events.Subscribe<CommandRejected>(rejected.Add);
 
-        sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true));
-        sim.ApplyPendingCommands();
-        sim.Enqueue(new SetLawCommand(RestDayLaw.Key, true));
-        sim.Enqueue(new SetLawCommand(NoStealingLaw.Key, true));
+        sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
+        sim.Enqueue(new ResetCommand());
         sim.ApplyPendingCommands();
 
+        Assert.True(sim.State.RunEnded);
         Assert.Equal(tick, sim.State.Tick);
-        Assert.Equal(0, sim.PendingCommands);
-        Assert.Equal(3, sim.State.ActiveLaws.Count);
-        Assert.Equal(faith, sim.State.Villagers.Select(v => v.Traits.Faith).ToList());
-        Assert.Single(sim.State.Log.OfKind(Spg.Core.Runs.TownActionKinds.Decree).Select(r => r.Tick).Distinct());
-    }
-
-    [Fact]
-    public void PausedDecree_AndTheFirstOneAfterUnpausing_AreSeparateDecisions()
-    {
-        var sim = new Simulation(TestConfig.Default, 4);
-        sim.Run(100);
-        var changes = new List<LawChanged>();
-        sim.Events.Subscribe<LawChanged>(changes.Add);
-
-        sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true));
-        sim.ApplyPendingCommands();
-        sim.Enqueue(new SetLawCommand(RestDayLaw.Key, true));
-        sim.Tick();
-
-        // Both land on the same tick (the paused one doesn't advance time), yet they are two decisions.
-        Assert.Equal(2, changes.Count);
-        Assert.NotEqual(changes[0].Batch, changes[1].Batch);
-        Assert.Equal(0, changes[0].FaithLost);
-        Assert.True(changes[1].FaithLost > 0, "the second decision should cost faith as a recent change");
-        var decrees = sim.State.Log.OfKind(Spg.Core.Runs.TownActionKinds.Decree).ToList();
-        Assert.Single(decrees.Select(r => r.Tick).Distinct());
-        Assert.Equal(2, decrees.Select(r => r.DecisionKey).Distinct().Count());
-    }
-
-    [Fact]
-    public void DecreesInTwoSeparatePauses_AreTwoDecisions()
-    {
-        var sim = new Simulation(TestConfig.Default, 4);
-        sim.Run(100);
-        sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true));
-        sim.ApplyPendingCommands();
-        sim.Tick();
-        sim.Enqueue(new SetLawCommand(RestDayLaw.Key, true));
-        sim.ApplyPendingCommands();
-
-        var decrees = sim.State.Log.OfKind(Spg.Core.Runs.TownActionKinds.Decree).ToList();
-        Assert.Equal(2, decrees.Select(r => r.DecisionKey).Distinct().Count());
+        Assert.Equal(RunEndReason.Reset, sim.Summary!.EndReason);
+        Assert.Single(rejected);
+        Assert.Empty(sim.State.Log.OfKind(Spg.Core.Runs.TownActionKinds.Bless));
     }
 
     [Fact]
@@ -195,20 +187,18 @@ public sealed class CommandTests
         sim.State.IsLost = true;
         var rejected = new List<CommandRejected>();
         sim.Events.Subscribe<CommandRejected>(rejected.Add);
-        var food = sim.State.Food;
         var population = sim.State.Population;
 
         sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
         sim.Enqueue(new InspireCommand(sim.Layout.Plaza));
         sim.Enqueue(new SmiteCommand(sim.State.Villagers[0].Id));
         sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true));
-        sim.ApplyPendingCommands();
+        sim.Tick();
 
         Assert.Equal(4, rejected.Count);
         Assert.All(rejected, r => Assert.Equal(Simulation.NoLongerHeard, r.Reason));
         Assert.Equal(sim.Config.DivinePower.Max, sim.State.DivinePower);
-        Assert.Equal(population, sim.State.Population);
-        Assert.Equal(food, sim.State.Food);
+        Assert.True(sim.State.Population <= population);
         Assert.Empty(sim.State.ActiveLaws);
         Assert.Empty(sim.State.Log.BySource(Spg.Core.Judgment.ActionSource.Player));
 
@@ -219,14 +209,14 @@ public sealed class CommandTests
     }
 
     [Fact]
-    public void PausedSmite_RemovesTheVillagerAtOnce()
+    public void APausedSmite_IsRejected_AndTheVillagerLives()
     {
         var sim = new Simulation(TestConfig.Default, 4);
         sim.Run(100);
         var target = sim.State.Villagers[0].Id;
         sim.Enqueue(new SmiteCommand(target));
         sim.ApplyPendingCommands();
-        Assert.Null(sim.Context.FindVillager(target));
+        Assert.NotNull(sim.Context.FindVillager(target));
     }
 
     [Fact]

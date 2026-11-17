@@ -63,6 +63,15 @@ public sealed class Villager
 
     public long? LastLawBrokenTick { get; set; }
 
+    /// <summary>Ticks of this villager's recent law breaks (the last few years) – "breaks this year" for trials.</summary>
+    public List<long> RecentBreakTicks { get; set; } = new();
+
+    /// <summary>Hunger at the moment of the last break – whether it was "made hungry" is a trial's deciding fact.</summary>
+    public double? LastBreakHunger { get; set; }
+
+    /// <summary>When this villager was last brought to trial.</summary>
+    public long? LastTrialTick { get; set; }
+
     /// <summary>Day on which this villager last decided whether to obey the Rest Day law.</summary>
     public long? RestDayDecisionDay { get; set; }
 

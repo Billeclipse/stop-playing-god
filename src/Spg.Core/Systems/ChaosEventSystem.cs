@@ -56,7 +56,8 @@ public sealed class ChaosEventSystem : ISimulationSystem
     private static bool Rolls(SimContext ctx, double minChaos, double dailyChance) =>
         ctx.State.Chaos >= minChaos && ctx.Random.Chance(dailyChance);
 
-    private static void Riot(SimContext ctx, RiotConfig e, double deadlier)
+    /// <summary>A riot: everyone loses happiness, some grown-ups may die, food is lost and unrest rises. Also set off by raiders.</summary>
+    internal static void Riot(SimContext ctx, RiotConfig e, double deadlier)
     {
         var deaths = 0;
         var deathChance = Math.Min(1, e.DeathChance * deadlier);

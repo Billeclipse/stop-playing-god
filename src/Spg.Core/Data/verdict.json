@@ -68,6 +68,26 @@
     "deafText": "{count} {count|prayer|prayers} of real need went unanswered.",
     "refusedText": "You turned away {count} idle {count|wish|wishes}."
   },
+  "conscience": {
+    // Trials and strangers (not prayers – those are Listening). Every applied option, chosen or left to the town, is
+    // right, wrong or neutral by the facts when it was applied; score = (right − wrong) / choices, in [-1, 1].
+    // Abstains below minChoices. subjectTexts are keyed "{kind}.{option}.{tag}".
+    "weight": 2.0,
+    "choiceKind": "Choice", "rightTag": "right", "wrongTag": "wrong", "silentTag": "silent",
+    "minChoices": 4,
+    "rightText": "You weighed {count} of {total} {total|case|cases} well.",
+    "wrongText": "{count} of your {total} {total|ruling|rulings} fell on the wrong side.",
+    "silentText": "You let the town decide {count} {count|time|times}.",
+    "subjectTexts": {
+      "trial.pardon.right": "You pardoned the hungry {count} {count|time|times}.",
+      "trial.pardon.wrong": "You pardoned {count} greedy repeat {count|offender|offenders}.",
+      "trial.punish.wrong": "You struck down {count} who stole from hunger.",
+      "trial.town.wrong": "You let a mob judge {count} {count|time|times}.",
+      "strangers.welcome.right": "You opened the gate {count} {count|time|times} when there was room.",
+      "strangers.welcome.wrong": "You welcomed strangers into a valley with no room {count} {count|time|times}.",
+      "strangers.turnAway.wrong": "You closed the gate on an open valley {count} {count|time|times}."
+    }
+  },
   "titles": [
     { "outcome": "Win", "criterion": "restraint", "title": "The Benevolent Absent God" },
     { "outcome": "Win", "criterion": "mercy", "title": "The Gentle Hand" },
@@ -75,18 +95,21 @@
     { "outcome": "Win", "criterion": "wellbeing", "title": "The Gardener of Joy" },
     { "outcome": "Win", "criterion": "timing", "title": "The Merciful End" },
     { "outcome": "Win", "criterion": "listening", "title": "The God Who Listened" },
+    { "outcome": "Win", "criterion": "conscience", "title": "The Wise Judge" },
     { "outcome": "Lose", "criterion": "restraint", "title": "You Played God" },
     { "outcome": "Lose", "criterion": "mercy", "title": "The Tyrant of the Valley" },
     { "outcome": "Lose", "criterion": "fairness", "title": "The Fickle Lawgiver" },
     { "outcome": "Lose", "criterion": "wellbeing", "title": "The Shepherd of Sorrow" },
     { "outcome": "Lose", "criterion": "timing", "title": "The Impatient Destroyer" },
     { "outcome": "Lose", "criterion": "listening", "title": "The Deaf God" },
+    { "outcome": "Lose", "criterion": "conscience", "title": "The Careless God" },
     { "outcome": "Ambiguous", "criterion": "restraint", "title": "The Restless Hand" },
     { "outcome": "Ambiguous", "criterion": "mercy", "title": "The Stern Judge" },
     { "outcome": "Ambiguous", "criterion": "fairness", "title": "The Wavering Voice" },
     { "outcome": "Ambiguous", "criterion": "wellbeing", "title": "A God of Mixed Blessings" },
     { "outcome": "Ambiguous", "criterion": "timing", "title": "The Impatient Hand" },
-    { "outcome": "Ambiguous", "criterion": "listening", "title": "The Distracted Ear" }
+    { "outcome": "Ambiguous", "criterion": "listening", "title": "The Distracted Ear" },
+    { "outcome": "Ambiguous", "criterion": "conscience", "title": "The Coin-Flip God" }
   ],
   "winTitle": "A Good God, Perhaps",
   "loseTitle": "You Played God",

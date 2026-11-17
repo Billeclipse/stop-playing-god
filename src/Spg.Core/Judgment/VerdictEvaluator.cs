@@ -27,6 +27,7 @@ public sealed class VerdictEvaluator
         new WellbeingCriterion(config.Wellbeing),
         new ResetTimingCriterion(config.Timing),
         new RequestsCriterion(config.Listening),
+        new ChoicesCriterion(config.Conscience),
     ]);
 
     public Verdict Evaluate(IRunRecord run)

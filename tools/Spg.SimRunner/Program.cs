@@ -36,6 +36,11 @@ if (string.Equals(options.Report, "verdict", StringComparison.OrdinalIgnoreCase)
     return VerdictReport.Run(config, options);
 }
 
+if (string.Equals(options.Report, "pressure", StringComparison.OrdinalIgnoreCase))
+{
+    return PressureReport.Report(config, options);
+}
+
 if (string.Equals(options.Report, "collapse", StringComparison.OrdinalIgnoreCase))
 {
     return CollapseReport.Run(config, options);

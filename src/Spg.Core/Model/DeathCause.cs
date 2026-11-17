@@ -9,4 +9,7 @@ public enum DeathCause
     Fire,
     Riot,
     Reset,
+
+    /// <summary>Killed by the town's own judgment – a mob, when the god let it judge a trial in a restless town.</summary>
+    Mob,
 }

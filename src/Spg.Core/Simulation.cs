@@ -74,6 +74,9 @@ public sealed class Simulation
     /// <summary>Why every command but THE RESET is rejected once the town is lost.</summary>
     public const string NoLongerHeard = "They no longer hear you.";
 
+    /// <summary>Why every command but THE RESET is rejected while time stands still (pause = look, not answer).</summary>
+    public const string TimeStandsStill = "Time stands still. Let it run to answer.";
+
     /// <summary>Commands waiting for the next tick.</summary>
     public int PendingCommands => State.PendingCommands.Count;
 
@@ -103,13 +106,29 @@ public sealed class Simulation
     }
 
     /// <summary>
-    /// Applies queued commands now, without advancing time (for hosts that let the god act while paused). Deaths
-    /// the commands caused are resolved immediately. Commands applied in the same paused moment share one tick, so
-    /// several decrees count as one decision; the first command after time moves again starts a new one.
+    /// What a host calls when the god acts while time stands still. Pause is for looking, not answering
+    /// (docs/design-v0.2.md §2.4): only THE RESET is applied – at once, without advancing time – and every other queued
+    /// command is rejected with <see cref="TimeStandsStill"/> and leaves no record. (This reverses D25/D42, where any
+    /// power applied while paused.)
     /// </summary>
     public void ApplyPendingCommands()
     {
         if (State.RunEnded || State.PendingCommands.Count == 0)
+        {
+            return;
+        }
+
+        var queue = State.PendingCommands;
+        for (var i = 0; i < queue.Count; i++)
+        {
+            if (queue[i] is not ResetCommand)
+            {
+                Context.Publish(new CommandRejected(Context.Tick, queue[i].GetType().Name, TimeStandsStill));
+                queue.RemoveAt(i--);
+            }
+        }
+
+        if (queue.Count == 0)
         {
             return;
         }

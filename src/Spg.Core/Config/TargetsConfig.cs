@@ -33,4 +33,25 @@ public sealed record TargetsConfig
 
     /// <summary>…and no later than this.</summary>
     public required double CollapseMaxMinutes { get; init; }
+
+    /// <summary>Real seconds a card takes a human in the pressure model (read the claim, check the facts, click).</summary>
+    public required double PressureLatencySeconds { get; init; }
+
+    /// <summary>Pressure targets are measured from this real minute at Normal (before it the town is too small to ask much).</summary>
+    public required double PressureFromMinute { get; init; }
+
+    /// <summary>Share of demands the latency player misses over a run at Normal: at least this…</summary>
+    public required double PressureNormalMissMin { get; init; }
+
+    /// <summary>…and at most this.</summary>
+    public required double PressureNormalMissMax { get; init; }
+
+    /// <summary>Missed share among the demands of the busiest real minute at Normal: at least this.</summary>
+    public required double PressureBusiestMinuteMissMin { get; init; }
+
+    /// <summary>Missed share at Fast: at least this (speed is risk).</summary>
+    public required double PressureFastMissMin { get; init; }
+
+    /// <summary>Share of time with at least one card open at Normal, from <see cref="PressureFromMinute"/>.</summary>
+    public required double PressureOpenShareMin { get; init; }
 }
