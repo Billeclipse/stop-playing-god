@@ -485,6 +485,22 @@ Goes to v0.25 or v0.3: Verdict margins (steward / idle next to the lines) and un
 Also out: option hotkeys (keys 1–4 are speeds), a pause budget, audio, cloud saves, a loadout screen (all unlocks are
 on once earned; the valley is the only pre-run choice).
 
+### Later-phase idea: false accusations (1b or v0.25 – decide after the 1a playtest)
+
+As built (D87), a trial is only raised from a real, recorded law break, so the accused is always guilty: the card's
+open question is *why* they broke it, never *whether*. False accusations would add the missing side.
+
+- **Who is accused wrongly:** some trials name someone who did not break the law – a neighbour's grudge, or a
+  bystander who was near when it happened.
+- **The deciding fact lives in the inspector**, never on the card (D84): a line that shows whether they did it (e.g.
+  "no break recorded", or where they were at the time). Checking then answers "did they do it?" as well as "why?" –
+  the strongest reason yet to open the inspector.
+- **Judgment:** Punish on an innocent counts against Mercy (an innocent smite) and is *wrong* for Conscience; Pardon
+  is *right*; the town's default is harsh on them (shamed in a calm town, a mob in a restless one) and judged
+  accordingly.
+- **Decide after the 1a playtest:** whether the check loop (card → Find → inspector → answer) feels like an
+  investigation or like busywork. If it is busywork, this makes it worse, not better.
+
 ## 9. Plan changes the build must record
 
 - plan §1 pillar 3 and §4.7: meta-progression is now in scope (`Spg.Core.Progression`, the profile, the codex).
