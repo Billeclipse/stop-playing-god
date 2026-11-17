@@ -1270,3 +1270,19 @@ ALL PLAYERS ON TARGET
   `no-reset` now ends by itself at year 73 instead of being stopped at 80 (Capped 20 → 0), Wellbeing −0.40 → −0.12
   because the run is shorter, Timing −1.00 either way, 20/20 Lose. The spiral table is identical to D74's: nothing
   in D76–D80 acts on a town before it is lost, except a granted house, which no spiral player asks for.
+
+## 2026-11-17 – After v0.1-prototype
+
+### D81. Gameplay screenshots are committed for the README (deliberate change of D28)
+- **Decision:** five screenshots of seed 42 at 1280×720 live in `docs/screenshots/` (`prayer`, `board`, `crowded`,
+  `lost`, `verdict`; PNG, 130–215 KB each, about 0.9 MB together) and the README shows them under "Screenshots".
+  They were taken with the existing helper, `Screenshot.tscn` (`--prayer`, `--board`, `--verdict`, `--hour 12`), in a
+  real window.
+- **Reason:** the project owner asked for the README to show the latest gameplay for the v0.1-prototype release.
+  D28 said screenshots are not committed ("no binaries"); this reverses that for documentation only.
+- **What stays:** the plan's "no binary art" rule is about the game, and the game still has none – every visual is
+  drawn in code. The images sit outside `godot/`, so Godot never imports them, and nothing in the build or the
+  checks reads them. They show a moment of v0.1 and are not regenerated automatically: after a visible change, retake
+  them with the helper (same seed and flags) or delete them.
+- **Alternatives:** attach them to the GitHub release only (README images would need links to a private release's
+  assets, which do not render for everyone); host them elsewhere (an external service – ruled out by the plan).
