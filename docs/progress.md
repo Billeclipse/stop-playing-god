@@ -940,6 +940,9 @@ ALL PLAYERS ON TARGET
 - **README screenshots (D81):** five gameplay shots of seed 42 in `docs/screenshots/` – a prayer, the villager board,
   the full valley, the lost town, the Verdict. Committed images are documentation only; the game still draws
   everything in code.
+- **Release builds (D82):** the release carries `StopPlayingGod-v0.1-prototype-windows-x64.zip` (test-run) and
+  `StopPlayingGod-v0.1-prototype-linux-x86_64.tar.gz` (not run), exported from the tag with Godot's official .NET
+  export templates. The export presets are now in `godot/export_presets.cfg`.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
