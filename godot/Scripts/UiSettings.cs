@@ -3,9 +3,8 @@ using Godot;
 namespace StopPlayingGod;
 
 /// <summary>
-/// Tiny local UI memory in user://ui.cfg (no network, no telemetry). Today only: has the player seen the legend
-/// before? The legend starts expanded on the very first run, collapsed afterwards; within a session it keeps
-/// whatever state the player left it in.
+/// Tiny local UI memory in user://ui.cfg (no network, no telemetry): has the player seen the legend before (it starts
+/// expanded on the very first run, collapsed afterwards), and is the local playtest log on (D88)?
 /// </summary>
 public static class UiSettings
 {
@@ -23,5 +22,23 @@ public static class UiSettings
         }
 
         return !seen;
+    }
+
+    /// <summary>
+    /// Whether the local playtest log records (<c>[playtest] log</c> in ui.cfg; on by default on the v0.2 playtest
+    /// branch). The key is written on first use, so the switch is there to find and edit.
+    /// </summary>
+    public static bool PlaytestLogOn()
+    {
+        using var file = new ConfigFile();
+        var loaded = file.Load(FilePath) == Error.Ok;
+        if (!loaded || !file.HasSectionKey("playtest", "log"))
+        {
+            file.SetValue("playtest", "log", true);
+            file.Save(FilePath);
+            return true;
+        }
+
+        return file.GetValue("playtest", "log", true).AsBool();
     }
 }

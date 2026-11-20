@@ -17,7 +17,8 @@ public sealed record RunnerOptions
 
     /// <summary>
     /// "table" (yearly table, default), "spiral" (multi-seed spiral timing), "minutes" (chaos per real minute),
-    /// "verdict" (scripted play styles), "pressure" (missed demand cards at each speed) or "collapse" (how long a lost town takes to end by itself).
+    /// "verdict" (scripted play styles), "pressure" (missed demand cards at each speed), "collapse" (how long a lost town takes to end by itself)
+    /// or "playtest" (summarise playtest logs written by the game, <c>--file</c> or <c>--dir</c>).
     /// </summary>
     public string Report { get; init; } = "table";
 
@@ -29,6 +30,15 @@ public sealed record RunnerOptions
 
     /// <summary>Real seconds the pressure report's latency player takes per card (default: targets.pressureLatencySeconds).</summary>
     public double? Latency { get; init; }
+
+    /// <summary>The playtest report reads this one log (<c>--file</c>).</summary>
+    public string? PlaytestFile { get; init; }
+
+    /// <summary>The playtest report reads every *.json log in this folder and adds the across-runs table (<c>--dir</c>).</summary>
+    public string? PlaytestDir { get; init; }
+
+    /// <summary>The pressure report writes one synthetic playtest log per seed and speed into this folder (<c>--playtest-log</c>).</summary>
+    public string? PlaytestLogDir { get; init; }
 
     /// <summary>Issue a Reset after the last year and print the Verdict.</summary>
     public bool ResetAtEnd { get; init; } = true;
@@ -52,6 +62,9 @@ public sealed record RunnerOptions
                 "--seeds" => options with { Seeds = int.Parse(Next()) },
                 "--minutes" => options with { Minutes = int.Parse(Next()) },
                 "--latency" => options with { Latency = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture) },
+                "--file" => options with { PlaytestFile = Next() },
+                "--dir" => options with { PlaytestDir = Next() },
+                "--playtest-log" => options with { PlaytestLogDir = Next() },
                 "--help" or "-h" => throw new ArgumentException(Usage),
                 _ => throw new ArgumentException($"Unknown argument '{args[i]}'.\n{Usage}"),
             };
@@ -60,5 +73,5 @@ public sealed record RunnerOptions
         return options;
     }
 
-    public const string Usage = "Usage: Spg.SimRunner [--seed 42] [--years 40] [--laws none|all|Law1,Law2] [--strategy none|smite|meddle] [--no-reset] [--report table|spiral|minutes|verdict|pressure|collapse] [--seeds 10] [--minutes 25] [--latency 5] [--config balance.json]";
+    public const string Usage = "Usage: Spg.SimRunner [--seed 42] [--years 40] [--laws none|all|Law1,Law2] [--strategy none|smite|meddle] [--no-reset] [--report table|spiral|minutes|verdict|pressure|collapse|playtest] [--seeds 10] [--minutes 25] [--latency 5] [--playtest-log folder] [--file log.json | --dir folder] [--config balance.json]";
 }

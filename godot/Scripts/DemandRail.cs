@@ -26,6 +26,8 @@ public sealed partial class DemandRail : Control
 
     private readonly Card[] _cards = new Card[Slots];
     private double _ticksPerSecondAt1x = 7;
+    private int _hoveredSlot = -1;
+    private int _hoveredDemand = -1;
 
     public DemandRail()
     {
@@ -47,7 +49,11 @@ public sealed partial class DemandRail : Control
         for (var i = 0; i < Slots; i++)
         {
             var card = new Card();
-            card.Find.Pressed += () => SubjectChosen?.Invoke(card.SubjectId);
+            card.Find.Pressed += () =>
+            {
+                FindPressed?.Invoke(card.DemandId);
+                SubjectChosen?.Invoke(card.SubjectId);
+            };
             for (var j = 0; j < MaxOptions; j++)
             {
                 var button = card.Options[j];
@@ -65,6 +71,15 @@ public sealed partial class DemandRail : Control
 
     /// <summary>The god pressed Find: show the villager the card is about.</summary>
     public event Action<int>? SubjectChosen;
+
+    /// <summary>A card's Find was pressed (demand id) – for the playtest log.</summary>
+    public event Action<int>? FindPressed;
+
+    /// <summary>A demand got a slot, i.e. its card is now on screen: (demand id, slot).</summary>
+    public event Action<int, int>? CardShown;
+
+    /// <summary>The mouse moved onto a card (demand id); raised when the card under the mouse changes, not every frame.</summary>
+    public event Action<int>? CardHovered;
 
     /// <summary>How many slots show a card (the smoke test reads it).</summary>
     public int VisibleCards => _cards.Count(c => c.DemandId >= 0);
@@ -178,8 +193,11 @@ public sealed partial class DemandRail : Control
                 }
 
                 _cards[free].Bind(demand);
+                CardShown?.Invoke(demand.Id, free);
             }
         }
+
+        TrackHover();
 
         var paused = speed <= 0;
         foreach (var card in _cards)
@@ -217,6 +235,34 @@ public sealed partial class DemandRail : Control
                     button.TooltipText = tooltip;
                 }
             }
+        }
+    }
+
+    /// <summary>Which card the mouse is on; tells <see cref="CardHovered"/> only when that changes (no allocation).</summary>
+    private void TrackHover()
+    {
+        var mouse = GetGlobalMousePosition();
+        var slot = -1;
+        for (var i = 0; i < Slots; i++)
+        {
+            if (_cards[i].DemandId >= 0 && _cards[i].Root.GetGlobalRect().HasPoint(mouse))
+            {
+                slot = i;
+                break;
+            }
+        }
+
+        var demand = slot < 0 ? -1 : _cards[slot].DemandId;
+        if (slot == _hoveredSlot && demand == _hoveredDemand)
+        {
+            return;
+        }
+
+        _hoveredSlot = slot;
+        _hoveredDemand = demand;
+        if (demand >= 0)
+        {
+            CardHovered?.Invoke(demand);
         }
     }
 

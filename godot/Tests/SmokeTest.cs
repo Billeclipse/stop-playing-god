@@ -2,17 +2,23 @@ using Godot;
 using Spg.Core.Judgment;
 using Spg.Core.Model;
 using Spg.Core.Runs;
+using Spg.Playtest;
+using Spg.Playtest.Records;
 
 namespace StopPlayingGod.Tests;
 
 /// <summary>
 /// Headless end-to-end check: loads the main scene, fast-forwards a few in-game years, uses Bless, Smite and
 /// Reset through the same methods the HUD calls, waits for the Verdict screen, starts a new world, then exits
-/// 0 ("SMOKE TEST PASSED") or 1 with the reason.
+/// 0 ("SMOKE TEST PASSED") or 1 with the reason. The playtest log (D88) records into its own folder, which is
+/// emptied before and after, so a smoke run never mixes with real playtests.
 /// </summary>
 public sealed partial class SmokeTest : Node
 {
-    private const int TimeoutFrames = 550;
+    private const int TimeoutFrames = 580;
+
+    /// <summary>The smoke test's own playtest folder (never the player's user://playtests).</summary>
+    private const string PlaytestFolder = "user://playtests-smoke";
     private const int Years = 4;
 
     /// <summary>Ticks per frame while waiting for the first prayer (they start after year 12).</summary>
@@ -45,6 +51,8 @@ public sealed partial class SmokeTest : Node
         CheckingPause,
         CheckingLongDemands,
         WaitingForVerdict,
+        CheckingEndPanel,
+        WaitingForUnrecordedVerdict,
         Done,
     }
 
@@ -61,6 +69,9 @@ public sealed partial class SmokeTest : Node
 
         _main = main;
         _main.FixedSeed = 42;
+        _main.PlaytestEnabled = true;
+        _main.PlaytestFolder = PlaytestFolder;
+        ClearPlaytestFolder();
         _main.TurboTicksPerFrame = 200;
         _main.FxTimeScale = 0.05f;
         AddChild(_main);
@@ -103,6 +114,12 @@ public sealed partial class SmokeTest : Node
 
                 _main.TurboTicksPerFrame = 1;
                 CheckTopBarFits();
+                if (!_main.Hud.Recording || !_main.Hud.RecLabel.IsVisibleInTree() || _main.Playtest.Log is null)
+                {
+                    throw new InvalidOperationException("the playtest log is on but the REC label is not shown (or nothing records)");
+                }
+
+                Print("REC shows in the top bar while the playtest log records");
                 Print($"after {Years} years: population {sim.State.Population}, food {sim.State.Food:0}, power {sim.State.DivinePower:0}, chaos {sim.State.Chaos:0}");
                 _keyStep = 0;
                 _phase = Phase.CheckingKeys;
@@ -256,6 +273,7 @@ public sealed partial class SmokeTest : Node
                 }
 
                 CheckPauseIsForLooking(sim);
+                Press(KeyBindings.MarkTooMuch); // a marker works while paused
                 ShowLongestDemands(sim);
                 _prayerFrame = _frame;
                 _phase = Phase.CheckingLongDemands;
@@ -269,6 +287,7 @@ public sealed partial class SmokeTest : Node
                 }
 
                 CheckRail(sim);
+                CheckMarker();
                 var inspector = _main.Hud.InspectorText;
                 if (!inspector.Contains("Home: ", StringComparison.Ordinal) || (!inspector.Contains("this year", StringComparison.Ordinal) && !inspector.Contains("Laws broken: never", StringComparison.Ordinal)))
                 {
@@ -310,13 +329,57 @@ public sealed partial class SmokeTest : Node
                     Print("  - " + reason);
                 }
 
+                if (!_main.Playtest.EndPanel.Showing)
+                {
+                    throw new InvalidOperationException("the playtest questions did not appear with the Verdict");
+                }
+
+                _prayerFrame = _frame;
+                _phase = Phase.CheckingEndPanel;
+                break;
+
+            case Phase.CheckingEndPanel:
+                if (_frame < _prayerFrame + 2)
+                {
+                    return; // the panel lays out on the next frame
+                }
+
+                CheckPlaytestFiles();
+
+                // Off: a new world without the log writes nothing and shows no REC.
+                _main.Playtest.Enabled = false;
                 _main.StartNewRun(43);
                 if (_main.Sim.State.Population != 2 || _main.IsShowingVerdict)
                 {
                     throw new InvalidOperationException("New world did not start cleanly");
                 }
 
+                if (_main.Hud.Recording || _main.Playtest.Log is not null || _main.Playtest.EndPanel.Showing)
+                {
+                    throw new InvalidOperationException("with the playtest log off, REC, a log or the questions are still there");
+                }
+
+                _main.SetSpeed(0);
+                _main.UseReset();
+                _phase = Phase.WaitingForUnrecordedVerdict;
+                break;
+
+            case Phase.WaitingForUnrecordedVerdict:
+                if (!_main.IsShowingVerdict)
+                {
+                    return;
+                }
+
+                var files = DirAccess.GetFilesAt(PlaytestFolder);
+                if (files.Length != 2 || _main.Playtest.EndPanel.Showing)
+                {
+                    throw new InvalidOperationException($"with the playtest log off a run wrote files or showed the questions: {string.Join(", ", files)}");
+                }
+
+                Print($"playtest log off: a whole run wrote nothing ({files.Length} files from the recorded run only), no questions shown");
+                ClearPlaytestFolder();
                 _phase = Phase.Done;
+                Print($"done in {_frame} frames");
                 GD.Print("SMOKE TEST PASSED");
                 GetTree().Quit(0);
                 break;
@@ -526,6 +589,71 @@ public sealed partial class SmokeTest : Node
             ],
         });
         sim.State.Demands.Open.AddRange(_longDemands);
+    }
+
+    /// <summary>The marker key pressed while paused is in the log, with a feed line saying so.</summary>
+    private void CheckMarker()
+    {
+        var log = _main.Playtest.Log ?? throw new InvalidOperationException("no playtest log");
+        if (!log.Records.OfType<MarkerRecord>().Any(m => m.Marker == PlaytestNames.MarkTooMuch && m.Speed == 0))
+        {
+            throw new InvalidOperationException($"key {KeyBindings.Name(KeyBindings.MarkTooMuch)} while paused left no 'too much' marker in the log");
+        }
+
+        if (_main.Hud.Feed.Latest != "Marked: too much")
+        {
+            throw new InvalidOperationException($"the feed says '{_main.Hud.Feed.Latest}' after the marker, expected 'Marked: too much'");
+        }
+
+        Print($"key {KeyBindings.Name(KeyBindings.MarkTooMuch)} while paused: 'too much' marker in the log, \"Marked: too much\" in the feed");
+    }
+
+    /// <summary>
+    /// After the Verdict: the questions sit beside it (never over it) with every word inside the 1280×720 canvas, the
+    /// run's log parses with its header, cards and end, the summary is next to it, and saved answers land in the log.
+    /// </summary>
+    private void CheckPlaytestFiles()
+    {
+        var panel = _main.Playtest.EndPanel;
+        if (panel.PanelRect.Intersects(_main.Verdict.PanelRect) || !panel.ShowsAllText())
+        {
+            throw new InvalidOperationException($"the playtest panel {panel.PanelRect} covers the Verdict {_main.Verdict.PanelRect} or cuts its text");
+        }
+
+        var path = _main.Playtest.LastJsonPath ?? throw new InvalidOperationException("no playtest log was written");
+        var log = PlaytestLog.FromJson(System.IO.File.ReadAllText(path));
+        var end = log.Records.OfType<RunEndedRecord>().SingleOrDefault() ?? throw new InvalidOperationException("the log has no RunEnded");
+        if (log.Header.Seed != 42 || log.Header.ConfigHashes.Count != 4 || !log.Records.OfType<CardShownRecord>().Any() || end.Reason != PlaytestNames.EndReset
+            || end.Title != _main.Verdict.Current?.Title || !log.Records.OfType<MarkerRecord>().Any())
+        {
+            throw new InvalidOperationException($"the playtest log {path} lacks its header, a card, the marker or the end (reason {end.Reason}, title {end.Title})");
+        }
+
+        var md = System.IO.Path.ChangeExtension(path, ".md");
+        if (!System.IO.File.Exists(md) || !System.IO.File.ReadAllText(md).Contains("## 1. Seconds per card", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"no summary next to the log ({md})");
+        }
+
+        panel.Choose(4, null, 2, "smoke note");
+        panel.Save();
+        var answers = PlaytestLog.FromJson(System.IO.File.ReadAllText(path)).Records.OfType<EndAnswersRecord>().SingleOrDefault();
+        if (answers is not { ThreeCards: 4, Checking: null, Timeouts: 2, Note: "smoke note" })
+        {
+            throw new InvalidOperationException("the saved answers are not in the log");
+        }
+
+        Print($"playtest log written after the Verdict: {log.Records.Count} records, {log.Records.OfType<CardShownRecord>().Count()} cards shown; " +
+              $"questions beside the Verdict ({panel.PanelRect.Size.X:0}×{panel.PanelRect.Size.Y:0} px at x {panel.PanelRect.Position.X:0}), answers saved");
+    }
+
+    private static void ClearPlaytestFolder()
+    {
+        var dir = ProjectSettings.GlobalizePath(PlaytestFolder);
+        if (System.IO.Directory.Exists(dir))
+        {
+            System.IO.Directory.Delete(dir, recursive: true);
+        }
     }
 
     /// <summary>The top bar must fit the base 1280×720 viewport (1920×1080 scales the same layout up).</summary>

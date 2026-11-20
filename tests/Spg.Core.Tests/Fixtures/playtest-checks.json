@@ -1,0 +1,435 @@
+{
+  "version": 1,
+  "header": {
+    "build": "0.1.0+fixture",
+    "seed": 101,
+    "startSpeed": 1,
+    "windowWidth": 1280,
+    "windowHeight": 720,
+    "startedLocal": "2026-11-20T10:00:00",
+    "configHashes": {
+      "balance.json": "aaaaaaaaaaaa",
+      "demands.json": "bbbbbbbbbbbb",
+      "names.json": "cccccccccccc",
+      "verdict.json": "dddddddddddd"
+    },
+    "ticksPerSecondAt1x": 7,
+    "ticksPerYear": 72,
+    "speeds": [
+      0.75,
+      1,
+      2,
+      4
+    ],
+    "speedNames": [
+      "Slow",
+      "Normal",
+      "Fast",
+      "Fastest"
+    ]
+  },
+  "records": [
+    {
+      "$type": "inspected",
+      "tick": 7,
+      "wall": 1.0,
+      "unpaused": 1.0,
+      "villagerId": 11,
+      "how": "map"
+    },
+    {
+      "$type": "inspected",
+      "tick": 14,
+      "wall": 2.0,
+      "unpaused": 2.0,
+      "how": "deselect"
+    },
+    {
+      "$type": "cardShown",
+      "tick": 70,
+      "wall": 10.0,
+      "unpaused": 10.0,
+      "demandId": 1,
+      "kind": "trial",
+      "slot": 0,
+      "cardsOpen": 1,
+      "speed": 1,
+      "subjectId": 5,
+      "subjectHouseId": 2
+    },
+    {
+      "$type": "findPressed",
+      "tick": 84,
+      "wall": 12.0,
+      "unpaused": 12.0,
+      "demandId": 1
+    },
+    {
+      "$type": "answered",
+      "tick": 112,
+      "wall": 16.0,
+      "unpaused": 16.0,
+      "demandId": 1,
+      "optionId": "pardon",
+      "tag": "right",
+      "cost": 0,
+      "landedTick": 113
+    },
+    {
+      "$type": "cardShown",
+      "tick": 140,
+      "wall": 20.0,
+      "unpaused": 20.0,
+      "demandId": 2,
+      "kind": "prayer",
+      "slot": 0,
+      "cardsOpen": 1,
+      "speed": 1,
+      "prayerKind": "Food",
+      "subjectId": 7,
+      "subjectHouseId": 3
+    },
+    {
+      "$type": "inspected",
+      "tick": 147,
+      "wall": 21.0,
+      "unpaused": 21.0,
+      "villagerId": 7,
+      "how": "board"
+    },
+    {
+      "$type": "answered",
+      "tick": 175,
+      "wall": 25.0,
+      "unpaused": 25.0,
+      "demandId": 2,
+      "optionId": "grant",
+      "tag": "need",
+      "cost": 25,
+      "landedTick": 176
+    },
+    {
+      "$type": "cardShown",
+      "tick": 210,
+      "wall": 30.0,
+      "unpaused": 30.0,
+      "demandId": 3,
+      "kind": "prayer",
+      "slot": 0,
+      "cardsOpen": 1,
+      "speed": 1,
+      "prayerKind": "House",
+      "subjectId": 9,
+      "subjectHouseId": 4
+    },
+    {
+      "$type": "houseHovered",
+      "tick": 231,
+      "wall": 33.0,
+      "unpaused": 33.0,
+      "houseId": 4
+    },
+    {
+      "$type": "houseHovered",
+      "tick": 238,
+      "wall": 34.0,
+      "unpaused": 34.0
+    },
+    {
+      "$type": "answered",
+      "tick": 266,
+      "wall": 38.0,
+      "unpaused": 38.0,
+      "demandId": 3,
+      "optionId": "grant",
+      "tag": "whim",
+      "cost": 30,
+      "landedTick": 267
+    },
+    {
+      "$type": "cardShown",
+      "tick": 280,
+      "wall": 40.0,
+      "unpaused": 40.0,
+      "demandId": 4,
+      "kind": "trial",
+      "slot": 0,
+      "cardsOpen": 1,
+      "speed": 1,
+      "subjectId": 11,
+      "subjectHouseId": 6
+    },
+    {
+      "$type": "answered",
+      "tick": 287,
+      "wall": 41.0,
+      "unpaused": 41.0,
+      "demandId": 4,
+      "optionId": "punish",
+      "tag": "wrong",
+      "cost": 10,
+      "landedTick": 288
+    },
+    {
+      "$type": "inspected",
+      "tick": 315,
+      "wall": 45.0,
+      "unpaused": 45.0,
+      "villagerId": 11,
+      "how": "map"
+    },
+    {
+      "$type": "cardShown",
+      "tick": 350,
+      "wall": 50.0,
+      "unpaused": 50.0,
+      "demandId": 5,
+      "kind": "strangers",
+      "slot": 0,
+      "cardsOpen": 1,
+      "speed": 1
+    },
+    {
+      "$type": "cardHovered",
+      "tick": 357,
+      "wall": 51.0,
+      "unpaused": 51.0,
+      "demandId": 5
+    },
+    {
+      "$type": "answered",
+      "tick": 371,
+      "wall": 53.0,
+      "unpaused": 53.0,
+      "demandId": 5,
+      "optionId": "welcome",
+      "tag": "right",
+      "cost": 0,
+      "landedTick": 372
+    },
+    {
+      "$type": "inspected",
+      "tick": 406,
+      "wall": 58.0,
+      "unpaused": 58.0,
+      "villagerId": 13,
+      "how": "map"
+    },
+    {
+      "$type": "cardShown",
+      "tick": 420,
+      "wall": 60.0,
+      "unpaused": 60.0,
+      "demandId": 6,
+      "kind": "trial",
+      "slot": 0,
+      "cardsOpen": 1,
+      "speed": 1,
+      "subjectId": 13,
+      "subjectHouseId": 8
+    },
+    {
+      "$type": "answered",
+      "tick": 490,
+      "wall": 70.0,
+      "unpaused": 70.0,
+      "demandId": 6,
+      "optionId": "town",
+      "tag": "neutral",
+      "cost": 0,
+      "landedTick": 491
+    },
+    {
+      "$type": "cardShown",
+      "tick": 560,
+      "wall": 80.0,
+      "unpaused": 80.0,
+      "demandId": 7,
+      "kind": "prayer",
+      "slot": 0,
+      "cardsOpen": 1,
+      "speed": 1,
+      "prayerKind": "Repeal",
+      "subjectId": 15,
+      "subjectHouseId": 9
+    },
+    {
+      "$type": "cardShown",
+      "tick": 574,
+      "wall": 82.0,
+      "unpaused": 82.0,
+      "demandId": 8,
+      "kind": "trial",
+      "slot": 1,
+      "cardsOpen": 2,
+      "speed": 1,
+      "subjectId": 17,
+      "subjectHouseId": 10
+    },
+    {
+      "$type": "cardHovered",
+      "tick": 581,
+      "wall": 83.0,
+      "unpaused": 83.0,
+      "demandId": 8
+    },
+    {
+      "$type": "cardShown",
+      "tick": 588,
+      "wall": 84.0,
+      "unpaused": 84.0,
+      "demandId": 9,
+      "kind": "prayer",
+      "slot": 2,
+      "cardsOpen": 3,
+      "speed": 1,
+      "prayerKind": "Food",
+      "subjectId": 19,
+      "subjectHouseId": 11
+    },
+    {
+      "$type": "cardHovered",
+      "tick": 595,
+      "wall": 85.0,
+      "unpaused": 85.0,
+      "demandId": 9
+    },
+    {
+      "$type": "findPressed",
+      "tick": 602,
+      "wall": 86.0,
+      "unpaused": 86.0,
+      "demandId": 9
+    },
+    {
+      "$type": "cardShown",
+      "tick": 602,
+      "wall": 86.0,
+      "unpaused": 86.0,
+      "demandId": 10,
+      "kind": "strangers",
+      "slot": 0,
+      "cardsOpen": 4,
+      "speed": 1
+    },
+    {
+      "$type": "cardShown",
+      "tick": 609,
+      "wall": 87.0,
+      "unpaused": 87.0,
+      "demandId": 11,
+      "kind": "strangers",
+      "slot": 1,
+      "cardsOpen": 5,
+      "speed": 1
+    },
+    {
+      "$type": "cardHovered",
+      "tick": 630,
+      "wall": 90.0,
+      "unpaused": 90.0,
+      "demandId": 10
+    },
+    {
+      "$type": "timedOut",
+      "tick": 700,
+      "wall": 100.0,
+      "unpaused": 100.0,
+      "demandId": 7,
+      "optionId": "unanswered",
+      "tag": "whim"
+    },
+    {
+      "$type": "findPressed",
+      "tick": 707,
+      "wall": 101.0,
+      "unpaused": 101.0,
+      "demandId": 7
+    },
+    {
+      "$type": "timedOut",
+      "tick": 735,
+      "wall": 105.0,
+      "unpaused": 105.0,
+      "demandId": 8,
+      "optionId": "town",
+      "tag": "neutral"
+    },
+    {
+      "$type": "timedOut",
+      "tick": 770,
+      "wall": 110.0,
+      "unpaused": 110.0,
+      "demandId": 9,
+      "optionId": "unanswered",
+      "tag": "need"
+    },
+    {
+      "$type": "timedOut",
+      "tick": 784,
+      "wall": 112.0,
+      "unpaused": 112.0,
+      "demandId": 10,
+      "optionId": "town",
+      "tag": "neutral"
+    },
+    {
+      "$type": "timedOut",
+      "tick": 791,
+      "wall": 113.0,
+      "unpaused": 113.0,
+      "demandId": 11,
+      "optionId": "town",
+      "tag": "neutral"
+    },
+    {
+      "$type": "cardShown",
+      "tick": 840,
+      "wall": 120.0,
+      "unpaused": 120.0,
+      "demandId": 12,
+      "kind": "prayer",
+      "slot": 0,
+      "cardsOpen": 1,
+      "speed": 1,
+      "prayerKind": "House",
+      "subjectId": 21,
+      "subjectHouseId": 12
+    },
+    {
+      "$type": "dropped",
+      "tick": 875,
+      "wall": 125.0,
+      "unpaused": 125.0,
+      "demandId": 12,
+      "reason": "subject gone"
+    },
+    {
+      "$type": "houseHovered",
+      "tick": 882,
+      "wall": 126.0,
+      "unpaused": 126.0,
+      "houseId": 11
+    },
+    {
+      "$type": "runEnded",
+      "tick": 910,
+      "wall": 130.0,
+      "unpaused": 130.0,
+      "reason": "reset",
+      "townLost": false,
+      "realMinutes": 2.17,
+      "years": 12.6,
+      "peakPopulation": 40,
+      "outcome": "Win",
+      "title": "The Wise Judge",
+      "criteria": [
+        {
+          "id": "conscience",
+          "score": 0.5,
+          "weight": 2.0
+        }
+      ]
+    }
+  ]
+}

@@ -7,9 +7,23 @@ namespace Spg.Core.Tests;
 public sealed class DocumentationTests
 {
     [Fact]
-    public void EveryPublicType_HasSummary()
+    public void EveryPublicType_HasSummary() => AssertDocumented(typeof(Simulation).Assembly);
+
+    /// <summary>The playtest log library (D88) follows the same rule.</summary>
+    [Fact]
+    public void EveryPublicPlaytestType_HasSummary() => AssertDocumented(typeof(Spg.Playtest.PlaytestLog).Assembly);
+
+    /// <summary>The playtest library is plain C#: no Godot, and not even Core – the host passes plain values in.</summary>
+    [Fact]
+    public void Playtest_ReferencesNeitherGodotNorCore()
     {
-        var assembly = typeof(Simulation).Assembly;
+        var refs = typeof(Spg.Playtest.PlaytestLog).Assembly.GetReferencedAssemblies().Select(a => a.Name ?? string.Empty).ToList();
+        Assert.DoesNotContain(refs, n => n.Contains("Godot", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain("Spg.Core", refs);
+    }
+
+    private static void AssertDocumented(Assembly assembly)
+    {
         var xmlPath = Path.ChangeExtension(assembly.Location, ".xml");
         Assert.True(File.Exists(xmlPath), $"Missing {xmlPath}");
         var documented = XDocument.Load(xmlPath)

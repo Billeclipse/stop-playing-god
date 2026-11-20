@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\src\Spg.Core\Spg.Core.csproj" />
+    <ProjectReference Include="..\src\Spg.Playtest\Spg.Playtest.csproj" />
   </ItemGroup>
 </Project>

@@ -75,6 +75,27 @@ public sealed partial class TownView : Node2D
         DrawBuildings(t);
     }
 
+    /// <summary>The id of the house at <paramref name="localPoint"/>, or null (a plain loop: called on mouse moves).</summary>
+    public int? HouseAt(Vector2 localPoint)
+    {
+        if (_sim is null)
+        {
+            return null;
+        }
+
+        var t = _map.TileSize;
+        var tile = new TilePos(Mathf.FloorToInt(localPoint.X / t), Mathf.FloorToInt(localPoint.Y / t));
+        foreach (var house in _sim.State.Houses)
+        {
+            if (house.Tile == tile)
+            {
+                return house.Id;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>A short description of what is at <paramref name="localPoint"/>, for the hover tooltip (null = nothing).</summary>
     public string? Describe(Vector2 localPoint)
     {

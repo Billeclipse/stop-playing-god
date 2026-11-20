@@ -6,8 +6,9 @@ namespace StopPlayingGod.Tests;
 
 /// <summary>
 /// Long headless soak test: several in-game decades at max speed with all laws, regular Bless / Inspire / Smite,
-/// a Reset with its Verdict, a second world, then a clean quit. tools/verify.sh fails on any "leaked", ERROR or
-/// FATAL line in its output – this is what catches per-frame allocations and objects left alive at shutdown.
+/// a Reset with its Verdict, a second world judged the same way, a third world quit midway, then a clean quit. The
+/// playtest log records all three into its own folder: three logs (reset, reset, quit) must parse. tools/verify.sh
+/// fails on any "leaked", ERROR or FATAL line in its output – this is what catches per-frame allocations and objects left alive at shutdown.
 /// Run with <c>--fixed-fps 30</c> so each frame advances realistic game time (effects live as long as in play).
 /// Usage: godot --headless --path godot --resolution 1280x720 --fixed-fps 30 res://Tests/LongRun.tscn [-- --ticks-per-frame 8]
 /// </summary>
@@ -18,6 +19,8 @@ public sealed partial class LongRun : Node
     private int _ticksPerFrame = 8;
     private const int FirstWorldYears = 30;
     private const int SecondWorldYears = 20;
+    private const int ThirdWorldYears = 3;
+    private const string PlaytestFolder = "user://playtests-longrun";
     private const int TimeoutFrames = 200_000;
 
     private Main _main = null!;
@@ -30,6 +33,9 @@ public sealed partial class LongRun : Node
     {
         _main = GD.Load<PackedScene>("res://Scenes/Main.tscn").Instantiate<Main>();
         _main.FixedSeed = 7;
+        _main.PlaytestEnabled = true;
+        _main.PlaytestFolder = PlaytestFolder;
+        ClearPlaytestFolder();
         var args = OS.GetCmdlineUserArgs();
         var i = Array.IndexOf(args, "--ticks-per-frame");
         if (i >= 0 && i + 1 < args.Length)
@@ -64,8 +70,8 @@ public sealed partial class LongRun : Node
             {
                 GD.Print($"[long] world {_world} judged: {_main.Verdict.Current?.Title}");
                 _waitingForVerdict = false;
-                _world = 2;
-                _main.StartNewRun(8);
+                _world++;
+                _main.StartNewRun(6 + _world);
                 EnableAllLaws();
             }
 
@@ -97,12 +103,47 @@ public sealed partial class LongRun : Node
         }
         else if (_world == 2 && Year() >= SecondWorldYears)
         {
-            GD.Print($"[long] world 2 after {Year()} years: population {sim.State.Population}, chaos {sim.State.Chaos:0}");
-            Finish(0, "LONG RUN PASSED");
+            GD.Print($"[long] world 2 after {Year()} years: population {sim.State.Population}, chaos {sim.State.Chaos:0}; THE RESET");
+            _main.UseReset();
+            _waitingForVerdict = true;
+        }
+        else if (_world == 3 && Year() >= ThirdWorldYears)
+        {
+            GD.Print($"[long] world 3 after {Year()} years: quit midway");
+            _main.Playtest.FinishAsQuit(); // what closing the window does
+            var code = CheckPlaytestLogs();
+            Finish(code, code == 0 ? "LONG RUN PASSED" : "LONG RUN FAILED: the playtest logs are not reset, reset, quit");
         }
     }
 
     private int Year() => _main.Sim.Clock.YearAt(_main.Sim.State.Tick);
+
+    /// <summary>Three runs, three logs that parse: two ended by THE RESET, one quit. 0 if so, 1 otherwise.</summary>
+    private static int CheckPlaytestLogs()
+    {
+        var dir = ProjectSettings.GlobalizePath(PlaytestFolder);
+        var logs = System.IO.Directory.GetFiles(dir, "*.json").OrderBy(f => f, StringComparer.Ordinal)
+            .Select(f => Spg.Playtest.PlaytestLog.FromJson(System.IO.File.ReadAllText(f))).ToList();
+        var reasons = logs.Select(l => l.Records.OfType<Spg.Playtest.Records.RunEndedRecord>().SingleOrDefault()?.Reason ?? "none").ToList();
+        GD.Print($"[long] playtest logs: {logs.Count} ({string.Join(", ", reasons)}), {logs.Sum(l => l.Records.Count)} records");
+        ClearPlaytestFolder();
+        var ok = logs.Count == 3 && reasons.Count(r => r == Spg.Playtest.PlaytestNames.EndReset) == 2 && reasons.Contains(Spg.Playtest.PlaytestNames.EndQuit);
+        if (!ok)
+        {
+            GD.Print("[long] expected three playtest logs: reset, reset, quit");
+        }
+
+        return ok ? 0 : 1;
+    }
+
+    private static void ClearPlaytestFolder()
+    {
+        var dir = ProjectSettings.GlobalizePath(PlaytestFolder);
+        if (System.IO.Directory.Exists(dir))
+        {
+            System.IO.Directory.Delete(dir, recursive: true);
+        }
+    }
 
     private void EnableAllLaws()
     {

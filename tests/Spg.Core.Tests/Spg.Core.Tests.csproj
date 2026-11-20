@@ -13,7 +13,12 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Handmade playtest logs for the analyzer tests (docs/playtest-1a.md). -->
+    <None Include="Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Spg.Core\Spg.Core.csproj" />
+    <ProjectReference Include="..\..\src\Spg.Playtest\Spg.Playtest.csproj" />
     <ProjectReference Include="..\..\tools\Spg.SimRunner\Spg.SimRunner.csproj" />
   </ItemGroup>
 </Project>

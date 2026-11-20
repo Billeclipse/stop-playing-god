@@ -35,6 +35,7 @@ public sealed partial class Hud : CanvasLayer
     private double _resetArmedUntil;
     private readonly Dictionary<Control, string> _heardTooltips = new();
     private Held _showingHeld;
+    private Label _rec = null!;
 
     /// <summary>What the god is told when a lost town ignores them (Core rejects the command with the same words).</summary>
     public const string NoLongerHeard = Simulation.NoLongerHeard;
@@ -54,8 +55,24 @@ public sealed partial class Hud : CanvasLayer
     /// <summary>The god pressed an option on a demand card: (demand id, option id).</summary>
     public event Action<int, string>? AnswerRequested;
 
-    /// <summary>A villager was picked on the board or with a card's Find (select them like a click on the map).</summary>
+    /// <summary>A villager was picked on the board (select them like a click on the map).</summary>
     public event Action<int>? VillagerChosen;
+
+    /// <summary>A card's Find picked the villager it is about (select them like a click on the map).</summary>
+    public event Action<int>? SubjectFound;
+
+    /// <summary>The villager board was opened (true) or closed.</summary>
+    public event Action<bool>? BoardToggled;
+
+    /// <summary>Shows the small "REC" label in the top bar while the local playtest log records (D88).</summary>
+    public bool Recording
+    {
+        get => _rec.Visible;
+        set => _rec.Visible = value;
+    }
+
+    /// <summary>The REC label (the smoke test checks it is shown while recording).</summary>
+    public Label RecLabel => _rec;
 
     public bool LegendExpanded => _legend.Expanded;
 
@@ -101,11 +118,12 @@ public sealed partial class Hud : CanvasLayer
 
         Board = new VillagerBoardPanel(Config.Presentation, Config.Laws) { Name = "VillagerBoard" };
         Board.VillagerChosen += id => VillagerChosen?.Invoke(id);
+        Board.ExpandedChanged += open => BoardToggled?.Invoke(open);
         root.AddChild(Board);
 
         Rail = new DemandRail();
         Rail.AnswerRequested += (id, option) => AnswerRequested?.Invoke(id, option);
-        Rail.SubjectChosen += id => VillagerChosen?.Invoke(id);
+        Rail.SubjectChosen += id => SubjectFound?.Invoke(id);
         root.AddChild(Rail);
         Board.SetBottomInset(DemandRail.Height + _legend.CustomMinimumSize.Y + 20);
     }
@@ -271,6 +289,12 @@ public sealed partial class Hud : CanvasLayer
         bar.AddChild(row);
 
         row.AddChild(Ui.Label(CoreInfo.GameName, 16, Palette.Ambiguous));
+        _rec = Ui.Label("● REC", 12, Palette.Warning);
+        _rec.MouseFilter = Control.MouseFilterEnum.Stop;
+        _rec.TooltipText = "Playtest log: what you do with the cards is written to a local file (user://playtests). Nothing leaves this machine. " +
+                           "Off: [playtest] log=false in user://ui.cfg, or start with --no-playtest-log. See docs/playtest-1a.md.";
+        _rec.Visible = false;
+        row.AddChild(_rec);
 
         // A plain Control (not a container) reports no minimum size of its own: the stats can only shrink.
         var statsClip = new Control { ClipContents = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };

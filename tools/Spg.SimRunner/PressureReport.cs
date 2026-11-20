@@ -3,6 +3,7 @@ using Spg.Core.Commands;
 using Spg.Core.Config;
 using Spg.Core.Events;
 using Spg.Core.Model;
+using Spg.Playtest;
 
 namespace Spg.SimRunner;
 
@@ -34,9 +35,12 @@ public static class PressureReport
                           $"1x = {t.TicksPerSecondAt1x} ticks/s | maxOpen {config.Demands.MaxOpen}");
         Console.WriteLine("Speed   | Demands | per min | Missed | Busiest min | Open ≥1 | Open 0/1/2/3 (from minute " + $"{t.PressureFromMinute:0}) | Missed by kind");
         var onTarget = true;
+        var logs = new SyntheticLogs(config, options.PlaytestLogDir);
         for (var i = 0; i < p.Speeds.Count; i++)
         {
-            var runs = Enumerable.Range(0, options.Seeds).Select(k => Play(config, options.Seed + k, latency, p.Speeds[i])).ToList();
+            var runs = Enumerable.Range(0, options.Seeds).Select(k => Play(config, options.Seed + k, latency, p.Speeds[i], logs.Recorder(options.Seed + k, p.Speeds[i])))
+                .ToList();
+            logs.Write();
             var raised = runs.Sum(r => r.Raised.Values.Sum());
             var missed = runs.Sum(r => r.Missed.Values.Sum());
             var missShare = raised == 0 ? 0 : missed / (double)raised;
@@ -58,6 +62,11 @@ public static class PressureReport
         }
 
         Console.WriteLine(onTarget ? "PRESSURE ON TARGET" : "PRESSURE OFF TARGET");
+        if (options.PlaytestLogDir is { } dir)
+        {
+            Console.WriteLine($"Wrote {logs.Written} synthetic playtest logs to {Path.GetFullPath(dir)}");
+        }
+
         return 0;
     }
 
@@ -79,14 +88,18 @@ public static class PressureReport
         return list;
     }
 
-    /// <summary>Plays one seed under the latency player at <paramref name="speed"/>× Normal.</summary>
-    public static Run Play(GameConfig config, long seed, double latencySeconds, double speed)
+    /// <summary>
+    /// Plays one seed under the latency player at <paramref name="speed"/>× Normal. With a <paramref name="playtest"/>
+    /// recorder, what the player does is also written as a playtest log (it only observes: the run is the same).
+    /// </summary>
+    public static Run Play(GameConfig config, long seed, double latencySeconds, double speed, PlaytestRecorder? playtest = null)
     {
         var sim = new Simulation(config, seed);
         var ticksPerSecond = config.Targets.TicksPerSecondAt1x * speed;
         var latencyTicks = Math.Max(1, (long)Math.Round(latencySeconds * ticksPerSecond));
         var ticksPerMinute = ticksPerSecond * 60;
         var fromTick = (long)(config.Targets.PressureFromMinute * config.Targets.TicksPerSecondAt1x * 60);
+        var tap = playtest is null ? null : new LatencyPlaytestTap(sim, playtest, ticksPerSecond);
 
         var raised = new Dictionary<string, int>();
         var missed = new Dictionary<string, int>();
@@ -120,6 +133,7 @@ public static class PressureReport
         var resetQueued = false;
         while (!sim.State.RunEnded && sim.State.Tick < limit)
         {
+            tap?.BetweenTicks();
             VerdictPlayers.Steward(sim);
             if (!resetQueued && sim.State.Chaos >= 88)
             {
@@ -135,6 +149,7 @@ public static class PressureReport
                     reached.Add(id);
                     if (DemandPolicies.Careful(sim, card) is { } option)
                     {
+                        tap?.Decided(id);
                         sim.Enqueue(new AnswerDemandCommand(id, option));
                     }
                 }
@@ -154,6 +169,7 @@ public static class PressureReport
                 {
                     reading = next.Id;
                     readyAt = sim.State.Tick + latencyTicks;
+                    tap?.Reading(next);
                 }
             }
 
@@ -165,6 +181,7 @@ public static class PressureReport
             sim.Tick();
         }
 
+        tap?.End();
         var counted = openTicks.Sum();
         var shares = openTicks.Select(n => counted == 0 ? 0 : n / (double)counted).ToArray();
         var busiest = raisedInMinute.Count == 0 ? -1 : raisedInMinute.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).First().Key;

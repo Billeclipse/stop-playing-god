@@ -36,6 +36,7 @@ public sealed partial class Main : Node2D
     private double _tickAccumulator;
     private double _speedBeforePause;
     private bool _dragging;
+    private int? _hoveredHouse;
 
     /// <summary>
     /// In-game hours per real second at 1x (each tick is one hour). 0 = use <c>targets.ticksPerSecondAt1x</c>
@@ -50,6 +51,12 @@ public sealed partial class Main : Node2D
 
     /// <summary>If &gt; 0, run exactly this many ticks every frame regardless of speed (smoke test / fast-forward).</summary>
     public int TurboTicksPerFrame { get; set; }
+
+    /// <summary>Where the playtest log writes (tests point it at their own folder before the scene enters the tree).</summary>
+    public string PlaytestFolder { get; set; } = PlaytestTap.DefaultFolder;
+
+    /// <summary>Forces the playtest log on or off; null = ui.cfg and the command line decide (D88).</summary>
+    public bool? PlaytestEnabled { get; set; }
 
     /// <summary>Multiplier for screen-effect durations (the smoke test shortens them).</summary>
     public float FxTimeScale { get; set; } = 1;
@@ -79,7 +86,29 @@ public sealed partial class Main : Node2D
 
     public CameraRig Camera => _camera;
 
-    private double HoursPerSecondAt1x => TicksPerSecondAt1x > 0 ? TicksPerSecondAt1x : _config.Targets.TicksPerSecondAt1x;
+    /// <summary>The local playtest log (D88); it only observes the events below.</summary>
+    public PlaytestTap Playtest { get; private set; } = null!;
+
+    /// <summary>A new world began (after the old session was disposed).</summary>
+    public event Action<GameSession>? RunStarted;
+
+    /// <summary>The chosen speed changed (0 = paused).</summary>
+    public event Action<double>? SpeedChanged;
+
+    /// <summary>A player command was handed to Core (before Core accepts or refuses it).</summary>
+    public event Action<ICommand>? CommandIssued;
+
+    /// <summary>The inspector now shows this villager (null = nobody), and how they were picked ("map", "board", "find", "deselect").</summary>
+    public event Action<int?, string>? VillagerInspected;
+
+    /// <summary>The house under the mouse changed (null = none). Raised on change only.</summary>
+    public event Action<int?>? HoveredHouseChanged;
+
+    /// <summary>The Verdict screen is now on screen.</summary>
+    public event Action? VerdictShown;
+
+    /// <summary>In-game hours per real second at 1× actually used.</summary>
+    public double HoursPerSecondAt1x => TicksPerSecondAt1x > 0 ? TicksPerSecondAt1x : _config.Targets.TicksPerSecondAt1x;
 
     public override void _Ready()
     {
@@ -125,6 +154,8 @@ public sealed partial class Main : Node2D
         AddChild(_fx);
         _verdict = new VerdictScreen { Name = "VerdictScreen" };
         AddChild(_verdict);
+        Playtest = new PlaytestTap { Name = "PlaytestTap", Host = this };
+        AddChild(Playtest);
 
         _hud.SpeedChosen += SetSpeed;
         _hud.LawToggled += (law, on) => Issue(new SetLawCommand(law, on));
@@ -132,7 +163,8 @@ public sealed partial class Main : Node2D
         _hud.SmiteRequested += UseSmite;
         _hud.InspireRequested += UseInspire;
         _hud.ResetRequested += UseReset;
-        _hud.VillagerChosen += SelectVillager;
+        _hud.VillagerChosen += id => SelectVillager(id, Spg.Playtest.PlaytestNames.ByBoard);
+        _hud.SubjectFound += id => SelectVillager(id, Spg.Playtest.PlaytestNames.ByFind);
         _hud.AnswerRequested += (id, option) => Issue(new AnswerDemandCommand(id, option));
         _verdict.NewWorldRequested += () => StartNewRun();
 
@@ -157,7 +189,9 @@ public sealed partial class Main : Node2D
         _tickAccumulator = 0;
         _camera.Frame(TownBounds(), instant: true);
         SubscribeVisuals();
+        _hoveredHouse = null;
         GD.Print($"New world, seed {actualSeed}");
+        RunStarted?.Invoke(Session);
     }
 
     public void SetSpeed(double speed)
@@ -167,7 +201,12 @@ public sealed partial class Main : Node2D
             _speedBeforePause = Speed;
         }
 
+        var changed = speed != Speed;
         Speed = speed;
+        if (changed)
+        {
+            SpeedChanged?.Invoke(speed);
+        }
     }
 
     public void TogglePause() => SetSpeed(Speed == 0 ? _speedBeforePause : 0);
@@ -233,6 +272,13 @@ public sealed partial class Main : Node2D
         PlacePrayerLights(sim);
         _dayNight.SetHour(sim.Clock.HourOfDay(sim.State.Tick) + _tickAccumulator);
         _hover.Show(overMap ? Describe(hovered, worldMouse) : null, mouse);
+        var house = overMap && hovered is null ? _town.HouseAt(worldMouse) : null;
+        if (house != _hoveredHouse)
+        {
+            _hoveredHouse = house;
+            HoveredHouseChanged?.Invoke(house);
+        }
+
         _camera.InputEnabled = !_verdict.Showing;
         _hud.Refresh(sim, Speed, sim.Context.FindVillager(_villagers.SelectedId));
     }
@@ -259,7 +305,7 @@ public sealed partial class Main : Node2D
                 _camera.PanBy(motion.Relative);
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } click when IsOverMap(click.Position):
-                _villagers.SelectAt(MapPoint(click.Position), ClickRadius());
+                VillagerInspected?.Invoke(_villagers.SelectAt(MapPoint(click.Position), ClickRadius()), Spg.Playtest.PlaytestNames.ByMap);
                 break;
             case InputEventKey { Pressed: true, Echo: false } key:
                 if (!HandleKey(key.Keycode))
@@ -295,7 +341,10 @@ public sealed partial class Main : Node2D
             case KeyBindings.Recentre: _camera.ResumeAuto(); _camera.Frame(TownBounds(), instant: false); break;
             case KeyBindings.Legend: _hud.ToggleLegend(); break;
             case KeyBindings.Board: _hud.ToggleBoard(); break;
-            case KeyBindings.Deselect: _villagers.Select(null); break;
+            case KeyBindings.Deselect:
+                _villagers.Select(null);
+                VillagerInspected?.Invoke(null, Spg.Playtest.PlaytestNames.Deselect);
+                break;
             default: return false;
         }
 
@@ -306,7 +355,7 @@ public sealed partial class Main : Node2D
     /// Selects a villager picked on the board or with a prayer card's Find button exactly as a click on the map does (inspector, highlight) and glides the
     /// camera to them, since they may be off screen. Nothing else: Smite still needs the Smite button or key.
     /// </summary>
-    public void SelectVillager(int id)
+    public void SelectVillager(int id, string how = Spg.Playtest.PlaytestNames.ByBoard)
     {
         if (Sim.Context.FindVillager(id) is null)
         {
@@ -314,6 +363,7 @@ public sealed partial class Main : Node2D
         }
 
         _villagers.Select(id);
+        VillagerInspected?.Invoke(id, how);
         if (_villagers.PositionOf(id) is { } at)
         {
             _camera.FocusOn(at);
@@ -332,6 +382,7 @@ public sealed partial class Main : Node2D
         }
 
         Sim.Enqueue(command);
+        CommandIssued?.Invoke(command);
         if (Speed == 0 && TurboTicksPerFrame == 0)
         {
             Sim.ApplyPendingCommands();
@@ -525,7 +576,11 @@ public sealed partial class Main : Node2D
         {
             var path = RunArchive.Save(e.Summary);
             GD.Print($"Run ended: {e.Verdict.Outcome} – {e.Verdict.Title}" + (path is null ? string.Empty : $" (saved {path})"));
-            _fx.WhiteFade(() => _verdict.ShowVerdict(e.Verdict, e.Summary), 1.2f * FxTimeScale);
+            _fx.WhiteFade(() =>
+            {
+                _verdict.ShowVerdict(e.Verdict, e.Summary);
+                VerdictShown?.Invoke();
+            }, 1.2f * FxTimeScale);
         });
     }
 }

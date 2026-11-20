@@ -84,6 +84,9 @@ public sealed partial class VillagerBoardPanel : Control
     /// <summary>Raised with the villager id when a row is clicked.</summary>
     public event Action<int>? VillagerChosen;
 
+    /// <summary>The board was opened (true) or closed – by its key or its title bar.</summary>
+    public event Action<bool>? ExpandedChanged;
+
     public bool Expanded
     {
         get => _expanded;
@@ -94,6 +97,7 @@ public sealed partial class VillagerBoardPanel : Control
                 _expanded = value;
                 _dirty = true;
                 Relayout();
+                ExpandedChanged?.Invoke(value);
             }
         }
     }

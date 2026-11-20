@@ -13,6 +13,8 @@ This file summarises its rules (sections 0, 3 and 6). `AGENTS.md` and `CLAUDE.md
 
 ## Architecture
 - `src/Spg.Core` – pure C# (`net8.0`) simulation. **Never reference Godot.** Owns all state and rules.
+- `src/Spg.Playtest` – pure C# local playtest log (recorder, analyzer, Markdown; D88). References neither Godot nor
+  Core: hosts pass plain values and the moment in. Only `godot/Scripts/PlaytestTap.cs` feeds it in Godot.
 - `godot/` – Godot 4.7.2 .NET project. Scripts are thin adapters: read `Simulation.State`, subscribe to events,
   forward player input as commands. **No game rules in Godot scripts.**
 - Deterministic: all randomness through the injected `IRandom` seeded per run.

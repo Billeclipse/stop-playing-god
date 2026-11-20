@@ -27,6 +27,9 @@ public sealed partial class EventFeed : VBoxContainer
         }
     }
 
+    /// <summary>The newest line (the smoke test reads it).</summary>
+    public string Latest => _texts[0];
+
     public void Add(string text, Color? colour = null)
     {
         for (var i = MaxLines - 1; i > 0; i--)

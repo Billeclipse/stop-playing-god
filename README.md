@@ -6,7 +6,8 @@ whether you were a good god. See [`docs/plan.md`](docs/plan.md) for the full des
 
 **Next: v0.2 – pressure and the roguelike loop** ([`docs/design-v0.2.md`](docs/design-v0.2.md)). Everything the
 town asks of its god – prayers, trials, strangers at the gate – goes through one demand queue and up to three cards
-with countdowns. Phase 1a (pressure) is built and waits for a playtest; Phase 1b (codex, revelations) comes after it.
+with countdowns. Phase 1a (pressure) is built and waits for a playtest – with a local playtest log
+([`docs/playtest-1a.md`](docs/playtest-1a.md)); Phase 1b (codex, revelations) comes after it.
 
 ## Screenshots
 These show v0.1 (the prayer card over the map, before the demand rail); all from seed 42 at 1280×720, taken with the
@@ -46,6 +47,7 @@ real needs go unanswered.
 | --- | --- |
 | `src/Spg.Core` | Pure C# simulation (no Godot). All rules and state. |
 | `src/Spg.Core/Data` | JSON balance config. |
+| `src/Spg.Playtest` | Local playtest log: recorder, analyzer, Markdown summary (pure C#, no Godot, no Core). |
 | `tests/Spg.Core.Tests` | xUnit tests for Core. |
 | `tools/Spg.SimRunner` | Headless console runner for balancing. |
 | `godot/` | Godot project – thin presentation layer. |
@@ -84,8 +86,10 @@ and ignores the rest (Win), `genie` grants every prayer (Ambiguous), `silencer` 
 Lose).
 Pressure report (how many cards a human would miss: one card at a time, most urgent first, 5 s a card, at each speed):
 ```bash
-dotnet run --project tools/Spg.SimRunner -- --report pressure --seed 1 --seeds 20 [--latency 5]
+dotnet run --project tools/Spg.SimRunner -- --report pressure --seed 1 --seeds 20 [--latency 5] [--playtest-log folder]
 ```
+`--playtest-log` also writes each of the latency player's runs as a playtest log, in the format the game writes
+(see "Playtest log" below).
 
 ## How to add a law
 A law is one entry in the config plus one rule class. Everything else (toggle, tooltip, event feed, villager board,
@@ -150,6 +154,20 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
   end has torn itself apart: nobody is born there any more, the riots get deadlier by the day, and two or three
   minutes later nobody is left.
 - Finished runs are saved as JSON under `user://runs/`.
+- Playtest markers (while the playtest log records): **G** good tension · **T** too much / unfair · **N** bored.
+
+### Playtest log
+On the v0.2 playtest branch the game keeps a **local** playtest log (D88): what you do with the demand cards – when
+each appears, when you hover, Find, inspect, answer, pause, change speed, and the markers above – so a playtest gives
+numbers, not only a feeling. A small **● REC** in the top bar shows it is on; nothing about right or wrong answers is
+shown during a run. When the Verdict appears, the run is written as two files – `run-YYYYMMDD-HHMMSS-seed<seed>.json`
+(the raw log) and `.md` (its summary) – in `user://playtests/` (Windows:
+`%APPDATA%\Godot\app_userdata\STOP PLAYING GOD!\playtests\`), and a small panel beside the Verdict asks three optional
+1–5 questions. Nothing is sent anywhere.
+- **Switch it off:** `[playtest] log=false` in `user://ui.cfg`, or launch with `--no-playtest-log`.
+- **Summaries:** `dotnet run --project tools/Spg.SimRunner -- --report playtest --dir <folder>` (or `--file <log.json>`)
+  prints every run plus a side-by-side table and the pressure model's prediction for your own speed.
+- How to play the 1a playtest and what to send back: [docs/playtest-1a.md](docs/playtest-1a.md).
 
 Headless checks:
 ```bash
@@ -179,5 +197,5 @@ On Windows the export may not exit after printing `savepack` DONE; the files are
 
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
 ```bash
-godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12]
+godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest]
 ```

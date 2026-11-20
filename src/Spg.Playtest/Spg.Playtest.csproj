@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The local playtest log (docs/decisions.md D88): records what one human does with the demand cards and summarises
+    it. Pure C# with no Godot and no Spg.Core reference – every value comes in as a plain type from the host, so the
+    recorder and the analyzer can be tested without either.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Spg.Playtest</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591 (undocumented members) and CS1573 (only some record parameters documented) are off, as in Spg.Core: every public *type* is documented, a test enforces it. -->
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+</Project>

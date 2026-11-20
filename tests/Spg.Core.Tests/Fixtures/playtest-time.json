@@ -1,0 +1,326 @@
+{
+  "version": 1,
+  "header": {
+    "build": "0.1.0+fixture",
+    "seed": 102,
+    "startSpeed": 1,
+    "windowWidth": 1280,
+    "windowHeight": 720,
+    "startedLocal": "2026-11-20T10:00:00",
+    "configHashes": {
+      "balance.json": "aaaaaaaaaaaa",
+      "demands.json": "bbbbbbbbbbbb",
+      "names.json": "cccccccccccc",
+      "verdict.json": "dddddddddddd"
+    },
+    "ticksPerSecondAt1x": 7,
+    "ticksPerYear": 72,
+    "speeds": [
+      0.75,
+      1,
+      2,
+      4
+    ],
+    "speedNames": [
+      "Slow",
+      "Normal",
+      "Fast",
+      "Fastest"
+    ]
+  },
+  "records": [
+    {
+      "$type": "townSample",
+      "tick": 0,
+      "wall": 0,
+      "unpaused": 0,
+      "year": 0,
+      "chaos": 0,
+      "population": 2
+    },
+    {
+      "$type": "cardShown",
+      "tick": 1190,
+      "wall": 170,
+      "unpaused": 170,
+      "demandId": 1,
+      "kind": "prayer",
+      "slot": 0,
+      "cardsOpen": 1,
+      "speed": 1,
+      "prayerKind": "Food",
+      "subjectId": 1,
+      "subjectHouseId": 1
+    },
+    {
+      "$type": "cardShown",
+      "tick": 1330,
+      "wall": 190,
+      "unpaused": 190,
+      "demandId": 2,
+      "kind": "trial",
+      "slot": 1,
+      "cardsOpen": 2,
+      "speed": 1,
+      "subjectId": 2,
+      "subjectHouseId": 2
+    },
+    {
+      "$type": "speedChanged",
+      "tick": 1400,
+      "wall": 200,
+      "unpaused": 200,
+      "speed": 0,
+      "previousSpeed": 1,
+      "cardsOpen": 2
+    },
+    {
+      "$type": "commandRejected",
+      "tick": 1400,
+      "wall": 205,
+      "unpaused": 200,
+      "command": "BlessCommand",
+      "reason": "Time stands still.",
+      "paused": true
+    },
+    {
+      "$type": "commandRejected",
+      "tick": 1400,
+      "wall": 206,
+      "unpaused": 200,
+      "command": "AnswerDemandCommand",
+      "reason": "Time stands still.",
+      "paused": true
+    },
+    {
+      "$type": "marker",
+      "tick": 1400,
+      "wall": 210,
+      "unpaused": 200,
+      "marker": "tooMuch",
+      "openKinds": [
+        "prayer",
+        "trial"
+      ],
+      "chaos": 40,
+      "population": 30,
+      "speed": 0
+    },
+    {
+      "$type": "speedChanged",
+      "tick": 1400,
+      "wall": 230,
+      "unpaused": 200,
+      "speed": 2,
+      "previousSpeed": 0,
+      "cardsOpen": 2
+    },
+    {
+      "$type": "answered",
+      "tick": 1435,
+      "wall": 235,
+      "unpaused": 205,
+      "demandId": 1,
+      "optionId": "grant",
+      "tag": "need",
+      "cost": 25,
+      "landedTick": 1436
+    },
+    {
+      "$type": "cardShown",
+      "tick": 1470,
+      "wall": 240,
+      "unpaused": 210,
+      "demandId": 3,
+      "kind": "strangers",
+      "slot": 0,
+      "cardsOpen": 2,
+      "speed": 2
+    },
+    {
+      "$type": "timedOut",
+      "tick": 1505,
+      "wall": 245,
+      "unpaused": 215,
+      "demandId": 2,
+      "optionId": "town",
+      "tag": "neutral"
+    },
+    {
+      "$type": "echoFired",
+      "tick": 1540,
+      "wall": 250,
+      "unpaused": 220,
+      "kind": "pardonedReoffends",
+      "text": "Tom, whom you pardoned, stole again."
+    },
+    {
+      "$type": "answered",
+      "tick": 1610,
+      "wall": 260,
+      "unpaused": 230,
+      "demandId": 3,
+      "optionId": "welcome",
+      "tag": "right",
+      "cost": 0,
+      "landedTick": 1611
+    },
+    {
+      "$type": "speedChanged",
+      "tick": 1680,
+      "wall": 270,
+      "unpaused": 240,
+      "speed": 0,
+      "previousSpeed": 2,
+      "cardsOpen": 0
+    },
+    {
+      "$type": "speedChanged",
+      "tick": 1680,
+      "wall": 280,
+      "unpaused": 240,
+      "speed": 1,
+      "previousSpeed": 0,
+      "cardsOpen": 0
+    },
+    {
+      "$type": "commandRejected",
+      "tick": 1750,
+      "wall": 290,
+      "unpaused": 250,
+      "command": "SmiteCommand",
+      "reason": "Not enough Divine Power.",
+      "paused": false
+    },
+    {
+      "$type": "marker",
+      "tick": 1820,
+      "wall": 300,
+      "unpaused": 260,
+      "marker": "good",
+      "openKinds": [],
+      "chaos": 50,
+      "population": 35,
+      "speed": 1
+    },
+    {
+      "$type": "townSample",
+      "tick": 1820,
+      "wall": 300,
+      "unpaused": 260,
+      "year": 26,
+      "chaos": 55,
+      "population": 36
+    },
+    {
+      "$type": "cardShown",
+      "tick": 1890,
+      "wall": 310,
+      "unpaused": 270,
+      "demandId": 4,
+      "kind": "prayer",
+      "slot": 0,
+      "cardsOpen": 1,
+      "speed": 1,
+      "prayerKind": "House",
+      "subjectId": 4,
+      "subjectHouseId": 4
+    },
+    {
+      "$type": "cardShown",
+      "tick": 1925,
+      "wall": 315,
+      "unpaused": 275,
+      "demandId": 5,
+      "kind": "trial",
+      "slot": 1,
+      "cardsOpen": 2,
+      "speed": 1,
+      "subjectId": 5,
+      "subjectHouseId": 5
+    },
+    {
+      "$type": "cardShown",
+      "tick": 1932,
+      "wall": 316,
+      "unpaused": 276,
+      "demandId": 6,
+      "kind": "prayer",
+      "slot": 2,
+      "cardsOpen": 3,
+      "speed": 1,
+      "prayerKind": "Repeal",
+      "subjectId": 6,
+      "subjectHouseId": 6
+    },
+    {
+      "$type": "marker",
+      "tick": 1946,
+      "wall": 318,
+      "unpaused": 278,
+      "marker": "bored",
+      "openKinds": [
+        "prayer",
+        "trial",
+        "prayer"
+      ],
+      "chaos": 60,
+      "population": 37,
+      "speed": 1
+    },
+    {
+      "$type": "answered",
+      "tick": 1995,
+      "wall": 325,
+      "unpaused": 285,
+      "demandId": 4,
+      "optionId": "grant",
+      "tag": "whim",
+      "cost": 30,
+      "landedTick": 1996
+    },
+    {
+      "$type": "timedOut",
+      "tick": 2030,
+      "wall": 330,
+      "unpaused": 290,
+      "demandId": 5,
+      "optionId": "town",
+      "tag": "wrong"
+    },
+    {
+      "$type": "answered",
+      "tick": 2072,
+      "wall": 336,
+      "unpaused": 296,
+      "demandId": 6,
+      "optionId": "grant",
+      "tag": "need",
+      "cost": 0,
+      "landedTick": 2073
+    },
+    {
+      "$type": "runEnded",
+      "tick": 2240,
+      "wall": 360,
+      "unpaused": 320,
+      "reason": "reset",
+      "townLost": true,
+      "realMinutes": 6.0,
+      "years": 31.0,
+      "peakPopulation": 37,
+      "outcome": "Lose",
+      "title": "The Careless God",
+      "criteria": []
+    },
+    {
+      "$type": "endAnswers",
+      "tick": 2240,
+      "wall": 365,
+      "unpaused": 320,
+      "threeCards": 4,
+      "checking": 2,
+      "note": "Three at once was a lot."
+    }
+  ]
+}

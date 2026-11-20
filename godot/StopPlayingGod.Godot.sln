@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StopPlayingGod.Godot", "Sto
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Spg.Core", "..\src\Spg.Core\Spg.Core.csproj", "{094CD4A6-22CE-46FA-96AA-4DE88C8F9212}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Spg.Playtest", "..\src\Spg.Playtest\Spg.Playtest.csproj", "{5B0C7E4A-1D2F-4E3B-9A61-7C8D9E0F1A2B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -24,5 +26,9 @@ Global
 		{094CD4A6-22CE-46FA-96AA-4DE88C8F9212}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{094CD4A6-22CE-46FA-96AA-4DE88C8F9212}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{094CD4A6-22CE-46FA-96AA-4DE88C8F9212}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5B0C7E4A-1D2F-4E3B-9A61-7C8D9E0F1A2B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5B0C7E4A-1D2F-4E3B-9A61-7C8D9E0F1A2B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5B0C7E4A-1D2F-4E3B-9A61-7C8D9E0F1A2B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5B0C7E4A-1D2F-4E3B-9A61-7C8D9E0F1A2B}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

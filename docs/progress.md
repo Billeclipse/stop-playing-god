@@ -1005,6 +1005,31 @@ PRESSURE OFF TARGET   (at 12 s a card: Normal 10 %, busiest minute 21 %, Fast 80
 - **Next:** the 1a playtest – is juggling three cards stressful in a good way? Is 5 s a card right? Phase 1b only
   after it.
 
+## v0.2 Phase 1a – playtest log (2026-11-21)
+- **Built (D88):** a local, visible, switchable playtest log for the 1a playtest. New pure-C# project
+  `src/Spg.Playtest` (recorder, analyzer, Markdown – no Godot, no Core); `godot/Scripts/PlaytestTap.cs` feeds it from
+  events and changes (cards shown / hovered, Find, inspector, hovered house, board, answers with the click time,
+  timeouts, drops, refusals, speed, powers, echoes, markers G / T / N) and writes
+  `user://playtests/run-…-seed….json` + `.md` when the Verdict appears (or on quit). "● REC" in the top bar while it
+  records; three optional 1–5 questions and a note beside the Verdict. Off: `[playtest] log=false` in `user://ui.cfg`
+  or `--no-playtest-log`.
+- **SimRunner:** `--report playtest --file <log> | --dir <folder>` (summaries, runs side by side, the pressure model's
+  prediction for the player's own speed); `--report pressure --playtest-log <folder>` writes the latency player's runs
+  as synthetic logs.
+- **No game change:** no Core file touched; verdict, the four spiral reports, pressure and the seed-42 table are
+  byte-identical before/after (D88).
+- **Tests:** 417 (+30: recorder sequence, folding, click-time stamping, no clock in the library, JSON round-trip of
+  every record type, future version refused, the analyzer on two handmade fixtures – percentiles, check detection,
+  right/wrong split, timeout classes, load, busiest minute, pauses, markers, speed time, strangers not measurable,
+  culture-invariant Markdown – and end to end: latency player 5 s / Normal / seed 1 → 5.0 s median and the model's
+  missed share). SmokeTest: REC shown, a marker while paused lands in the log and the feed, the log parses with header,
+  cards and end, the panel sits beside the Verdict and shows all its text at 1280×720, saved answers reach the log,
+  and with the log off a whole run writes nothing. LongRun: three runs → three logs (reset, reset, quit), no leaks.
+- **How to play the playtest and what to send back:** [docs/playtest-1a.md](playtest-1a.md).
+- **Not measurable:** reading a card without hovering it, glances at the top bar (so strangers' checks), and why a
+  pause was taken – the markers and the end-of-run answers carry that.
+- **Next:** play the three runs, send the `.md` files or the `--dir` summary. Phase 1b only after that.
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but

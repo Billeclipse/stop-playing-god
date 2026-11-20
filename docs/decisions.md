@@ -1483,3 +1483,69 @@ ALL PLAYERS ON TARGET
 - **Not done (1a scope):** the Godot SmokeTest checks the rail and the pause rule but not a real mouse click on a card
   button (headless input does not reach the GUI – a manual playtest check, as for the board); the README screenshots still show
   v0.1. Phase 1b (profile, codex, revelations) not started, as agreed.
+
+## 2026-11-21 – Phase 1a playtest log
+
+### D88. A local playtest log for the 1a playtest – visible, switchable, never leaves the machine
+- **Decision:** before choosing between Phase 1b and retuning the pressure, the owner plays 2–3 runs with a playtest
+  log that turns each run into numbers (docs/playtest-1a.md). No game rule or tuning number changes.
+  - **What is recorded** (`user://playtests/run-YYYYMMDD-HHMMSS-seed<seed>.json`, one per run): a header (build =
+    Core version + commit, seed, start speed, window size, local start time, short SHA-256 of the four config files,
+    speeds, tick rate) and ordered records, each with the tick, wall seconds (pause included) and unpaused seconds:
+    card shown (kind, prayer sub-kind, subject and their house, slot, cards open, speed), first hover per card, Find,
+    inspected villager (map / board / Find / deselect), hovered house (on change), board open/closed, answered (time of
+    the click, option, hidden tag right / wrong / neutral or need / whim, cost, landing tick), timed out (default, tag),
+    dropped (reason), command refused (paused or not), speed changes (pause = 0), powers used outside a card (type
+    only), echoes, markers (G good tension, T too much, N bored – with what was open, chaos, population), a town sample
+    each in-game year, the end (reason, minutes, years, peak population, outcome, title, criteria) and the end-of-run
+    answers. The `.md` next to it is the summary.
+  - **Why this is not telemetry** (plan §0 / CLAUDE.md forbid telemetry): telemetry is data a program sends to its
+    makers, unseen and usually unasked. This log is (1) **local only** – plain files in the player's own user folder,
+    no network code anywhere, nothing is uploaded; the only way it reaches anyone is the player pasting the summary
+    themselves; (2) **visible** – "● REC" in the top bar while it records, and the files are readable JSON and Markdown
+    in a folder the end panel opens; (3) **switchable** – `[playtest] log=false` in `user://ui.cfg` (written on first
+    start so it is there to find) or `--no-playtest-log` for one launch; (4) **for this branch's playtest** – on by
+    default only on `claude/v0.2`. It records nothing about the player but what they did with the game.
+  - **The hidden Verdict stays hidden:** nothing in the log is shown during a run (no tags, counts or scores); the
+    summary is written only when the Verdict screen appears (or on quitting mid-run, with reason "quit"), and the
+    questions panel sits beside the Verdict (x ≥ 1016 at 1280×720), never over it.
+  - **Check definition:** a card is *checked* when, between it appearing and its answer or timeout, the player presses
+    its Find, inspects its subject (map click, board row or Find) or hovers the subject's house; a subject already in
+    the inspector when the card appears counts as checked then. Strangers have no subject and their deciding facts are
+    always on the top bar, so their checks are reported as "not measurable" rather than guessed.
+  - **Seconds per card** run from the card appearing to the **click** (not the tick the answer lands), on both clocks.
+    "Missed" for a human is reported as a range – timed out with no hover and no check (surely missed) up to all
+    timeouts (a card may run out while being checked, or be left on purpose) – because the pressure model counts a card
+    that ran out mid-read as missed. Markers are G / T / N, **not F6 / F7 / F8**: the Godot editor binds those to run
+    scene, pause and stop, so pressing one while playing from the editor could end the run.
+  - **Where the code lives:** a new pure-C# project `src/Spg.Playtest` (net8.0, references neither Godot nor Core; in
+    the solution and referenced by the Godot project, SimRunner and the tests): `PlaytestLog` (version 1, a future
+    version is refused), `PlaytestRecord` + 17 record types (JSON-polymorphic on `"$type"`), `PlaytestRecorder` (no
+    clock: the host passes `PlaytestTime` into every call; folds repeated hovers / houses / speeds), `PlaytestAnalyzer`
+    → `PlaytestSummary`, `PlaytestMarkdown` (culture-invariant). In Godot only `Scripts/PlaytestTap.cs` has playtest
+    logic (plus the UI-only `PlaytestEndPanel.cs`); Main, Hud, DemandRail, the board, TownView and VerdictScreen only
+    expose small events (`RunStarted`, `SpeedChanged`, `CommandIssued`, `VillagerInspected`, `HoveredHouseChanged`,
+    `VerdictShown`, `CardShown`, `CardHovered`, `FindPressed`, `BoardToggled`) raised on changes, never per frame.
+    Files are written through a temp file and a rename.
+  - **No Core change:** every field the log needs was already on an event or in state – the Conscience tag on
+    `DemandAnswered` / `DemandTimedOut.Judgment`, need/whim on `Petition.Deserved` (kept by the tap from the card,
+    never shown). The D85 proof was run anyway, because SimRunner's latency player gained an optional recorder: built
+    before (`1bdb65c`) and after into separate folders, `--report verdict --seed 1 --seeds 20`, the four `--report
+    spiral --seed 1 --seeds 20 --years 70` runs (`--laws none`, `all`, `LimitOfChildren`, `--strategy meddle`),
+    `--report pressure` and the seed-42 table are byte-identical (SHA-256 prefixes: verdict `d8cbbe5d712b`, none
+    `9084bd8bbcf9`, all `c802e37bc3a7`, LimitOfChildren `659f02aa0143`, meddle `4b0367d996d8`, pressure
+    `eacb4d177daa`).
+  - **SimRunner:** `--report playtest --file <log.json>` / `--dir <folder>` prints the summaries (and the across-runs
+    table) with the one number only it can add: the latency model's predicted miss rate for the player's own median
+    seconds per card, seed and main speed (the game's own `.md` prints the command instead). `--report pressure
+    --playtest-log <folder>` writes the latency player's runs as synthetic playtest logs; a test checks that at 5 s,
+    Normal, seed 1 the analyzer reads back a 5.0 s median and the model's missed share.
+- **Reason:** D84 and D87 call the load a guess until played, and D87 left the decisive number open (5 s a card in the
+  model vs ≈ 12 s in the targets). A feeling alone cannot settle that; a log of one's own play can, without changing
+  the game being measured.
+- **Alternatives:** asking the player to time cards by hand (unreliable, and it changes how they play); screen
+  recording (heavy, not analysable); the playtest code inside Spg.Core under `Spg.Core.Playtest` (the fallback the
+  brief allowed – not needed: a second project caused no trouble in the Godot build); sampling every frame (allocates
+  and bloats the log; records on events and changes instead); F6/F7/F8 markers (clash with the editor, above);
+  computing the model's prediction in Godot (would move the latency player into Core or the game); a toggle in the
+  game's UI (a half-recorded run is worse than none; ui.cfg and a launch flag are enough for three runs).

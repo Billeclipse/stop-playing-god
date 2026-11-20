@@ -4,8 +4,9 @@ namespace StopPlayingGod.Tests;
 
 /// <summary>
 /// Developer tool (needs a real display or Xvfb, not --headless): fast-forwards the main scene and saves a
-/// screenshot. Usage: godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--hour 12] [--board] [--prayer]
-/// (<c>--prayer</c> waits for the next prayer after those years, so the card and the petitioner's light are in the shot).
+/// screenshot. Usage: godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--hour 12] [--board] [--prayer] [--playtest]
+/// (<c>--prayer</c> waits for the next prayer after those years, so the card and the petitioner's light are in the shot;
+/// <c>--playtest</c> records a playtest log into user://playtests-screenshot, so REC and the end-of-run questions show).
 /// </summary>
 public sealed partial class Screenshot : Node
 {
@@ -16,6 +17,7 @@ public sealed partial class Screenshot : Node
     private bool _verdict;
     private bool _laws;
     private bool _prayer;
+    private bool _playtest;
     private int _settleFrames = -1;
     private int _hour = -1;
 
@@ -33,11 +35,14 @@ public sealed partial class Screenshot : Node
                 case "--hour": _hour = int.Parse(args[++i]); break;
                 case "--board": _board = true; break;
                 case "--prayer": _prayer = true; break;
+                case "--playtest": _playtest = true; break;
             }
         }
 
         _main = GD.Load<PackedScene>("res://Scenes/Main.tscn").Instantiate<Main>();
         _main.FixedSeed = 42;
+        _main.PlaytestEnabled = _playtest; // screenshots are not playtests unless asked
+        _main.PlaytestFolder = "user://playtests-screenshot";
         _main.TurboTicksPerFrame = 150;
         AddChild(_main);
         if (_laws)

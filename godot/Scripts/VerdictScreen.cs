@@ -13,12 +13,16 @@ public sealed partial class VerdictScreen : CanvasLayer
     private readonly Label[] _reasonLines = new Label[8];
     private VBoxContainer _reasons = null!;
     private Label _stats = null!;
+    private PanelContainer _panel = null!;
 
     public event Action? NewWorldRequested;
 
     public bool Showing => Visible;
 
     public Verdict? Current { get; private set; }
+
+    /// <summary>Screen rectangle of the Verdict's panel (the playtest panel beside it must not cover it).</summary>
+    public Rect2 PanelRect => _panel.GetGlobalRect();
 
     public override void _Ready()
     {
@@ -36,6 +40,7 @@ public sealed partial class VerdictScreen : CanvasLayer
         var panel = Ui.Panel(new Color(0.09f, 0.09f, 0.12f), 28);
         panel.CustomMinimumSize = new Vector2(720, 0);
         centre.AddChild(panel);
+        _panel = panel;
 
         var col = new VBoxContainer();
         col.AddThemeConstantOverride("separation", 12);
