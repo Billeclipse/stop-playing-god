@@ -1582,3 +1582,70 @@ ALL PLAYERS ON TARGET
 - **Plan changes when built:** "no binary art, placeholder visuals only" (CLAUDE.md / plan) becomes "CC0 art only,
   with licenses and credits"; the town-wide `DefianceSpread` becomes spread along ties (I3) only if the spiral and
   collapse targets hold.
+
+## 2026-12-05 – v0.3 G0 art spike
+
+### D90. Art spike: the Tiny family, fit zoom at 720p / integer 2× at 1080p, crowd cap 6 with merged badges
+- **What was built (G0 only – no Core, rule, Main or presentation-script change):** `godot/Tests/ArtSpike.tscn`
+  + `ArtSpike.cs` and `godot/Tests/Spike/*` (a dev tool like `Screenshot.tscn`, not in `verify.sh`). It runs a real
+  Core `Simulation` (seed 42, shipped config, no commands) to **53 people (year 31, spring 10:00)** and **408 people
+  (year 59, autumn 12:00, chaos 75)** and draws that state read-only – terrain from `TownLayout` and the seed,
+  houses/site/temple/stockpile/villagers from `State`, ruins from `HouseBurned` events – with the Tiny family, with
+  Ninja Adventure and with today's `TownView` + `VillagersLayer`, into an off-screen frame laid out like Main (map
+  980×536 below the top bar, left of the side panel, above the demand rail; × 1.5 at 1080p). The brief's "year ~8
+  ≈ 50 people / year ~55 ≈ 400" does not match seed 42 with the shipped config (6 people at year 8, 293 at year 55),
+  so the spike ticks to the population instead. 15 shots in `docs/screenshots/v0.3-spike/` (the brief's 14 + a 3×
+  one at 1080p, because 2× is not cropped there). Inventory: `docs/art-inventory.md`; credits: `docs/credits.md`.
+- **Pack: the Tiny family (Kenney: Tiny Town + Tiny Farm + Tiny Dungeon, Emotes Pack, Pixel UI, KenPixel).** Never
+  mixed with Ninja Adventure.
+  - For: one palette and grid; 2×2 houses (roof TT 60/62 tinted per house + walls 84/85) sit on the 3-tile plot grid
+    with a one-tile street between them, so the 408-person valley reads as a town of 45 houses with red counts
+    (`tiny-1280x720-c-400-fit-nocap.png`); crops have exactly four stages for the four seasons; a stone chapel
+    builds from Tiny Town pieces; tinted people stay readable in a crowd; emotes read at 1.5×.
+  - Against Ninja Adventure (`ninja-1280x720-*.png`): 91 animated characters with children and elders, fire, smoke
+    and magic FX, water autotiles – but its houses are 3×3 to 4×3 tiles and touch each other on the 3-tile grid
+    (the 400 town becomes a carpet of roofs), fields have no crops (colour patches only), the theme is ninja /
+    Japanese (dojo temple, torii), and its brighter, more varied people make the late crowd noisier, not clearer.
+- **Zoom:** default = **the largest integer zoom that shows the whole valley, else fit** (nearest filtering, 2D
+  snapping). That is **fit ×1.52 at 1280×720** (integer 2× crops the valley to 31×17 of 28×22 tiles:
+  `tiny-1280x720-b-50-int2.png`) and **integer 2× at 1920×1080**, where the 1470×804 map holds the 896×704 valley
+  whole and crisp (`tiny-1920x1080-e-400-int2-cap6.png`; fit would be ×2.28). The ×1.52 unevenness is visible on 1 px
+  outlines up close but not at reading distance; ×2.28 is worse value than a crisp 2×. Wheel: integer steps (1×–4×)
+  plus the fit level. **G1 must check** that the map `SubViewport` renders at window pixels at 1080p (the spike
+  sized it in physical pixels; Main's `SubViewportContainer(Stretch = true)` under `canvas_items` may size it in
+  1280×720 logical pixels and upscale, which would blur or double pixels).
+- **Crowd cap: N = 6 per tile, with one badge per cluster.** At 408 people the cap hides 99, all at the plaza –
+  the 3×3 plaza tiles with 7–21 people each – while no field tile holds more than 6, so the bands stay a dense but
+  readable ribbon of individuals. Per-tile badges then collide in a 3×3 block of "+13 +15 +11"
+  (`tiny-1280x720-d-400-fit-cap6.png`): G2 merges capped neighbouring tiles into one "+N" badge for the group. A
+  lower N would thin the fields without making them clearer.
+- **Gaps and how G1–G3 fill them** (details in the inventory): river – two generated 16 px water tiles in the
+  family's blues (done in the spike); fire, smoke, lightning, sparkles, light beam, torches – particles / drawn
+  shapes in G3; children – the adult body at 75 % (G2); only one young-woman body – a palette-swap shader on
+  clothes/hair in G2 instead of a whole-sprite `Modulate` (which tints skin too); construction scaffold – logs +
+  bare walls + untinted roof as three stages; burned house – bare walls darkened + logs; kneel / hands-up poses –
+  draw offsets and props (G2); food emote – an empty balloon + a produce icon; crows – none (TD 120 bat at most);
+  empty plot – keep today's faint outline.
+- **What the real files contradict in design-v0.3 Part A:** Tiny Town has **no water tiles and no rocks** (rocks are
+  Tiny Farm 77/89; water is missing from the whole family); the Tiny family has **no fire, smoke, lightning,
+  sparkles, torches, crows or scaffolding**; Tiny Dungeon has **13 humanoids, not 3 bodies – but no children and only
+  2 women**; Tiny Town has no characters at all; the Emotes Pack has **8 pixel styles (not 16)** and no food balloon;
+  the OpenGameArt Kenney Fonts are 2011's KenPixel, **capitals only**; Godot 4's texture import has **no filter
+  setting**, so nearest is per `CanvasItem.TextureFilter` (or the viewport default) – the spike changes no project
+  setting; "snap 2D transforms / vertices to pixel" exists **per viewport**, so it can be on for the map
+  `SubViewport` only; integer 2× "means panning" only at 720p.
+- **Assets:** 7 packs downloaded (with the owner's go-ahead) to `C:\dev\spg-art-source` outside the repo; kenney.nl
+  answered scripted downloads with 403, so the Kenney zips came from Kenney's OpenGameArt uploads, Ninja Adventure
+  from itch.io. `godot/assets/` holds only the used files: 3 Tiny sheets, 8 emotes, 1 UI 9-slice, 1 font, 6 Ninja
+  tilesets, 15 Ninja character sheets, 6 Ninja emotes, each pack's licence, and Godot's `.import` files – **0.32 MB**
+  (budget 5 MB); the 15 screenshots add 3.3 MB under `docs/`. Ninja's files stay only as evidence for these shots; G1 deletes them if the Tiny family is confirmed.
+- **Plan change:** CLAUDE.md / AGENTS.md / plan §0 now say "No paid or non-CC0 assets. CC0 art only, under
+  `godot/assets`, each pack with its licence file and listed in `docs/credits.md` (< 5 MB total)" (D89).
+- **Core proof:** Core untouched; `--report verdict --seed 1 --seeds 20` is byte-identical to `claude/v0.3-design`
+  (SHA-256 prefix `cecdff868700`). SmokeTest and LongRun unchanged and passing.
+- **Not verified:** frame time at 400+ villagers in a live run (the spike draws once; G2's check); how the art looks
+  at night under `DayNight`'s tint; whether kenney.nl's newer mixed-case Kenney Fonts fit G4 (not downloadable here).
+- **Alternatives:** Ninja Adventure (above); mixing Ninja's characters/FX with Tiny buildings (rejected by D89 – two
+  palettes and grids); always fit zoom (blurrier at 1080p for no gain); always integer (1× at 720p shows the valley at
+  448×352 in a 980×536 map – too small); no crowd cap (the plaza is an unreadable heap of 9×15 people and nobody can
+  be clicked there); a cap of 3–4 (thins the fields, which already read).

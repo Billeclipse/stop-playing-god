@@ -11,6 +11,8 @@
 | v0.2 Phase 0 – demand queue | ✅ done |
 | v0.2 Phase 1a – pressure | ✅ built, awaiting playtest |
 | v0.2 Phase 1b – the loop | not started (after the 1a playtest) |
+| v0.3 G0 – art spike | ✅ done (D90: Tiny family) |
+| v0.3 G1–G4 – the look | not started |
 
 ## M1 – Scaffold
 - Solution + projects: `Spg.Core` (net8.0), `Spg.Core.Tests` (xUnit), `Spg.SimRunner` (console), Godot project
@@ -1029,6 +1031,20 @@ PRESSURE OFF TARGET   (at 12 s a card: Normal 10 %, busiest minute 21 %, Fast 80
 - **Not measurable:** reading a card without hovering it, glances at the top bar (so strangers' checks), and why a
   pause was taken – the markers and the end-of-run answers carry that.
 - **Next:** play the three runs, send the `.md` files or the `--dir` summary. Phase 1b only after that.
+
+## v0.3 art spike – G0 (2026-12-05)
+- **What:** a dev scene, `godot/Tests/ArtSpike.tscn` (+ `godot/Tests/Spike/`), that ticks a real Core run (seed 42, no
+  commands) to 53 and to 408 people and draws that state read-only with the candidate CC0 packs and with today's art,
+  at the game's map size. 15 shots in [docs/screenshots/v0.3-spike/](screenshots/v0.3-spike/); every §A5 row checked
+  against the real files in [docs/art-inventory.md](art-inventory.md); [docs/credits.md](credits.md) lists the packs.
+- **Decided (D90):** the Kenney Tiny family; default zoom = fit (×1.52) at 1280×720 and integer 2× at 1920×1080,
+  nearest + 2D snapping on the map viewport only; crowd cap 6 per tile with one "+N" badge per cluster.
+- **Gaps for G1–G3:** water, fire, smoke, lightning, sparkles, torches and children are not in the family – water is
+  two generated tiles, effects are particles, children are adults at 75 %; one young-woman body (tint / palette swap).
+- **Assets:** 0.32 MB under `godot/assets/` (budget 5 MB). The asset rule in CLAUDE.md / AGENTS.md / plan §0 is now
+  "CC0 art only, with licence files and credits". Core, Main and the presentation scripts are unchanged; the verdict
+  report is byte-identical to `claude/v0.3-design`.
+- **Next:** G1 – the world (terrain tile layer, buildings, `SpriteCatalog`), after the owner reviews the shots.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

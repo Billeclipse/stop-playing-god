@@ -16,7 +16,7 @@
   3. Update `README.md` and `docs/progress.md` (what was done, what is next, known issues).
   4. Make **one commit per milestone** with a clear message (e.g. `M2: core simulation - villagers, needs, aging`).
 - Prefer small, readable classes over clever code. This is a **base to build on for years**, not a game jam.
-- Never add paid assets, binary art, or external services. Placeholder visuals = Godot shapes, `ColorRect`, `Polygon2D`, default font.
+- Never add paid or non-CC0 assets, or external services. CC0 art only, under `godot/assets`, each pack with its licence file and listed in `docs/credits.md` (< 5 MB total) – changed from "placeholder visuals only" by D89/D90 (v0.3). Until G1 lands, the game itself still draws with Godot shapes and the default font.
 - No network calls at runtime. No telemetry.
 - If a milestone is too big to finish, finish a smaller vertical slice of it cleanly rather than leaving half-broken code.
 - Create `AGENTS.md` and `CLAUDE.md` at the repo root (identical content): a short summary of the rules in sections 0, 3 and 6 so future agents pick them up automatically.

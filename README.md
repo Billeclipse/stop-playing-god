@@ -199,3 +199,9 @@ Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
 ```bash
 godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest]
 ```
+
+v0.3 art spike (G0, D90; needs a display; renders the 15 comparison shots into `docs/screenshots/v0.3-spike/`):
+```bash
+godot --path godot res://Tests/ArtSpike.tscn [-- --only tiny-1280x720]
+```
+Third-party art is CC0 only, under `godot/assets/`, credited in [docs/credits.md](docs/credits.md).

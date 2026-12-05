@@ -9,7 +9,8 @@ This file summarises its rules (sections 0, 3 and 6). `AGENTS.md` and `CLAUDE.md
 - After each milestone: `dotnet build` + `dotnet test` pass (warnings are errors), headless Godot checks pass,
   `README.md` and `docs/progress.md` updated.
 - Small readable classes. If something is too big, ship a smaller clean slice instead of half-broken code.
-- No paid assets, binary art, external services, runtime network calls or telemetry. Placeholder visuals only.
+- No paid or non-CC0 assets. CC0 art only, under `godot/assets`, each pack with its licence file and listed in
+  `docs/credits.md` (< 5 MB total). No external services, runtime network calls or telemetry.
 
 ## Architecture
 - `src/Spg.Core` – pure C# (`net8.0`) simulation. **Never reference Godot.** Owns all state and rules.
