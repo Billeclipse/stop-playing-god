@@ -1549,3 +1549,36 @@ ALL PLAYERS ON TARGET
   and bloats the log; records on events and changes instead); F6/F7/F8 markers (clash with the editor, above);
   computing the model's prediction in Godot (would move the latency player into Core or the game); a toggle in the
   game's UI (a half-recorded run is worse than none; ui.cfg and a launch flag are enough for three runs).
+
+## 2026-12-05 – v0.3 design
+
+### D89. v0.3 = free CC0 pixel art (Part A) + villager interactions through ties (Part B)
+- **Decision:** `docs/design-v0.3.md`. Design only – no code in this commit. The v0.2 playtest is on hold by the
+  project owner's choice; v0.3 is planned now.
+  - **Part A – graphics, presentation only:** Kenney's "Tiny" family, all 16×16 and CC0 – Tiny Town (terrain,
+    buildings), Tiny Farm (fields and crops by season), Tiny Dungeon (characters), Emotes Pack (pixel balloons),
+    Pixel UI pack and Kenney Fonts (HUD, cards, Verdict). Nearest filtering + pixel snapping, variety by tint, y-sort,
+    an outline for selection, a per-tile crowd cap with a "+N" badge, one `SpriteCatalog` that maps game things to
+    pictures, only the used PNGs under `godot/assets/` with each pack's license and `docs/credits.md` (< 5 MB).
+    Phases G0 (spike: screenshots, zoom decision) → G1 world → G2 people → G3 effects + emote layer → G4 UI skin.
+    No Core change; verdict and spiral reports must stay byte-identical.
+  - **Part B – villager interactions, Core:** ties per villager (≤ 4 friends, ≤ 2 grudges, updated daily) and eight
+    interactions on top – friendship, influence, witnesses and gossip, grudges and feuds, mourning, charity,
+    upbringing, ringleaders and cliques – shown with emotes, lines to ties for the selected villager, an inspector
+    "Ties" section and a board column; five new demand cards (Feud, Plea, Justice, Orphan, Ringleader) using
+    Conscience tags. The Verdict gains no criterion. Phases I1 → I3, after the v0.2 1a playtest.
+  - **Order:** G0–G4 can run now, in parallel with v0.2 (they touch only `godot/`); I1–I3 wait for the playtest.
+- **Reason:** the project owner asked for the graphics planned on the roadmap (a free CC0 pack such as Kenney's) and
+  for interactions between villagers to make the game more interesting. Today villagers relate only through
+  partnering and family ids, `Socialise` is a solo happiness gain, defiance spreads town-wide at once and stealing has
+  no victim or witness, so the god's acts have no social ripple and the v0.2 cards have few facts worth checking.
+- **Not verified:** pack contents beyond their store pages (which Tiny characters exist, whether a chapel can be built
+  from Tiny Town pieces) – G0 checks them against the downloaded zips. Every number (crowd cap 6, emote budget 20, tie
+  caps, sizes) is a starting point.
+- **Alternatives:** Ninja Adventure (CC0, animated characters, but a ninja theme) – kept as the fallback, used instead
+  of the Tiny family, never mixed; Tiny Swords (free but not CC0 – no redistribution even modified, and a 64 px grid
+  too big for 400 people); keeping procedural art and only restyling it (cheaper, but the crowd stays unreadable);
+  interactions as hidden numbers without emotes or lines (the player could not see or check them – against D84).
+- **Plan changes when built:** "no binary art, placeholder visuals only" (CLAUDE.md / plan) becomes "CC0 art only,
+  with licenses and credits"; the town-wide `DefianceSpread` becomes spread along ties (I3) only if the spiral and
+  collapse targets hold.
