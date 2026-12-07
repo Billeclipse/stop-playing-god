@@ -103,7 +103,7 @@ public sealed partial class SpikeLegend : Node2D
 
     private void Composite(string label, SpikeComposite c, float scale, Color roof, Color? tint = null, string? badge = null, bool flames = false)
     {
-        scale = Mathf.Min(scale, 72f / c.Size.X); // Ninja buildings are wider: keep the sheet inside the panel
+        scale = Mathf.Min(scale, 72f / c.Size.X); // keep wide buildings inside the panel
         var size = c.Size * scale;
         var at = Cell(size.X, size.Y);
         foreach (var piece in c.Pieces)

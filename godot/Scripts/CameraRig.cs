@@ -3,107 +3,186 @@ using Godot;
 namespace StopPlayingGod;
 
 /// <summary>
-/// The player's view of the valley. Starts close on the village and pulls back on its own as the town grows;
-/// mouse wheel zooms (around the cursor), right/middle-drag and WASD/arrow keys pan, C re-centres. After the
-/// player takes control, auto-framing waits, then only ever pulls back (never yanks the view in). Also does
-/// screen shake via <see cref="Camera2D.Offset"/>.
+/// The player's view of the valley (D90, D91). The map viewport renders at physical pixels, so <see cref="Camera2D.Zoom"/>
+/// is physical pixels per world unit, and the art zoom (screen pixels per source art pixel) is
+/// <c>Zoom × world units per art pixel</c>. Default view: the largest integer art zoom of at least 2× that shows the
+/// whole valley, else the zoom that fits it (fit ×1.52 at 1280×720, a crisp 2× at 1920×1080); it follows window
+/// resizes until the player steers. The mouse wheel steps through integer art zooms 1×–4× plus the fit level, around the
+/// cursor; right/middle-drag and WASD/arrows pan; C returns to the default view. Panning is clamped to the valley.
+/// Also does screen shake via <see cref="Camera2D.Offset"/>.
 /// </summary>
 public sealed partial class CameraRig : Camera2D
 {
-    /// <summary>The furthest the view pulls back (by itself over a big town, or by the wheel).</summary>
-    public const float MinZoom = 0.45f;
-    private const float MaxZoom = 4f;
-    private const double ManualHoldSeconds = 12;
-    private const float PanSpeed = 700;
+    /// <summary>The furthest the wheel pulls back: art at 1× (world units per art pixel 2 → zoom 0.5).</summary>
+    public const float MinZoom = 0.5f;
 
+    /// <summary>Integer art zooms the wheel steps through (plus the fit level).</summary>
+    public const int MaxArtZoom = 4;
+
+    private const double FocusHoldSeconds = 12;
+    private const float PanSpeed = 700;
+    private const float Epsilon = 0.001f;
+
+    private readonly float[] _levels = new float[MaxArtZoom + 1];
+    private Rect2 _valley = new(0, 0, 896, 704);
+    private float _worldPerArtPixel = 2;
+    private float _margin = 32;
+    private bool _auto = true;
     private Vector2 _targetPosition;
-    private float _targetZoom = 2;
-    private double _manualUntil;
     private double _focusUntil;
     private float _shakeTime;
     private float _shakeStrength;
 
-    /// <summary>Screen area hidden by the HUD on the right (side panel) and top (bar), in pixels.</summary>
-    public Vector2 HudInset { get; set; } = new(300, 44);
+    /// <summary>Physical pixels per logical (UI) pixel of the window – 1.5 at 1920×1080 under canvas_items stretch.</summary>
+    public float PixelScale { get; set; } = 1;
 
-    public bool Manual => Time.GetTicksMsec() / 1000.0 < _manualUntil;
+    /// <summary>Logical screen pixels per world unit (what the HUD and screen-space overlays think in).</summary>
+    public float ScreenZoom => Zoom.X / PixelScale;
+
+    /// <summary>Physical screen pixels per source art pixel (2 = every art pixel is 2 × 2 screen pixels).</summary>
+    public float ArtZoom => Zoom.X * _worldPerArtPixel;
+
+    /// <summary>True from the player's first wheel, drag, key pan or board pick until C or a new world.</summary>
+    public bool Manual => !_auto;
 
     /// <summary>Keyboard panning is off while a modal screen (the Verdict) is open.</summary>
     public bool InputEnabled { get; set; } = true;
 
-    /// <summary>
-    /// Frames <paramref name="bounds"/> (world pixels) in the area not covered by the HUD. <paramref name="instant"/>
-    /// snaps (new world). Otherwise it only pulls back when the town outgrows the view – it never zooms in by itself
-    /// – and does nothing while the player is steering the camera.
-    /// </summary>
-    public void Frame(Rect2 bounds, bool instant)
-    {
-        var viewport = GetViewportRect().Size;
-        var visible = new Vector2(Mathf.Max(200, viewport.X - HudInset.X), Mathf.Max(200, viewport.Y - HudInset.Y));
-        var fit = Mathf.Clamp(Mathf.Min(visible.X / bounds.Size.X, visible.Y / bounds.Size.Y), MinZoom, MaxZoom);
-        if (instant)
-        {
-            _manualUntil = 0;
-            _targetZoom = fit;
-        }
-        else if (Manual || Focused)
-        {
-            return;
-        }
-        else
-        {
-            _targetZoom = Mathf.Min(_targetZoom, fit);
-        }
-
-        _targetPosition = bounds.GetCenter() + (new Vector2(HudInset.X / 2, -HudInset.Y / 2) / _targetZoom);
-        if (instant)
-        {
-            Zoom = new Vector2(_targetZoom, _targetZoom);
-            Position = _targetPosition;
-        }
-    }
-
-    /// <summary>Where the camera is heading (the town's centre, or a villager picked on the board).</summary>
+    /// <summary>Where the camera is heading (the valley's centre, or a villager picked on the board).</summary>
     public Vector2 TargetPosition => _targetPosition;
 
     /// <summary>True while the camera is gliding to (and holding on) a point the player picked from a list.</summary>
     public bool Focused => Time.GetTicksMsec() / 1000.0 < _focusUntil;
 
+    /// <summary>Sets the valley (world pixels, with a margin the view may show beyond it) for a new world and snaps to the default view.</summary>
+    public void Configure(Rect2 valley, float worldPerArtPixel, float margin)
+    {
+        _valley = valley;
+        _margin = margin;
+        _worldPerArtPixel = worldPerArtPixel;
+        ShowValley(instant: true);
+    }
+
+    /// <summary>Back to the default view of the whole valley (C). Gliding unless <paramref name="instant"/>.</summary>
+    public void ShowValley(bool instant)
+    {
+        _auto = true;
+        _focusUntil = 0;
+        _targetPosition = _valley.GetCenter();
+        SetZoom(DefaultZoom());
+        if (instant)
+        {
+            Position = Clamp(_targetPosition);
+            ForceUpdateScroll();
+        }
+    }
+
+    /// <summary>The zoom that fits the whole valley into the map viewport.</summary>
+    public float FitZoom()
+    {
+        var view = GetViewportRect().Size;
+        return Mathf.Max(0.01f, Mathf.Min(view.X / _valley.Size.X, view.Y / _valley.Size.Y));
+    }
+
+    /// <summary>D90's rule: the largest integer art zoom ≥ 2× that shows the whole valley, else the fit zoom.</summary>
+    public float DefaultZoom()
+    {
+        var fit = FitZoom();
+        var integer = Mathf.Min(MaxArtZoom, Mathf.Floor((fit * _worldPerArtPixel) + Epsilon));
+        return integer >= 2 ? integer / _worldPerArtPixel : fit;
+    }
+
+    /// <summary>The wheel's zoom levels, smallest first: art 1×–4× and the fit level (unless it equals one of them).</summary>
+    public ReadOnlySpan<float> ZoomLevels()
+    {
+        var count = 0;
+        for (var k = 1; k <= MaxArtZoom; k++)
+        {
+            _levels[count++] = k / _worldPerArtPixel;
+        }
+
+        var fit = FitZoom();
+        for (var i = 0; i < count; i++)
+        {
+            if (Mathf.Abs(_levels[i] - fit) <= Epsilon)
+            {
+                return new ReadOnlySpan<float>(_levels, 0, count);
+            }
+        }
+
+        var at = count;
+        while (at > 0 && _levels[at - 1] > fit)
+        {
+            _levels[at] = _levels[at - 1];
+            at--;
+        }
+
+        _levels[at] = fit;
+        return new ReadOnlySpan<float>(_levels, 0, count + 1);
+    }
+
+    /// <summary>One wheel notch: the next zoom level in or out, keeping the world point under <paramref name="viewportPoint"/> still.</summary>
+    public void StepZoom(int direction, Vector2 viewportPoint)
+    {
+        var current = Zoom.X;
+        var next = current;
+        foreach (var level in ZoomLevels())
+        {
+            if (direction > 0 && level > current + Epsilon)
+            {
+                next = level;
+                break;
+            }
+
+            if (direction < 0 && level < current - Epsilon)
+            {
+                next = level;
+            }
+        }
+
+        if (Mathf.Abs(next - current) > Epsilon)
+        {
+            ZoomTo(next, viewportPoint);
+        }
+    }
+
+    /// <summary>Sets <paramref name="zoom"/> keeping the world point under <paramref name="viewportPoint"/> still (the player takes control).</summary>
+    public void ZoomTo(float zoom, Vector2 viewportPoint)
+    {
+        var before = GetCanvasTransform().AffineInverse() * viewportPoint;
+        SetZoom(zoom);
+        ForceUpdateScroll();
+        var after = GetCanvasTransform().AffineInverse() * viewportPoint;
+        Position = Clamp(Position + before - after);
+        ForceUpdateScroll();
+        TakeControl();
+    }
+
+    /// <summary>Puts the view at <paramref name="zoom"/> centred on <paramref name="worldPoint"/> at once (as far as the clamp allows).</summary>
+    public void LookAt(Vector2 worldPoint, float zoom)
+    {
+        SetZoom(zoom);
+        Position = Clamp(worldPoint);
+        ForceUpdateScroll();
+        TakeControl();
+    }
+
+    /// <summary>Drags the view by a distance in logical screen pixels.</summary>
+    public void PanBy(Vector2 screenDelta)
+    {
+        Position = Clamp(Position - (screenDelta * PixelScale / Zoom.X));
+        TakeControl();
+    }
+
     /// <summary>
-    /// Glides to <paramref name="worldPoint"/> at the current zoom and holds there (auto-framing waits) – used when the
-    /// player picks a villager from the board, who may be off screen.
+    /// Glides to <paramref name="worldPoint"/> at the current zoom and holds there – used when the player picks a villager
+    /// from the board, who may be off screen.
     /// </summary>
     public void FocusOn(Vector2 worldPoint)
     {
-        _manualUntil = 0;
-        _focusUntil = (Time.GetTicksMsec() / 1000.0) + ManualHoldSeconds;
+        _auto = false;
+        _focusUntil = (Time.GetTicksMsec() / 1000.0) + FocusHoldSeconds;
         _targetPosition = worldPoint;
-        _targetZoom = Zoom.X;
-    }
-
-    /// <summary>Re-centre and resume automatic framing (the next <see cref="Frame"/> call fits the town again).</summary>
-    public void ResumeAuto()
-    {
-        _manualUntil = 0;
-        _focusUntil = 0;
-        _targetZoom = MaxZoom;
-    }
-
-    public void ZoomAt(float factor, Vector2 screenPoint)
-    {
-        var before = GetCanvasTransform().AffineInverse() * screenPoint;
-        var zoom = Mathf.Clamp(Zoom.X * factor, MinZoom, MaxZoom);
-        Zoom = new Vector2(zoom, zoom);
-        ForceUpdateScroll();
-        var after = GetCanvasTransform().AffineInverse() * screenPoint;
-        Position += before - after;
-        TakeControl();
-    }
-
-    public void PanBy(Vector2 screenDelta)
-    {
-        Position -= screenDelta / Zoom.X;
-        TakeControl();
     }
 
     public void Shake(float strength, float seconds)
@@ -118,26 +197,53 @@ public sealed partial class CameraRig : Camera2D
         var pan = InputEnabled ? KeyboardPan() : Vector2.Zero;
         if (pan != Vector2.Zero)
         {
-            Position += pan.Normalized() * PanSpeed * d / Zoom.X;
+            Position = Clamp(Position + (pan.Normalized() * PanSpeed * PixelScale * d / Zoom.X));
             TakeControl();
         }
 
-        if (!Manual)
+        if (_auto)
+        {
+            // Follows window resizes: the default zoom is recomputed from the viewport each frame (no allocation).
+            SetZoom(DefaultZoom());
+        }
+
+        if (_auto || Focused)
         {
             var k = 1 - Mathf.Exp(-d * 2.5f);
-            Position = Position.Lerp(_targetPosition, k);
-            var z = Mathf.Lerp(Zoom.X, _targetZoom, k);
-            Zoom = new Vector2(z, z);
+            var next = Position.Lerp(_targetPosition, k);
+            Position = Clamp(next.DistanceTo(_targetPosition) < 0.5f ? _targetPosition : next);
         }
 
         if (_shakeTime > 0)
         {
             _shakeTime -= d;
-            Offset = new Vector2((float)GD.RandRange(-1.0, 1.0), (float)GD.RandRange(-1.0, 1.0)) * _shakeStrength / Zoom.X;
+            Offset = new Vector2((float)GD.RandRange(-1.0, 1.0), (float)GD.RandRange(-1.0, 1.0)) * _shakeStrength * PixelScale / Zoom.X;
         }
         else if (Offset != Vector2.Zero)
         {
             Offset = Vector2.Zero;
+        }
+    }
+
+    /// <summary>
+    /// Keeps the view on the valley (plus a tile of margin): centred on an axis where the view is wider than the valley,
+    /// otherwise the view's edges stay inside it.
+    /// </summary>
+    private Vector2 Clamp(Vector2 centre)
+    {
+        var bounds = _valley.Grow(_margin);
+        var half = GetViewportRect().Size / Zoom.X / 2;
+        return new Vector2(ClampAxis(centre.X, bounds.Position.X, bounds.End.X, half.X), ClampAxis(centre.Y, bounds.Position.Y, bounds.End.Y, half.Y));
+    }
+
+    private static float ClampAxis(float value, float min, float max, float half) =>
+        max - min <= half * 2 ? (min + max) / 2 : Mathf.Clamp(value, min + half, max - half);
+
+    private void SetZoom(float zoom)
+    {
+        if (Mathf.Abs(Zoom.X - zoom) > Epsilon / 10)
+        {
+            Zoom = new Vector2(zoom, zoom);
         }
     }
 
@@ -153,9 +259,8 @@ public sealed partial class CameraRig : Camera2D
 
     private void TakeControl()
     {
+        _auto = false;
         _focusUntil = 0;
-        _manualUntil = (Time.GetTicksMsec() / 1000.0) + ManualHoldSeconds;
-        _targetZoom = Zoom.X;
         _targetPosition = Position;
     }
 }

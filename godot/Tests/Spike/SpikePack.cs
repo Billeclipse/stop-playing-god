@@ -4,8 +4,8 @@ using Spg.Core.Model;
 namespace StopPlayingGod.Tests.Spike;
 
 /// <summary>
-/// "Game thing → picture" for one art family (design-v0.3 §A5). The spike draws the same town through
-/// <see cref="TinyPack"/> or <see cref="NinjaPack"/>, so the screenshots compare packs, not drawing code. A null
+/// "Game thing → picture" for one art family (design-v0.3 §A5) in the G0 spike. In G0 it drew the same town through
+/// Tiny and Ninja Adventure packs; only <see cref="TinyPack"/> is left (D91), and the game uses SpriteCatalog. A null
 /// answer means the pack has no picture for that thing (an inventory gap).
 /// </summary>
 public abstract class SpikePack
@@ -55,7 +55,7 @@ public abstract class SpikePack
 
     public abstract SpikeSprite Person(LifeStage stage, Sex sex, int id);
 
-    /// <summary>True when people get a per-id colour tint (Tiny has few bodies; Ninja has many).</summary>
+    /// <summary>True when people get a per-id colour tint (Tiny has few bodies).</summary>
     public abstract bool TintPeople { get; }
 
     public abstract SpikeSprite? Emote(SpikeEmote kind);

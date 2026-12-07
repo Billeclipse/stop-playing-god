@@ -5,12 +5,12 @@ namespace StopPlayingGod.Tests.Spike;
 
 /// <summary>
 /// Which tile is what – grass, path, plaza, field, river, forest – worked out once from Core's
-/// <see cref="TownLayout"/> and the seed, like today's <c>TownView</c> does (decor from the seed, never random per frame).
+/// <see cref="TownLayout"/> and the seed, like the game's <c>TerrainPlan</c> (decor from the seed, never random per frame).
 /// The ground and the sorted props both read it.
 /// </summary>
 public sealed class SpikeTerrain
 {
-    /// <summary>Tiles of countryside around the valley (as TownView.Border).</summary>
+    /// <summary>Tiles of countryside around the valley (the game's TerrainPlan uses more).</summary>
     public const int Border = 10;
 
     private readonly TownLayout _layout;

@@ -20,7 +20,7 @@ public sealed partial class SpikeFrame : SubViewport
     public SpikeScene? Scene { get; private set; }
 
     /// <summary>Builds the frame; call before adding it to the tree.</summary>
-    public void Setup(SpikeShot shot, SpikePack? pack, Simulation sim, long seed, IReadOnlyList<(TilePos Tile, long Tick)> fires, Font pixelFont)
+    public void Setup(SpikeShot shot, SpikePack pack, Simulation sim, long seed, IReadOnlyList<(TilePos Tile, long Tick)> fires, Font pixelFont)
     {
         var s = shot.UiScale;
         Size = new Vector2I(shot.Width, shot.Height);
@@ -45,50 +45,27 @@ public sealed partial class SpikeFrame : SubViewport
         hud.AddChild(new Label { Text = Caption, Position = new Vector2(8, 4), Size = new Vector2(1264, 36), AutowrapMode = TextServer.AutowrapMode.WordSmart });
         hud.AddChild(new ColorRect { Color = new Color(0.11f, 0.12f, 0.15f), Position = new Vector2(MapLogical.End.X, Hud.TopBarHeight), Size = new Vector2(Hud.SidePanelWidth, 720) });
         hud.AddChild(new ColorRect { Color = new Color(0.1f, 0.1f, 0.13f), Position = new Vector2(0, MapLogical.End.Y), Size = new Vector2(MapLogical.Size.X, DemandRail.Height) });
-        if (pack is not null)
-        {
-            hud.AddChild(new SpikeLegend { Pack = pack, Position = new Vector2(MapLogical.End.X + 8, Hud.TopBarHeight + 8) });
-            AddUiSample(hud, sim, pixelFont);
-        }
-        else
-        {
-            hud.AddChild(new Label { Text = "Today's procedural art (Art.cs, TownView, VillagersLayer), unchanged.", Position = new Vector2(12, MapLogical.End.Y + 12) });
-        }
+        hud.AddChild(new SpikeLegend { Pack = pack, Position = new Vector2(MapLogical.End.X + 8, Hud.TopBarHeight + 8) });
+        AddUiSample(hud, sim, pixelFont);
     }
 
-    private SubViewport BuildMap(SpikeShot shot, SpikePack? pack, Simulation sim, long seed, IReadOnlyList<(TilePos Tile, long Tick)> fires, Font pixelFont, Vector2 size, out float zoom)
+    private SubViewport BuildMap(SpikeShot shot, SpikePack pack, Simulation sim, long seed, IReadOnlyList<(TilePos Tile, long Tick)> fires, Font pixelFont, Vector2 size, out float zoom)
     {
         var map = new SubViewport
         {
             Size = new Vector2I((int)size.X, (int)size.Y),
             RenderTargetUpdateMode = UpdateMode.Always,
-            Snap2DTransformsToPixel = pack is not null,
-            Snap2DVerticesToPixel = pack is not null,
+            Snap2DTransformsToPixel = true,
+            Snap2DVerticesToPixel = true,
         };
-        var world = new Node2D { TextureFilter = pack is null ? CanvasItem.TextureFilterEnum.Linear : CanvasItem.TextureFilterEnum.Nearest };
+        var world = new Node2D { TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         map.AddChild(world);
-        float tile;
-        if (pack is null)
-        {
-            tile = Main.TileSize;
-            var mapping = new TileMapping(tile);
-            var town = new TownView();
-            var people = new VillagersLayer();
-            world.AddChild(town);
-            world.AddChild(people);
-            town.Bind(sim, mapping, seed);
-            people.Reset(mapping);
-            people.Sync(sim);
-        }
-        else
-        {
-            tile = SpikePack.Tile;
-            var site = sim.State.Construction is { } c ? new[] { c.Tile } : Array.Empty<TilePos>();
-            var terrain = new SpikeTerrain(sim.Layout, seed, sim.State.Houses.Select(h => h.Tile).Concat(site));
-            world.AddChild(new SpikeGround { Pack = pack, Terrain = terrain, Sim = sim });
-            Scene = new SpikeScene { Pack = pack, Terrain = terrain, Sim = sim, Fires = fires, CrowdCap = shot.CrowdCap, Font = pixelFont };
-            world.AddChild(Scene);
-        }
+        float tile = SpikePack.Tile;
+        var site = sim.State.Construction is { } c ? new[] { c.Tile } : Array.Empty<TilePos>();
+        var terrain = new SpikeTerrain(sim.Layout, seed, sim.State.Houses.Select(h => h.Tile).Concat(site));
+        world.AddChild(new SpikeGround { Pack = pack, Terrain = terrain, Sim = sim });
+        Scene = new SpikeScene { Pack = pack, Terrain = terrain, Sim = sim, Fires = fires, CrowdCap = shot.CrowdCap, Font = pixelFont };
+        world.AddChild(Scene);
 
         var valley = new Vector2(sim.Layout.Width, sim.Layout.Height) * tile;
         var fit = Mathf.Min(size.X / valley.X, size.Y / valley.Y);
@@ -101,22 +78,17 @@ public sealed partial class SpikeFrame : SubViewport
         return map;
     }
 
-    private static string CaptionFor(SpikeShot shot, SpikePack? pack, Simulation sim, float zoom)
+    private static string CaptionFor(SpikeShot shot, SpikePack pack, Simulation sim, float zoom)
     {
         string[] seasons = ["spring", "summer", "autumn", "winter"];
         var tick = sim.State.Tick;
-        var name = pack?.Name ?? "Today's procedural art";
+        var name = pack.Name;
         var visible = MapLogical.Size * shot.UiScale / zoom / SpikePack.Tile;
         var cropped = visible.X < sim.Layout.Width || visible.Y < sim.Layout.Height;
         var zoomText = shot.IntegerZoom > 0
             ? $"integer zoom {shot.IntegerZoom}x ({(cropped ? $"cropped: {visible.X:0}x{visible.Y:0} of 28x22 tiles" : "whole valley fits")})"
             : $"fit zoom x{zoom:0.00} (whole valley)";
-        if (pack is null)
-        {
-            zoomText = $"fit zoom x{zoom:0.00} on 32 px tiles (whole valley)";
-        }
-
-        var cap = pack is null ? string.Empty : shot.CrowdCap > 0 ? $" · crowd cap {shot.CrowdCap}/tile" : " · crowd cap off";
+        var cap = shot.CrowdCap > 0 ? $" · crowd cap {shot.CrowdCap}/tile" : " · crowd cap off";
         return $"ART SPIKE (G0) · {name} · {sim.State.Population} people, {sim.State.Houses.Count} houses, seed 42, year {sim.Clock.YearAt(tick)} {seasons[sim.Clock.SeasonIndex(tick)]} {sim.Clock.HourOfDay(tick):00}:00 · {zoomText}{cap} · {shot.Width}x{shot.Height} (map {MapLogical.Size.X * shot.UiScale:0}x{MapLogical.Size.Y * shot.UiScale:0})";
     }
 

@@ -12,7 +12,8 @@
 | v0.2 Phase 1a – pressure | ✅ built, awaiting playtest |
 | v0.2 Phase 1b – the loop | not started (after the 1a playtest) |
 | v0.3 G0 – art spike | ✅ done (D90: Tiny family) |
-| v0.3 G1–G4 – the look | not started |
+| v0.3 G1 – the world in pixel art | ✅ done (D91) |
+| v0.3 G2–G4 – villagers, effects, UI | not started |
 
 ## M1 – Scaffold
 - Solution + projects: `Spg.Core` (net8.0), `Spg.Core.Tests` (xUnit), `Spg.SimRunner` (console), Godot project
@@ -1003,7 +1004,7 @@ PRESSURE OFF TARGET   (at 12 s a card: Normal 10 %, busiest minute 21 %, Fast 80
 ```
 - **Known issue – pressure:** at 5 s a card nothing is missed below Fastest, so the §7 targets are OFF at Normal and
   Fast; they match a ≈ 12 s-a-card player. Kept as designed for the playtest (D87).
-- **Known issue:** the README screenshots show v0.1 (card over the map); retake after the playtest.
+- ~~Known issue: the README screenshots show v0.1~~ – retaken in v0.3 G1 (the demand rail, the pixel-art world).
 - **Next:** the 1a playtest – is juggling three cards stressful in a good way? Is 5 s a card right? Phase 1b only
   after it.
 
@@ -1045,6 +1046,33 @@ PRESSURE OFF TARGET   (at 12 s a card: Normal 10 %, busiest minute 21 %, Fast 80
   "CC0 art only, with licence files and credits". Core, Main and the presentation scripts are unchanged; the verdict
   report is byte-identical to `claude/v0.3-design`.
 - **Next:** G1 – the world (terrain tile layer, buildings, `SpriteCatalog`), after the owner reviews the shots.
+
+## v0.3 G1 – the world in pixel art (2026-12-07)
+- **What (D91):** the map is Kenney Tiny-family pixel art. `godot/art/catalog.json` + `SpriteCatalog` are the only
+  map from a game thing to texture regions (78 keys, variant families, tints); a missing key stops Main's start and
+  fails the SmokeTest. Terrain is three `TileMapLayer`s built once from `TownLayout` and the seed (grass with tufts and
+  flowers, road, plaza and well, the generated river, a forest canopy with an irregular tree fringe, rocks, bushes);
+  fields are furrows with one crop per column whose stage follows Core's season. Houses are 2 × 2 sprites on the plot
+  (the plot is the door tile) with a roof tint per house, crowding red, lit windows at night and the red count; the
+  building site has three stages; burned houses show burning, then as ruins, from `HouseBurned` (not saved – Core
+  keeps no ruins); the stone chapel, the stockpile (0–6 crates by food per head) and the plaza. Ninja Adventure is
+  removed; `godot/assets/` is 0.05 MB.
+- **Pixel-exact at 1080p:** the map's `SubViewport` now renders at the window's physical pixels (it was 980 × 536
+  stretched 1.5× at 1920×1080); nearest + 2D snapping on that viewport only, no project setting changed. In the
+  1920×1080 shot 70,440 of 70,440 2 × 2 blocks of countryside are uniform – one art pixel = 2 × 2 screen pixels.
+- **Zoom (D90 as built):** default = largest integer art zoom ≥ 2× that shows the valley, else fit (fit ×1.52 at
+  1280×720, 2× at 1920×1080); the wheel steps 1×–4× plus fit around the cursor; panning is clamped to the valley.
+- **Input:** clicks on any of a house's four tiles, hover, Find, the board's jump and villager selection go through
+  `TileMapping`; the SmokeTest checks them at 1280×720 and 1920×1080, at fit and 2×, plus the catalog, the viewport
+  size and rail/map overlap.
+- **Screenshots:** [docs/screenshots/v0.3-g1/](screenshots/v0.3-g1/) – 50 and 400 people by day, 400 at 1920×1080
+  (the proof), 400 at night, and the fire close-up as two 3× shots: a burning house (night) and the rebuild site on a
+  burned plot. A fire only happens in a full town and its plot is rebuilt next, so seed 42 (and seeds 1–40) never
+  show both in one frame. The README shots are retaken.
+- **No game change:** Core and its JSON untouched; `--report verdict --seed 1 --seeds 20` and `--report spiral
+  --seed 1 --seeds 20 --years 70` byte-identical to `claude/v0.3-g0`. Tests: 417 (unchanged); SmokeTest passes in
+  51 frames; LongRun three runs, no leaks.
+- **Next:** G2 – villagers (sprites, crowd cap and badges), not started.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

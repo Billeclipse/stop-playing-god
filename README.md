@@ -9,34 +9,39 @@ town asks of its god – prayers, trials, strangers at the gate – goes through
 with countdowns. Phase 1a (pressure) is built and waits for a playtest – with a local playtest log
 ([`docs/playtest-1a.md`](docs/playtest-1a.md)); Phase 1b (codex, revelations) comes after it.
 
+**v0.3 – the look** ([`docs/design-v0.3.md`](docs/design-v0.3.md)): G1, the world in CC0 pixel art, is built
+(D91); villagers, effects and the UI follow in G2–G4.
+
 ## Screenshots
-These show v0.1 (the prayer card over the map, before the demand rail); all from seed 42 at 1280×720, taken with the
-screenshot helper (see the end of this file).
+The world is CC0 pixel art from Kenney's Tiny family (Tiny Town, Tiny Farm, Tiny Dungeon), mapped to game concepts in
+one place, `godot/art/catalog.json` (D91); villagers, effects and the UI are still the procedural v0.2 look (v0.3
+G2–G4). All from seed 42 at 1280×720, taken with the screenshot helper (see the end of this file); more, including
+a pixel-exact 1920×1080 shot, in [docs/screenshots/v0.3-g1/](docs/screenshots/v0.3-g1/).
 
-**A prayer, mid-game (year 32).** Kaia asks for a feast; the card's one fact – hunger 40 of 100 – is all the god
-gets to tell a need from a whim. The light over the temple is Kaia.
+**The valley early on (year 32).** Eleven houses around the chapel and the plaza, fields on both sides, the forest and
+the river beyond. Four strangers ask to settle – the god answers from the card below the map.
 
-![A prayer card at the top right of the map, with a light over the petitioner](docs/screenshots/prayer.png)
+![The valley with eleven houses, fields, forest and river, and a strangers card below the map](docs/screenshots/prayer.png)
 
 **The villager board (V) and the inspector (year 42).** Everyone in town, sorted by laws broken, with each one's
-mood; the selected villager's needs and traits on the right.
+mood; the selected villager's needs and traits on the right; two prayers wait below the map.
 
 ![The villager board on the left and a villager's details in the right panel](docs/screenshots/board.png)
 
-**The valley is full (year 59).** Every plot is built on, houses are over capacity (the red counts), fires smoke and
-chaos is at 88.
+**The valley is full (year 59).** Every plot is built on, houses are over capacity (red walls, red counts), three
+prayers for food at once and chaos at 64.
 
-![A crowded town with chaos at 88 and smoke rising from burned houses](docs/screenshots/crowded.png)
+![A full valley with crowded red-walled houses and three prayer cards](docs/screenshots/crowded.png)
 
-**The town is lost (year 65).** Only THE RESET is still heard. Left alone, a lost town tears itself apart within a
-few minutes.
+**The town is lost (year 65).** Only THE RESET is still heard; houses burn. Left alone, a lost town tears itself
+apart within a few minutes.
 
-![The town-lost state: powers and laws greyed out, only THE RESET active](docs/screenshots/lost.png)
+![The town-lost state: powers and laws greyed out, smoke over burned houses](docs/screenshots/lost.png)
 
-**The Verdict.** Only after the run does the god learn how they were judged – here a steady lawgiver who let two
-real needs go unanswered.
+**The Verdict.** Only after the run does the god learn how they were judged – here a god who decreed every law, then
+reset a town still at peace.
 
-![The Verdict screen: Ambiguous, The Distracted Ear, with five reasons](docs/screenshots/verdict.png)
+![The Verdict screen: LOSE, The Impatient Destroyer, with five reasons](docs/screenshots/verdict.png)
 
 ## Requirements
 - .NET 8 SDK
@@ -197,10 +202,10 @@ On Windows the export may not exit after printing `savepack` DONE; the files are
 
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
 ```bash
-godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest]
+godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild]
 ```
 
-v0.3 art spike (G0, D90; needs a display; renders the 15 comparison shots into `docs/screenshots/v0.3-spike/`):
+v0.3 art spike (G0, D90; needs a display; since G1 re-renders only the 11 Tiny shots into `docs/screenshots/v0.3-spike/`):
 ```bash
 godot --path godot res://Tests/ArtSpike.tscn [-- --only tiny-1280x720]
 ```

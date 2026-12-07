@@ -99,6 +99,9 @@ public sealed partial class Hud : CanvasLayer
     /// <summary>Balance data the HUD describes (costs, durations, thresholds). Set before the HUD enters the tree.</summary>
     public GameConfig Config { get; set; } = null!;
 
+    /// <summary>The art the legend draws its world items from (the same catalog as the map). Set before the HUD enters the tree.</summary>
+    public SpriteCatalog Catalog { get; set; } = null!;
+
     public const float SidePanelWidth = 300;
     public const float TopBarHeight = 44;
 
@@ -112,7 +115,7 @@ public sealed partial class Hud : CanvasLayer
         root.AddChild(TopBar);
         root.AddChild(BuildSidePanel());
 
-        _legend = new Legend(UiSettings.LegendStartsExpanded()) { Name = "Legend" };
+        _legend = new Legend(UiSettings.LegendStartsExpanded(), Catalog) { Name = "Legend" };
         root.AddChild(_legend);
         _legendExpandedLast = !_legend.Expanded;
 

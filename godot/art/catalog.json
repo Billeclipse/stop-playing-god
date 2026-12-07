@@ -1,0 +1,169 @@
+{
+  "_comment": "Game concept -> picture (design-v0.3 A7, D91). The ONLY place that maps a key to texture regions; SpriteCatalog.cs reads it. Sheets are Kenney packed tilemaps (16 px tiles, no spacing, index = row * columns + column, see docs/art-inventory.md). 'generated:*' sheets are drawn in code (GeneratedArt.cs) because the Tiny family has no such tile. A sprite is either one tile {sheet, tile} or a composite {size, pieces[{sheet, tile, x, y}]} in source pixels. Numbered keys (x.0, x.1 ...) are variants. Tints are multiplied onto the sprite (Modulate).",
+  "tilePixels": 16,
+  "sheets": {
+    "town": "res://assets/tiny-town/tilemap_packed.png",
+    "farm": "res://assets/tiny-farm/tilemap_packed.png",
+    "dungeon": "res://assets/tiny-dungeon/tilemap_packed.png",
+    "water": "generated:water",
+    "window": "generated:window"
+  },
+  "sprites": {
+    "terrain.grass.0": { "sheet": "town", "tile": 0 },
+    "terrain.grass.1": { "sheet": "town", "tile": 1 },
+    "terrain.flowers.0": { "sheet": "town", "tile": 2 },
+    "terrain.path.0": { "sheet": "town", "tile": 25 },
+    "terrain.path.1": { "sheet": "town", "tile": 40 },
+    "terrain.path.2": { "sheet": "town", "tile": 39 },
+    "terrain.plaza.nw": { "sheet": "town", "tile": 96 },
+    "terrain.plaza.n": { "sheet": "town", "tile": 97 },
+    "terrain.plaza.ne": { "sheet": "town", "tile": 98 },
+    "terrain.plaza.w": { "sheet": "town", "tile": 108 },
+    "terrain.plaza.c": { "sheet": "town", "tile": 109 },
+    "terrain.plaza.e": { "sheet": "town", "tile": 110 },
+    "terrain.plaza.sw": { "sheet": "town", "tile": 120 },
+    "terrain.plaza.s": { "sheet": "town", "tile": 121 },
+    "terrain.plaza.se": { "sheet": "town", "tile": 122 },
+    "terrain.well": { "sheet": "town", "tile": 104 },
+    "terrain.bush": { "sheet": "town", "tile": 5 },
+    "terrain.mushroom": { "sheet": "town", "tile": 29 },
+    "terrain.sprout": { "sheet": "town", "tile": 17 },
+
+    "water.0": { "sheet": "water", "tile": 0 },
+    "water.1": { "sheet": "water", "tile": 1 },
+
+    "tree.round.0": { "sheet": "town", "tile": 4 },
+    "tree.round.1": { "sheet": "town", "tile": 28 },
+    "tree.tall.0": { "sheet": "town", "tile": 16 },
+    "tree.pine.0": { "sheet": "farm", "tile": 15 },
+    "tree.pine.1": { "sheet": "farm", "tile": 27 },
+    "forest.nw": { "sheet": "town", "tile": 6 },
+    "forest.n": { "sheet": "town", "tile": 7 },
+    "forest.ne": { "sheet": "town", "tile": 8 },
+    "forest.w": { "sheet": "town", "tile": 18 },
+    "forest.c": { "sheet": "town", "tile": 19 },
+    "forest.e": { "sheet": "town", "tile": 20 },
+    "forest.sw": { "sheet": "town", "tile": 30 },
+    "forest.s": { "sheet": "town", "tile": 31 },
+    "forest.se": { "sheet": "town", "tile": 32 },
+    "rock.0": { "sheet": "farm", "tile": 89 },
+    "rock.1": { "sheet": "farm", "tile": 77 },
+
+    "field.soil.top.0": { "sheet": "farm", "tile": 12 },
+    "field.soil.top.1": { "sheet": "farm", "tile": 13 },
+    "field.soil.mid.0": { "sheet": "farm", "tile": 24 },
+    "field.soil.mid.1": { "sheet": "farm", "tile": 25 },
+    "field.soil.bottom.0": { "sheet": "farm", "tile": 36 },
+    "field.soil.bottom.1": { "sheet": "farm", "tile": 37 },
+
+    "crop.spring.0": { "sheet": "farm", "tile": 64 },
+    "crop.spring.1": { "sheet": "farm", "tile": 28 },
+    "crop.spring.2": { "sheet": "farm", "tile": 52 },
+    "crop.spring.3": { "sheet": "farm", "tile": 40 },
+    "crop.spring.4": { "sheet": "farm", "tile": 16 },
+    "crop.summer.0": { "sheet": "farm", "tile": 65 },
+    "crop.summer.1": { "sheet": "farm", "tile": 29 },
+    "crop.summer.2": { "sheet": "farm", "tile": 53 },
+    "crop.summer.3": { "sheet": "farm", "tile": 41 },
+    "crop.summer.4": { "sheet": "farm", "tile": 17 },
+    "crop.autumn.0": { "sheet": "farm", "tile": 66 },
+    "crop.autumn.1": { "sheet": "farm", "tile": 30 },
+    "crop.autumn.2": { "sheet": "farm", "tile": 54 },
+    "crop.autumn.3": { "sheet": "farm", "tile": 42 },
+    "crop.autumn.4": { "sheet": "farm", "tile": 18 },
+    "crop.winter.0": { "sheet": "farm", "tile": 67 },
+    "crop.winter.1": { "sheet": "farm", "tile": 31 },
+    "crop.winter.2": { "sheet": "farm", "tile": 55 },
+    "crop.winter.3": { "sheet": "farm", "tile": 43 },
+    "crop.winter.4": { "sheet": "farm", "tile": 19 },
+
+    "house.roof": {
+      "size": [32, 16],
+      "pieces": [ { "sheet": "town", "tile": 60, "x": 0, "y": 0 }, { "sheet": "town", "tile": 62, "x": 16, "y": 0 } ]
+    },
+    "house.walls": {
+      "size": [32, 16],
+      "pieces": [ { "sheet": "town", "tile": 84, "x": 0, "y": 0 }, { "sheet": "town", "tile": 85, "x": 16, "y": 0 } ]
+    },
+    "house.window_lit": { "sheet": "window", "tile": 0 },
+    "house.site.1": {
+      "size": [32, 32],
+      "pieces": [ { "sheet": "town", "tile": 106, "x": 2, "y": 16 }, { "sheet": "farm", "tile": 76, "x": 16, "y": 16 } ]
+    },
+    "house.site.2": {
+      "size": [32, 32],
+      "pieces": [
+        { "sheet": "town", "tile": 72, "x": 0, "y": 16 }, { "sheet": "town", "tile": 74, "x": 16, "y": 16 },
+        { "sheet": "town", "tile": 106, "x": 8, "y": 4 }
+      ]
+    },
+    "house.site.3": {
+      "size": [32, 32],
+      "pieces": [
+        { "sheet": "town", "tile": 60, "x": 0, "y": 0 }, { "sheet": "town", "tile": 62, "x": 16, "y": 0 },
+        { "sheet": "town", "tile": 72, "x": 0, "y": 16 }, { "sheet": "town", "tile": 74, "x": 16, "y": 16 }
+      ]
+    },
+    "house.burned": {
+      "size": [32, 32],
+      "pieces": [
+        { "sheet": "town", "tile": 72, "x": 0, "y": 16 }, { "sheet": "town", "tile": 74, "x": 16, "y": 16 },
+        { "sheet": "town", "tile": 106, "x": 1, "y": 9 }, { "sheet": "farm", "tile": 77, "x": 15, "y": 8 }
+      ]
+    },
+
+    "temple": {
+      "size": [80, 48],
+      "pieces": [
+        { "sheet": "town", "tile": 125, "x": 32, "y": 0 },
+        { "sheet": "town", "tile": 48, "x": 16, "y": 16 }, { "sheet": "town", "tile": 63, "x": 32, "y": 16 }, { "sheet": "town", "tile": 50, "x": 48, "y": 16 },
+        { "sheet": "town", "tile": 76, "x": 16, "y": 32 }, { "sheet": "town", "tile": 90, "x": 32, "y": 32 }, { "sheet": "town", "tile": 79, "x": 48, "y": 32 },
+        { "sheet": "dungeon", "tile": 65, "x": 0, "y": 32 }, { "sheet": "dungeon", "tile": 65, "x": 64, "y": 32 }
+      ]
+    },
+
+    "stockpile.0": {
+      "size": [48, 22],
+      "pieces": [ { "sheet": "farm", "tile": 72, "x": 16, "y": 6 } ]
+    },
+    "stockpile.1": {
+      "size": [48, 22],
+      "pieces": [ { "sheet": "farm", "tile": 11, "x": 0, "y": 6 } ]
+    },
+    "stockpile.2": {
+      "size": [48, 22],
+      "pieces": [ { "sheet": "farm", "tile": 11, "x": 0, "y": 6 }, { "sheet": "farm", "tile": 96, "x": 16, "y": 6 } ]
+    },
+    "stockpile.3": {
+      "size": [48, 22],
+      "pieces": [ { "sheet": "farm", "tile": 11, "x": 0, "y": 6 }, { "sheet": "farm", "tile": 96, "x": 16, "y": 6 }, { "sheet": "farm", "tile": 47, "x": 32, "y": 6 } ]
+    },
+    "stockpile.4": {
+      "size": [48, 22],
+      "pieces": [
+        { "sheet": "farm", "tile": 85, "x": 0, "y": 0 },
+        { "sheet": "farm", "tile": 11, "x": 0, "y": 6 }, { "sheet": "farm", "tile": 96, "x": 16, "y": 6 }, { "sheet": "farm", "tile": 47, "x": 32, "y": 6 }
+      ]
+    },
+    "stockpile.5": {
+      "size": [48, 22],
+      "pieces": [
+        { "sheet": "farm", "tile": 85, "x": 0, "y": 0 }, { "sheet": "farm", "tile": 23, "x": 16, "y": 0 },
+        { "sheet": "farm", "tile": 11, "x": 0, "y": 6 }, { "sheet": "farm", "tile": 96, "x": 16, "y": 6 }, { "sheet": "farm", "tile": 47, "x": 32, "y": 6 }
+      ]
+    },
+    "stockpile.6": {
+      "size": [48, 22],
+      "pieces": [
+        { "sheet": "farm", "tile": 85, "x": 0, "y": 0 }, { "sheet": "farm", "tile": 23, "x": 16, "y": 0 }, { "sheet": "farm", "tile": 97, "x": 32, "y": 0 },
+        { "sheet": "farm", "tile": 11, "x": 0, "y": 6 }, { "sheet": "farm", "tile": 96, "x": 16, "y": 6 }, { "sheet": "farm", "tile": 47, "x": 32, "y": 6 }
+      ]
+    }
+  },
+  "tints": {
+    "house.roof": [ "ff8c73", "f2b880", "ccd9ff", "c7f2b8", "ffdb8c" ],
+    "house.crowded": [ "ff9a8c" ],
+    "house.burning": [ "ff9966" ],
+    "house.burned": [ "7a6c66" ]
+  }
+}

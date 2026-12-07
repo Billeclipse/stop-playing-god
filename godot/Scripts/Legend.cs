@@ -4,9 +4,10 @@ using Spg.Core.Model;
 namespace StopPlayingGod;
 
 /// <summary>
-/// A small key to the shapes on the map (people by age, houses, crowded houses, temple, stockpile, plaza,
-/// building site, fields, law breakers), drawn with the same <see cref="Art"/> as the map. Sized to its content;
-/// the header ("Legend ▾ / ▸") or the L key collapses and expands it.
+/// A small key to the pictures on the map (people by age, houses, crowded houses, temple, stockpile, plaza,
+/// building site, fields, law breakers). World items come from the same <see cref="SpriteCatalog"/> as the map,
+/// people and the law-breaker mark from <see cref="Art"/> (until G2). Sized to its content; the header
+/// ("Legend ▾ / ▸") or the L key collapses and expands it.
 /// </summary>
 public sealed partial class Legend : Control
 {
@@ -20,16 +21,21 @@ public sealed partial class Legend : Control
     private static readonly string[] Labels =
     [
         "Child · adult · elder", "House (lit = someone home)", "Crowded house (badge = residents)", "Temple",
-        "Stockpile (crates = food)", "Plaza", "Building site", "Free plot (room for a house)", "Fields (green = good harvest)", "Broke a law",
+        "Stockpile (crates = food)", "Plaza", "Building site", "Free plot (room for a house)", "Fields (crops follow the season)", "Broke a law",
     ];
 
+    /// <summary>Largest icon, in pixels: catalog sprites are scaled down to fit this square.</summary>
+    private const float IconBox = 20;
+
+    private readonly SpriteCatalog _catalog;
     private readonly float _expandedWidth;
     private readonly float _collapsedWidth;
     private readonly string _header;
     private bool _expanded;
 
-    public Legend(bool expanded)
+    public Legend(bool expanded, SpriteCatalog catalog)
     {
+        _catalog = catalog;
         _expanded = expanded;
         _header = $"Legend ({KeyBindings.Name(KeyBindings.Legend)})";
         MouseFilter = MouseFilterEnum.Stop;
@@ -121,18 +127,51 @@ public sealed partial class Legend : Control
                 Art.Person(this, at + new Vector2(0, 3), s, LifeStage.Adult, Sex.Male, 4, 1, 0, false, Activity.Idle, 0, false, 0);
                 Art.Person(this, at + new Vector2(9, 3), s, LifeStage.Elder, Sex.Female, 5, -1, 0, false, Activity.Idle, 0, false, 0);
                 break;
-            case 1: Art.House(this, at + new Vector2(0, -3), s, Art.RoofFor(1), true, 0); break;
+            case 1: House(at, Colors.White, lit: true); break;
             case 2:
-                Art.House(this, at + new Vector2(0, -3), s, Art.RoofFor(2), false, 1);
+                House(at, _catalog.Tint(SpriteKeys.CrowdedTint), lit: false);
                 DrawCircle(at + new Vector2(8, -10), 4, Palette.Warning);
                 break;
-            case 3: Art.Temple(this, at + new Vector2(0, -2), s * 0.8f); break;
-            case 4: Art.Stockpile(this, at + new Vector2(0, -3), s, 0.8f); break;
-            case 5: DrawCircle(at + new Vector2(0, -4), 8, new Color(0.6f, 0.56f, 0.48f)); break;
-            case 6: Art.ConstructionSite(this, at + new Vector2(0, -3), s, 0.5f); break;
-            case 7: DrawRect(new Rect2(at + new Vector2(-8, -10), new Vector2(16, 12)), Palette.FreePlot with { A = 0.5f }, filled: false, width: 1); break;
-            case 8: Art.Crops(this, new Rect2(at + new Vector2(-10, -12), new Vector2(20, 14)), s, 1.3); break;
+            case 3: Sprite(SpriteKeys.Temple, at, Colors.White, IconBox * 1.6f); break;
+            case 4: Sprite(SpriteKeys.Stockpile + ".4", at, Colors.White, IconBox * 1.6f); break;
+            case 5:
+                Sprite(SpriteKeys.Plaza[4], at, Colors.White, 16);
+                Sprite(SpriteKeys.Well, at, Colors.White, 16);
+                break;
+            case 6: Sprite(SpriteKeys.HouseSite[1], at, Colors.White, IconBox); break;
+            case 7: DrawRect(new Rect2(at + new Vector2(-8, -10), new Vector2(16, 16)), Palette.FreePlot with { A = 0.5f }, filled: false, width: 1); break;
+            case 8:
+                Sprite(SpriteKeys.SoilMid + ".0", at, Colors.White, 16);
+                Sprite(SpriteKeys.CropBySeason[1] + ".0", at, Colors.White, 16);
+                break;
             case 9: Art.LawBrokenIcon(this, at + new Vector2(0, 16), 22, 1); break;
         }
     }
+
+    /// <summary>A house as on the map: tinted roof, walls (reddened when <paramref name="walls"/> says so), lit windows.</summary>
+    private void House(Vector2 at, Color walls, bool lit)
+    {
+        var roof = _catalog.Get(SpriteKeys.HouseRoof);
+        var size = new Vector2(roof.Size.X, roof.Size.Y * 2);
+        var scale = IconBox / Mathf.Max(size.X, size.Y);
+        var topLeft = IconTopLeft(at, size * scale);
+        roof.Draw(this, topLeft, scale, _catalog.Tint(SpriteKeys.RoofTint, 1));
+        var wallsAt = topLeft + new Vector2(0, roof.Size.Y * scale);
+        _catalog.Get(SpriteKeys.HouseWalls).Draw(this, wallsAt, scale, walls);
+        if (lit)
+        {
+            _catalog.Get(SpriteKeys.HouseWindowLit).Draw(this, wallsAt, scale, Colors.White);
+        }
+    }
+
+    /// <summary>A catalog sprite centred on the icon spot, scaled down (never up) to fit <paramref name="box"/> pixels.</summary>
+    private void Sprite(string key, Vector2 at, Color modulate, float box)
+    {
+        var sprite = _catalog.Get(key);
+        var scale = Mathf.Min(1, box / Mathf.Max(sprite.Size.X, sprite.Size.Y));
+        sprite.Draw(this, IconTopLeft(at, sprite.Size * scale), scale, modulate);
+    }
+
+    /// <summary>Icons sit on the row's baseline, centred on the icon column; whole pixels so 1:1 sprites stay crisp.</summary>
+    private static Vector2 IconTopLeft(Vector2 at, Vector2 size) => new(Mathf.Round(at.X - (size.X / 2)), Mathf.Round(at.Y + 6 - size.Y));
 }

@@ -1649,3 +1649,100 @@ ALL PLAYERS ON TARGET
   palettes and grids); always fit zoom (blurrier at 1080p for no gain); always integer (1× at 720p shows the valley at
   448×352 in a 980×536 map – too small); no crowd cap (the plaza is an unreadable heap of 9×15 people and nobody can
   be clicked there); a cap of 3–4 (thins the fields, which already read).
+
+## 2026-12-07 – v0.3 G1 the world in pixel art
+
+### D91. G1: the world is Tiny-family pixel art from one SpriteCatalog; the map renders at physical pixels
+- **What moved to sprites (presentation only – no Core, JSON or rule change):**
+  - `godot/art/catalog.json` + `SpriteCatalog` (`godot/Scripts/Art/`) are the only place that maps a game thing to
+    texture regions: 78 keys (one tile, or a composite of tiles with offsets), variant families (`terrain.grass.0..1`,
+    `crop.<season>.0..4`, `stockpile.0..6` …) and tints (roof per house, crowded, burning, burned). `SpriteKeys` lists
+    every key the game asks for; `Validate()` fails Main's start (an `ERROR:` line) and the SmokeTest if one is missing,
+    a family lacks `.0`, a terrain family is not single tiles or the seasons have different crop counts. Composites stay
+    as pieces (not baked images) so they also work under the headless renderer.
+  - **Terrain** (`TerrainLayer`, `TerrainPlan`): three `TileMapLayer`s (ground, crops, decor) built once per world from
+    `TownLayout` and the seed – grass with a tuft variant and a few flowers, the road and the temple's step, the 3 × 3
+    plaza with the well, the river (two generated water tiles, as in G0), the forest as Tiny Town's canopy 9-slice that
+    bulges irregularly to the valley, fringed by round, tall and pine trees with gaps (the first try – one tree per
+    tile – read as an orchard grid), rocks (Tiny Farm), bushes and mushrooms. 34 tiles of countryside each side, so
+    the widest view (1× at 1920×1080) never shows the void. Decor never sits where a building, doorstep or the road
+    will be.
+  - **Fields:** Tiny Farm furrows + one crop kind per column (wheat, corn, cabbage, tomato, turnip); the stage is
+    Core's `SeasonIndex` (spring sprout → summer growing → autumn ripe → winter withered). Only the crop layer is
+    rewritten, when the season changes.
+  - **Buildings** (`BuildingsLayer`): one canvas item that draws catalog sprites sorted by their base, rebuilt from
+    State after ticks and redrawn only when what it shows changed (a hash of houses, residents, lights, site stage,
+    ruins, food level) – not per frame. Houses are 2 × 2 tiles: roof (Tiny Town 60/62, tinted per house id like the old
+    `Art.RoofFor`) over walls (84 window / 85 door) that redden with crowding, the old red resident count, lit windows
+    after dusk (a generated overlay on tile 84's panes) and a doorstep path tile. The plot is the house's
+    **bottom-right (door) tile**, so the footprint is tile-aligned and a click on any of its four tiles is the house; a
+    house exactly centred on its plot would cover parts of nine tiles, which no "click any of its 4 tiles" rule fits.
+    Building site in three stages from `Construction.Progress` (logs + crate → bare walls + log → walls + untinted
+    roof). Burned plots come from `HouseBurned` events: the house shows burning (tinted) for 8 in-game hours, then a
+    darkened ruin with logs, until the plot is built on again. **Core keeps no burned plots in `TownState`, so after a
+    save/load the ruins are gone** (the plots are simply free; nothing in the game saves mid-run today). The chapel
+    (Tiny Town stone pieces + Tiny Dungeon gravestones, 5 × 3 tiles bottom-centred on the temple tile); the stockpile as
+    0–6 crates and barrels by food per head (same formula as before); the plaza is terrain. Free plots keep the faint
+    outline (2 × 2 now).
+  - **Legend:** houses, crowded house, temple, stockpile, plaza, site and fields are drawn from the catalog (scaled
+    to fit 20 px); people and the law-break mark stay procedural.
+  - **Art.cs** keeps only people, the law-break "!" and the two primitives the HUD arrows use; houses, sites, temple,
+    stockpile, trees, rocks, crops, `RoofFor` and the world colours (also in `Palette`) are deleted.
+- **The 1080p viewport fix and the proof:** a throwaway probe showed that under `canvas_items` stretch Main's old
+  `SubViewportContainer(Stretch = true)` gives the map `SubViewport` the container's **logical** size – 980 × 536 in a
+  1920 × 1080 window (headless and windowed alike) – which is then scaled up 1.5×, blurring or doubling art pixels.
+  Now the `SubViewport` is not in a container: `Main.FitMapViewport()` sizes it every frame to the map rectangle ×
+  the window's scale (window width ÷ visible width = 1.5 at 1080p), a `TextureRect` (nearest, `Scale`) shows it 1:1
+  in the same rectangle, and the camera works in physical pixels (`CameraRig.PixelScale`). Nearest filtering is the
+  map viewport's `CanvasItemDefaultTextureFilter`; `Snap2DTransformsToPixel` / `Snap2DVerticesToPixel` are set on the
+  map viewport only – **no project setting changed**. Proved three ways: (1) the SmokeTest asserts the map viewport is
+  980 × 536 at 1280×720 and 1470 × 804 at 1920×1080 (= the map's physical size) and back again after resizing;
+  (2) `g1-400-day-1920x1080.png` was taken in a real 1920×1080 window at the default zoom (art 2×): in the countryside
+  on both sides of the map **70,440 of 70,440** 2 × 2 pixel blocks are uniform, i.e. one art pixel is exactly 2 × 2
+  screen pixels; over the whole map 96.0 % are, the rest being the procedural villagers, count badges, smoke and the
+  HUD's V / Legend buttons drawn over the map; (3) every world ↔ screen conversion (clicks, hover, prayer lights,
+  wheel, drag) goes through `TileMapping.WorldToScreen` / `ScreenToWorld` with the physical scale.
+- **Zoom rule as built (`CameraRig`):** default = the largest integer art zoom **≥ 2×** that shows the whole valley,
+  else the zoom that fits it – fit ×1.523 at 1280×720, integer 2× at 1920×1080 (D90 says "largest integer zoom that
+  shows the valley"; 1× always shows it, and D90 itself rejects 1× at 720p as too small, hence the ≥ 2). The default
+  follows window resizes until the player steers. The wheel steps through art 1×, 2×, 3×, 4× and the fit level
+  (inserted in order, dropped if it equals an integer level), around the cursor, instantly (no glide through
+  fractional zooms). Pan by drag/keys and the board's camera jump are clamped so the view stays on the valley plus a
+  one-tile margin (centred on an axis where the view is wider). The old "start close and pull back as the town grows"
+  framing is gone: the god sees the whole valley from the start; C returns to the default view.
+- **Input stays exact:** `TileMapping` is the one place for tile ↔ world ↔ screen; `Main.ClickMap` /
+  `HouseAtScreen` are what the mouse uses. The SmokeTest, at 1280×720 and at 1920×1080 and at fit and 2×, computes
+  screen points from the camera's own centre and zoom (independently of Main's conversion) and checks: three points
+  on each of a house's four tiles find that house, the tile beside it does not, and a click on a villager selects
+  them; the rail still clears the map. Houses still have no click selection (only the hover tooltip and the playtest
+  log's hovered-house record) – adding one is UI, not G1.
+- **The fire close-up is two shots:** the brief asked for one frame with a burning house and a building site. A fire
+  only breaks out in a full town (no free plot, so no site), the burned plot is then the only free plot, and Core's
+  builders open the next site on it the next morning (the ruin gives way to it). A probe of seed 42 and of seeds 1–40
+  (10–24 fires each, ≈ 70 years) found no hour with both. Fires break out at midnight, so the burning state (8 h) is
+  only ever seen at night. `Screenshot --fire` / `--rebuild` therefore find, in a separate headless run of seed 42,
+  three hours into the first fire (`g1-fire-3x-1280x720.png`, year 60, night) and the first daytime hour of a
+  rebuild site on a burned plot (`g1-rebuild-3x-1280x720.png`, year 71), both at integer 3×. While fast-forwarding
+  they make effects instant (`FxTimeScale`), because effects run in real seconds and the fires of the skipped hours
+  would otherwise still blaze in the shot and fill the fire slots (a live run at top speed can show the same
+  lingering smoke over a rebuilt house – G3's effects pass, not G1).
+- **Left procedural, and why:** villagers, the law-break flash, the selection marker (G2); fire, smoke, lightning,
+  sparkles, riot and prayer lights (G3 – the family has no such sprites, D90); the count badge and free-plot outline
+  (no sprite fits; G2's crowd badge will restyle badges); the HUD and fonts (G4). Water and the lit window are
+  generated tiles in the family's palette.
+- **Assets:** Ninja Adventure removed from `godot/assets/` (D90 confirmed the Tiny family); `ArtSpike` still builds
+  as a Tiny-only dev tool (its Ninja and procedural modes are gone; the G0 shots stay as D90's evidence).
+  `godot/assets/` is now **51,576 bytes (0.05 MB) in 32 files** with `.import` files; the catalog JSON is added to
+  both export presets' include filter so exported builds carry it.
+- **Checks:** `tools/verify.sh` green – 417 tests (Core untouched), SmokeTest 51 frames, LongRun's three
+  runs with no `ERROR` / `leaked` line. `--report verdict --seed 1 --seeds 20` (SHA-256 `cecdff868700…`) and
+  `--report spiral --seed 1 --seeds 20 --years 70` (`9084bd8bbcf9…`) are byte-identical to `claude/v0.3-g0`.
+- **Not verified:** frame time at 400+ villagers in a live run (G2's check; the world adds no per-frame work);
+  non-16:9 or fractional window scales beyond the floor-to-whole-pixel sizing (a 1366×768 window gives a 1045 × 571
+  viewport shown in a 1045.3 × 571.7 rectangle – sub-pixel, not checked by eye); exported builds (not exported in G1).
+- **Alternatives:** keep the 32-unit world and draw sprites at 2× (chosen: villagers, effects and every tile-based
+  number stay as they are) vs a 16-unit world (cleaner zoom numbers, but G2–G3 code and FX sizes would change now);
+  keep the container and set a project-wide `canvas_items` → `viewport` stretch (would pixelate the whole HUD and
+  change UI at every size); bake composites into images (fails under the headless renderer, which has no image
+  readback); one `Sprite2D` node per building piece (more nodes to pool and free for the same picture); a house
+  pixel-centred on its plot (not tile-aligned, see above).

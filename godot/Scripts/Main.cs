@@ -19,7 +19,7 @@ public sealed partial class Main : Node2D
     public const float TileSize = 32;
 
     private readonly GameConfig _config = ConfigLoader.LoadDefault();
-    private SubViewportContainer _mapContainer = null!;
+    private TextureRect _mapRect = null!;
     private SubViewport _mapViewport = null!;
     private Node2D _world = null!;
     private CameraRig _camera = null!;
@@ -80,7 +80,18 @@ public sealed partial class Main : Node2D
     public PrayerLights PrayerLights => _prayerLights;
 
     /// <summary>Screen rectangle of the map (the smoke test checks the demand rail stays below it).</summary>
-    public Rect2 MapRect => _mapContainer.GetGlobalRect();
+    public Rect2 MapRect => _mapRect.GetGlobalRect();
+
+    /// <summary>The art (D89–D91): every game thing → picture, loaded once.</summary>
+    public SpriteCatalog Catalog { get; private set; } = null!;
+
+    public TownView Town => _town;
+
+    /// <summary>Physical pixels per logical pixel of the window (1.5 at 1920×1080): the map renders at physical pixels.</summary>
+    public float MapPixelScale { get; private set; } = 1;
+
+    /// <summary>The map viewport's render size in physical pixels (the smoke test compares it with the map's size on screen).</summary>
+    public Vector2I MapViewportSize => _mapViewport.Size;
 
     public Hud Hud => _hud;
 
@@ -115,18 +126,45 @@ public sealed partial class Main : Node2D
         Speed = _config.Presentation.Speeds[_config.Presentation.DefaultSpeedIndex];
         _speedBeforePause = Speed;
 
-        // The map renders into its own viewport that ends at the side panel and below the top bar, so no part of
-        // the valley is ever hidden behind the HUD. Input is handled here and mapped into it (MouseFilter Ignore).
+        Catalog = SpriteCatalog.Load();
+        var problems = Catalog.Validate();
+        if (problems.Count > 0)
+        {
+            throw new InvalidOperationException($"The sprite catalog is incomplete: {string.Join("; ", problems)}");
+        }
+
+        // The map renders into its own viewport that ends at the side panel and below the top bar, so no part of the
+        // valley is ever hidden behind the HUD. Input is handled here and mapped into it (MouseFilter Ignore). The
+        // viewport is sized in PHYSICAL pixels (logical size × window scale, see FitMapViewport) and shown 1:1 by a
+        // TextureRect, so pixel art stays crisp at 1920×1080 too (D91); nearest filtering and 2D snapping apply to the
+        // map only, no project setting changes.
         var mapLayer = new CanvasLayer { Name = "MapLayer", Layer = -1 };
         AddChild(mapLayer);
-        _mapContainer = new SubViewportContainer { Name = "Map", Stretch = true, MouseFilter = Control.MouseFilterEnum.Ignore };
-        _mapContainer.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _mapContainer.OffsetTop = Hud.TopBarHeight;
-        _mapContainer.OffsetRight = -Hud.SidePanelWidth;
-        _mapContainer.OffsetBottom = -DemandRail.Height; // the demand rail lives below the map, never over it
-        mapLayer.AddChild(_mapContainer);
-        _mapViewport = new SubViewport { Name = "MapViewport", HandleInputLocally = false, RenderTargetUpdateMode = SubViewport.UpdateMode.Always };
-        _mapContainer.AddChild(_mapViewport);
+        _mapViewport = new SubViewport
+        {
+            Name = "MapViewport",
+            Size = new Vector2I(980, 536),
+            HandleInputLocally = false,
+            RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
+            CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Nearest,
+            Snap2DTransformsToPixel = true,
+            Snap2DVerticesToPixel = true,
+        };
+        mapLayer.AddChild(_mapViewport);
+        _mapRect = new TextureRect
+        {
+            Name = "Map",
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.Scale,
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            Texture = _mapViewport.GetTexture(),
+        };
+        _mapRect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _mapRect.OffsetTop = Hud.TopBarHeight;
+        _mapRect.OffsetRight = -Hud.SidePanelWidth;
+        _mapRect.OffsetBottom = -DemandRail.Height; // the demand rail lives below the map, never over it
+        mapLayer.AddChild(_mapRect);
 
         _world = new Node2D { Name = "World" };
         _mapViewport.AddChild(_world);
@@ -136,7 +174,7 @@ public sealed partial class Main : Node2D
         _world.AddChild(_town);
         _world.AddChild(_villagers);
         _world.AddChild(_worldFx);
-        _camera = new CameraRig { Name = "Camera", HudInset = Vector2.Zero };
+        _camera = new CameraRig { Name = "Camera" };
         _mapViewport.AddChild(_camera);
         _camera.MakeCurrent();
         _dayNight = new DayNight { Name = "DayNight" };
@@ -146,7 +184,7 @@ public sealed partial class Main : Node2D
         _prayerLights = new PrayerLights { Name = "PrayerLights" };
         AddChild(_prayerLights);
 
-        _hud = new Hud { Name = "Hud", Config = _config };
+        _hud = new Hud { Name = "Hud", Config = _config, Catalog = Catalog };
         AddChild(_hud);
         _hover = new HoverInfo { Name = "HoverInfo" };
         AddChild(_hover);
@@ -168,6 +206,7 @@ public sealed partial class Main : Node2D
         _hud.AnswerRequested += (id, option) => Issue(new AnswerDemandCommand(id, option));
         _verdict.NewWorldRequested += () => StartNewRun();
 
+        FitMapViewport();
         StartNewRun(FixedSeed == 0 ? null : FixedSeed);
     }
 
@@ -177,8 +216,8 @@ public sealed partial class Main : Node2D
         Session?.Dispose();
         var actualSeed = seed ?? (long)(Time.GetUnixTimeFromSystem() * 1000) ^ (long)Time.GetTicksUsec();
         Session = new GameSession(_config, actualSeed);
-        _map = new TileMapping(TileSize);
-        _town.Bind(Sim, _map, actualSeed);
+        _map = new TileMapping(TileSize, Catalog.TilePixels);
+        _town.Bind(Sim, _map, actualSeed, Catalog);
         _villagers.Reset(_map);
         _villagers.HoursPerSecondAt1x = (float)HoursPerSecondAt1x;
         _villagers.Sync(Sim);
@@ -187,7 +226,7 @@ public sealed partial class Main : Node2D
         _hud.Feed.Add($"A new world (seed {actualSeed}). Two people, one house.", Palette.Ambiguous);
         _verdict.HideVerdict();
         _tickAccumulator = 0;
-        _camera.Frame(TownBounds(), instant: true);
+        _camera.Configure(_town.Valley, _map.ArtScale, TileSize);
         SubscribeVisuals();
         _hoveredHouse = null;
         GD.Print($"New world, seed {actualSeed}");
@@ -231,6 +270,7 @@ public sealed partial class Main : Node2D
     public override void _Process(double delta)
     {
         var sim = Sim;
+        FitMapViewport();
         var mouse = GetViewport().GetMousePosition();
         var worldMouse = MapPoint(mouse);
         var overMap = IsOverMap(mouse);
@@ -263,8 +303,7 @@ public sealed partial class Main : Node2D
             if (ticks > 0)
             {
                 _villagers.Sync(sim);
-                _town.QueueRedraw();
-                _camera.Frame(TownBounds(), instant: false);
+                _town.Sync();
             }
         }
 
@@ -293,10 +332,10 @@ public sealed partial class Main : Node2D
         switch (@event)
         {
             case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp, Pressed: true } wheel when IsOverMap(wheel.Position):
-                _camera.ZoomAt(1.15f, ToMapViewport(wheel.Position));
+                _camera.StepZoom(1, ToMapPixels(wheel.Position));
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.WheelDown, Pressed: true } wheel when IsOverMap(wheel.Position):
-                _camera.ZoomAt(1 / 1.15f, ToMapViewport(wheel.Position));
+                _camera.StepZoom(-1, ToMapPixels(wheel.Position));
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right or MouseButton.Middle } drag:
                 _dragging = drag.Pressed;
@@ -305,7 +344,7 @@ public sealed partial class Main : Node2D
                 _camera.PanBy(motion.Relative);
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } click when IsOverMap(click.Position):
-                VillagerInspected?.Invoke(_villagers.SelectAt(MapPoint(click.Position), ClickRadius()), Spg.Playtest.PlaytestNames.ByMap);
+                ClickMap(click.Position);
                 break;
             case InputEventKey { Pressed: true, Echo: false } key:
                 if (!HandleKey(key.Keycode))
@@ -338,7 +377,7 @@ public sealed partial class Main : Node2D
             case KeyBindings.Bless: UseBless(); break;
             case KeyBindings.Smite: UseSmite(); break;
             case KeyBindings.Inspire: UseInspire(); break;
-            case KeyBindings.Recentre: _camera.ResumeAuto(); _camera.Frame(TownBounds(), instant: false); break;
+            case KeyBindings.Recentre: _camera.ShowValley(instant: false); break;
             case KeyBindings.Legend: _hud.ToggleLegend(); break;
             case KeyBindings.Board: _hud.ToggleBoard(); break;
             case KeyBindings.Deselect:
@@ -387,7 +426,7 @@ public sealed partial class Main : Node2D
         {
             Sim.ApplyPendingCommands();
             _villagers.Sync(Sim);
-            _town.QueueRedraw();
+            _town.Sync();
         }
     }
 
@@ -395,19 +434,57 @@ public sealed partial class Main : Node2D
         Sim.Context.FindVillager(_villagers.SelectedId)?.Tile ?? Sim.Layout.Plaza;
 
     /// <summary>Generous click radius: at least ~0.9 tile, and never less than ~24 screen pixels.</summary>
-    private float ClickRadius() => Mathf.Max(TileSize * 0.9f, 24 / _camera.Zoom.X);
+    private float ClickRadius() => Mathf.Max(TileSize * 0.9f, 24 / _camera.ScreenZoom);
 
     /// <summary>"On the villager": roughly their body, at least ~12 screen pixels – the area that slows time.</summary>
-    private float HoverRadius() => Mathf.Max(TileSize * 0.42f, 12 / _camera.Zoom.X);
+    private float HoverRadius() => Mathf.Max(TileSize * 0.42f, 12 / _camera.ScreenZoom);
 
     private bool IsOverMap(Vector2 mouse) =>
-        !_verdict.Showing && _mapContainer.GetGlobalRect().HasPoint(mouse) && !_hud.IsOverOverlay(mouse);
+        !_verdict.Showing && _mapRect.GetGlobalRect().HasPoint(mouse) && !_hud.IsOverOverlay(mouse);
+
+    /// <summary>
+    /// A left click on the map at <paramref name="screen"/>: selects the villager there (or clears the selection) and
+    /// shows them in the inspector. Returns who is selected now. Houses have no selection; their tooltip is the hover.
+    /// </summary>
+    public int? ClickMap(Vector2 screen)
+    {
+        var picked = _villagers.SelectAt(MapPoint(screen), ClickRadius());
+        VillagerInspected?.Invoke(picked, Spg.Playtest.PlaytestNames.ByMap);
+        return picked;
+    }
+
+    /// <summary>The house under a screen point – any of its 2 × 2 tiles (what the hover tooltip and the playtest log use).</summary>
+    public int? HouseAtScreen(Vector2 screen) => _town.HouseAt(MapPoint(screen));
+
+    /// <summary>World pixels → screen (logical) pixels.</summary>
+    public Vector2 WorldToScreen(Vector2 world) =>
+        TileMapping.WorldToScreen(world, _mapViewport.GetCanvasTransform(), _mapRect.GetGlobalRect().Position, MapPixelScale);
+
+    /// <summary>
+    /// Keeps the map viewport at the PHYSICAL size of its rectangle (logical size × window scale), so one rendered pixel
+    /// is one screen pixel at every window size – under canvas_items stretch a viewport sized in logical pixels is
+    /// rendered at 980×536 and scaled up 1.5× at 1920×1080, which blurs or doubles art pixels (D91).
+    /// </summary>
+    private void FitMapViewport()
+    {
+        var window = GetWindow();
+        var visible = GetViewport().GetVisibleRect().Size;
+        MapPixelScale = visible.X > 0 ? Mathf.Max(0.01f, window.Size.X / visible.X) : 1;
+        var logical = _mapRect.Size;
+        var size = new Vector2I(Mathf.Max(1, Mathf.FloorToInt((logical.X * MapPixelScale) + 0.01f)), Mathf.Max(1, Mathf.FloorToInt((logical.Y * MapPixelScale) + 0.01f)));
+        if (_mapViewport.Size != size)
+        {
+            _mapViewport.Size = size;
+        }
+
+        _camera.PixelScale = MapPixelScale;
+    }
 
     /// <summary>Tells <see cref="PrayerLights"/> where on screen the villagers with an open prayer are right now.</summary>
     private void PlacePrayerLights(Simulation sim)
     {
-        var mapRect = _mapContainer.GetGlobalRect();
-        _prayerLights.Begin(mapRect, PrayerLights.Radius(TileSize, _camera.Zoom.X));
+        var mapRect = _mapRect.GetGlobalRect();
+        _prayerLights.Begin(mapRect, PrayerLights.Radius(TileSize, _camera.ScreenZoom));
         if (_verdict.Showing)
         {
             return;
@@ -418,24 +495,17 @@ public sealed partial class Main : Node2D
         {
             if (demand.SubjectId is { } subject && _villagers.PositionOf(subject) is { } feet)
             {
-                _prayerLights.Add(mapRect.Position + (toScreen * (feet + new Vector2(0, -TileSize * 0.62f))));
+                _prayerLights.Add(TileMapping.WorldToScreen(feet + new Vector2(0, -TileSize * 0.62f), toScreen, mapRect.Position, MapPixelScale));
             }
         }
     }
 
-    /// <summary>Screen point → point inside the map viewport.</summary>
-    private Vector2 ToMapViewport(Vector2 screen) => screen - _mapContainer.GetGlobalRect().Position;
+    /// <summary>Screen point → physical pixel inside the map viewport.</summary>
+    private Vector2 ToMapPixels(Vector2 screen) => (screen - _mapRect.GetGlobalRect().Position) * MapPixelScale;
 
     /// <summary>Screen point → world (tile-pixel) coordinates of the map.</summary>
-    private Vector2 MapPoint(Vector2 screen) => _mapViewport.GetCanvasTransform().AffineInverse() * ToMapViewport(screen);
-
-    /// <summary>The built-up area plus a margin – what the camera keeps in view.</summary>
-    private Rect2 TownBounds()
-    {
-        var radius = (_town.TownRadiusTiles + 1.5f) * TileSize;
-        var centre = _map.Centre(Sim.Layout.Centre);
-        return new Rect2(centre - new Vector2(radius * 1.3f, radius), new Vector2(radius * 2.6f, radius * 2));
-    }
+    private Vector2 MapPoint(Vector2 screen) =>
+        TileMapping.ScreenToWorld(screen, _mapViewport.GetCanvasTransform(), _mapRect.GetGlobalRect().Position, MapPixelScale);
 
     private string? Describe(int? villagerId, Vector2 worldPoint)
     {
@@ -546,7 +616,8 @@ public sealed partial class Main : Node2D
         s.On<HouseBurned>(e =>
         {
             _fx.FlashRed(0.3f);
-            _worldFx.Fire(_map.Centre(e.Tile) + new Vector2(0, TileSize * 0.2f), 7 * FxTimeScale);
+            _town.HouseBurned(e.Tile, e.Tick);
+            _worldFx.Fire(_map.HouseCentre(e.Tile) + new Vector2(0, TileSize * 0.6f), 7 * FxTimeScale);
             feed.Add(e.Deaths > 0 ? $"A house burned down. {e.Deaths} died." : "A house burned down.", Palette.Warning);
         });
         s.On<RiotBroke>(e =>

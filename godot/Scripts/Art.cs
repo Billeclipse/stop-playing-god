@@ -4,38 +4,23 @@ using Spg.Core.Model;
 namespace StopPlayingGod;
 
 /// <summary>
-/// Procedural placeholder art (no binary assets): little people, houses, temple, stockpile, trees, rocks and
-/// crops drawn from primitives. Shared by the town view, the villager layer and the legend so they always match.
-/// Vertex buffers are reused, so drawing allocates nothing per frame.
+/// The procedural art that is left until v0.3 G2–G4 replace it (D91): the little people and the law-breaker's "!",
+/// drawn from primitives and shared by the villager layer and the legend so they always match. The world (terrain,
+/// fields, buildings) is pixel art from <see cref="SpriteCatalog"/> now. Vertex buffers are reused, so drawing
+/// allocates nothing per frame.
 /// </summary>
 public static class Art
 {
     private static readonly Vector2[] Tri = new Vector2[3];
-    private static readonly Vector2[] Quad = new Vector2[4];
 
     public static readonly Color Shadow = new(0, 0, 0, 0.28f);
     public static readonly Color Outline = new(0.12f, 0.09f, 0.07f, 0.9f);
     public static readonly Color Skin = new(0.96f, 0.8f, 0.64f);
-    public static readonly Color Wall = new(0.9f, 0.82f, 0.66f);
-    public static readonly Color Door = new(0.42f, 0.27f, 0.16f);
-    public static readonly Color WindowDark = new(0.25f, 0.3f, 0.38f);
-    public static readonly Color WindowLit = new(1f, 0.86f, 0.45f);
-    public static readonly Color Soil = new(0.45f, 0.33f, 0.2f);
-    public static readonly Color CropGreen = new(0.45f, 0.72f, 0.28f);
-    public static readonly Color CropDry = new(0.78f, 0.66f, 0.32f);
-    public static readonly Color Path = new(0.7f, 0.62f, 0.45f, 0.55f);
-
-    private static readonly Color[] Roofs =
-    [
-        new(0.72f, 0.28f, 0.22f), new(0.6f, 0.35f, 0.25f), new(0.76f, 0.45f, 0.24f), new(0.5f, 0.32f, 0.3f), new(0.66f, 0.24f, 0.3f),
-    ];
 
     private static readonly Color[] Hair =
     [
         new(0.25f, 0.16f, 0.1f), new(0.55f, 0.35f, 0.15f), new(0.9f, 0.75f, 0.4f), new(0.12f, 0.1f, 0.1f), new(0.7f, 0.3f, 0.15f),
     ];
-
-    public static Color RoofFor(int id) => Roofs[(int)((uint)id * 2654435761u % (uint)Roofs.Length)];
 
     public static Color HairFor(int id) => Hair[(int)(((uint)id * 40503u) % (uint)Hair.Length)];
 
@@ -57,161 +42,6 @@ public static class Art
         Tri[1] = b;
         Tri[2] = d;
         c.DrawColoredPolygon(Tri, colour);
-    }
-
-    public static void Polygon4(CanvasItem c, Vector2 a, Vector2 b, Vector2 d, Vector2 e, Color colour)
-    {
-        Quad[0] = a;
-        Quad[1] = b;
-        Quad[2] = d;
-        Quad[3] = e;
-        c.DrawColoredPolygon(Quad, colour);
-    }
-
-    /// <summary>A cottage centred on <paramref name="centre"/> (ground level at the bottom). <paramref name="size"/> = tile size.</summary>
-    public static void House(CanvasItem c, Vector2 centre, float size, Color roof, bool lit, float crowding)
-    {
-        var w = size * 0.78f;
-        var h = size * 0.42f;
-        var baseY = centre.Y + (size * 0.34f);
-        Ellipse(c, new Vector2(centre.X + (size * 0.06f), baseY), w * 0.62f, size * 0.12f, Shadow);
-
-        var wall = new Rect2(centre.X - (w / 2), baseY - h, w, h);
-        c.DrawRect(wall, Wall.Lerp(new Color(1f, 0.55f, 0.5f), crowding * 0.6f));
-        c.DrawRect(wall, Outline, false, 1);
-
-        var roofTop = new Vector2(centre.X, baseY - h - (size * 0.4f));
-        Triangle(c, new Vector2(wall.Position.X - (size * 0.08f), wall.Position.Y), new Vector2(wall.End.X + (size * 0.08f), wall.Position.Y), roofTop, roof);
-        c.DrawLine(new Vector2(wall.Position.X - (size * 0.08f), wall.Position.Y), roofTop, Outline, 1);
-        c.DrawLine(roofTop, new Vector2(wall.End.X + (size * 0.08f), wall.Position.Y), Outline, 1);
-
-        var door = new Rect2(centre.X - (size * 0.08f), baseY - (h * 0.62f), size * 0.16f, h * 0.62f);
-        c.DrawRect(door, Door);
-        var window = new Rect2(centre.X + (size * 0.14f), baseY - (h * 0.75f), size * 0.15f, size * 0.13f);
-        c.DrawRect(window, lit ? WindowLit : WindowDark);
-        c.DrawRect(window, Outline, false, 1);
-        var window2 = window with { Position = new Vector2(centre.X - (size * 0.29f), window.Position.Y) };
-        c.DrawRect(window2, lit ? WindowLit : WindowDark);
-        c.DrawRect(window2, Outline, false, 1);
-    }
-
-    /// <summary>Half-built house: low walls proportional to progress plus a scaffold.</summary>
-    public static void ConstructionSite(CanvasItem c, Vector2 centre, float size, float progress)
-    {
-        var w = size * 0.78f;
-        var h = size * 0.42f;
-        var baseY = centre.Y + (size * 0.34f);
-        Ellipse(c, new Vector2(centre.X, baseY), w * 0.6f, size * 0.1f, Shadow);
-        var built = h * Mathf.Clamp(progress, 0, 1);
-        c.DrawRect(new Rect2(centre.X - (w / 2), baseY - built, w, built), Wall.Darkened(0.1f));
-        var scaffold = new Color(0.55f, 0.4f, 0.22f);
-        var left = centre.X - (w / 2) - 2;
-        var right = centre.X + (w / 2) + 2;
-        var top = baseY - h - (size * 0.25f);
-        c.DrawLine(new Vector2(left, baseY), new Vector2(left, top), scaffold, 2);
-        c.DrawLine(new Vector2(right, baseY), new Vector2(right, top), scaffold, 2);
-        c.DrawLine(new Vector2(left, top + 3), new Vector2(right, top + 3), scaffold, 2);
-        c.DrawLine(new Vector2(left, baseY - (h / 2)), new Vector2(right, baseY - (h / 2)), scaffold, 1.5f);
-        c.DrawLine(new Vector2(left, baseY), new Vector2(right, top + 3), scaffold, 1);
-    }
-
-    public static void Temple(CanvasItem c, Vector2 centre, float size)
-    {
-        var w = size * 1.05f;
-        var h = size * 0.6f;
-        var baseY = centre.Y + (size * 0.4f);
-        Ellipse(c, new Vector2(centre.X + 3, baseY), w * 0.62f, size * 0.14f, Shadow);
-        var body = new Rect2(centre.X - (w / 2), baseY - h, w, h);
-        c.DrawRect(body, new Color(0.85f, 0.85f, 0.9f));
-        c.DrawRect(body, Outline, false, 1);
-        var roof = new Color(0.46f, 0.36f, 0.68f);
-        Triangle(c, new Vector2(body.Position.X - 4, body.Position.Y), new Vector2(body.End.X + 4, body.Position.Y), new Vector2(centre.X, body.Position.Y - (size * 0.35f)), roof);
-        var spire = new Rect2(centre.X - (size * 0.08f), body.Position.Y - (size * 0.75f), size * 0.16f, size * 0.42f);
-        c.DrawRect(spire, new Color(0.8f, 0.8f, 0.86f));
-        Triangle(c, new Vector2(spire.Position.X - 2, spire.Position.Y), new Vector2(spire.End.X + 2, spire.Position.Y), new Vector2(centre.X, spire.Position.Y - (size * 0.25f)), roof);
-        c.DrawCircle(new Vector2(centre.X, spire.Position.Y - (size * 0.3f)), size * 0.06f, new Color(1f, 0.85f, 0.35f));
-        c.DrawRect(new Rect2(centre.X - (size * 0.1f), baseY - (h * 0.55f), size * 0.2f, h * 0.55f), Door);
-    }
-
-    /// <summary>Crates and sacks; how many depends on <paramref name="fill"/> (0–1).</summary>
-    public static void Stockpile(CanvasItem c, Vector2 centre, float size, float fill)
-    {
-        var baseY = centre.Y + (size * 0.3f);
-        Ellipse(c, new Vector2(centre.X, baseY), size * 0.48f, size * 0.12f, Shadow);
-        var items = Mathf.Clamp(Mathf.CeilToInt(fill * 6), 0, 6);
-        var crate = new Color(0.64f, 0.44f, 0.24f);
-        var sack = new Color(0.86f, 0.76f, 0.55f);
-        var s = size * 0.24f;
-        for (var i = 0; i < items; i++)
-        {
-            var row = i < 3 ? 0 : 1;
-            var col = i < 3 ? i : i - 3;
-            var x = centre.X - (s * 1.5f) + (col * s) + (row * s * 0.5f);
-            var y = baseY - s - (row * s * 0.85f);
-            if (i % 2 == 0)
-            {
-                var r = new Rect2(x, y, s * 0.95f, s * 0.95f);
-                c.DrawRect(r, crate);
-                c.DrawRect(r, Outline, false, 1);
-                c.DrawLine(r.Position, r.End, Outline, 1);
-            }
-            else
-            {
-                Ellipse(c, new Vector2(x + (s * 0.47f), y + (s * 0.55f)), s * 0.5f, s * 0.42f, sack);
-            }
-        }
-
-        if (items == 0)
-        {
-            c.DrawRect(new Rect2(centre.X - (s * 1.2f), baseY - 3, s * 2.4f, 3), crate.Darkened(0.3f));
-        }
-    }
-
-    public static void Tree(CanvasItem c, Vector2 ground, float size, int variant)
-    {
-        var s = size * (0.8f + ((variant % 5) * 0.08f));
-        Ellipse(c, ground + new Vector2(s * 0.12f, 0), s * 0.38f, s * 0.12f, Shadow);
-        c.DrawRect(new Rect2(ground.X - (s * 0.06f), ground.Y - (s * 0.45f), s * 0.12f, s * 0.45f), new Color(0.42f, 0.28f, 0.16f));
-        var green = variant % 3 == 0 ? new Color(0.25f, 0.5f, 0.24f) : variant % 3 == 1 ? new Color(0.3f, 0.56f, 0.26f) : new Color(0.22f, 0.45f, 0.3f);
-        if (variant % 4 == 0)
-        {
-            // Pine.
-            Triangle(c, ground + new Vector2(-s * 0.32f, -s * 0.3f), ground + new Vector2(s * 0.32f, -s * 0.3f), ground + new Vector2(0, -s * 1.05f), green);
-            Triangle(c, ground + new Vector2(-s * 0.26f, -s * 0.6f), ground + new Vector2(s * 0.26f, -s * 0.6f), ground + new Vector2(0, -s * 1.25f), green.Lightened(0.08f));
-        }
-        else
-        {
-            c.DrawCircle(ground + new Vector2(0, -s * 0.62f), s * 0.3f, green);
-            c.DrawCircle(ground + new Vector2(-s * 0.16f, -s * 0.52f), s * 0.22f, green.Darkened(0.08f));
-            c.DrawCircle(ground + new Vector2(s * 0.12f, -s * 0.75f), s * 0.18f, green.Lightened(0.12f));
-        }
-    }
-
-    public static void Rock(CanvasItem c, Vector2 ground, float size, int variant)
-    {
-        var s = size * (0.25f + ((variant % 3) * 0.06f));
-        Ellipse(c, ground, s * 0.9f, s * 0.3f, Shadow);
-        var grey = new Color(0.55f, 0.56f, 0.58f);
-        Polygon4(c, ground + new Vector2(-s, 0), ground + new Vector2(-s * 0.6f, -s * 0.75f), ground + new Vector2(s * 0.5f, -s * 0.8f), ground + new Vector2(s, 0), grey);
-        c.DrawLine(ground + new Vector2(-s * 0.6f, -s * 0.75f), ground + new Vector2(s * 0.5f, -s * 0.8f), grey.Lightened(0.25f), 1.5f);
-    }
-
-    /// <summary>Crop rows over a field rect; colour and density follow the harvest (season factor around 1).</summary>
-    public static void Crops(CanvasItem c, Rect2 rect, float tile, double season)
-    {
-        c.DrawRect(rect, Soil);
-        var t = Mathf.Clamp((float)((season - 0.6) / 0.8), 0, 1);
-        var crop = CropDry.Lerp(CropGreen, t);
-        var rowGap = tile * 0.33f;
-        var plant = tile * (0.06f + (0.08f * t));
-        for (var y = rect.Position.Y + (rowGap / 2); y < rect.End.Y; y += rowGap)
-        {
-            c.DrawLine(new Vector2(rect.Position.X + 2, y), new Vector2(rect.End.X - 2, y), crop.Darkened(0.35f), 1);
-            for (var x = rect.Position.X + (tile * 0.2f); x < rect.End.X - 2; x += tile * 0.25f)
-            {
-                c.DrawCircle(new Vector2(x, y - (plant * 0.6f)), plant, crop);
-            }
-        }
     }
 
     /// <summary>

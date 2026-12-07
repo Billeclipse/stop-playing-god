@@ -48,6 +48,9 @@ public sealed partial class SmokeTest : Node
         WaitingForPrayer,
         CheckingPrayer,
         WaitingForGrant,
+        CheckingMap720,
+        CheckingMap1080,
+        CheckingMapBack,
         CheckingPause,
         CheckingLongDemands,
         WaitingForVerdict,
@@ -114,6 +117,7 @@ public sealed partial class SmokeTest : Node
 
                 _main.TurboTicksPerFrame = 1;
                 CheckTopBarFits();
+                CheckCatalog();
                 if (!_main.Hud.Recording || !_main.Hud.RecLabel.IsVisibleInTree() || _main.Playtest.Log is null)
                 {
                     throw new InvalidOperationException("the playtest log is on but the REC label is not shown (or nothing records)");
@@ -263,6 +267,56 @@ public sealed partial class SmokeTest : Node
                 _main.TurboTicksPerFrame = 0;
                 _main.SetSpeed(0);
                 _prayerFrame = _frame;
+                _phase = Phase.CheckingMap720;
+                break;
+
+            case Phase.CheckingMap720:
+                if (_frame < _prayerFrame + 2)
+                {
+                    return;
+                }
+
+                // Someone must be outdoors to be clicked: let an hour pass per frame until someone is (at most a day).
+                _main.TurboTicksPerFrame = 0;
+                if (IsolatedVillager(sim) is null && _frame < _prayerFrame + 30)
+                {
+                    _main.TurboTicksPerFrame = 1;
+                    return;
+                }
+
+                CheckMap(sim, 1, new Vector2I(980, 536));
+                GetWindow().Size = new Vector2I(1920, 1080);
+                _prayerFrame = _frame;
+                _phase = Phase.CheckingMap1080;
+                break;
+
+            case Phase.CheckingMap1080:
+                // A few frames for the window, the stretch and the map viewport to follow the new size.
+                if (_frame < _prayerFrame + 3)
+                {
+                    return;
+                }
+
+                CheckMap(sim, 1.5f, new Vector2I(1470, 804));
+                CheckRail(sim);
+                GetWindow().Size = new Vector2I(1280, 720);
+                _prayerFrame = _frame;
+                _phase = Phase.CheckingMapBack;
+                break;
+
+            case Phase.CheckingMapBack:
+                if (_frame < _prayerFrame + 3)
+                {
+                    return;
+                }
+
+                if (_main.MapViewportSize != new Vector2I(980, 536) || !Mathf.IsEqualApprox(_main.MapPixelScale, 1))
+                {
+                    throw new InvalidOperationException($"back at 1280×720 the map viewport is {_main.MapViewportSize} at scale {_main.MapPixelScale}");
+                }
+
+                _main.Camera.ShowValley(instant: true);
+                _prayerFrame = _frame;
                 _phase = Phase.CheckingPause;
                 break;
 
@@ -387,6 +441,160 @@ public sealed partial class SmokeTest : Node
     }
 
     /// <summary>
+    /// Every sprite the game asks for is in the catalog, every catalog entry loads with its regions inside their sheets
+    /// (a missing texture is a failure, never a blank), and the world was built from it.
+    /// </summary>
+    private void CheckCatalog()
+    {
+        var catalog = _main.Catalog;
+        var problems = catalog.Validate();
+        if (problems.Count > 0)
+        {
+            throw new InvalidOperationException("the sprite catalog is incomplete: " + string.Join("; ", problems));
+        }
+
+        var keys = 0;
+        var pieces = 0;
+        foreach (var key in catalog.Keys)
+        {
+            var sprite = catalog.Get(key);
+            if (sprite.Pieces.Count == 0 || sprite.Size.X <= 0 || sprite.Size.Y <= 0)
+            {
+                throw new InvalidOperationException($"catalog sprite '{key}' is empty");
+            }
+
+            foreach (var piece in sprite.Pieces)
+            {
+                var sheet = piece.Texture?.GetSize() ?? Vector2.Zero;
+                if (piece.Texture is null || piece.Region.Size.X <= 0 || piece.Region.End.X > sheet.X || piece.Region.End.Y > sheet.Y)
+                {
+                    throw new InvalidOperationException($"catalog sprite '{key}' has a piece outside its sheet ({piece.Region} of {sheet})");
+                }
+
+                pieces++;
+            }
+
+            keys++;
+        }
+
+        if (_main.Town.Terrain.CellCount == 0 || _main.Town.Buildings.SpriteCount == 0)
+        {
+            throw new InvalidOperationException("the world was not built from the catalog (no terrain cells or no building sprites)");
+        }
+
+        Print($"sprite catalog: {keys} keys, {pieces} pieces, all load; terrain {_main.Town.Terrain.CellCount} cells, {_main.Town.Buildings.SpriteCount} building sprites");
+    }
+
+    /// <summary>
+    /// At this window size: the map viewport renders at the PHYSICAL size of the map on screen (no upscaling), the
+    /// default view follows D90 (fit at 1280×720, a whole-number 2× at 1920×1080), and at fit and at 2× a click on each
+    /// of a house's four tiles finds that house (and the tile beside it does not), and a click on a villager selects
+    /// them. Screen points come from the camera's own centre and zoom, not from Main's conversion, so a wrong conversion fails.
+    /// </summary>
+    private void CheckMap(Spg.Core.Simulation sim, float scale, Vector2I size)
+    {
+        var map = _main.MapRect;
+        var physical = new Vector2I(Mathf.FloorToInt((map.Size.X * _main.MapPixelScale) + 0.01f), Mathf.FloorToInt((map.Size.Y * _main.MapPixelScale) + 0.01f));
+        if (!Mathf.IsEqualApprox(_main.MapPixelScale, scale) || _main.MapViewportSize != physical || physical != size)
+        {
+            throw new InvalidOperationException($"map viewport renders at {_main.MapViewportSize} for a {map.Size} map at scale {_main.MapPixelScale} (expected {size} at {scale})");
+        }
+
+        var camera = _main.Camera;
+        camera.ShowValley(instant: true);
+        var art = camera.ArtZoom;
+        var expectedDefault = scale > 1.2f ? 2f : camera.FitZoom() * Main.TileSize / _main.Catalog.TilePixels;
+        if (!Mathf.IsEqualApprox(art, expectedDefault))
+        {
+            throw new InvalidOperationException($"default art zoom is {art:0.###} at {size}, expected {expectedDefault:0.###} (D90)");
+        }
+
+        var house = sim.State.Houses[^1];
+        var villager = IsolatedVillager(sim) ?? throw new InvalidOperationException("no villager stands alone on the map to click");
+        var artScale = Main.TileSize / _main.Catalog.TilePixels;
+        foreach (var zoom in new[] { camera.FitZoom(), 2 / artScale })
+        {
+            camera.LookAt(new Vector2(house.Tile.X, house.Tile.Y) * Main.TileSize, zoom);
+            var footprint = TileMapping.HouseFootprint(house.Tile);
+            for (var dy = 0; dy < 2; dy++)
+            {
+                for (var dx = 0; dx < 2; dx++)
+                {
+                    foreach (var corner in new[] { new Vector2(0.5f, 0.5f), new Vector2(0.06f, 0.06f), new Vector2(0.94f, 0.94f) })
+                    {
+                        var world = (new Vector2(footprint.Position.X + dx, footprint.Position.Y + dy) + corner) * Main.TileSize;
+                        var at = OnScreen(world);
+                        if (_main.HouseAtScreen(at) != house.Id)
+                        {
+                            throw new InvalidOperationException($"a click at {at} on tile ({footprint.Position.X + dx}, {footprint.Position.Y + dy}) of house {house.Id} found {_main.HouseAtScreen(at)?.ToString() ?? "nothing"} (zoom {zoom:0.###}, {size})");
+                        }
+                    }
+                }
+            }
+
+            var beside = OnScreen(new Vector2(footprint.Position.X - 0.5f, footprint.Position.Y + 0.5f) * Main.TileSize);
+            if (_main.HouseAtScreen(beside) == house.Id)
+            {
+                throw new InvalidOperationException($"the tile left of house {house.Id} also counts as the house (zoom {zoom:0.###}, {size})");
+            }
+
+            var feet = _main.Villagers.PositionOf(villager)!.Value;
+            camera.LookAt(feet, zoom);
+            var body = OnScreen(feet + new Vector2(0, -Main.TileSize * 0.3f));
+            if (_main.ClickMap(body) != villager)
+            {
+                throw new InvalidOperationException($"a click at {body} on villager {villager} selected {_main.Villagers.SelectedId?.ToString() ?? "nobody"} (zoom {zoom:0.###}, {size})");
+            }
+        }
+
+        camera.ShowValley(instant: true);
+        Print($"map at {size.X}×{size.Y} physical px (scale {scale}), default art zoom {art:0.###}; house {house.Id} hit on all 4 tiles and villager {villager} by click at fit and 2×");
+    }
+
+    /// <summary>
+    /// Where a world point is on screen, worked out from the camera's centre and zoom and the map's place on screen –
+    /// independently of <see cref="Main.WorldToScreen"/>.
+    /// </summary>
+    private Vector2 OnScreen(Vector2 world)
+    {
+        var camera = _main.Camera;
+        var viewport = new Vector2(_main.MapViewportSize.X, _main.MapViewportSize.Y);
+        var physical = ((world - camera.GetScreenCenterPosition()) * camera.Zoom.X) + (viewport / 2);
+        var screen = _main.MapRect.Position + (physical / _main.MapPixelScale);
+        if (!_main.MapRect.HasPoint(screen))
+        {
+            throw new InvalidOperationException($"world point {world} is off the map on screen ({screen} not in {_main.MapRect})");
+        }
+
+        return screen;
+    }
+
+    /// <summary>The outdoor villager farthest from anyone else (at least a quarter tile), so a click on them can only mean them.</summary>
+    private int? IsolatedVillager(Spg.Core.Simulation sim)
+    {
+        var layer = _main.Villagers;
+        int? best = null;
+        var bestGap = Main.TileSize * 0.25f;
+        foreach (var v in sim.State.Villagers)
+        {
+            if (layer.PositionOf(v.Id) is not { } feet || layer.HitTest(feet + new Vector2(0, -Main.TileSize * 0.3f), 1) != v.Id)
+            {
+                continue; // indoors (not drawn) or hidden behind someone
+            }
+
+            var gap = sim.State.Villagers.Where(o => o.Id != v.Id && layer.PositionOf(o.Id) is not null)
+                .Select(o => layer.PositionOf(o.Id)!.Value.DistanceTo(feet)).DefaultIfEmpty(float.MaxValue).Min();
+            if (gap > bestGap)
+            {
+                bestGap = gap;
+                best = v.Id;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
     /// The demand rail at 1280×720: below the map and never over it, one card per open demand, each card stating
     /// what Core says and only the claim – a prayer's deciding fact line (its <c>Detail</c>) is never on the card –
     /// with every word and every button inside it.
@@ -484,8 +692,8 @@ public sealed partial class SmokeTest : Node
         var map = _main.MapRect;
         var lamp = lights.LampAt(0);
         var feet = _main.Villagers.PositionOf(petitioner) ?? throw new InvalidOperationException("the petitioner is not on the map");
-        var feetOnScreen = map.Position + (_main.Camera.GetCanvasTransform() * feet);
-        var zoom = _main.Camera.Zoom.X;
+        var feetOnScreen = _main.WorldToScreen(feet);
+        var zoom = _main.Camera.ScreenZoom;
         var reach = (Main.TileSize * zoom) + (lights.CurrentRadius * 3);
         if (lights.Count == 1 && (lamp.DistanceTo(feetOnScreen) > reach || lamp.Y > feetOnScreen.Y))
         {

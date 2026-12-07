@@ -9,8 +9,9 @@ namespace StopPlayingGod.Tests;
 /// <summary>
 /// Developer tool for v0.3 G0 (needs a real display, not --headless; not part of verify.sh): runs a real Core
 /// simulation (seed 42, shipped config, no player commands) until it has about 50 and then about 400 people, and
-/// renders that state – read-only – with the candidate CC0 packs and with today's procedural art, at the game's map
-/// size, into docs/screenshots/v0.3-spike. No rules here: it only ticks Core and reads State / Layout / events.
+/// renders that state – read-only – with the Tiny family at the game's map size, into docs/screenshots/v0.3-spike. Since
+/// G1 the Ninja Adventure and procedural comparison modes are gone (D91): the game itself draws the Tiny world now.
+/// No rules here: it only ticks Core and reads State / Layout / events.
 /// Usage: godot --path godot res://Tests/ArtSpike.tscn [-- --out &lt;dir&gt;] [--only &lt;text in file name&gt;]
 /// </summary>
 public sealed partial class ArtSpike : Node
@@ -24,8 +25,6 @@ public sealed partial class ArtSpike : Node
         new("tiny-1280x720-b-50-int2.png", "tiny", 50, 720, 2, 0),
         new("tiny-1920x1080-a-50-fit.png", "tiny", 50, 1080, 0, 0),
         new("tiny-1920x1080-b-50-int2.png", "tiny", 50, 1080, 2, 0),
-        new("ninja-1280x720-a-50-fit.png", "ninja", 50, 720, 0, 0),
-        new("procedural-1280x720-50-fit.png", "procedural", 50, 720, 0, 0),
         new("tiny-1280x720-c-400-fit-nocap.png", "tiny", 400, 720, 0, 0),
         new("tiny-1280x720-d-400-fit-cap6.png", "tiny", 400, 720, 0, 6),
         new("tiny-1280x720-e-400-int2-cap6.png", "tiny", 400, 720, 2, 6),
@@ -33,8 +32,6 @@ public sealed partial class ArtSpike : Node
         new("tiny-1920x1080-d-400-fit-cap6.png", "tiny", 400, 1080, 0, 6),
         new("tiny-1920x1080-e-400-int2-cap6.png", "tiny", 400, 1080, 2, 6),
         new("tiny-1920x1080-f-400-int3-cap6.png", "tiny", 400, 1080, 3, 6),
-        new("ninja-1280x720-d-400-fit-cap6.png", "ninja", 400, 720, 0, 6),
-        new("procedural-1280x720-400-fit.png", "procedural", 400, 720, 0, 0),
     ];
 
     private readonly List<(TilePos Tile, long Tick)> _fires = new();
@@ -50,7 +47,7 @@ public sealed partial class ArtSpike : Node
             var font = GD.Load<FontFile>("res://assets/kenney-fonts/kenpixel.ttf");
             font.Antialiasing = TextServer.FontAntialiasing.None;
             font.SubpixelPositioning = TextServer.SubpixelPositioning.Disabled;
-            var packs = new Dictionary<string, SpikePack?> { ["tiny"] = new TinyPack(), ["ninja"] = new NinjaPack(), ["procedural"] = null };
+            var packs = new Dictionary<string, SpikePack> { ["tiny"] = new TinyPack() };
 
             using var session = new GameSession(ConfigLoader.LoadDefault(), Seed);
             session.On<HouseBurned>(e => _fires.Add((e.Tile, e.Tick)));
@@ -110,7 +107,7 @@ public sealed partial class ArtSpike : Node
         GD.Print($"[spike] {sim.State.Population} people at tick {sim.State.Tick} (year {sim.Clock.YearAt(sim.State.Tick)}), {sim.State.Houses.Count} houses, most on one tile: {max}, chaos {sim.State.Chaos:0}, house fires so far: {_fires.Count}");
     }
 
-    private async Task Render(SpikeShot shot, SpikePack? pack, GameSession session)
+    private async Task Render(SpikeShot shot, SpikePack pack, GameSession session)
     {
         var frame = new SpikeFrame();
         var font = GD.Load<FontFile>("res://assets/kenney-fonts/kenpixel.ttf");
