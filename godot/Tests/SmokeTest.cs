@@ -34,6 +34,7 @@ public sealed partial class SmokeTest : Node
     private int _boardPickFrame;
     private bool _legendWasExpanded;
     private int _prayerFrame;
+    private (int K, int N) _crowdLast;
     private int _grantedPrayer;
     private readonly List<Demand> _longDemands = new();
 
@@ -51,6 +52,8 @@ public sealed partial class SmokeTest : Node
         CheckingMap720,
         CheckingMap1080,
         CheckingMapBack,
+        CheckingCrowds,
+        CheckingCrowdInspector,
         CheckingPause,
         CheckingLongDemands,
         WaitingForVerdict,
@@ -316,9 +319,45 @@ public sealed partial class SmokeTest : Node
                 }
 
                 _main.Camera.ShowValley(instant: true);
+                CheckPeople(sim);
+
+                // Make crowds on demand: with a cap of 1, any tile with two people on it is capped.
+                _main.Villagers.Crowds.Cap = 1;
+                _prayerFrame = _frame;
+                _phase = Phase.CheckingCrowds;
+                break;
+
+            case Phase.CheckingCrowds:
+                if (_frame < _prayerFrame + 2)
+                {
+                    return;
+                }
+
+                CheckBadgesMerge();
+                _crowdLast = CheckCycling();
+                _phase = Phase.CheckingCrowdInspector;
+                _prayerFrame = _frame;
+                break;
+
+            case Phase.CheckingCrowdInspector:
+                if (_frame < _prayerFrame + 1)
+                {
+                    return;
+                }
+
+                var line = $"{_crowdLast.K} of {_crowdLast.N} here";
+                if (!_main.Hud.InspectorText.StartsWith(line, StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException($"the inspector does not start with \"{line}\": {_main.Hud.InspectorText.Split('\n')[0]}");
+                }
+
+                Print($"inspector shows \"{line}\" for the villager picked from the crowd");
+                _main.Villagers.Crowds.Cap = _main.Catalog.People.CrowdCap;
+                _main.Villagers.Select(null);
                 _prayerFrame = _frame;
                 _phase = Phase.CheckingPause;
                 break;
+
 
             case Phase.CheckingPause:
                 if (_frame < _prayerFrame + 2)
@@ -482,7 +521,13 @@ public sealed partial class SmokeTest : Node
             throw new InvalidOperationException("the world was not built from the catalog (no terrain cells or no building sprites)");
         }
 
-        Print($"sprite catalog: {keys} keys, {pieces} pieces, all load; terrain {_main.Town.Terrain.CellCount} cells, {_main.Town.Buildings.SpriteCount} building sprites");
+        var villagerArt = _main.Villagers.Sprites ?? throw new InvalidOperationException("the villager layer has no sprites");
+        if (villagerArt.Material.Shader is null || SpriteKeys.Bodies.Any(b => !catalog.Has(b + ".0")) || villagerArt.Prop(Spg.Core.Model.Activity.Build) is null)
+        {
+            throw new InvalidOperationException("villager bodies, props or the palette shader did not load");
+        }
+
+        Print($"sprite catalog: {keys} keys, {pieces} pieces, all load (villagers: {SpriteKeys.Bodies.Count()} bodies, 3 props, palette shader); terrain {_main.Town.Terrain.CellCount} cells, {_main.Town.Buildings.SpriteCount} building sprites");
     }
 
     /// <summary>
@@ -540,15 +585,28 @@ public sealed partial class SmokeTest : Node
 
             var feet = _main.Villagers.PositionOf(villager)!.Value;
             camera.LookAt(feet, zoom);
-            var body = OnScreen(feet + new Vector2(0, -Main.TileSize * 0.3f));
+            var body = OnScreen(_main.Villagers.BodyOf(villager) ?? throw new InvalidOperationException($"villager {villager} is not drawn"));
             if (_main.ClickMap(body) != villager)
             {
                 throw new InvalidOperationException($"a click at {body} on villager {villager} selected {_main.Villagers.SelectedId?.ToString() ?? "nobody"} (zoom {zoom:0.###}, {size})");
             }
+
+            if (_main.Villagers.OutlineOf(villager) != VillagerArt.Mode.Selected)
+            {
+                throw new InvalidOperationException($"selected villager {villager} has no selection outline ({_main.Villagers.OutlineOf(villager)?.ToString() ?? "none"})");
+            }
+        }
+
+        // Numbers on the map: crisp text at a fixed on-screen size (≈ 10 px digits) whatever the zoom or window.
+        var badges = _main.Badges;
+        var occupied = sim.State.Houses.Count(h => sim.State.Villagers.Any(v => v.HomeId == h.Id));
+        if (badges.PhysicalFontSize != Mathf.RoundToInt(MapBadges.FontSize * scale) || badges.HouseBadgeCount != occupied)
+        {
+            throw new InvalidOperationException($"map badges: font {badges.PhysicalFontSize} px for scale {scale} (expected {Mathf.RoundToInt(MapBadges.FontSize * scale)}), {badges.HouseBadgeCount} house counts for {occupied} occupied houses");
         }
 
         camera.ShowValley(instant: true);
-        Print($"map at {size.X}×{size.Y} physical px (scale {scale}), default art zoom {art:0.###}; house {house.Id} hit on all 4 tiles and villager {villager} by click at fit and 2×");
+        Print($"map at {size.X}×{size.Y} physical px (scale {scale}), default art zoom {art:0.###}; house {house.Id} hit on all 4 tiles and villager {villager} by click (outlined) at fit and 2×; {badges.HouseBadgeCount} house counts at {badges.PhysicalFontSize} px");
     }
 
     /// <summary>
@@ -569,6 +627,159 @@ public sealed partial class SmokeTest : Node
         return screen;
     }
 
+    /// <summary>
+    /// People: children are drawn smaller than adults; trees, buildings and people share the y-sorted node, each
+    /// villager row carrying the palette-swap material.
+    /// </summary>
+    private void CheckPeople(Spg.Core.Simulation sim)
+    {
+        var layer = _main.Villagers;
+        var child = sim.State.Villagers.FirstOrDefault(v => v.Stage == Spg.Core.Model.LifeStage.Child);
+        var adult = sim.State.Villagers.FirstOrDefault(v => v.Stage == Spg.Core.Model.LifeStage.Adult);
+        if (child is null || adult is null || !(layer.DrawnHeight(child.Id) < layer.DrawnHeight(adult.Id) * 0.9f))
+        {
+            throw new InvalidOperationException($"children are not drawn smaller than adults ({(child is null ? "no child" : layer.DrawnHeight(child.Id))} vs {(adult is null ? "no adult" : layer.DrawnHeight(adult.Id))})");
+        }
+
+        var sorted = _main.Sorted;
+        var material = layer.Sprites!.Material;
+        if (!sorted.YSortEnabled || layer.Rows.Count == 0 || layer.Rows.Any(r => r.GetParent() != sorted || r.Material != material)
+            || _main.Town.Buildings.Rows.Any(r => r.GetParent() != sorted) || _main.Town.Terrain.Decor.GetParent() != sorted || !_main.Town.Terrain.Decor.YSortEnabled)
+        {
+            throw new InvalidOperationException("trees, building rows and villager rows must all sit in the y-sorted world node (villager rows with the palette shader)");
+        }
+
+        Print($"people: child drawn {layer.DrawnHeight(child.Id):0} px tall vs adult {layer.DrawnHeight(adult.Id):0}; {layer.Rows.Count} villager rows, {_main.Town.Buildings.Rows.Count()} building rows and the trees y-sorted together");
+    }
+
+    /// <summary>One "+N" badge per cluster of 8-connected capped tiles (counted here independently), with every hidden person counted.</summary>
+    private void CheckBadgesMerge()
+    {
+        var crowds = _main.Villagers.Crowds;
+        var capped = crowds.CappedTiles.ToHashSet();
+        if (capped.Count < 1)
+        {
+            throw new InvalidOperationException("with a crowd cap of 1 no tile is capped – nothing to check");
+        }
+
+        var clusters = new List<List<Vector2I>>();
+        var seen = new HashSet<Vector2I>();
+        foreach (var start in capped)
+        {
+            if (!seen.Add(start))
+            {
+                continue;
+            }
+
+            var cluster = new List<Vector2I>();
+            var todo = new Queue<Vector2I>([start]);
+            while (todo.TryDequeue(out var t))
+            {
+                cluster.Add(t);
+                for (var dy = -1; dy <= 1; dy++)
+                {
+                    for (var dx = -1; dx <= 1; dx++)
+                    {
+                        var n = t + new Vector2I(dx, dy);
+                        if (capped.Contains(n) && seen.Add(n))
+                        {
+                            todo.Enqueue(n);
+                        }
+                    }
+                }
+            }
+
+            clusters.Add(cluster);
+        }
+
+        var badges = crowds.Badges;
+        if (badges.Count != clusters.Count || badges.Sum(b => b.Count) != crowds.HiddenCount || _main.Badges.CrowdBadgeCount != badges.Count)
+        {
+            throw new InvalidOperationException($"{badges.Count} crowd badges (drawn {_main.Badges.CrowdBadgeCount}) for {clusters.Count} clusters of capped tiles; badges count {badges.Sum(b => b.Count)} of {crowds.HiddenCount} hidden");
+        }
+
+        // A packed plaza, built on the same Crowds logic: 3 × 3 tiles of 8 people each at the game's cap → ONE badge
+        // "+18" over the plaza's middle column, and a lone capped tile two tiles away gets its own.
+        var plaza = _main.Sim.Layout.Plaza;
+        var test = new Crowds(_main.Catalog.People.CrowdCap);
+        var cap = test.Cap;
+        var walkers = new List<Walker>();
+        var id = 100_000;
+        for (var dy = -1; dy <= 1; dy++)
+        {
+            for (var dx = -1; dx <= 1; dx++)
+            {
+                for (var k = 0; k < cap + 6; k++)
+                {
+                    walkers.Add(new Walker { Id = id++, Spot = new Vector2I(plaza.X + dx, plaza.Y + dy) });
+                }
+            }
+        }
+
+        for (var k = 0; k < cap + 2; k++)
+        {
+            walkers.Add(new Walker { Id = id++, Spot = new Vector2I(plaza.X + 3, plaza.Y) });
+        }
+
+        test.Regroup(walkers);
+        test.Update(_ => true, null, Main.TileSize);
+        var plazaBadge = test.Badges.FirstOrDefault(b => Mathf.Abs(b.At.X - ((plaza.X + 0.5f) * Main.TileSize)) < 1);
+        if (test.Badges.Count != 2 || plazaBadge.Count != 9 * 6 || test.Badges.Sum(b => b.Count) != (9 * 6) + 2)
+        {
+            throw new InvalidOperationException($"a packed plaza ({cap + 6} on each of 9 tiles, cap {cap}) gave badges [{string.Join(", ", test.Badges.Select(b => $"+{b.Count} at {b.At}"))}], expected one +54 over the plaza and one +2");
+        }
+
+        Print($"crowd badges: live {capped.Count} capped tiles in {clusters.Count} clusters → {badges.Count} badges; a packed plaza (9 tiles × {cap + 6}, cap {cap}) → one \"+{plazaBadge.Count}\" badge, a lone tile beside it → its own");
+    }
+
+    /// <summary>
+    /// Clicking a capped tile again and again visits everyone standing on it – drawn or hidden – in id order, then wraps.
+    /// Returns the "k of n" the inspector should show for the last pick.
+    /// </summary>
+    private (int K, int N) CheckCycling()
+    {
+        var layer = _main.Villagers;
+        var crowds = layer.Crowds;
+        var tile = crowds.CappedTiles.MaxBy(t => layer.PeopleOn(t).Count);
+        var expected = layer.PeopleOn(tile).Select(w => w.Id).ToList();
+        if (expected.Count < 2 || !layer.PeopleOn(tile).Any(w => w.Hidden))
+        {
+            throw new InvalidOperationException($"capped tile {tile} has {expected.Count} people and none hidden");
+        }
+
+        var camera = _main.Camera;
+        var centre = (new Vector2(tile.X, tile.Y) + new Vector2(0.5f, 0.5f)) * Main.TileSize;
+        camera.LookAt(centre, camera.Zoom.X);
+        var at = OnScreen(centre);
+        layer.Select(null);
+        var picked = new List<int>();
+        for (var i = 0; i < expected.Count; i++)
+        {
+            picked.Add(_main.ClickMap(at) ?? -1);
+        }
+
+        var wrap = _main.ClickMap(at);
+        if (!picked.SequenceEqual(expected) || wrap != expected[0])
+        {
+            throw new InvalidOperationException($"clicks on capped tile {tile} picked [{string.Join(", ", picked)}] then {wrap}, expected [{string.Join(", ", expected)}] then {expected[0]}");
+        }
+
+        // Leave the last one selected (k = n) and check the inspector line next frame.
+        for (var i = 0; i < expected.Count - 1; i++)
+        {
+            _main.ClickMap(at);
+        }
+
+        var position = layer.SelectedInCrowd() ?? throw new InvalidOperationException("the picked villager is not reported as in a crowd");
+        if (position != (expected.Count, expected.Count))
+        {
+            throw new InvalidOperationException($"the last pick on tile {tile} is {position.K} of {position.N}, expected {expected.Count} of {expected.Count}");
+        }
+
+        Print($"{expected.Count + 1} clicks on capped tile ({tile.X}, {tile.Y}) cycled through all {expected.Count} people on it by id ({expected.Count(id => layer.WalkerOf(id)!.Hidden)} of them hidden), then wrapped");
+        return position;
+    }
+
     /// <summary>The outdoor villager farthest from anyone else (at least a quarter tile), so a click on them can only mean them.</summary>
     private int? IsolatedVillager(Spg.Core.Simulation sim)
     {
@@ -577,7 +788,7 @@ public sealed partial class SmokeTest : Node
         var bestGap = Main.TileSize * 0.25f;
         foreach (var v in sim.State.Villagers)
         {
-            if (layer.PositionOf(v.Id) is not { } feet || layer.HitTest(feet + new Vector2(0, -Main.TileSize * 0.3f), 1) != v.Id)
+            if (layer.PositionOf(v.Id) is not { } feet || layer.BodyOf(v.Id) is not { } body || layer.HitTest(body, 1) != v.Id)
             {
                 continue; // indoors (not drawn) or hidden behind someone
             }

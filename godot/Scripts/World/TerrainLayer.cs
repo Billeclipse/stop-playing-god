@@ -14,7 +14,7 @@ public sealed partial class TerrainLayer : Node2D
 {
     private readonly TileMapLayer _ground = new() { Name = "Ground" };
     private readonly TileMapLayer _crops = new() { Name = "Crops" };
-    private readonly TileMapLayer _decor = new() { Name = "Decor" };
+    private readonly TileMapLayer _decor = new() { Name = "Decor", YSortEnabled = true };
     private readonly Dictionary<Texture2D, TileSetAtlasSource> _sources = new();
     private readonly Dictionary<Texture2D, int> _sourceIds = new();
     private TileSet _tileSet = null!;
@@ -76,6 +76,12 @@ public sealed partial class TerrainLayer : Node2D
     public void AddDoorstep(TilePos plot) => Set(_ground, plot.X, plot.Y + 1, _path[_plan.Hash(plot.X, plot.Y + 1) % 7 == 0 ? 1 % _path.Length : 0]);
 
     /// <summary>How many cells each layer holds (the smoke test checks the world was built).</summary>
+    /// <summary>
+    /// Trees, rocks, bushes and the well. Y-sorted per cell; <see cref="TownView"/> moves it into the y-sorted world node
+    /// so people walk behind and in front of them (D92).
+    /// </summary>
+    public TileMapLayer Decor => _decor;
+
     public int CellCount => _ground.GetUsedCells().Count + _crops.GetUsedCells().Count + _decor.GetUsedCells().Count;
 
     private void BuildGround()
@@ -205,6 +211,9 @@ public sealed partial class TerrainLayer : Node2D
         if (!source.HasTile(atlas))
         {
             source.CreateTile(atlas);
+
+            // Sort by the tile's foot, not its centre (a tree's trunk is near the bottom of its 16 px).
+            source.GetTileData(atlas, 0).YSortOrigin = (_tileSet.TileSize.Y / 2) - 2;
         }
 
         return new Cell(_sourceIds[piece.Texture], atlas);

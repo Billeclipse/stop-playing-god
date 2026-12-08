@@ -1746,3 +1746,88 @@ ALL PLAYERS ON TARGET
   change UI at every size); bake composites into images (fails under the headless renderer, which has no image
   readback); one `Sprite2D` node per building piece (more nodes to pool and free for the same picture); a house
   pixel-centred on its plot (not tile-aligned, see above).
+
+## 2026-12-08 – v0.3 G2 the people in pixel art
+
+### D92. G2: villagers are Tiny Dungeon sprites with a palette-swap shader, capped at 6 per tile with merged "+N" badges
+- **Sprite mapping (presentation only – no Core, JSON or rule change):** new catalog keys `villager.man.0..1`
+  (Tiny Dungeon 85, 98), `villager.woman.0` (99), `villager.elder_man.0` (86), `villager.elder_woman.0` (100), chosen
+  from Core's `Sex` and `LifeStage`; a man's variant is picked by id. **Children** are their sex's adult body at
+  `people.childScale` = 0.75. Props: `villager.prop.gather` (Tiny Town 116 hoe) for GatherFood,
+  `villager.prop.build` (Tiny Dungeon 117 hammer) for Build, `villager.prop.eat` (Tiny Farm 125 loaf – the family
+  has no bowl, art-inventory) for Eat and StealFood. Worship is a pose: the body is drawn 3 art px lower and still
+  (kneeling). A riot (`RiotBroke`) jitters the people near the plaza for 4 s. Sleeping and resting-at-home people are
+  indoors and not drawn, as before; no new rule was invented for who is where. Facing flips with the walking
+  direction, and moving people bob 1 art px on a 2-frame cycle; idle people stand still.
+- **Shader (`godot/art/villager.gdshader`):** one `ShaderMaterial` for every villager. The per-villager choice
+  travels in the draw's modulate colour, which the shader decodes in `vertex()` and then resets to white: `r` =
+  (hair + 8 × body kind) / 255, `g` = clothes / 255, `b` = mode / 255, `a` = alpha. Hair (8) and clothes (8) palettes
+  are catalog tints (`villager.hair`, `villager.clothes`), passed in as uniforms; the indices come from hashes of the
+  villager id. The shader recolours a pixel only if its source colour **and** its row inside the 16 px tile match the
+  body's hair or clothes rule (per body kind: e.g. the man's brown above row 9 is hair, his grey is clothes; the old
+  woman's brown below row 11 is her dress), keeping the source shading through a luma ratio. Skin (f7c282, e19a65),
+  outline (3f2631) and eyes (262b44) are never changed. Modes: recolour, selected, hover, law break, plain (props).
+  It works in gl_compatibility and under the night `CanvasModulate`.
+- **Outline:** the selected villager gets a 1 art px yellow outline (`villager.selected`) drawn as four silhouettes
+  offset by one art pixel, then the body; hover gets a pale one. The **law-break flash is now a red outline**
+  (`villager.lawbreak`) that blinks while the flash lasts, plus the old "!" above the head. Prayer lights are
+  unchanged (G3).
+- **Y-sort:** a `Sorted` node (`YSortEnabled`) under the world holds the decor `TileMapLayer` (trees, rocks, bushes;
+  y-sorted, tile `YSortOrigin` at the trunk), one `BuildingRow` canvas item per building base row and one
+  `VillagerRow` per tile row. Each row draws its walkers in one batched `_Draw` with the shared material; there is no
+  node per villager. People walk behind houses and trees and in front of them. People whose Core tile is covered by a
+  building (house plots, the site, the chapel, the stockpile) stand on its doorstep, the tile below.
+- **Crowd cap as built:** at most `people.crowdCap` = 6 people are drawn per tile (the tile under their feet, each
+  frame, so walking crowds are capped too), in id order, the selected villager always among them. Capped tiles are
+  merged by 8-neighbour flood fill into **one "+N" badge per cluster** (N = everyone hidden in the cluster), placed
+  above the cluster's top row at its centre. The board, inspector and every count stay exact. **Clicking a capped
+  tile cycles** through everyone on it by id (including the hidden ones; the click also accepts the tile 0.6 tile
+  below, where the bodies stand); the inspector heads the villager with "3 of 21 here (click again for the next)".
+- **Badges:** house counts and "+N" share one style, drawn in a `CanvasLayer` inside the map viewport at screen
+  pixels (`MapBadges`, the default fallback font at 14 logical px × the window scale, so 14 px at 1280×720 and 21 px at
+  1920×1080 at any zoom): a dark rounded pill with a 1 px border; a house count is white up to capacity, amber over,
+  red at 1.5× or more; "+N" is white. Number strings are cached; nothing is allocated per frame.
+- **Frame time (method and numbers):** `godot/Tests/Perf.tscn` (`-- --people 400 --size WxH --seconds 60 --speeds
+  1,4`) opens a real window with vsync off, fast-forwards seed 42 at top speed until 400 people (year ≈ 60), waits
+  3 s, then records every frame's delta for 60 s per speed and prints the average and p99. Same probe, same machine
+  (i7-9700K, GTX 1070, Windows 11, gl_compatibility), G2 against a `claude/v0.3-g1` worktree (procedural people):
+  | Window | Speed | G2 avg | G2 p99 | G1 avg | G1 p99 | People in the window |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | 1280×720 | 1× | 3.66 ms | **8.91 ms** | 49.87 ms | 60.39 ms | 437 throughout |
+  | 1920×1080 | 1× | 3.74 ms | **9.82 ms** | 48.43 ms | 61.06 ms | 437 throughout |
+  | 1280×720 | 4× | 4.11 ms | 12.62 ms | 4.67 ms | 53.62 ms | 474 → 0 |
+  | 1920×1080 | 4× | 4.18 ms | 13.16 ms | 4.87 ms | 54.49 ms | 474 → 0 |
+
+  The target (≤ 16.7 ms p99 at 1×, no worse than the procedural art) is met: at 1× the sprites are about 13× faster
+  on average and 6–7× at p99 than G1's procedural figures, whose per-villager vector drawing (≈ 20 fps at 437 people)
+  was the real bottleneck. **At 4× the window is not a steady 400:** seed 42's town falls apart within those 60 s
+  (474 → 0 people by year 75) whichever branch draws it, so the 4× averages are mostly an emptying valley; the p99
+  catches the crowded first seconds (G2 12.6–13.2 ms, G1 54 ms). The 4× rows come from a separate `--speeds 4` run
+  each; a combined `--speeds 1,4` run gives the same picture (G2 p99 12.3 / 12.9 ms, G1 29.4 / 36.1 ms, its 4× window
+  starting from a town already past its peak). The probe prints the population at the window's start, end and
+  lowest, so a later phase can tell a steady load from a collapse.
+- **Export check:** the "Windows Desktop" preset built `builds/windows/StopPlayingGod.exe` (not committed); launched
+  with `--quit-after 600` it printed "Sprite catalog: 86 sprites loaded, villager shader ready" and started a new
+  world, with no `ERROR:` line. The catalog JSON is in the presets' include filter (G1); the shader is a resource and
+  is exported with all resources. (Launching it wrote one playtest log to the user data folder, which was deleted.)
+- **Left procedural, and why:** the "!" above a law breaker and the selection triangle (emotes and markers are G3);
+  fire, smoke, smite, bless, sparkles, riot and prayer lights (G3); the free-plot outline (no sprite fits); the HUD
+  and fonts (G4). `Art.cs` keeps only the triangle and the "!".
+- **Tests:** the SmokeTest checks the new keys and the shader load; a child is drawn smaller than an adult; the
+  selected villager has the outline; villager clicks work at 1280×720 and 1920×1080, at fit and 2×; the badge font size
+  and the number of house badges; with the cap set to 1 the live town's capped tiles form clusters with one badge
+  each, and a synthetic 3 × 3 plaza (cap + 6 people per tile) gives exactly one "+54" badge while a lone tile gives its
+  own (a synthetic case because a live town at smoke-test age rarely crowds neighbouring tiles); repeated clicks on a
+  capped tile visit every villager on it by id and the inspector shows "k of n here"; rail and map still don't overlap.
+- **Checks:** `tools/verify.sh` green – 417 tests (Core untouched), SmokeTest 55 frames, LongRun's three runs with
+  no `ERROR` / `leaked` line. `--report verdict --seed 1 --seeds 20` (SHA-256 `cecdff868700…`) and `--report spiral
+  --seed 1 --seeds 20 --years 70` (`9084bd8bbcf9…`) are byte-identical to `claude/v0.3-g1`; `git diff
+  claude/v0.3-g1 -- src tools` is empty.
+- **Screenshots:** `Screenshot --plaza` frames the plaza at the camera zoom given; `--lawbreak` waits for a daytime
+  law break in sight, selects the nearest adult and clears older flashes (`VillagersLayer.ClearLawFlashes`) so the
+  shot shows one red outline, not a dozen stale ones from the fast-forward.
+- **Alternatives:** one `Sprite2D` per villager with its own `ShaderMaterial` (500 nodes and materials, and
+  instance uniforms are not in gl_compatibility); whole-sprite `Modulate` tint (also tints skin – rejected in D90);
+  pre-baked recoloured textures (8 × 8 × 5 bodies, and no image readback under the headless renderer); capping by
+  Core tile instead of the feet tile (misses crowds walking through a tile); one badge per capped tile (the plaza
+  became a wall of badges in the G0 spike).

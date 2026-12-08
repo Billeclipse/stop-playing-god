@@ -28,6 +28,9 @@ public sealed partial class Main : Node2D
     private VillagersLayer _villagers = null!;
     private PrayerLights _prayerLights = null!;
     private DayNight _dayNight = null!;
+    private Node2D _sorted = null!;
+    private MapBadges _badges = null!;
+    private VillagerArt _villagerArt = null!;
     private Hud _hud = null!;
     private ScreenFx _fx = null!;
     private HoverInfo _hover = null!;
@@ -76,6 +79,12 @@ public sealed partial class Main : Node2D
     public VerdictScreen Verdict => _verdict;
 
     public VillagersLayer Villagers => _villagers;
+
+    /// <summary>The crisp count and "+N" badges over the map.</summary>
+    public MapBadges Badges => _badges;
+
+    /// <summary>The y-sorted world node (trees, buildings, people).</summary>
+    public Node2D Sorted => _sorted;
 
     public PrayerLights PrayerLights => _prayerLights;
 
@@ -133,6 +142,9 @@ public sealed partial class Main : Node2D
             throw new InvalidOperationException($"The sprite catalog is incomplete: {string.Join("; ", problems)}");
         }
 
+        _villagerArt = new VillagerArt(Catalog);
+        GD.Print($"Sprite catalog: {Catalog.Keys.Count()} sprites loaded, villager shader ready");
+
         // The map renders into its own viewport that ends at the side panel and below the top bar, so no part of the
         // valley is ever hidden behind the HUD. Input is handled here and mapped into it (MouseFilter Ignore). The
         // viewport is sized in PHYSICAL pixels (logical size × window scale, see FitMapViewport) and shown 1:1 by a
@@ -171,7 +183,10 @@ public sealed partial class Main : Node2D
         _town = new TownView { Name = "TownView" };
         _worldFx = new FxLayer { Name = "WorldFx", TileSize = TileSize };
         _villagers = new VillagersLayer { Name = "Villagers" };
+        // Trees, buildings and people sort by where they meet the ground, so a house hides who stands behind it (D92).
+        _sorted = new Node2D { Name = "Sorted", YSortEnabled = true };
         _world.AddChild(_town);
+        _world.AddChild(_sorted);
         _world.AddChild(_villagers);
         _world.AddChild(_worldFx);
         _camera = new CameraRig { Name = "Camera" };
@@ -179,6 +194,12 @@ public sealed partial class Main : Node2D
         _camera.MakeCurrent();
         _dayNight = new DayNight { Name = "DayNight" };
         _mapViewport.AddChild(_dayNight);
+
+        // Counts and "+N" badges: crisp text in the map viewport's own pixels, above the night tint (D92).
+        var badgeLayer = new CanvasLayer { Name = "MapBadges", Layer = 1 };
+        _badges = new MapBadges { Name = "Badges" };
+        badgeLayer.AddChild(_badges);
+        _mapViewport.AddChild(badgeLayer);
 
         // Above the map (and its night tint), below the HUD.
         _prayerLights = new PrayerLights { Name = "PrayerLights" };
@@ -217,8 +238,9 @@ public sealed partial class Main : Node2D
         var actualSeed = seed ?? (long)(Time.GetUnixTimeFromSystem() * 1000) ^ (long)Time.GetTicksUsec();
         Session = new GameSession(_config, actualSeed);
         _map = new TileMapping(TileSize, Catalog.TilePixels);
-        _town.Bind(Sim, _map, actualSeed, Catalog);
-        _villagers.Reset(_map);
+        _town.Bind(Sim, _map, actualSeed, Catalog, _sorted);
+        _villagers.Reset(_map, _villagerArt, _sorted, Sim.Layout.Height);
+        _badges.Bind(_town.Buildings, _villagers.Crowds);
         _villagers.HoursPerSecondAt1x = (float)HoursPerSecondAt1x;
         _villagers.Sync(Sim);
         _hud.Feed.Clear();
@@ -319,6 +341,7 @@ public sealed partial class Main : Node2D
         }
 
         _camera.InputEnabled = !_verdict.Showing;
+        _hud.CrowdPosition = _villagers.SelectedInCrowd();
         _hud.Refresh(sim, Speed, sim.Context.FindVillager(_villagers.SelectedId));
     }
 
@@ -478,6 +501,7 @@ public sealed partial class Main : Node2D
         }
 
         _camera.PixelScale = MapPixelScale;
+        _badges.PixelScale = MapPixelScale;
     }
 
     /// <summary>Tells <see cref="PrayerLights"/> where on screen the villagers with an open prayer are right now.</summary>
@@ -495,7 +519,7 @@ public sealed partial class Main : Node2D
         {
             if (demand.SubjectId is { } subject && _villagers.PositionOf(subject) is { } feet)
             {
-                _prayerLights.Add(TileMapping.WorldToScreen(feet + new Vector2(0, -TileSize * 0.62f), toScreen, mapRect.Position, MapPixelScale));
+                _prayerLights.Add(TileMapping.WorldToScreen(feet + new Vector2(0, -TileSize * 1.05f), toScreen, mapRect.Position, MapPixelScale));
             }
         }
     }
@@ -625,6 +649,7 @@ public sealed partial class Main : Node2D
             _fx.FlashRed(0.35f);
             _camera.Shake(5, 0.3f * FxTimeScale);
             _worldFx.Riot(_map.Centre(Sim.Layout.Plaza));
+            _villagers.Riot(_map.Centre(Sim.Layout.Plaza), TileSize * 4, 4 * FxTimeScale);
             feed.Add(e.Deaths > 0 ? $"Riot! {e.Deaths} died in the streets." : "Riot in the streets!", Palette.Warning);
         });
         s.On<DefianceSpread>(_ => feed.Add("Defiance spreads – nobody cares for your laws now.", Palette.Warning));

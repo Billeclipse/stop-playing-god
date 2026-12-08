@@ -19,11 +19,15 @@ public sealed class SpriteCatalog
     private readonly Dictionary<string, Color[]> _tints = new(StringComparer.Ordinal);
     private readonly string _source;
 
-    private SpriteCatalog(string source, int tilePixels)
+    private SpriteCatalog(string source, int tilePixels, CatalogPeople? people)
     {
         _source = source;
         TilePixels = tilePixels;
+        People = people ?? new CatalogPeople(0, 0);
     }
+
+    /// <summary>Crowd cap and child scale (presentation settings that live with the art, D92).</summary>
+    public CatalogPeople People { get; }
 
     /// <summary>Source tile size in pixels (16 for the Tiny family).</summary>
     public int TilePixels { get; }
@@ -44,7 +48,7 @@ public sealed class SpriteCatalog
             throw new InvalidOperationException($"Sprite catalog {path}: tilePixels must be positive");
         }
 
-        var catalog = new SpriteCatalog(path, file.TilePixels);
+        var catalog = new SpriteCatalog(path, file.TilePixels, file.People);
         var sheets = new Dictionary<string, Texture2D>(StringComparer.Ordinal);
         foreach (var (name, source) in file.Sheets)
         {
@@ -105,6 +109,16 @@ public sealed class SpriteCatalog
         foreach (var family in SpriteKeys.TileFamilies.Where(f => Has($"{f}.0")))
         {
             problems.AddRange(Family(family).Where(s => !s.IsSingleTile).Select(_ => $"'{family}' must be single tiles (it is a terrain cell)"));
+        }
+
+        foreach (var body in SpriteKeys.Bodies.Where(f => Has($"{f}.0")))
+        {
+            problems.AddRange(Family(body).Where(s => !s.IsSingleTile).Select(_ => $"'{body}' must be single tiles (the palette shader reads rows inside one tile)"));
+        }
+
+        if (People.CrowdCap < 1 || People.ChildScale is <= 0.3f or > 1)
+        {
+            problems.Add("people: crowdCap must be at least 1 and childScale in (0.3, 1]");
         }
 
         var crops = SpriteKeys.CropBySeason.Where(f => Has($"{f}.0")).Select(f => Family(f).Count).Distinct().Count();

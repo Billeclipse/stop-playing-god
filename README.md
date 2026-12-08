@@ -9,14 +9,17 @@ town asks of its god – prayers, trials, strangers at the gate – goes through
 with countdowns. Phase 1a (pressure) is built and waits for a playtest – with a local playtest log
 ([`docs/playtest-1a.md`](docs/playtest-1a.md)); Phase 1b (codex, revelations) comes after it.
 
-**v0.3 – the look** ([`docs/design-v0.3.md`](docs/design-v0.3.md)): G1, the world in CC0 pixel art, is built
-(D91); villagers, effects and the UI follow in G2–G4.
+**v0.3 – the look** ([`docs/design-v0.3.md`](docs/design-v0.3.md)): G1, the world in CC0 pixel art (D91), and G2,
+the people (D92), are built; effects and the UI follow in G3–G4.
 
 ## Screenshots
-The world is CC0 pixel art from Kenney's Tiny family (Tiny Town, Tiny Farm, Tiny Dungeon), mapped to game concepts in
-one place, `godot/art/catalog.json` (D91); villagers, effects and the UI are still the procedural v0.2 look (v0.3
-G2–G4). All from seed 42 at 1280×720, taken with the screenshot helper (see the end of this file); more, including
-a pixel-exact 1920×1080 shot, in [docs/screenshots/v0.3-g1/](docs/screenshots/v0.3-g1/).
+The world and its people are CC0 pixel art from Kenney's Tiny family (Tiny Town, Tiny Farm, Tiny Dungeon), mapped to
+game concepts in one place, `godot/art/catalog.json` (D91, D92): villagers are Tiny Dungeon townsfolk with clothes and
+hair recoloured per person by a shader, children at 75 %, at most six drawn per tile with one "+N" badge per crowded
+cluster. Effects and the UI are still the procedural v0.2 look (v0.3 G3–G4). All from seed 42 at 1280×720, taken
+with the screenshot helper (see the end of this file); more in [docs/screenshots/v0.3-g1/](docs/screenshots/v0.3-g1/)
+(the world, a pixel-exact 1920×1080 shot) and [docs/screenshots/v0.3-g2/](docs/screenshots/v0.3-g2/) (the people,
+close-ups at 3×).
 
 **The valley early on (year 32).** Eleven houses around the chapel and the plaza, fields on both sides, the forest and
 the river beyond. Four strangers ask to settle – the god answers from the card below the map.
@@ -28,8 +31,8 @@ mood; the selected villager's needs and traits on the right; two prayers wait be
 
 ![The villager board on the left and a villager's details in the right panel](docs/screenshots/board.png)
 
-**The valley is full (year 59).** Every plot is built on, houses are over capacity (red walls, red counts), three
-prayers for food at once and chaos at 64.
+**The valley is full (year 59).** Every plot is built on, houses are over capacity (red walls, red counts), the
+plaza is so crowded that its people merge into a "+N" badge, three prayers for food at once and chaos at 64.
 
 ![A full valley with crowded red-walled houses and three prayer cards](docs/screenshots/crowded.png)
 
@@ -202,7 +205,13 @@ On Windows the export may not exit after printing `savepack` DONE; the files are
 
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
 ```bash
-godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild]
+godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild | --plaza | --lawbreak]
+```
+
+Frame-time probe (D92; a real window, vsync off; fast-forwards seed 42 to `--people`, then prints the average and p99
+frame time per speed):
+```bash
+godot --path godot res://Tests/Perf.tscn -- --people 400 --size 1280x720 --seconds 60 --speeds 1,4
 ```
 
 v0.3 art spike (G0, D90; needs a display; since G1 re-renders only the 11 Tiny shots into `docs/screenshots/v0.3-spike/`):

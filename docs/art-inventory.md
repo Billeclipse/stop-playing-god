@@ -57,6 +57,9 @@ Elders: 4** (84, 86, 111 men; 100 woman). Tiny Town has **no characters at all**
 TD 100, children = the adult of their sex at 75 % (spike legend: readable as children at 2×, small but readable at
 1.52×). The weak spot is women: one young body for half the town, so variety rests on tint. A palette-swap shader
 on clothes/hair (design §A4) is worth doing in G2 rather than a whole-sprite `Modulate`, which also tints the skin.
+*Built in G2 (D92):* the palette shader recolours hair and clothes per villager; the missing bowl is Tiny Farm's
+loaf (TF 125); kneeling is a lower draw offset and riots a jitter, both procedural. The remaining people gaps
+(emotes, the "!" mark) belong to G3.
 
 **Can a temple be built from Tiny Town pieces?** Yes – a 3 × 3 stone chapel (gable roof 48/63/50, walls 76/90/79,
 a tower stub 125) with Tiny Dungeon gravestones (65) beside it reads as a chapel in every shot.

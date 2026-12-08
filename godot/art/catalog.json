@@ -152,6 +152,14 @@
         { "sheet": "farm", "tile": 11, "x": 0, "y": 6 }, { "sheet": "farm", "tile": 96, "x": 16, "y": 6 }, { "sheet": "farm", "tile": 47, "x": 32, "y": 6 }
       ]
     },
+    "villager.man.0": { "sheet": "dungeon", "tile": 85 },
+    "villager.man.1": { "sheet": "dungeon", "tile": 98 },
+    "villager.woman.0": { "sheet": "dungeon", "tile": 99 },
+    "villager.elder_man.0": { "sheet": "dungeon", "tile": 86 },
+    "villager.elder_woman.0": { "sheet": "dungeon", "tile": 100 },
+    "villager.prop.gather": { "sheet": "town", "tile": 116 },
+    "villager.prop.build": { "sheet": "dungeon", "tile": 117 },
+    "villager.prop.eat": { "sheet": "farm", "tile": 125 },
     "stockpile.6": {
       "size": [48, 22],
       "pieces": [
@@ -164,6 +172,16 @@
     "house.roof": [ "ff8c73", "f2b880", "ccd9ff", "c7f2b8", "ffdb8c" ],
     "house.crowded": [ "ff9a8c" ],
     "house.burning": [ "ff9966" ],
-    "house.burned": [ "7a6c66" ]
+    "house.burned": [ "7a6c66" ],
+    "villager.hair": [ "bd6c4a", "3f2a24", "e8c26a", "c4502e", "7a4a2e", "9a7a52", "2c2c3a", "d89a4a" ],
+    "villager.clothes": [ "c0cbdc", "4f7fbf", "5a9a4a", "b84a4a", "d8a83a", "3a9a9a", "9b4ca3", "8a6a4a" ],
+    "villager.selected": [ "ffe066" ],
+    "villager.hover": [ "fff6d8" ],
+    "villager.lawbreak": [ "ff3b30" ]
+  },
+  "people": {
+    "_comment": "Presentation only (D90/D92): at most crowdCap people drawn per tile (the rest are one '+N' badge per cluster of capped tiles); children are drawn at childScale of their sex's adult body.",
+    "crowdCap": 6,
+    "childScale": 0.75
   }
 }

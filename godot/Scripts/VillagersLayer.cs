@@ -5,9 +5,13 @@ using Spg.Core.Model;
 namespace StopPlayingGod;
 
 /// <summary>
-/// Draws every villager in one pass (one canvas item, no per-villager nodes): little people who walk at a
-/// readable pace toward the tile Core gave them, face where they walk, carry what they are doing, flash red with
-/// a "!" when they break a law, and disappear indoors to sleep. Also answers "who is under the mouse?".
+/// The town's people as Tiny Dungeon sprites (D92): bodies by stage and sex, hair and clothes recoloured per villager by
+/// a palette-swap shader, facing their walk, a 2-frame bob while moving, a prop for what they do (pitchfork, hammer,
+/// loaf), kneeling at worship, jitter in a riot, a 1 px outline when selected / hovered and a red outline flash when they
+/// break a law. People asleep at home are inside (not drawn). Drawn in batches by <see cref="VillagerRow"/>s (one per
+/// tile row) inside the y-sorted world node, so houses and trees hide the people behind them; the crowd cap
+/// (<see cref="Crowds"/>) keeps at most N per tile. This node itself draws only what goes on top: the "!" of a broken
+/// law and the selection arrow. Also answers "who is under the mouse?". Presentation only – Core decides where people go.
 /// </summary>
 public sealed partial class VillagersLayer : Node2D
 {
@@ -19,19 +23,33 @@ public sealed partial class VillagersLayer : Node2D
 
     private const float LawFlashSeconds = 2.5f;
 
+    /// <summary>Rows above the valley and below it that people can stand on (in front of the bottom buildings).</summary>
+    private const int RowMargin = 2;
+
+    private static readonly Vector2[] OutlineOffsets = [new(-1, 0), new(1, 0), new(0, -1), new(0, 1)];
+
     private readonly Dictionary<int, Walker> _walkers = new();
     private readonly List<Walker> _drawOrder = new();
+    private readonly List<Walker> _byId = new();
     private readonly HashSet<int> _alive = new();
     private readonly HashSet<int> _praying = new();
+    private readonly HashSet<TilePos> _covered = new();
     private readonly List<int> _gone = new();
+    private readonly List<VillagerRow> _rows = new();
     private readonly Comparison<Walker> _byY = (a, b) => a.Position.Y.CompareTo(b.Position.Y);
+    private readonly Func<Walker, bool> _visible;
     private TileMapping _map = new(32);
+    private VillagerArt? _art;
+    private Crowds _crowds = new(6);
+    private int _rowMin;
     private int? _selectedId;
     private double _time;
 
+    public VillagersLayer() => _visible = IsVisible;
+
     public int? SelectedId => _selectedId;
 
-    /// <summary>Villager under the mouse (set by <see cref="Main"/>), drawn highlighted.</summary>
+    /// <summary>Villager under the mouse (set by <see cref="Main"/>), drawn with a faint outline.</summary>
     public int? HoveredId { get; set; }
 
     /// <summary>Current game speed multiplier (0 = paused); walking and animation follow it.</summary>
@@ -40,19 +58,47 @@ public sealed partial class VillagersLayer : Node2D
     /// <summary>In-game hours per real second at 1x (to convert "arrive within N hours" into seconds).</summary>
     public float HoursPerSecondAt1x { get; set; } = 2;
 
+    public Crowds Crowds => _crowds;
+
+    public VillagerArt? Sprites => _art;
+
+    /// <summary>The row canvas items (the SmokeTest checks they sit in the y-sorted node and carry the shader).</summary>
+    public IReadOnlyList<VillagerRow> Rows => _rows;
+
     /// <summary>
     /// True while this villager has an open prayer. They are drawn even when indoors, and <see cref="PrayerLights"/>
     /// puts a light over them.
     /// </summary>
     public bool IsPraying(int id) => _praying.Contains(id);
 
-    public void Reset(TileMapping map)
+    /// <summary>A new world: drops every walker; rows go into <paramref name="sorted"/> (made once, then reused).</summary>
+    public void Reset(TileMapping map, VillagerArt art, Node2D sorted, int valleyHeight)
     {
         _map = map;
+        _art = art;
+        _crowds = new Crowds(art.CrowdCap);
         _walkers.Clear();
         _drawOrder.Clear();
+        _byId.Clear();
         _selectedId = null;
         HoveredId = null;
+        _rowMin = -RowMargin;
+        var needed = valleyHeight + (2 * RowMargin) + 1;
+        while (_rows.Count < needed)
+        {
+            var row = new VillagerRow { Name = $"People{_rows.Count}" };
+            row.Attach(this, art.Material);
+            sorted.AddChild(row);
+            _rows.Add(row);
+        }
+
+        for (var i = 0; i < _rows.Count; i++)
+        {
+            _rows[i].Position = new Vector2(0, ((_rowMin + i) * map.TileSize) + 0.5f);
+            _rows[i].Clear();
+            _rows[i].QueueRedraw();
+        }
+
         QueueRedraw();
     }
 
@@ -67,14 +113,36 @@ public sealed partial class VillagersLayer : Node2D
             }
         }
 
+        // Tiles a building sprite covers: people there stand on the tile in front of it, so they are not drawn behind it.
+        _covered.Clear();
+        foreach (var house in sim.State.Houses)
+        {
+            _covered.Add(house.Tile);
+        }
+
+        if (sim.State.Construction is { } site)
+        {
+            _covered.Add(site.Tile);
+        }
+
+        _covered.Add(sim.Layout.Temple);
+        _covered.Add(sim.Layout.Stockpile);
+
         _alive.Clear();
+        _byId.Clear();
         foreach (var v in sim.State.Villagers)
         {
             _alive.Add(v.Id);
-            var target = _map.Centre(v.Tile) + _map.Jitter(v.Id) + new Vector2(0, _map.TileSize * 0.3f);
+            var spot = _covered.Contains(v.Tile) ? new TilePos(v.Tile.X, v.Tile.Y + 1) : v.Tile;
+            var jitter = _map.Jitter(v.Id);
+            var target = _map.Centre(spot) + new Vector2(jitter.X, (jitter.Y * 0.8f) + (_map.TileSize * 0.15f));
             if (!_walkers.TryGetValue(v.Id, out var w))
             {
-                w = new Walker { Id = v.Id, Position = target, Target = target, Sex = v.Sex };
+                w = new Walker
+                {
+                    Id = v.Id, Position = target, Target = target, Sex = v.Sex,
+                    Hair = VillagerArt.HairFor(v.Id), Clothes = VillagerArt.ClothesFor(v.Id),
+                };
                 _walkers[v.Id] = w;
                 _drawOrder.Add(w);
             }
@@ -82,34 +150,37 @@ public sealed partial class VillagersLayer : Node2D
             w.Target = target;
             w.Activity = v.Activity;
             w.Stage = v.Stage;
+            _byId.Add(w);
         }
 
-        if (_walkers.Count == _alive.Count)
+        if (_walkers.Count != _alive.Count)
         {
-            return;
-        }
-
-        _gone.Clear();
-        foreach (var id in _walkers.Keys)
-        {
-            if (!_alive.Contains(id))
+            _gone.Clear();
+            foreach (var id in _walkers.Keys)
             {
-                _gone.Add(id);
+                if (!_alive.Contains(id))
+                {
+                    _gone.Add(id);
+                }
+            }
+
+            foreach (var id in _gone)
+            {
+                _drawOrder.Remove(_walkers[id]);
+                _walkers.Remove(id);
+                if (_selectedId == id)
+                {
+                    _selectedId = null;
+                }
             }
         }
 
-        foreach (var id in _gone)
-        {
-            _drawOrder.Remove(_walkers[id]);
-            _walkers.Remove(id);
-            if (_selectedId == id)
-            {
-                _selectedId = null;
-            }
-        }
     }
 
     public Vector2? PositionOf(int id) => _walkers.TryGetValue(id, out var w) ? w.Position : null;
+
+    /// <summary>The walker for <paramref name="id"/> (the SmokeTest reads spots and the hidden flag).</summary>
+    public Walker? WalkerOf(int? id) => id is { } i && _walkers.TryGetValue(i, out var w) ? w : null;
 
     public void FlashLawBroken(int id)
     {
@@ -119,20 +190,45 @@ public sealed partial class VillagersLayer : Node2D
         }
     }
 
-    /// <summary>The visible villager nearest to <paramref name="localPoint"/> within <paramref name="radius"/>.</summary>
+    /// <summary>
+    /// Ends every law-break flash. Flashes last real seconds, so after a fast-forward (the screenshot tool's) the breaks of
+    /// many skipped hours would all still flash at once.
+    /// </summary>
+    public void ClearLawFlashes()
+    {
+        foreach (var w in _drawOrder)
+        {
+            w.LawFlash = 0;
+        }
+    }
+
+    /// <summary>People within <paramref name="radius"/> of <paramref name="centre"/> jostle for a while (a riot).</summary>
+    public void Riot(Vector2 centre, float radius, float seconds)
+    {
+        var r2 = radius * radius;
+        foreach (var w in _drawOrder)
+        {
+            if (w.Position.DistanceSquaredTo(centre) <= r2)
+            {
+                w.Riot = seconds;
+            }
+        }
+    }
+
+    /// <summary>The drawn villager nearest to <paramref name="localPoint"/> within <paramref name="radius"/>.</summary>
     public int? HitTest(Vector2 localPoint, float radius)
     {
         int? best = null;
         var bestDistance = radius * radius;
         foreach (var w in _drawOrder)
         {
-            if (w.Indoors)
+            if (!IsDrawn(w))
             {
                 continue;
             }
 
             // Aim at the body, not the feet.
-            var d = (w.Position + new Vector2(0, -_map.TileSize * 0.3f)).DistanceSquaredTo(localPoint);
+            var d = BodyCentre(w).DistanceSquaredTo(localPoint);
             if (d < bestDistance)
             {
                 bestDistance = d;
@@ -143,14 +239,59 @@ public sealed partial class VillagersLayer : Node2D
         return best;
     }
 
-    /// <summary>Selects the villager under <paramref name="localPoint"/> (or clears the selection).</summary>
+    /// <summary>
+    /// A click: on a capped tile it cycles through everyone standing there (drawn or not); elsewhere it selects the
+    /// drawn villager nearest the point (or clears the selection).
+    /// </summary>
     public int? SelectAt(Vector2 localPoint, float radius)
     {
+        if (CappedTileAt(localPoint) is { } tile)
+        {
+            _selectedId = _crowds.Next(tile, _selectedId, _visible);
+            return _selectedId;
+        }
+
         _selectedId = HitTest(localPoint, radius);
         return _selectedId;
     }
 
+    /// <summary>The capped tile a click at <paramref name="localPoint"/> means: the tile itself or the one below (bodies stand above their feet).</summary>
+    public Vector2I? CappedTileAt(Vector2 localPoint)
+    {
+        var at = _map.TileAt(localPoint);
+        var below = _map.TileAt(localPoint + new Vector2(0, _map.TileSize * 0.6f));
+        foreach (var t in (ReadOnlySpan<TilePos>)[at, below])
+        {
+            var tile = new Vector2I(t.X, t.Y);
+            if (_crowds.IsCapped(tile))
+            {
+                return tile;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>"k of n" for the selected villager when they stand in a capped crowd (the inspector's line).</summary>
+    public (int K, int N)? SelectedInCrowd() =>
+        WalkerOf(_selectedId) is { } w ? _crowds.PositionOf(w, _visible) : null;
+
+    /// <summary>Everyone the cycle visits on <paramref name="tile"/>, in id order (for the SmokeTest).</summary>
+    public IReadOnlyList<Walker> PeopleOn(Vector2I tile) => _crowds.Here(tile, _visible);
+
     public void Select(int? id) => _selectedId = id;
+
+    /// <summary>Where a click on this villager's body lands (world pixels), or null if they are not drawn.</summary>
+    public Vector2? BodyOf(int id) => _walkers.TryGetValue(id, out var w) && IsDrawn(w) ? BodyCentre(w) : null;
+
+    /// <summary>Drawn height in world pixels (children are smaller).</summary>
+    public float DrawnHeight(int id) => _walkers.TryGetValue(id, out var w) ? Height(w) : 0;
+
+    /// <summary>The outline the villager gets this frame (selected, hovered, law-break flash), or null.</summary>
+    public VillagerArt.Mode? OutlineOf(int id) => _walkers.TryGetValue(id, out var w) ? OutlineMode(w) : null;
+
+    /// <summary>Is this villager drawn this frame (outdoors and not hidden by the crowd cap)?</summary>
+    public bool IsDrawn(int id) => _walkers.TryGetValue(id, out var w) && IsDrawn(w);
 
     public override void _Process(double delta)
     {
@@ -164,33 +305,84 @@ public sealed partial class VillagersLayer : Node2D
         {
             var toTarget = w.Target - w.Position;
             var distance = toTarget.Length();
-            if (distance > 0.5f && TimeScale > 0)
+            // Still on the way while paused: walking (no prop, not counted by the crowd cap), just frozen mid-step.
+            w.Moving = distance > 0.5f;
+            if (w.Moving && TimeScale > 0)
             {
                 var speed = Mathf.Max(baseSpeed, distance / catchUpSeconds);
                 var step = Mathf.Min(distance, speed * d);
                 w.Position += toTarget / distance * step;
-                w.Moving = true;
                 w.WalkPhase += scaled * 12;
                 if (Mathf.Abs(toTarget.X) > 0.5f)
                 {
                     w.Facing = toTarget.X > 0 ? 1 : -1;
                 }
             }
-            else
-            {
-                w.Moving = false;
-            }
 
             // Sleeping (or courting) at home and arrived: they are inside the house.
             w.Indoors = !w.Moving && w.Activity is Activity.Sleep or Activity.Reproduce;
-            if (w.LawFlash > 0)
+            w.LawFlash = Mathf.Max(0, w.LawFlash - d);
+            w.Riot = Mathf.Max(0, w.Riot - d);
+        }
+
+        // The cap counts people by the tile their feet are on now, walking or not (a paused crowd of walkers is capped too).
+        foreach (var w in _byId)
+        {
+            var t = _map.TileAt(w.Position);
+            w.Spot = new Vector2I(t.X, t.Y);
+        }
+
+        _crowds.Regroup(_byId);
+
+        _crowds.Update(_visible, _selectedId, _map.TileSize);
+        FillRows();
+        QueueRedraw();
+    }
+
+    /// <summary>Draws one villager on <paramref name="canvas"/> (a row whose origin is <paramref name="origin"/>).</summary>
+    public void Paint(CanvasItem canvas, Walker w, Vector2 origin)
+    {
+        var art = _art!;
+        var (body, kind) = art.Body(w.Stage, w.Sex, w.Id);
+        var piece = body.Pieces[0];
+        var scale = _map.ArtScale * (w.Stage == LifeStage.Child ? art.ChildScale : 1);
+        var feet = w.Position - origin;
+        var lift = 0f;
+        if (w.Moving)
+        {
+            lift = (int)(w.WalkPhase / Mathf.Pi) % 2 == 0 ? 0 : 1; // two-frame bob
+        }
+        else if (w.Activity == Activity.Worship)
+        {
+            lift = -3; // kneeling: lower and still
+        }
+
+        if (w.Riot > 0)
+        {
+            feet += new Vector2(Mathf.Sin((float)(_time * 37) + w.Id), Mathf.Cos((float)(_time * 29) + w.Id)) * _map.ArtScale;
+        }
+
+        canvas.DrawSetTransform(feet, 0, new Vector2(w.Facing * scale, scale));
+        var size = body.Size;
+        var rect = new Rect2(-size.X / 2, -size.Y - lift, size.X, size.Y);
+        var outline = OutlineMode(w);
+        if (outline is { } mode)
+        {
+            var code = VillagerArt.Encode(0, 0, 0, mode);
+            foreach (var o in OutlineOffsets)
             {
-                w.LawFlash = Mathf.Max(0, w.LawFlash - d);
+                canvas.DrawTextureRectRegion(piece.Texture, new Rect2(rect.Position + o, rect.Size), piece.Region, code);
             }
         }
 
-        _drawOrder.Sort(_byY);
-        QueueRedraw();
+        canvas.DrawTextureRectRegion(piece.Texture, rect, piece.Region, VillagerArt.Encode(w.Hair, w.Clothes, kind, VillagerArt.Mode.Recolour));
+        if (!w.Moving && art.Prop(w.Activity) is { } prop)
+        {
+            // A half-size prop in the hand on the side they face; the hammer swings.
+            var swing = w.Activity == Activity.Build ? Mathf.Round(Mathf.Sin((float)_time * 9) * 1.5f) : 0;
+            var p = prop.Pieces[0];
+            canvas.DrawTextureRectRegion(p.Texture, new Rect2(3, -10 - lift + swing, 8, 8), p.Region, VillagerArt.Encode(0, 0, 0, VillagerArt.Mode.Plain));
+        }
     }
 
     public override void _Draw()
@@ -198,25 +390,69 @@ public sealed partial class VillagersLayer : Node2D
         var size = _map.TileSize;
         foreach (var w in _drawOrder)
         {
-            var praying = _praying.Contains(w.Id);
-            if (w.Indoors && w.Id != _selectedId && !praying)
+            if (!IsDrawn(w))
             {
                 continue;
             }
 
-            var highlighted = w.Id == _selectedId || w.Id == HoveredId;
-            Art.Person(this, w.Position, size, w.Stage, w.Sex, w.Id, w.Facing, w.WalkPhase, w.Moving, w.Activity,
-                w.LawFlash / LawFlashSeconds, highlighted, _time);
+            var height = Height(w);
             if (w.LawFlash > 0)
             {
-                Art.LawBrokenIcon(this, w.Position, size, Mathf.Clamp(w.LawFlash, 0, 1));
+                Art.LawBrokenIcon(this, w.Position - new Vector2(0, height - (size * 0.72f)), size, Mathf.Clamp(w.LawFlash, 0, 1));
             }
 
             if (w.Id == _selectedId)
             {
-                var tip = w.Position + new Vector2(0, -size * (w.LawFlash > 0 ? 1.05f : 0.72f));
+                var tip = w.Position + new Vector2(0, -height - (size * (w.LawFlash > 0 ? 0.45f : 0.08f)));
                 Art.Triangle(this, tip + new Vector2(-size * 0.09f, -size * 0.12f), tip + new Vector2(size * 0.09f, -size * 0.12f), tip, Palette.Selection);
             }
         }
     }
+
+    private void FillRows()
+    {
+        foreach (var row in _rows)
+        {
+            row.Clear();
+        }
+
+        var size = _map.TileSize;
+        foreach (var w in _drawOrder)
+        {
+            if (!IsDrawn(w))
+            {
+                continue;
+            }
+
+            var index = Math.Clamp((int)Mathf.Floor(w.Position.Y / size) - _rowMin, 0, _rows.Count - 1);
+            _rows[index].Add(w);
+        }
+
+        foreach (var row in _rows)
+        {
+            row.Sort(_byY);
+            row.QueueRedraw();
+        }
+    }
+
+    /// <summary>Would be drawn if the crowd cap allowed it: outdoors, or praying, or selected.</summary>
+    private bool IsVisible(Walker w) => !w.Indoors || w.Id == _selectedId || _praying.Contains(w.Id);
+
+    private bool IsDrawn(Walker w) => IsVisible(w) && !w.Hidden;
+
+    private VillagerArt.Mode? OutlineMode(Walker w)
+    {
+        if (w.LawFlash > 0 && (int)(w.LawFlash * 6) % 2 == 0)
+        {
+            return VillagerArt.Mode.LawBreak;
+        }
+
+        return w.Id == _selectedId ? VillagerArt.Mode.Selected : w.Id == HoveredId ? VillagerArt.Mode.Hover : null;
+    }
+
+    /// <summary>Drawn height in world pixels (children are smaller).</summary>
+    private float Height(Walker w) =>
+        _map.TileSize * (w.Stage == LifeStage.Child ? _art?.ChildScale ?? 1 : 1);
+
+    private Vector2 BodyCentre(Walker w) => w.Position - new Vector2(0, Height(w) * 0.45f);
 }

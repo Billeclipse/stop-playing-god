@@ -8,7 +8,7 @@ namespace StopPlayingGod;
 /// <summary>
 /// The valley in pixel art (D91): the ground as tile layers built once per world (<see cref="TerrainLayer"/>) and the
 /// buildings as catalog sprites (<see cref="BuildingsLayer"/>), both read from Core state and updated after ticks, not
-/// per frame. Also answers "which house is here?" (any of its 2 × 2 tiles) and describes whatever is under the mouse
+/// per frame. Trees and buildings live in Main's y-sorted world node, with the people (D92). Also answers "which house is here?" (any of its 2 × 2 tiles) and describes whatever is under the mouse
 /// for tooltips. Presentation only – no rules.
 /// </summary>
 public sealed partial class TownView : Node2D
@@ -34,14 +34,20 @@ public sealed partial class TownView : Node2D
     public Rect2 Valley => _sim is null ? new Rect2() : new Rect2(Vector2.Zero, new Vector2(_sim.Layout.Width, _sim.Layout.Height) * _map.TileSize);
 
     /// <summary>Builds the valley of a new world.</summary>
-    public void Bind(Simulation sim, TileMapping map, long seed, SpriteCatalog catalog)
+    public void Bind(Simulation sim, TileMapping map, long seed, SpriteCatalog catalog, Node2D sorted)
     {
+        if (_terrain.Decor.GetParent() != sorted)
+        {
+            _terrain.Decor.GetParent()?.RemoveChild(_terrain.Decor);
+            sorted.AddChild(_terrain.Decor);
+        }
+
         _sim = sim;
         _map = map;
         _season = sim.Clock.SeasonIndex(sim.State.Tick);
         _doorsteps.Clear();
         _terrain.Build(sim.Layout, seed, catalog, map, _season);
-        _buildings.Bind(catalog, map);
+        _buildings.Bind(catalog, map, sorted);
         Sync();
     }
 

@@ -1,12 +1,11 @@
 using Godot;
-using Spg.Core.Model;
 
 namespace StopPlayingGod;
 
 /// <summary>
 /// A small key to the pictures on the map (people by age, houses, crowded houses, temple, stockpile, plaza,
 /// building site, fields, law breakers). World items come from the same <see cref="SpriteCatalog"/> as the map,
-/// people and the law-breaker mark from <see cref="Art"/> (until G2). Sized to its content; the header
+/// people included (D92); the law-breaker mark is still <see cref="Art"/>'s until the emotes (G3). Sized to its content; the header
 /// ("Legend ▾ / ▸") or the L key collapses and expands it.
 /// </summary>
 public sealed partial class Legend : Control
@@ -20,8 +19,8 @@ public sealed partial class Legend : Control
 
     private static readonly string[] Labels =
     [
-        "Child · adult · elder", "House (lit = someone home)", "Crowded house (badge = residents)", "Temple",
-        "Stockpile (crates = food)", "Plaza", "Building site", "Free plot (room for a house)", "Fields (crops follow the season)", "Broke a law",
+        "Child · adult · elder", "House (lit = someone home)", "House count (white ok, amber/red over)", "Temple",
+        "Stockpile (crates = food)", "Plaza", "Building site", "Free plot (room for a house)", "Fields (crops follow the season)", "Broke a law", "+N more here (click again: next)",
     ];
 
     /// <summary>Largest icon, in pixels: catalog sprites are scaled down to fit this square.</summary>
@@ -119,18 +118,17 @@ public sealed partial class Legend : Control
 
     private void DrawIcon(int i, Vector2 at)
     {
-        const float s = 20;
         switch (i)
         {
             case 0:
-                Art.Person(this, at + new Vector2(-9, 3), s, LifeStage.Child, Sex.Female, 3, 1, 0, false, Activity.Idle, 0, false, 0);
-                Art.Person(this, at + new Vector2(0, 3), s, LifeStage.Adult, Sex.Male, 4, 1, 0, false, Activity.Idle, 0, false, 0);
-                Art.Person(this, at + new Vector2(9, 3), s, LifeStage.Elder, Sex.Female, 5, -1, 0, false, Activity.Idle, 0, false, 0);
+                Person(SpriteKeys.Woman + ".0", at + new Vector2(-11, 8), _catalog.People.ChildScale);
+                Person(SpriteKeys.Man + ".0", at + new Vector2(0, 8), 1);
+                Person(SpriteKeys.ElderWoman + ".0", at + new Vector2(11, 8), 1);
                 break;
             case 1: House(at, Colors.White, lit: true); break;
             case 2:
                 House(at, _catalog.Tint(SpriteKeys.CrowdedTint), lit: false);
-                DrawCircle(at + new Vector2(8, -10), 4, Palette.Warning);
+                MiniBadge(at + new Vector2(7, -9), "7", MapBadges.HouseColour(7, 5));
                 break;
             case 3: Sprite(SpriteKeys.Temple, at, Colors.White, IconBox * 1.6f); break;
             case 4: Sprite(SpriteKeys.Stockpile + ".4", at, Colors.White, IconBox * 1.6f); break;
@@ -145,7 +143,27 @@ public sealed partial class Legend : Control
                 Sprite(SpriteKeys.CropBySeason[1] + ".0", at, Colors.White, 16);
                 break;
             case 9: Art.LawBrokenIcon(this, at + new Vector2(0, 16), 22, 1); break;
+            case 10: MiniBadge(at, "+N", Colors.White); break;
         }
+    }
+
+    /// <summary>A villager body from the catalog, feet at <paramref name="feet"/>, in its sheet colours.</summary>
+    private void Person(string key, Vector2 feet, float scale)
+    {
+        var sprite = _catalog.Get(key);
+        var s = scale * 18 / sprite.Size.Y;
+        sprite.Draw(this, feet - new Vector2(sprite.Size.X * s / 2, sprite.Size.Y * s), s, Colors.White);
+    }
+
+    /// <summary>The map's badge style in small: dark pill, coloured number.</summary>
+    private void MiniBadge(Vector2 centre, string text, Color colour)
+    {
+        var font = ThemeDB.FallbackFont;
+        var size = font.GetStringSize(text, HorizontalAlignment.Left, -1, 10);
+        var rect = new Rect2((centre - (size / 2) - new Vector2(2, 0)).Round(), (size + new Vector2(4, 0)).Round());
+        DrawRect(rect.Grow(1), new Color(0, 0, 0, 0.9f));
+        DrawRect(rect, new Color(0.08f, 0.08f, 0.1f));
+        DrawString(font, new Vector2(rect.Position.X + 2, rect.Position.Y + font.GetAscent(10)), text, HorizontalAlignment.Left, -1, 10, colour);
     }
 
     /// <summary>A house as on the map: tinted roof, walls (reddened when <paramref name="walls"/> says so), lit windows.</summary>

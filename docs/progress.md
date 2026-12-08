@@ -13,7 +13,8 @@
 | v0.2 Phase 1b – the loop | not started (after the 1a playtest) |
 | v0.3 G0 – art spike | ✅ done (D90: Tiny family) |
 | v0.3 G1 – the world in pixel art | ✅ done (D91) |
-| v0.3 G2–G4 – villagers, effects, UI | not started |
+| v0.3 G2 – the people in pixel art | ✅ done (D92) |
+| v0.3 G3–G4 – effects, UI | not started |
 
 ## M1 – Scaffold
 - Solution + projects: `Spg.Core` (net8.0), `Spg.Core.Tests` (xUnit), `Spg.SimRunner` (console), Godot project
@@ -1073,6 +1074,29 @@ PRESSURE OFF TARGET   (at 12 s a card: Normal 10 %, busiest minute 21 %, Fast 80
   --seed 1 --seeds 20 --years 70` byte-identical to `claude/v0.3-g0`. Tests: 417 (unchanged); SmokeTest passes in
   51 frames; LongRun three runs, no leaks.
 - **Next:** G2 – villagers (sprites, crowd cap and badges), not started.
+
+## v0.3 G2 – the people in pixel art (2026-12-08)
+- **What (D92):** villagers are Tiny Dungeon townsfolk from new catalog keys (`villager.man/woman/elder_man/
+  elder_woman`, three props) chosen from Core's sex and life stage; children are their sex's adult at 75 %. One
+  palette-swap shader recolours hair and clothes (never skin) from the villager id; the choice travels in the draw's
+  modulate colour. They face where they walk, bob while moving, carry a hoe, hammer or loaf for gathering, building
+  and eating, kneel (drawn lower) to worship and jitter in a riot. The selected villager has a yellow 1 px outline;
+  the law-break flash is a red outline. People are y-sorted with houses and trees, in batched rows (no node per
+  villager); people on a covered tile stand on its doorstep.
+- **Crowds:** at most 6 drawn per tile (`people.crowdCap` in `catalog.json`); neighbouring capped tiles merge into one
+  "+N" badge; clicking a capped tile cycles through everyone on it and the inspector shows "3 of 21 here". House
+  counts and "+N" share one badge style at 14 px × the window scale (white, amber over capacity, red at 1.5×).
+- **Frame time:** `Tests/Perf.tscn` (rendered, vsync off, seed 42 at 400+ people, 60 s per speed) – at 1×
+  with 437 people the p99 is 8.9 ms at 1280×720 and 9.8 ms at 1920×1080 (G1's procedural people: 60 / 61 ms, average
+  ≈ 49 ms); at 4× 12.6 / 13.2 ms (G1 54 ms), though at 4× the town falls apart within the window (474 → 0).
+- **Export:** the Windows preset builds and runs (catalog and shader load, a world starts); builds not committed.
+- **Screenshots:** [docs/screenshots/v0.3-g2/](screenshots/v0.3-g2/) – 50 and 400+ people by day at 1280×720, 400+
+  at 1920×1080 (2×), a 3× close-up (selected villager, children, elders, a red law-break outline, props) and the
+  plaza at 3× with its merged "+N". The README shots are retaken.
+- **No game change:** Core and its JSON untouched; `--report verdict --seed 1 --seeds 20` and `--report spiral
+  --seed 1 --seeds 20 --years 70` byte-identical to `claude/v0.3-g1`. Tests: 417 (unchanged); SmokeTest passes in
+  55 frames; LongRun three runs, no leaks.
+- **Next:** G3 – effects and emotes, not started.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

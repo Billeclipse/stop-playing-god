@@ -5,25 +5,28 @@ using Spg.Core.Model;
 namespace StopPlayingGod;
 
 /// <summary>
-/// Houses, building sites, ruins, the temple and the stockpile as catalog sprites, sorted by their base so nearer things
-/// overlap farther ones. Rebuilt from Core state after ticks and redrawn only when what it shows changed (a house built,
-/// crowding, lights at dusk, a site's stage, the food level) – never per frame. Houses are 2 × 2 tiles with the plot as
-/// the door tile (<see cref="TileMapping.HouseFootprint"/>); crowded houses redden and carry the resident count. Burned
-/// plots come from <c>HouseBurned</c> events: Core keeps no ruins in its state, so after a save/load they are gone.
+/// Houses, building sites, ruins, the temple and the stockpile as catalog sprites, one <see cref="BuildingRow"/> per base
+/// line inside the y-sorted world node so they sort with people and trees (D92). Rebuilt from Core state after ticks
+/// and redrawn only when what it shows changed (a house built, crowding, lights at dusk, a site's stage, the food level)
+/// – never per frame. Houses are 2 × 2 tiles with the plot as the door tile (<see cref="TileMapping.HouseFootprint"/>);
+/// crowded houses redden; the resident counts are <see cref="MapBadges"/>' (crisp text). Burned plots come from
+/// <c>HouseBurned</c> events: Core keeps no ruins in its state, so after a save/load they are gone. This node itself
+/// draws only what lies flat on the ground (free-plot outlines).
 /// </summary>
 public sealed partial class BuildingsLayer : Node2D
 {
     /// <summary>In-game hours a house shows as burning before it is a ruin (the fire effect is FxLayer's).</summary>
     public const int BurningHours = 8;
 
-    private readonly List<Placed> _placed = new();
-    private readonly List<(Vector2 At, int Residents)> _badges = new();
+    private readonly List<PlacedSprite> _placed = new();
+    private readonly List<HouseBadge> _badges = new();
+    private readonly Dictionary<float, BuildingRow> _rows = new();
     private readonly List<Rect2> _freePlots = new();
     private readonly HashSet<TilePos> _usedPlots = new();
     private readonly Dictionary<int, int> _occupancy = new();
     private readonly Dictionary<TilePos, long> _ruins = new();
     private readonly List<TilePos> _rebuilt = new();
-    private readonly Comparison<Placed> _byBase = (a, b) => a.BaseY != b.BaseY ? a.BaseY.CompareTo(b.BaseY) : a.Order.CompareTo(b.Order);
+    private readonly Comparison<PlacedSprite> _byBase = (a, b) => a.BaseY != b.BaseY ? a.BaseY.CompareTo(b.BaseY) : a.Order.CompareTo(b.Order);
     private TileMapping _map = new(32);
     private SpriteCatalog _catalog = null!;
     private SpriteSet _roof = null!;
@@ -34,9 +37,7 @@ public sealed partial class BuildingsLayer : Node2D
     private IReadOnlyList<SpriteSet> _sites = [];
     private IReadOnlyList<SpriteSet> _stockpile = [];
     private long _shown = long.MinValue;
-
-    /// <summary>One sprite placed in the world (top-left in world pixels), drawn by <see cref="BaseY"/>, then in the order placed.</summary>
-    private readonly record struct Placed(float BaseY, int Order, SpriteSet Sprite, Vector2 TopLeft, Color Modulate);
+    private Node2D? _sorted;
 
     /// <summary>How many sprites the last rebuild placed (houses count twice: roof and walls).</summary>
     public int SpriteCount => _placed.Count;
@@ -44,8 +45,16 @@ public sealed partial class BuildingsLayer : Node2D
     /// <summary>The stockpile level shown (0 … highest stockpile variant).</summary>
     public int StockpileLevel { get; private set; }
 
-    public void Bind(SpriteCatalog catalog, TileMapping map)
+    /// <summary>Every occupied house's resident count and capacity, where its badge goes (world pixels).</summary>
+    public IReadOnlyList<HouseBadge> HouseBadges => _badges;
+
+    /// <summary>The row nodes (one per base line) – the SmokeTest checks they sit in the y-sorted node.</summary>
+    public IEnumerable<BuildingRow> Rows => _rows.Values;
+
+    /// <summary>Binds a new world; building rows go into <paramref name="sorted"/> (the y-sorted world node).</summary>
+    public void Bind(SpriteCatalog catalog, TileMapping map, Node2D sorted)
     {
+        _sorted = sorted;
         _catalog = catalog;
         _map = map;
         _roof = catalog.Get(SpriteKeys.HouseRoof);
@@ -91,9 +100,9 @@ public sealed partial class BuildingsLayer : Node2D
             var lit = evening && residents > 0;
             AddHouse(house.Tile, _catalog.Tint(SpriteKeys.RoofTint, (int)((uint)house.Id * 2654435761u % 1024u)),
                 Colors.White.Lerp(_catalog.Tint(SpriteKeys.CrowdedTint), crowding), lit);
-            if (residents > house.Capacity)
+            if (residents > 0)
             {
-                _badges.Add((_map.HouseTopLeft(house.Tile) + (new Vector2(_roof.Size.X - 4, 4) * _map.ArtScale), residents));
+                _badges.Add(new HouseBadge(_map.HouseTopLeft(house.Tile) + (new Vector2(_roof.Size.X - 3, 3) * _map.ArtScale), residents, house.Capacity));
             }
 
             _usedPlots.Add(house.Tile);
@@ -123,7 +132,35 @@ public sealed partial class BuildingsLayer : Node2D
         {
             _shown = hash;
             _placed.Sort(_byBase);
+            FillRows();
             QueueRedraw();
+        }
+    }
+
+    private void FillRows()
+    {
+        foreach (var row in _rows.Values)
+        {
+            row.Begin(_map.ArtScale);
+        }
+
+        foreach (var p in _placed)
+        {
+            if (!_rows.TryGetValue(p.BaseY, out var row))
+            {
+                // A new base line (a few per world: plot rows, the temple, the stockpile) – then reused.
+                row = new BuildingRow { Name = $"Buildings{_rows.Count}", Position = new Vector2(0, p.BaseY) };
+                _rows[p.BaseY] = row;
+                (_sorted ?? this).AddChild(row);
+                row.Begin(_map.ArtScale);
+            }
+
+            row.Add(p);
+        }
+
+        foreach (var row in _rows.Values)
+        {
+            row.QueueRedraw();
         }
     }
 
@@ -134,17 +171,6 @@ public sealed partial class BuildingsLayer : Node2D
             DrawRect(plot, Palette.FreePlot, filled: false, width: 1);
         }
 
-        foreach (var p in _placed)
-        {
-            p.Sprite.Draw(this, p.TopLeft, _map.ArtScale, p.Modulate);
-        }
-
-        var t = _map.TileSize;
-        foreach (var (at, residents) in _badges)
-        {
-            DrawCircle(at, t * 0.16f, Palette.Warning);
-            DrawString(ThemeDB.FallbackFont, at + new Vector2(-t * 0.1f, t * 0.08f), residents.ToString(), HorizontalAlignment.Left, -1, (int)(t * 0.28f), Colors.White);
-        }
     }
 
     private void AddHouse(TilePos plot, Color roof, Color walls, bool lit)
@@ -152,11 +178,11 @@ public sealed partial class BuildingsLayer : Node2D
         var topLeft = _map.HouseTopLeft(plot);
         var wallsAt = topLeft + (new Vector2(0, _roof.Size.Y) * _map.ArtScale);
         var baseY = (plot.Y + 1) * _map.TileSize;
-        _placed.Add(new Placed(baseY, _placed.Count, _roof, topLeft, roof));
-        _placed.Add(new Placed(baseY, _placed.Count, _walls, wallsAt, walls));
+        _placed.Add(new PlacedSprite(baseY, _placed.Count, _roof, topLeft, roof));
+        _placed.Add(new PlacedSprite(baseY, _placed.Count, _walls, wallsAt, walls));
         if (lit)
         {
-            _placed.Add(new Placed(baseY, _placed.Count, _window, wallsAt, Colors.White));
+            _placed.Add(new PlacedSprite(baseY, _placed.Count, _window, wallsAt, Colors.White));
         }
     }
 
@@ -229,7 +255,7 @@ public sealed partial class BuildingsLayer : Node2D
     }
 
     private void Place(SpriteSet sprite, Vector2 topLeft, Color modulate) =>
-        _placed.Add(new Placed(topLeft.Y + (sprite.Size.Y * _map.ArtScale), _placed.Count, sprite, topLeft, modulate));
+        _placed.Add(new PlacedSprite(topLeft.Y + (sprite.Size.Y * _map.ArtScale), _placed.Count, sprite, topLeft, modulate));
 
     private void PlaceBottomCentred(SpriteSet sprite, Vector2 bottomCentre, Color modulate) =>
         Place(sprite, bottomCentre - (new Vector2(sprite.Size.X / 2, sprite.Size.Y) * _map.ArtScale), modulate);

@@ -27,12 +27,24 @@ public static class SpriteKeys
     public const string HouseBurned = "house.burned";
     public const string Temple = "temple";
     public const string Stockpile = "stockpile";
+    public const string Man = "villager.man";
+    public const string Woman = "villager.woman";
+    public const string ElderMan = "villager.elder_man";
+    public const string ElderWoman = "villager.elder_woman";
+    public const string PropGather = "villager.prop.gather";
+    public const string PropBuild = "villager.prop.build";
+    public const string PropEat = "villager.prop.eat";
 
     /// <summary>Tint keys (colours multiplied onto sprites).</summary>
     public const string RoofTint = "house.roof";
     public const string CrowdedTint = "house.crowded";
     public const string BurningTint = "house.burning";
     public const string BurnedTint = "house.burned";
+    public const string HairTint = "villager.hair";
+    public const string ClothesTint = "villager.clothes";
+    public const string SelectedTint = "villager.selected";
+    public const string HoverTint = "villager.hover";
+    public const string LawBreakTint = "villager.lawbreak";
 
     /// <summary>Crop families by Core's season index (0 spring … 3 winter): sprout, growing, ripe, withered.</summary>
     public static readonly IReadOnlyList<string> CropBySeason = ["crop.spring", "crop.summer", "crop.autumn", "crop.winter"];
@@ -50,16 +62,19 @@ public static class SpriteKeys
 
     /// <summary>Plain keys that must exist.</summary>
     public static IEnumerable<string> Singles =>
-        Plaza.Concat(Forest).Concat(HouseSite).Concat([Well, Bush, Mushroom, Sprout, HouseRoof, HouseWalls, HouseWindowLit, HouseBurned, Temple]);
+        Plaza.Concat(Forest).Concat(HouseSite).Concat([Well, Bush, Mushroom, Sprout, HouseRoof, HouseWalls, HouseWindowLit, HouseBurned, Temple, PropGather, PropBuild, PropEat]);
 
     /// <summary>Families that must have at least a ".0" entry.</summary>
     public static IEnumerable<string> Families =>
-        CropBySeason.Concat([Grass, Flowers, Path, Water, TreeRound, TreeTall, TreePine, Rock, SoilTop, SoilMid, SoilBottom, Stockpile]);
+        CropBySeason.Concat([Grass, Flowers, Path, Water, TreeRound, TreeTall, TreePine, Rock, SoilTop, SoilMid, SoilBottom, Stockpile, Man, Woman, ElderMan, ElderWoman]);
 
     /// <summary>Families drawn as <c>TileMapLayer</c> cells: every entry must be exactly one tile.</summary>
     public static IEnumerable<string> TileFamilies =>
         CropBySeason.Concat([Grass, Flowers, Path, Water, TreeRound, TreeTall, TreePine, Rock, SoilTop, SoilMid, SoilBottom]);
 
     /// <summary>Tints that must exist.</summary>
-    public static IEnumerable<string> Tints => [RoofTint, CrowdedTint, BurningTint, BurnedTint];
+    public static IEnumerable<string> Tints => [RoofTint, CrowdedTint, BurningTint, BurnedTint, HairTint, ClothesTint, SelectedTint, HoverTint, LawBreakTint];
+
+    /// <summary>Villager bodies: one tile each (the palette shader finds hair and clothes by the row inside the tile).</summary>
+    public static IEnumerable<string> Bodies => [Man, Woman, ElderMan, ElderWoman];
 }

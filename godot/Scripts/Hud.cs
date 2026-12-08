@@ -82,6 +82,9 @@ public sealed partial class Hud : CanvasLayer
     /// <summary>True when no power or law button can be pressed (paused or lost); THE RESET is not one of them.</summary>
     public bool PowersHeld => _bless.Disabled && _inspire.Disabled && _smite.Disabled && _lawButtons.Values.All(b => b.Disabled);
 
+    /// <summary>"k of n" when the selected villager stands in a capped crowd (Main sets it before <see cref="Refresh"/>).</summary>
+    public (int K, int N)? CrowdPosition { get; set; }
+
     /// <summary>What the inspector shows right now (the smoke test reads it).</summary>
     public string InspectorText => _inspector.Text;
 
@@ -202,7 +205,9 @@ public sealed partial class Hud : CanvasLayer
             _reset.Text = "THE RESET";
         }
 
-        SetText(_inspector, selected is null ? "Click a villager to inspect them." : Describe(sim, selected));
+        SetText(_inspector, selected is null ? "Click a villager to inspect them."
+            : CrowdPosition is { } here ? $"{here.K} of {here.N} here (click again for the next)\n{Describe(sim, selected)}"
+            : Describe(sim, selected));
 
         if (_legend.Expanded != _legendExpandedLast)
         {
