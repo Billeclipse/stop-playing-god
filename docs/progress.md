@@ -1098,6 +1098,32 @@ PRESSURE OFF TARGET   (at 12 s a card: Normal 10 %, busiest minute 21 %, Fast 80
   55 frames; LongRun three runs, no leaks.
 - **Next:** G3 – effects and emotes, not started.
 
+## v0.3 G3 – effects and emotes (2026-12-10)
+- **What (D93):** effects are pixel art from the catalog – Emotes Pack balloons and 16 generated 16 px tiles in the
+  Tiny palette (no fire, bolt, sparkle, beam or torch exists in the family): Smite is a flickering bolt, a white
+  flash and dust; Bless sparkles fall over the area; Inspire is a beam of light with rising motes; burning houses
+  have flames, a glow and smoke, then a puff and smouldering smoke; rioters carry torches; a lost town turns grey
+  and dark (a screen shader) with its empty houses as ruins; the prayer light is a stepped pixel glow under a "?"
+  balloon; the selected villager has a pixel arrow.
+- **Game time:** every effect runs on a presentation clock of game hours – faster at 4×, frozen while paused; a
+  fire burns exactly as long as the house shows burning, and nothing of it is left once the plot is rebuilt.
+- **Emotes:** only from what Core publishes or holds – "!" for a broken law, sad for a death in the household or
+  next to it, anger for rioters, food for hunger, hearts for a new couple, music on the plaza, zZz over houses with
+  sleepers, "?" for a prayer. At most 20 on screen (`people.emoteBudget`), violence > grief > anger > love >
+  chatter, no overlaps, none over people hidden by the crowd cap; pooled (160), no allocation per frame.
+- **Frame time:** `Tests/Perf.tscn` (rendered, vsync off, seed 42; each window starts at 441 people, year 60,
+  not lost): p99 4.0 ms (1280×720) and 7.0 ms (1920×1080) at 1×, 4.4 / 5.2 ms at 4× (G2: 8.9 / 9.8 and 12.6 / 13.2 ms;
+  target ≤ 16.7 ms). The town goes lost inside each window (seed 42 does by year 62), so lost-town drawing is measured
+  too.
+- **Export:** EXPORT_LINE
+- **Screenshots:** [docs/screenshots/v0.3-g3/](screenshots/v0.3-g3/) – smite and bless + inspire at 3×, a burning
+  house at night at 3×, a riot with anger and torches, the lost town at fit zoom, an emote sampler at 3×. The README
+  shots are retaken.
+- **No game change:** Core and its JSON untouched; the verdict and spiral reports are byte-identical to
+  `claude/v0.3-g2`. Tests: 417 (unchanged); SmokeTest passes in 71 frames with six new checks; LongRun three runs, no
+  leaks, pools bounded (particles peak 32 / 1024, emotes 10 / 160).
+- **Next:** G4 – the UI in pixel art, not started.
+
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
    things from past Verdicts (e.g. a merciful god starts with more faith; a tyrant's towns start more obedient but

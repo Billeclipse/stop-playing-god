@@ -27,6 +27,9 @@ public sealed class Walker
 
     public Activity Activity { get; set; }
 
+    /// <summary>Their house in Core (who mourns with whom, D93).</summary>
+    public int? HomeId { get; set; }
+
     public LifeStage Stage { get; set; }
 
     public Sex Sex { get; set; }
@@ -36,10 +39,10 @@ public sealed class Walker
 
     public int Clothes { get; init; }
 
-    /// <summary>Seconds left on the red law-broken outline flash and "!" icon.</summary>
+    /// <summary>Game hours left on the red law-broken outline flash.</summary>
     public float LawFlash { get; set; }
 
-    /// <summary>Seconds left of riot jitter.</summary>
+    /// <summary>Game hours left of riot jitter (and anger, and maybe a torch).</summary>
     public float Riot { get; set; }
 
     /// <summary>Inside their house (asleep / at home with their partner) – not drawn.</summary>

@@ -9,17 +9,22 @@ town asks of its god – prayers, trials, strangers at the gate – goes through
 with countdowns. Phase 1a (pressure) is built and waits for a playtest – with a local playtest log
 ([`docs/playtest-1a.md`](docs/playtest-1a.md)); Phase 1b (codex, revelations) comes after it.
 
-**v0.3 – the look** ([`docs/design-v0.3.md`](docs/design-v0.3.md)): G1, the world in CC0 pixel art (D91), and G2,
-the people (D92), are built; effects and the UI follow in G3–G4.
+**v0.3 – the look** ([`docs/design-v0.3.md`](docs/design-v0.3.md)): G1, the world in CC0 pixel art (D91), G2,
+the people (D92), and G3, effects and emotes (D93), are built; the UI follows in G4.
 
 ## Screenshots
 The world and its people are CC0 pixel art from Kenney's Tiny family (Tiny Town, Tiny Farm, Tiny Dungeon), mapped to
 game concepts in one place, `godot/art/catalog.json` (D91, D92): villagers are Tiny Dungeon townsfolk with clothes and
 hair recoloured per person by a shader, children at 75 %, at most six drawn per tile with one "+N" badge per crowded
-cluster. Effects and the UI are still the procedural v0.2 look (v0.3 G3–G4). All from seed 42 at 1280×720, taken
-with the screenshot helper (see the end of this file); more in [docs/screenshots/v0.3-g1/](docs/screenshots/v0.3-g1/)
-(the world, a pixel-exact 1920×1080 shot) and [docs/screenshots/v0.3-g2/](docs/screenshots/v0.3-g2/) (the people,
-close-ups at 3×).
+cluster. Effects (D93) are pixel art too and run in game time: a lightning bolt for Smite, falling sparkles for
+Bless, a beam of light for Inspire, fire and smoke on burning houses, torches in a riot, a grey palette for a lost
+town, and Emotes Pack balloons over people for what Core reports (a broken law, grief, anger, hunger, love, music at
+the plaza, sleep, prayer) – at most 20 at once, the most important kept. The UI is still the v0.2 look (G4). All
+from seed 42 at 1280×720, taken with the screenshot helper (see the end of this file); more in
+[docs/screenshots/v0.3-g1/](docs/screenshots/v0.3-g1/) (the world, a pixel-exact 1920×1080 shot),
+[docs/screenshots/v0.3-g2/](docs/screenshots/v0.3-g2/) (the people, close-ups at 3×) and
+[docs/screenshots/v0.3-g3/](docs/screenshots/v0.3-g3/) (smite, bless and inspire, a fire at night, a riot, the lost
+town and an emote sampler).
 
 **The valley early on (year 32).** Eleven houses around the chapel and the plaza, fields on both sides, the forest and
 the river beyond. Four strangers ask to settle – the god answers from the card below the map.
@@ -36,10 +41,10 @@ plaza is so crowded that its people merge into a "+N" badge, three prayers for f
 
 ![A full valley with crowded red-walled houses and three prayer cards](docs/screenshots/crowded.png)
 
-**The town is lost (year 65).** Only THE RESET is still heard; houses burn. Left alone, a lost town tears itself
-apart within a few minutes.
+**The town is lost (year 65).** Only THE RESET is still heard; the valley turns grey and dark, houses burn. Left
+alone, a lost town tears itself apart within a few minutes.
 
-![The town-lost state: powers and laws greyed out, smoke over burned houses](docs/screenshots/lost.png)
+![The town-lost state: a grey, darkened valley, powers and laws greyed out](docs/screenshots/lost.png)
 
 **The Verdict.** Only after the run does the god learn how they were judged – here a god who decreed every law, then
 reset a town still at peace.
@@ -205,11 +210,15 @@ On Windows the export may not exit after printing `savepack` DONE; the files are
 
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
 ```bash
-godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild | --plaza | --lawbreak]
+godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild | --plaza | --lawbreak] [--smite | --bless | --riot | --lost | --emotes]
 ```
+The G3 shots: `--years 30 --hour 12 --smite --zoom 3`, `--years 30 --hour 11 --bless --zoom 3`, `--fire --zoom 3`,
+`--years 58 --riot --zoom 3`, `--years 60 --lost`, `--years 30 --emotes --zoom 3`. Launch with `--no-playtest-log`
+before the `--` to leave no playtest log behind.
 
 Frame-time probe (D92; a real window, vsync off; fast-forwards seed 42 to `--people`, then prints the average and p99
-frame time per speed):
+frame time per speed, the population range and whether the town went lost; run one speed per process so each
+window starts at `--people` – D93):
 ```bash
 godot --path godot res://Tests/Perf.tscn -- --people 400 --size 1280x720 --seconds 60 --speeds 1,4
 ```

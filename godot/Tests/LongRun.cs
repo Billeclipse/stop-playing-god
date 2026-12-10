@@ -26,6 +26,12 @@ public sealed partial class LongRun : Node
     private Main _main = null!;
     private int _frame;
     private int _world = 1;
+    private int _fxPeak;
+    private int _burstPeak;
+    private int _torchPeak;
+    private int _emotePeak;
+    private int _shownPeak;
+    private bool _lostSeen;
     private bool _waitingForVerdict;
     private bool _done;
 
@@ -60,6 +66,11 @@ public sealed partial class LongRun : Node
         if (_frame > TimeoutFrames)
         {
             Finish(1, $"LONG RUN FAILED: timed out in world {_world} at year {Year()}");
+            return;
+        }
+
+        if (!TrackPools())
+        {
             return;
         }
 
@@ -110,10 +121,31 @@ public sealed partial class LongRun : Node
         else if (_world == 3 && Year() >= ThirdWorldYears)
         {
             GD.Print($"[long] world 3 after {Year()} years: quit midway");
+            GD.Print($"[long] pools over all three worlds: particles peak {_fxPeak}/{_main.Fx.Capacity}, effect bursts {_burstPeak}, torches {_torchPeak}; emotes held peak {_emotePeak}/{EmoteLayer.PoolSize}, shown peak {_shownPeak}/{_main.Emotes.Budget}; lost-town look seen: {_lostSeen}");
             _main.Playtest.FinishAsQuit(); // what closing the window does
             var code = CheckPlaytestLogs();
             Finish(code, code == 0 ? "LONG RUN PASSED" : "LONG RUN FAILED: the playtest logs are not reset, reset, quit");
         }
+    }
+
+    /// <summary>Effect and emote pools stay within their fixed sizes every frame (D93); peaks are reported at the end.</summary>
+    private bool TrackPools()
+    {
+        var fx = _main.Fx;
+        var emotes = _main.Emotes;
+        _fxPeak = Math.Max(_fxPeak, fx.ActiveParticles);
+        _burstPeak = Math.Max(_burstPeak, fx.ActiveBursts);
+        _torchPeak = Math.Max(_torchPeak, fx.Torches);
+        _emotePeak = Math.Max(_emotePeak, emotes.Active);
+        _shownPeak = Math.Max(_shownPeak, emotes.ShownCount);
+        _lostSeen |= _main.LostLook.Active;
+        if (fx.ActiveParticles <= fx.Capacity && emotes.Active <= EmoteLayer.PoolSize && emotes.ShownCount <= emotes.Budget)
+        {
+            return true;
+        }
+
+        Finish(1, $"LONG RUN FAILED: a pool overflowed ({fx.ActiveParticles}/{fx.Capacity} particles, {emotes.Active}/{EmoteLayer.PoolSize} emotes, {emotes.ShownCount}/{emotes.Budget} shown)");
+        return false;
     }
 
     private int Year() => _main.Sim.Clock.YearAt(_main.Sim.State.Tick);

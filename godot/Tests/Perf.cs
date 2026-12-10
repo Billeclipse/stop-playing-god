@@ -7,8 +7,10 @@ namespace StopPlayingGod.Tests;
 /// Frame-time probe (D92), reusable by later phases: runs the real game (seed 42, no commands) in a RENDERED window
 /// until the town has <c>--people</c> villagers, then measures every frame for <c>--seconds</c> at each speed in
 /// <c>--speeds</c> with vsync off, and prints the average and 99th-percentile frame time and the population at the
-/// window's start, end and lowest (a town that falls apart during a fast window is visible). Uses only Main's public
-/// knobs that existed before G2, so the same file measures older branches for a baseline.
+/// window's start, end and lowest (a town that falls apart during a fast window is visible), and whether and when
+/// Core called it lost (G3, D93: run one speed per process so each window starts the moment the town reaches
+/// <c>--people</c>; a town that is already lost then is reported). Uses only Main's public knobs that existed
+/// before G2, so the same file measures older branches for a baseline. Since G3 the 3 s warm-up runs paused.
 /// Usage: godot --path godot res://Tests/Perf.tscn -- [--people 400] [--size 1280x720] [--seconds 60] [--speeds 1,4]
 /// </summary>
 public sealed partial class Perf : Node
@@ -26,6 +28,8 @@ public sealed partial class Perf : Node
     private int _count;
     private int _startPeople;
     private int _minPeople;
+    private int _maxPeople;
+    private double _lostAt = -1;
     private ulong _last;
 
     public override void _Ready()
@@ -71,6 +75,8 @@ public sealed partial class Perf : Node
             }
 
             _main.TurboTicksPerFrame = 0;
+            var sim = _main.Sim;
+            GD.Print($"Perf: {sim.State.Population} people at year {sim.Clock.YearAt(sim.State.Tick)}, lost: {sim.State.IsLost}");
             Next();
             return;
         }
@@ -84,11 +90,20 @@ public sealed partial class Perf : Node
         var population = _main.Sim.State.Population;
         if (_count == 0)
         {
+            _main.SetSpeed(_speeds[_speedIndex]); // the warm-up ran paused, so the window starts where --people was reached
             _startPeople = population;
             _minPeople = population;
+            _maxPeople = population;
+            _lostAt = _main.Sim.State.IsLost ? 0 : -1;
         }
 
         _minPeople = Math.Min(_minPeople, population);
+        _maxPeople = Math.Max(_maxPeople, population);
+        if (_lostAt < 0 && _main.Sim.State.IsLost)
+        {
+            _lostAt = _elapsed - WarmUpSeconds;
+        }
+
         if (_count < _frames.Length)
         {
             _frames[_count++] = frameMs;
@@ -110,7 +125,7 @@ public sealed partial class Perf : Node
             return;
         }
 
-        _main.SetSpeed(_speeds[_speedIndex]);
+        _main.SetSpeed(0); // warm up the renderer without letting game time pass (a 4× warm-up is a game year)
         _elapsed = 0;
         _count = 0;
     }
@@ -123,6 +138,6 @@ public sealed partial class Perf : Node
         var p99 = sorted.Length == 0 ? 0 : sorted[Math.Min(sorted.Length - 1, (int)Math.Ceiling(sorted.Length * 0.99) - 1)];
         var sim = _main.Sim;
         GD.Print(string.Create(CultureInfo.InvariantCulture,
-            $"PERF {_size.X}x{_size.Y} speed {_speeds[_speedIndex]}x: {_count} frames in {_seconds:0} s, avg {average:0.00} ms ({1000 / Math.Max(0.001, average):0} fps), p99 {p99:0.00} ms, max {sorted[^1]:0.00} ms; people {_startPeople} -> {sim.State.Population} (min {_minPeople}), year {sim.Clock.YearAt(sim.State.Tick)}"));
+            $"PERF {_size.X}x{_size.Y} speed {_speeds[_speedIndex]}x: {_count} frames in {_seconds:0} s, avg {average:0.00} ms ({1000 / Math.Max(0.001, average):0} fps), p99 {p99:0.00} ms, max {sorted[^1]:0.00} ms; people {_startPeople} -> {sim.State.Population} (range {_minPeople}–{_maxPeople}), year {sim.Clock.YearAt(sim.State.Tick)}, {(_lostAt < 0 ? "never lost" : $"lost after {_lostAt:0} s")}"));
     }
 }

@@ -10,8 +10,10 @@ namespace StopPlayingGod;
 /// loaf), kneeling at worship, jitter in a riot, a 1 px outline when selected / hovered and a red outline flash when they
 /// break a law. People asleep at home are inside (not drawn). Drawn in batches by <see cref="VillagerRow"/>s (one per
 /// tile row) inside the y-sorted world node, so houses and trees hide the people behind them; the crowd cap
-/// (<see cref="Crowds"/>) keeps at most N per tile. This node itself draws only what goes on top: the "!" of a broken
-/// law and the selection arrow. Also answers "who is under the mouse?". Presentation only – Core decides where people go.
+/// (<see cref="Crowds"/>) keeps at most N per tile. The law-break flash and the riot last GAME hours
+/// (<see cref="GameClock"/>, D93); the "!" and the selection marker are <see cref="EmoteLayer"/>'s, anchored on the heads
+/// this layer reports for drawn people only (<see cref="TryHead"/>). Also answers "who is under the mouse?".
+/// Presentation only – Core decides where people go.
 /// </summary>
 public sealed partial class VillagersLayer : Node2D
 {
@@ -21,7 +23,11 @@ public sealed partial class VillagersLayer : Node2D
     /// <summary>Long trips (to the fields) still arrive within this many in-game hours.</summary>
     private const float ArriveWithinHours = 4f;
 
-    private const float LawFlashSeconds = 2.5f;
+    /// <summary>Game hours the red law-break outline blinks (the "!" balloon lasts as long).</summary>
+    public const float LawFlashHours = 12;
+
+    /// <summary>Game hours the people a riot caught jostle (and stay angry).</summary>
+    public const float RiotHours = 16;
 
     /// <summary>Rows above the valley and below it that people can stand on (in front of the bottom buildings).</summary>
     private const int RowMargin = 2;
@@ -40,6 +46,7 @@ public sealed partial class VillagersLayer : Node2D
     private readonly Func<Walker, bool> _visible;
     private TileMapping _map = new(32);
     private VillagerArt? _art;
+    private GameClock? _clock;
     private Crowds _crowds = new(6);
     private int _rowMin;
     private int? _selectedId;
@@ -60,6 +67,9 @@ public sealed partial class VillagersLayer : Node2D
 
     public Crowds Crowds => _crowds;
 
+    /// <summary>Every walker, oldest first (ids rise, so this is id order).</summary>
+    public IReadOnlyList<Walker> All => _drawOrder;
+
     public VillagerArt? Sprites => _art;
 
     /// <summary>The row canvas items (the SmokeTest checks they sit in the y-sorted node and carry the shader).</summary>
@@ -72,10 +82,11 @@ public sealed partial class VillagersLayer : Node2D
     public bool IsPraying(int id) => _praying.Contains(id);
 
     /// <summary>A new world: drops every walker; rows go into <paramref name="sorted"/> (made once, then reused).</summary>
-    public void Reset(TileMapping map, VillagerArt art, Node2D sorted, int valleyHeight)
+    public void Reset(TileMapping map, VillagerArt art, Node2D sorted, int valleyHeight, GameClock clock)
     {
         _map = map;
         _art = art;
+        _clock = clock;
         _crowds = new Crowds(art.CrowdCap);
         _walkers.Clear();
         _drawOrder.Clear();
@@ -98,8 +109,6 @@ public sealed partial class VillagersLayer : Node2D
             _rows[i].Clear();
             _rows[i].QueueRedraw();
         }
-
-        QueueRedraw();
     }
 
     public void Sync(Simulation sim)
@@ -148,6 +157,7 @@ public sealed partial class VillagersLayer : Node2D
             }
 
             w.Target = target;
+            w.HomeId = v.HomeId;
             w.Activity = v.Activity;
             w.Stage = v.Stage;
             _byId.Add(w);
@@ -186,14 +196,11 @@ public sealed partial class VillagersLayer : Node2D
     {
         if (_walkers.TryGetValue(id, out var w))
         {
-            w.LawFlash = LawFlashSeconds;
+            w.LawFlash = LawFlashHours;
         }
     }
 
-    /// <summary>
-    /// Ends every law-break flash. Flashes last real seconds, so after a fast-forward (the screenshot tool's) the breaks of
-    /// many skipped hours would all still flash at once.
-    /// </summary>
+    /// <summary>Ends every law-break flash (the screenshot tool keeps one flash in its shot).</summary>
     public void ClearLawFlashes()
     {
         foreach (var w in _drawOrder)
@@ -202,15 +209,15 @@ public sealed partial class VillagersLayer : Node2D
         }
     }
 
-    /// <summary>People within <paramref name="radius"/> of <paramref name="centre"/> jostle for a while (a riot).</summary>
-    public void Riot(Vector2 centre, float radius, float seconds)
+    /// <summary>People within <paramref name="radius"/> of <paramref name="centre"/> jostle for <see cref="RiotHours"/> game hours (a riot).</summary>
+    public void Riot(Vector2 centre, float radius)
     {
         var r2 = radius * radius;
         foreach (var w in _drawOrder)
         {
             if (w.Position.DistanceSquaredTo(centre) <= r2)
             {
-                w.Riot = seconds;
+                w.Riot = RiotHours;
             }
         }
     }
@@ -293,10 +300,24 @@ public sealed partial class VillagersLayer : Node2D
     /// <summary>Is this villager drawn this frame (outdoors and not hidden by the crowd cap)?</summary>
     public bool IsDrawn(int id) => _walkers.TryGetValue(id, out var w) && IsDrawn(w);
 
+    /// <summary>The top of a drawn villager's head (where balloons and the marker go); false if they are not drawn.</summary>
+    public bool TryHead(int id, out Vector2 head)
+    {
+        if (_walkers.TryGetValue(id, out var w) && IsDrawn(w))
+        {
+            head = w.Position - new Vector2(0, Height(w) - (w.Activity == Activity.Worship && !w.Moving ? 3 * _map.ArtScale : 0));
+            return true;
+        }
+
+        head = default;
+        return false;
+    }
+
     public override void _Process(double delta)
     {
         var d = (float)delta;
         var scaled = d * TimeScale;
+        var hours = _clock?.Delta ?? 0;
         _time += scaled;
         var baseSpeed = WalkTilesPerSecond * _map.TileSize * TimeScale;
         var catchUpSeconds = ArriveWithinHours / Mathf.Max(0.01f, HoursPerSecondAt1x * TimeScale);
@@ -321,8 +342,8 @@ public sealed partial class VillagersLayer : Node2D
 
             // Sleeping (or courting) at home and arrived: they are inside the house.
             w.Indoors = !w.Moving && w.Activity is Activity.Sleep or Activity.Reproduce;
-            w.LawFlash = Mathf.Max(0, w.LawFlash - d);
-            w.Riot = Mathf.Max(0, w.Riot - d);
+            w.LawFlash = Mathf.Max(0, w.LawFlash - hours);
+            w.Riot = Mathf.Max(0, w.Riot - hours);
         }
 
         // The cap counts people by the tile their feet are on now, walking or not (a paused crowd of walkers is capped too).
@@ -336,7 +357,6 @@ public sealed partial class VillagersLayer : Node2D
 
         _crowds.Update(_visible, _selectedId, _map.TileSize);
         FillRows();
-        QueueRedraw();
     }
 
     /// <summary>Draws one villager on <paramref name="canvas"/> (a row whose origin is <paramref name="origin"/>).</summary>
@@ -385,30 +405,6 @@ public sealed partial class VillagersLayer : Node2D
         }
     }
 
-    public override void _Draw()
-    {
-        var size = _map.TileSize;
-        foreach (var w in _drawOrder)
-        {
-            if (!IsDrawn(w))
-            {
-                continue;
-            }
-
-            var height = Height(w);
-            if (w.LawFlash > 0)
-            {
-                Art.LawBrokenIcon(this, w.Position - new Vector2(0, height - (size * 0.72f)), size, Mathf.Clamp(w.LawFlash, 0, 1));
-            }
-
-            if (w.Id == _selectedId)
-            {
-                var tip = w.Position + new Vector2(0, -height - (size * (w.LawFlash > 0 ? 0.45f : 0.08f)));
-                Art.Triangle(this, tip + new Vector2(-size * 0.09f, -size * 0.12f), tip + new Vector2(size * 0.09f, -size * 0.12f), tip, Palette.Selection);
-            }
-        }
-    }
-
     private void FillRows()
     {
         foreach (var row in _rows)
@@ -438,11 +434,12 @@ public sealed partial class VillagersLayer : Node2D
     /// <summary>Would be drawn if the crowd cap allowed it: outdoors, or praying, or selected.</summary>
     private bool IsVisible(Walker w) => !w.Indoors || w.Id == _selectedId || _praying.Contains(w.Id);
 
-    private bool IsDrawn(Walker w) => IsVisible(w) && !w.Hidden;
+    /// <summary>Drawn this frame: visible and not hidden by the crowd cap.</summary>
+    public bool IsDrawn(Walker w) => IsVisible(w) && !w.Hidden;
 
     private VillagerArt.Mode? OutlineMode(Walker w)
     {
-        if (w.LawFlash > 0 && (int)(w.LawFlash * 6) % 2 == 0)
+        if (w.LawFlash > 0 && (int)(w.LawFlash / 1.2f) % 2 == 0)
         {
             return VillagerArt.Mode.LawBreak;
         }

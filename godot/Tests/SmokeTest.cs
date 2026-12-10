@@ -37,6 +37,12 @@ public sealed partial class SmokeTest : Node
     private (int K, int N) _crowdLast;
     private int _grantedPrayer;
     private readonly List<Demand> _longDemands = new();
+    private Spg.Core.Model.TilePos _firePlot;
+    private long _fireTick;
+    private double _frozenPrint;
+    private bool _sawFire;
+    private bool _movedAfterPause;
+    private bool _lostSet;
 
     private enum Phase
     {
@@ -54,6 +60,10 @@ public sealed partial class SmokeTest : Node
         CheckingMapBack,
         CheckingCrowds,
         CheckingCrowdInspector,
+        CheckingEmotes,
+        CheckingFxFreeze,
+        CheckingFireEnds,
+        CheckingLost,
         CheckingPause,
         CheckingLongDemands,
         WaitingForVerdict,
@@ -333,6 +343,14 @@ public sealed partial class SmokeTest : Node
                     return;
                 }
 
+                // Nine people may all stand apart this hour: let an hour pass per frame until two share a tile (at most a day).
+                _main.TurboTicksPerFrame = 0;
+                if (_main.Villagers.Crowds.CappedTiles.Count == 0 && _frame < _prayerFrame + 26)
+                {
+                    _main.TurboTicksPerFrame = 1;
+                    return;
+                }
+
                 CheckBadgesMerge();
                 _crowdLast = CheckCycling();
                 _phase = Phase.CheckingCrowdInspector;
@@ -352,8 +370,82 @@ public sealed partial class SmokeTest : Node
                 }
 
                 Print($"inspector shows \"{line}\" for the villager picked from the crowd");
-                _main.Villagers.Crowds.Cap = _main.Catalog.People.CrowdCap;
                 _main.Villagers.Select(null);
+                _prayerFrame = _frame;
+                _phase = Phase.CheckingEmotes;
+                break;
+
+            case Phase.CheckingEmotes:
+                if (_frame < _prayerFrame + 2)
+                {
+                    return; // the crowd cap (still 1) settles without the selection
+                }
+
+                CheckEmotes();
+                _main.Villagers.Crowds.Cap = _main.Catalog.People.CrowdCap;
+                StartFxFreeze(sim);
+                _prayerFrame = _frame;
+                _phase = Phase.CheckingFxFreeze;
+                break;
+
+            case Phase.CheckingFxFreeze:
+                if (_frame < _prayerFrame + 3)
+                {
+                    return;
+                }
+
+                CheckFxFrozen();
+
+                // Now let game time run at 4× until the burned house's fire and smoke must be over (Engine.TimeScale
+                // only makes those game hours pass in fewer headless frames).
+                _main.SetSpeed(4);
+                Engine.TimeScale = 20;
+                _phase = Phase.CheckingFireEnds;
+                break;
+
+            case Phase.CheckingFireEnds:
+                _sawFire |= _main.Fx.ParticlesOf(_firePlot) > 0;
+                _movedAfterPause |= !_main.Fx.Fingerprint.Equals(_frozenPrint);
+                if (_main.Clock.Now - _fireTick < FxLayer.FireTraceHours + 1)
+                {
+                    return;
+                }
+
+                Engine.TimeScale = 1;
+                _main.SetSpeed(0);
+                CheckFireEnded(sim);
+                _lostSet = false;
+                _prayerFrame = _frame;
+                _phase = Phase.CheckingLost;
+                break;
+
+            case Phase.CheckingLost:
+                if (_frame < _prayerFrame + 1)
+                {
+                    return;
+                }
+
+                if (!_lostSet)
+                {
+                    if (_main.LostLook.Active)
+                    {
+                        throw new InvalidOperationException("the lost-town look is on in a town Core does not call lost");
+                    }
+
+                    sim.State.IsLost = true; // what Core's ChaosSystem sets at chaos 100 (test-only flip, undone below)
+                    _lostSet = true;
+                    _prayerFrame = _frame;
+                    return;
+                }
+
+                var lostOn = _main.LostLook.Active && _main.LostLook.Material?.Shader is not null;
+                sim.State.IsLost = false;
+                if (!lostOn)
+                {
+                    throw new InvalidOperationException("Core reports the town lost but the lost-town palette did not turn on");
+                }
+
+                Print("lost town: the desaturated palette turns on the frame Core reports IsLost (and is off before)");
                 _prayerFrame = _frame;
                 _phase = Phase.CheckingPause;
                 break;
@@ -527,6 +619,13 @@ public sealed partial class SmokeTest : Node
             throw new InvalidOperationException("villager bodies, props or the palette shader did not load");
         }
 
+        var effects = SpriteKeys.Emotes.Concat(SpriteKeys.Effects).Concat(SpriteKeys.EffectFamilies.SelectMany(f => catalog.Family(f).Select((_, i) => $"{f}.{i}"))).ToList();
+        if (effects.Any(k => !catalog.Has(k)) || _main.LostLook.Material?.Shader is null || catalog.People.EmoteBudget < 1)
+        {
+            throw new InvalidOperationException("an effect or emote key, the lost-town shader or the emote budget is missing");
+        }
+
+        Print($"effects and emotes: {effects.Count} keys load ({SpriteKeys.Emotes.Count} balloons, the rest generated in the Tiny palette), lost-town shader ready, emote budget {catalog.People.EmoteBudget}");
         Print($"sprite catalog: {keys} keys, {pieces} pieces, all load (villagers: {SpriteKeys.Bodies.Count()} bodies, 3 props, palette shader); terrain {_main.Town.Terrain.CellCount} cells, {_main.Town.Buildings.SpriteCount} building sprites");
     }
 
@@ -1008,6 +1107,131 @@ public sealed partial class SmokeTest : Node
             ],
         });
         sim.State.Demands.Open.AddRange(_longDemands);
+    }
+
+    /// <summary>
+    /// Emotes (D93): no balloon over a villager the crowd cap hides (one over a drawn villager is shown); 50 triggers in
+    /// one frame never exceed the budget and the kept ones are the most important; the pool never grows past its size.
+    /// </summary>
+    private void CheckEmotes()
+    {
+        var emotes = _main.Emotes;
+        var villagers = _main.Villagers;
+        var hidden = villagers.All.FirstOrDefault(w => w.Hidden);
+        var drawn = villagers.All.FirstOrDefault(w => villagers.IsDrawn(w) && emotes.View.HasPoint(w.Position));
+        if (hidden is null || drawn is null)
+        {
+            throw new InvalidOperationException($"with a crowd cap of 1 there is {(hidden is null ? "nobody hidden" : "nobody drawn on screen")}");
+        }
+
+        emotes.Clear();
+        emotes.Trigger(EmoteKind.Alert, hidden.Id);
+        emotes.Trigger(EmoteKind.Alert, drawn.Id);
+        emotes.Refresh();
+        var targets = Enumerable.Range(0, emotes.ShownCount).Select(i => emotes.Shown(i).Target).ToList();
+        if (targets.Contains(hidden.Id) || !targets.Contains(drawn.Id))
+        {
+            throw new InvalidOperationException($"balloons shown over [{string.Join(", ", targets)}]: hidden villager {hidden.Id} must not have one, drawn villager {drawn.Id} must");
+        }
+
+        var real = emotes.Anchors;
+        emotes.Anchors = new GridAnchors(emotes.View.Position, Main.TileSize);
+        emotes.Clear();
+        for (var i = 0; i < GridAnchors.Count; i++)
+        {
+            emotes.Trigger(EmoteKinds.All[i % EmoteKinds.All.Count], GridAnchors.FirstId + i);
+        }
+
+        emotes.Refresh();
+        var shown = Enumerable.Range(0, emotes.ShownCount).Select(emotes.Shown).ToList();
+        var shownIds = shown.Select(e => e.Target).ToHashSet();
+        var droppedBest = Enumerable.Range(0, GridAnchors.Count).Where(i => !shownIds.Contains(GridAnchors.FirstId + i))
+            .Select(i => EmoteKinds.Priority(EmoteKinds.All[i % EmoteKinds.All.Count])).DefaultIfEmpty(0).Max();
+        var keptWorst = shown.Select(e => e.Priority).DefaultIfEmpty(0).Min();
+        if (emotes.ShownCount != emotes.Budget || droppedBest > keptWorst)
+        {
+            throw new InvalidOperationException($"{GridAnchors.Count} triggers: {emotes.ShownCount} shown (budget {emotes.Budget}), worst kept priority {keptWorst}, best dropped {droppedBest}");
+        }
+
+        for (var i = 0; i < 500; i++)
+        {
+            emotes.Trigger(EmoteKinds.All[i % EmoteKinds.All.Count], 20_000 + i);
+        }
+
+        if (emotes.Active > EmoteLayer.PoolSize || emotes.Peak > EmoteLayer.PoolSize)
+        {
+            throw new InvalidOperationException($"the emote pool holds {emotes.Active} (peak {emotes.Peak}) of {EmoteLayer.PoolSize}");
+        }
+
+        var kinds = string.Join(" ", shown.GroupBy(e => e.Kind).Select(g => $"{g.Key}×{g.Count()}"));
+        emotes.Anchors = real;
+        emotes.Clear();
+        Print($"emotes: none over a villager hidden by the crowd cap; {GridAnchors.Count} triggers in one frame → {shown.Count} shown (budget {emotes.Budget}: {kinds}), worst kept priority {keptWorst} ≥ best dropped {droppedBest}; 500 more keep the pool at {EmoteLayer.PoolSize}");
+    }
+
+    /// <summary>While paused: a smite, a bless, an inspire and a house on fire start; their state is remembered.</summary>
+    private void StartFxFreeze(Spg.Core.Simulation sim)
+    {
+        if (_main.Speed != 0 || _main.TurboTicksPerFrame != 0)
+        {
+            throw new InvalidOperationException("the freeze check needs the game paused");
+        }
+
+        var used = sim.State.Houses.Select(h => h.Tile).Append(sim.State.Construction?.Tile ?? new Spg.Core.Model.TilePos(-9, -9)).ToHashSet();
+        _firePlot = sim.Layout.HousePlots.First(p => !used.Contains(p));
+        _fireTick = sim.State.Tick;
+        var map = new TileMapping(Main.TileSize, _main.Catalog.TilePixels);
+        var plaza = map.Centre(sim.Layout.Plaza);
+        _main.ShowHouseBurned(_firePlot, _fireTick); // what Core's HouseBurned shows
+        _main.Fx.Smite(plaza);
+        _main.Fx.Bless(plaza, 4 * Main.TileSize);
+        _main.Fx.Inspire(plaza, 5 * Main.TileSize);
+        _frozenPrint = _main.Fx.Fingerprint;
+    }
+
+    /// <summary>Three paused frames later nothing has moved, aged or appeared.</summary>
+    private void CheckFxFrozen()
+    {
+        var fx = _main.Fx;
+        if (fx.ActiveParticles == 0 || fx.ActiveBursts < 3 || !fx.Fingerprint.Equals(_frozenPrint) || _main.Clock.Delta != 0)
+        {
+            throw new InvalidOperationException($"paused, effects changed: {fx.ActiveParticles} particles, {fx.ActiveBursts} bursts, fingerprint {_frozenPrint:0.###} → {fx.Fingerprint:0.###}, clock delta {_main.Clock.Delta}");
+        }
+
+        Print($"paused: {fx.ActiveParticles} particles and {fx.ActiveBursts} bursts (smite, bless, inspire) stay exactly as they were for 3 frames");
+    }
+
+    /// <summary>The fire burned while the house showed burning, and once its trace hours passed (at 4×) nothing of it is left.</summary>
+    private void CheckFireEnded(Spg.Core.Simulation sim)
+    {
+        var fx = _main.Fx;
+        var left = fx.ParticlesOf(_firePlot);
+        if (!_sawFire || !_movedAfterPause || left != 0 || fx.ActiveBursts != 0)
+        {
+            throw new InvalidOperationException($"fire on {_firePlot}: seen {_sawFire}, effects moved after the pause {_movedAfterPause}, {left} particles left, {fx.ActiveBursts} bursts left after {_main.Clock.Now - _fireTick:0.#} game hours");
+        }
+
+        Print($"fire on plot {_firePlot}: flames while it burned, none of its fire or smoke left {_main.Clock.Now - _fireTick:0.#} game hours later at 4× (trace {FxLayer.FireTraceHours} h); pool peak {fx.PeakParticles}/{fx.Capacity}");
+    }
+
+    /// <summary>The SmokeTest's 50 villagers who exist only for the emote layer, on a grid 1.5 tiles apart.</summary>
+    private sealed class GridAnchors(Vector2 origin, float tile) : IEmoteAnchors
+    {
+        public const int FirstId = 10_000;
+        public const int Count = 50;
+
+        public bool TryVillagerHead(int villagerId, out Vector2 head)
+        {
+            var k = villagerId - FirstId;
+            head = origin + new Vector2((2 + (k % 10 * 1.5f)) * tile, (3 + (k / 10 * 1.5f)) * tile);
+            return k is >= 0 and < Count;
+        }
+
+        public bool TryHouseTop(int houseId, out Vector2 top)
+        {
+            top = default;
+            return false;
+        }
     }
 
     /// <summary>The marker key pressed while paused is in the log, with a feed line saying so.</summary>

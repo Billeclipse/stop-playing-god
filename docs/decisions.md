@@ -1831,3 +1831,91 @@ ALL PLAYERS ON TARGET
   pre-baked recoloured textures (8 × 8 × 5 bodies, and no image readback under the headless renderer); capping by
   Core tile instead of the feet tile (misses crowds walking through a tile); one badge per capped tile (the plaza
   became a wall of badges in the G0 spike).
+
+## 2026-12-10 – v0.3 G3
+
+### D93. G3: effects and emotes are pooled pixel art that run in game time and only show what Core publishes
+- **Presentation only – no Core, JSON or rule change.** `git diff claude/v0.3-g2 -- src tools` is empty;
+  `--report verdict --seed 1 --seeds 20` and `--report spiral --seed 1 --seeds 20 --years 70` are byte-identical to
+  G2 (SHA-256 prefixes cecdff868700 / 9084bd8bbcf9).
+- **Art:** every effect and balloon is a catalog key (`godot/art/catalog.json`, 108 keys). The eight balloons are
+  Emotes Pack Style 1 (`emote.alert/sad/anger/heart/music/sleep/question`, `emote.food` = the empty balloon with
+  Tiny Farm's loaf at half scale – catalog pieces gained an optional `scale`). Nothing in the Tiny family or the
+  Emotes Pack is a bolt, flame, smoke puff, sparkle, beam, torch, glow or selection marker, so those are **16
+  generated 16 × 16 pixel maps in the Tiny palette** (`GeneratedArt` sheet `fx`, from `FxPixels.cs`): flame ×2,
+  smoke ×2, sparkle ×2, dust, bolt top/middle/bottom, beam, torch ×2, ember, a stepped glow ring and the marker arrow.
+  Tints `fx.inspire`, `fx.fireglow`, `fx.flash` and `map.lost` live in the catalog too. Drawn at integer art scale,
+  nearest filter – no vector shapes left on the map.
+- **Effects follow game time:** a presentation `GameClock` reads Core's tick plus Main's tick accumulator (game
+  hours, fractional); every effect lifetime is in game hours and steps by the clock's delta, so effects scale with
+  the speed, freeze while paused (delta 0) and never outlive what they show. Smite: bolt 2.4 h (3-tile column,
+  flickering), white flash halo 1.5 h, 8 dust puffs, 6 embers. Bless: sparkles fall over the blessed area for 10 h.
+  Inspire: a 6-tile light beam with a halo and rising motes for 10 h. Fire: Core removes the house and publishes
+  `HouseBurned`; the map shows it burning for `BuildingsLayer.BurningHours` (8 h) – flames and smoke for exactly
+  that long, a puff of 10 big smoke clouds as it burns down, then smoulder smoke for 16 h – and every particle of that
+  plot is killed the moment the plot is no longer a ruin (built on again), so at 4× nothing lingers over a rebuilt
+  house. The longest a fire's trace can last is 8 + 16 + 6 = 30 game hours (`FxLayer.FireTraceHours`). Riot torches:
+  every other drawn rioter (id order, ≤ 6) carries a 2-frame torch with embers for the riot's 16 game hours. Only the
+  screen shake and the white Reset fade stay in real time (UI feedback, `FxTimeScale`).
+- **Pools (no per-frame allocation):** one fixed `FxParticle[1024]` array (struct, swap-remove), ≤ 16 bursts, ≤ 16
+  particles per emitter per frame; one `Emote[160]` pool with a 20-slot shown list and an 80-slot candidate list.
+  No nodes, tweens or styleboxes are created after start-up.
+- **Layers and night:** smoke and dust are world-space under the day/night `CanvasModulate`; flames, sparks, bolt,
+  beam, torches and fire halos are drawn by `FxGlow` in an overlay `CanvasLayer` (layer 2, follows the viewport)
+  above the tint, so they glow at night (fire halo alpha 0.25 + 0.55 × night). Lit windows use the inverse of the
+  night tint as modulate, so they stay bright under it. Checked in the fire-at-night shot.
+- **Lost town (D80):** `LostLook` – a full-rect `ColorRect` with a screen-texture shader (desaturate 0.8, multiply by
+  the `map.lost` shade) on canvas layer 1 – turns on the frame Core's `State.IsLost` is true and off on a new run.
+  Empty houses in a lost town are drawn with the burned tint (ruins). Effects keep their colour above it; emote
+  balloons take the same shade (a modulate), so they do not shine white over the grey. No new rule; crows are still
+  missing.
+- **Emotes – triggers as built (all from what Core publishes or holds, never a new rule):** `LawBroken` → "!" on the
+  lawbreaker (replaces the procedural "!" and triangle); `CoupleFormed` → a heart on both; `VillagerDied` (not the
+  Reset) → sad on up to 8 of the household (same `HomeId`) or anyone within 1.5 tiles; `RiotBroke` → anger on every
+  drawn rioter for the riot's hours; hunger crossing `Chaos.HungryLevel` (60) upward → the food balloon; starting to
+  socialise on the plaza's 3 × 3 → music; a house with sleepers in it → zZz over its roof; a waiting prayer → "?" over
+  the petitioner (the restyled `PrayerLights`: the balloon over a pulsing stepped glow, integer pixel scale, still
+  sized for the click).
+- **Emote budget and priority:** `people.emoteBudget` = 20 on screen. Priority Alert 50 > Sad 40 > Anger 30 >
+  Hungry 25 > Heart 20 > Music, Sleep 10 (violence > grief > anger > love > chatter). Lifetimes in game hours: Alert
+  12, Sad 16, Anger = the riot, Hungry 10, Heart 12, Music 6, Sleep 8. One balloon per villager or house (a new one
+  replaces it only if at least as important); when the pool is full the weakest, then oldest, is overwritten. Each
+  frame the live ones whose anchor is drawn and on screen become candidates, the top 4 × budget by priority (then
+  newest) are kept, and they are placed greedily without overlapping (closer than 0.9 tile in both axes is dropped),
+  so the lower ones go first. A villager hidden by the crowd cap, indoors or off screen has no anchor, so no balloon.
+- **Selection marker:** the generated `marker.selected` arrow, bobbing 1 art px over the selected villager's head
+  (balloons above them lift to make room); replaces the procedural triangle.
+- **Removed procedural drawing:** `Art.cs` keeps only `Triangle` (the legend/board HUD arrows, G4);
+  `LawBrokenIcon`, the old `FxLayer` vector flames/smoke/sparkles/bolt, the riot jitter's drawn marks and the
+  villager layer's "!" and selection triangle are gone. Still procedural on the map: house count and "+N" badges
+  (G2, text), the empty-plot outline, and the screen shake / red-white flashes (UI).
+- **Frame time:** `Tests/Perf.tscn`, same machine as D92 (GTX 1070, i7-9700K), seed 42, vsync off, one
+  speed per process; since G3 the 3 s warm-up runs paused, so every window starts the moment the town reaches 400
+  (441 people, year 60, **not lost**) – the town then goes lost within the window, as seed 42 does by year 62.
+
+  | Window | Speed | G3 avg | G3 p99 | G2 avg | G2 p99 | People in the window |
+  |---|---|---|---|---|---|---|
+  | 1280×720 | 1× (60 s) | 2.89 ms | **4.03 ms** | 3.66 ms | 8.91 ms | 441–475, lost after 11 s |
+  | 1920×1080 | 1× (60 s) | 4.33 ms | **6.97 ms** | 3.74 ms | 9.82 ms | 441–475, lost after 11 s |
+  | 1280×720 | 4× (20 s) | 2.89 ms | 4.36 ms | 4.11 ms | 12.62 ms | 441 → 372 (372–475), lost after 3 s |
+  | 1920×1080 | 4× (20 s) | 3.25 ms | 5.15 ms | 4.18 ms | 13.16 ms | 441 → 372 (372–475), lost after 3 s |
+
+  The target (≤ 16.7 ms p99 at 1×) is met with room to spare; effects and emotes add no measurable cost. The G3
+  numbers are lower than G2's mostly because of the method, not the code: G2's 4× windows ran 60 s into an
+  emptying, burning valley after a year of 4× warm-up, and G2's 1× windows were taken on a different day. The worst
+  single frames (9–23 ms) are rare hitches, not the effects – max is 8.8 ms at 1280×720 1×.
+- **Pool peaks:** LongRun (three worlds, every power every 40–70 frames): particles peak 32 / 1024, bursts 2,
+  torches 0 (no riot in those worlds), emotes held 10 / 160, shown 8 / 20; no leaks, no ERROR. SmokeTest fire check:
+  peak 37–42 / 1024. The riot shot at 397 people: 6 torches, 20 balloons shown of 160 held.
+- **Tests:** SmokeTest adds: every effect and emote key loads, the lost shader and budget exist; no balloon over a
+  villager hidden by the crowd cap (cap 1); 50 triggers in one frame → exactly 20 shown, worst kept priority ≥ best
+  dropped, 500 more keep the pool at 160; smite, bless, inspire and a fire started while paused stay identical for 3
+  frames; after the fire's trace hours at 4× nothing of it is left on the plot; the lost palette is off until Core
+  says lost and on the next frame. The G2 crowd check now lets an hour pass per frame (≤ a day) until two people
+  share a tile – with 9 people it failed once by chance. LongRun checks the pools every frame and prints the peaks.
+- **Known:** `FxLayer.cs` is about 500 lines (emitters for fires, bursts and torches plus their drawing); it reads
+  in sections but is the first candidate to split (one emitter class per effect) when effects next change.
+- **Alternatives:** `GPUParticles2D`/`CPUParticles2D` per effect (nodes per fire, real-time lifetimes that ignore
+  pause and speed, harder to bound); Kenney's Particle Pack (not pixel art, clashes with the Tiny family); emotes on
+  a timer in real seconds (would linger over a dead person at 4× and fly by at ¾×); a per-sprite grey tint for the
+  lost town instead of one screen shader (touches every layer).

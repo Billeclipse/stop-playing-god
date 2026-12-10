@@ -10,12 +10,15 @@ namespace StopPlayingGod;
 /// and redrawn only when what it shows changed (a house built, crowding, lights at dusk, a site's stage, the food level)
 /// – never per frame. Houses are 2 × 2 tiles with the plot as the door tile (<see cref="TileMapping.HouseFootprint"/>);
 /// crowded houses redden; the resident counts are <see cref="MapBadges"/>' (crisp text). Burned plots come from
-/// <c>HouseBurned</c> events: Core keeps no ruins in its state, so after a save/load they are gone. This node itself
-/// draws only what lies flat on the ground (free-plot outlines).
+/// <c>HouseBurned</c> events: Core keeps no ruins in its state, so after a save/load they are gone; <see cref="FxLayer"/>
+/// reads <see cref="Ruins"/> so its fire lasts exactly as long as a house shows burning (D93). Lit windows are drawn
+/// with <see cref="WindowGlow"/> (the inverse of the night tint) so they glow at night instead of darkening, and in a
+/// lost town (Core's <c>IsLost</c>) empty houses stand dark and abandoned. This node itself draws only what lies flat
+/// on the ground (free-plot outlines).
 /// </summary>
 public sealed partial class BuildingsLayer : Node2D
 {
-    /// <summary>In-game hours a house shows as burning before it is a ruin (the fire effect is FxLayer's).</summary>
+    /// <summary>In-game hours a house shows as burning before it is a ruin (FxLayer's flames last exactly this long).</summary>
     public const int BurningHours = 8;
 
     private readonly List<PlacedSprite> _placed = new();
@@ -26,6 +29,8 @@ public sealed partial class BuildingsLayer : Node2D
     private readonly Dictionary<int, int> _occupancy = new();
     private readonly Dictionary<TilePos, long> _ruins = new();
     private readonly List<TilePos> _rebuilt = new();
+    private readonly List<(TilePos Plot, long Tick)> _ruinList = new();
+    private readonly Dictionary<int, Vector2> _roofTops = new();
     private readonly Comparison<PlacedSprite> _byBase = (a, b) => a.BaseY != b.BaseY ? a.BaseY.CompareTo(b.BaseY) : a.Order.CompareTo(b.Order);
     private TileMapping _map = new(32);
     private SpriteCatalog _catalog = null!;
@@ -48,6 +53,21 @@ public sealed partial class BuildingsLayer : Node2D
     /// <summary>Every occupied house's resident count and capacity, where its badge goes (world pixels).</summary>
     public IReadOnlyList<HouseBadge> HouseBadges => _badges;
 
+    /// <summary>Burned plots not yet built on, and the tick each burned (as of the last <see cref="Sync"/>).</summary>
+    public IReadOnlyList<(TilePos Plot, long Tick)> Ruins => _ruinList;
+
+    /// <summary>
+    /// Modulate for lit windows: the inverse of the night tint (set by Main each frame), so the window keeps its own warm
+    /// colour under <see cref="DayNight"/> instead of being darkened with the walls.
+    /// </summary>
+    public Color WindowGlow { get; set; } = Colors.White;
+
+    /// <summary>Core says the town is lost: empty houses are drawn abandoned (dark, unlit).</summary>
+    public bool Lost { get; set; }
+
+    /// <summary>Houses drawn abandoned at the last rebuild (empty houses of a lost town).</summary>
+    public int AbandonedCount { get; private set; }
+
     /// <summary>The row nodes (one per base line) – the SmokeTest checks they sit in the y-sorted node.</summary>
     public IEnumerable<BuildingRow> Rows => _rows.Values;
 
@@ -65,11 +85,15 @@ public sealed partial class BuildingsLayer : Node2D
         _sites = SpriteKeys.HouseSite.Select(catalog.Get).ToArray();
         _stockpile = catalog.Family(SpriteKeys.Stockpile);
         _ruins.Clear();
+        _ruinList.Clear();
         _shown = long.MinValue;
     }
 
     /// <summary>A house burned down on <paramref name="plot"/> at <paramref name="tick"/>: it shows burning, then as a ruin.</summary>
     public void AddRuin(TilePos plot, long tick) => _ruins[plot] = tick;
+
+    /// <summary>The middle of a house's roof ridge (world pixels), where its zZz balloon sits; false if there is no such house.</summary>
+    public bool TryHouseTop(int houseId, out Vector2 top) => _roofTops.TryGetValue(houseId, out top);
 
     /// <summary>Residents per house id, as of the last <see cref="Sync"/>.</summary>
     public int Residents(int houseId) => _occupancy.GetValueOrDefault(houseId);
@@ -90,16 +114,34 @@ public sealed partial class BuildingsLayer : Node2D
         _placed.Clear();
         _badges.Clear();
         _usedPlots.Clear();
+        _roofTops.Clear();
         var hour = sim.Clock.HourOfDay(state.Tick);
         var evening = hour >= 19 || hour < 6;
         var signature = new HashCode();
+        signature.Add(Lost);
+        AbandonedCount = 0;
+        if (evening)
+        {
+            // The glow follows the night tint, which changes through dusk and dawn: quantised so it redraws a few times, not every frame.
+            signature.Add(Mathf.RoundToInt(WindowGlow.R * 20));
+            signature.Add(Mathf.RoundToInt(WindowGlow.B * 20));
+        }
+
         foreach (var house in state.Houses)
         {
             var residents = _occupancy.GetValueOrDefault(house.Id);
             var crowding = Mathf.Clamp((residents - house.Capacity) / (float)house.Capacity, 0, 1);
             var lit = evening && residents > 0;
-            AddHouse(house.Tile, _catalog.Tint(SpriteKeys.RoofTint, (int)((uint)house.Id * 2654435761u % 1024u)),
-                Colors.White.Lerp(_catalog.Tint(SpriteKeys.CrowdedTint), crowding), lit);
+            var roof = _catalog.Tint(SpriteKeys.RoofTint, (int)((uint)house.Id * 2654435761u % 1024u));
+            var walls = Colors.White.Lerp(_catalog.Tint(SpriteKeys.CrowdedTint), crowding);
+            if (Lost && residents == 0)
+            {
+                roof = walls = _catalog.Tint(SpriteKeys.BurnedTint);
+                AbandonedCount++;
+            }
+
+            AddHouse(house.Tile, roof, walls, lit);
+            _roofTops[house.Id] = _map.HouseTopLeft(house.Tile) + new Vector2(_roof.Size.X / 2 * _map.ArtScale, 2 * _map.ArtScale);
             if (residents > 0)
             {
                 _badges.Add(new HouseBadge(_map.HouseTopLeft(house.Tile) + (new Vector2(_roof.Size.X - 3, 3) * _map.ArtScale), residents, house.Capacity));
@@ -182,7 +224,7 @@ public sealed partial class BuildingsLayer : Node2D
         _placed.Add(new PlacedSprite(baseY, _placed.Count, _walls, wallsAt, walls));
         if (lit)
         {
-            _placed.Add(new PlacedSprite(baseY, _placed.Count, _window, wallsAt, Colors.White));
+            _placed.Add(new PlacedSprite(baseY, _placed.Count, _window, wallsAt, WindowGlow));
         }
     }
 
@@ -190,6 +232,7 @@ public sealed partial class BuildingsLayer : Node2D
     private void AddRuins(long tick, ref HashCode signature)
     {
         _rebuilt.Clear();
+        _ruinList.Clear();
         foreach (var (plot, fireTick) in _ruins)
         {
             if (_usedPlots.Contains(plot))
@@ -198,6 +241,7 @@ public sealed partial class BuildingsLayer : Node2D
                 continue;
             }
 
+            _ruinList.Add((plot, fireTick));
             var burning = tick - fireTick < BurningHours;
             if (burning)
             {

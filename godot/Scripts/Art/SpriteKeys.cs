@@ -35,6 +35,28 @@ public static class SpriteKeys
     public const string PropBuild = "villager.prop.build";
     public const string PropEat = "villager.prop.eat";
 
+    /// <summary>Effects (D93): generated in the family's palette – the Tiny family has none of them (D90).</summary>
+    public const string Flame = "fx.flame";
+    public const string Smoke = "fx.smoke";
+    public const string Sparkle = "fx.sparkle";
+    public const string Torch = "fx.torch";
+    public const string Dust = "fx.dust";
+    public const string Bolt = "fx.bolt";
+    public const string Beam = "fx.beam";
+    public const string Ember = "fx.ember";
+    public const string Glow = "fx.glow";
+    public const string SelectionMarker = "marker.selected";
+
+    /// <summary>Emote balloons (Emotes Pack, pixel style 1; the food balloon is an empty one with Tiny Farm's loaf).</summary>
+    public const string EmoteAlert = "emote.alert";
+    public const string EmoteSad = "emote.sad";
+    public const string EmoteAnger = "emote.anger";
+    public const string EmoteFood = "emote.food";
+    public const string EmoteHeart = "emote.heart";
+    public const string EmoteMusic = "emote.music";
+    public const string EmoteSleep = "emote.sleep";
+    public const string EmoteQuestion = "emote.question";
+
     /// <summary>Tint keys (colours multiplied onto sprites).</summary>
     public const string RoofTint = "house.roof";
     public const string CrowdedTint = "house.crowded";
@@ -45,6 +67,20 @@ public static class SpriteKeys
     public const string SelectedTint = "villager.selected";
     public const string HoverTint = "villager.hover";
     public const string LawBreakTint = "villager.lawbreak";
+    public const string InspireTint = "fx.inspire";
+    public const string FireGlowTint = "fx.fireglow";
+    public const string FlashTint = "fx.flash";
+    public const string LostTint = "map.lost";
+
+    /// <summary>Every emote balloon (the SmokeTest checks each loads).</summary>
+    public static readonly IReadOnlyList<string> Emotes =
+        [EmoteAlert, EmoteSad, EmoteAnger, EmoteFood, EmoteHeart, EmoteMusic, EmoteSleep, EmoteQuestion];
+
+    /// <summary>Every effect sprite that is a single key (families are in <see cref="Families"/>).</summary>
+    public static readonly IReadOnlyList<string> Effects = [Dust, Bolt, Beam, Ember, Glow, SelectionMarker];
+
+    /// <summary>Effect families with frames (".0", ".1").</summary>
+    public static readonly IReadOnlyList<string> EffectFamilies = [Flame, Smoke, Sparkle, Torch];
 
     /// <summary>Crop families by Core's season index (0 spring … 3 winter): sprout, growing, ripe, withered.</summary>
     public static readonly IReadOnlyList<string> CropBySeason = ["crop.spring", "crop.summer", "crop.autumn", "crop.winter"];
@@ -62,18 +98,20 @@ public static class SpriteKeys
 
     /// <summary>Plain keys that must exist.</summary>
     public static IEnumerable<string> Singles =>
-        Plaza.Concat(Forest).Concat(HouseSite).Concat([Well, Bush, Mushroom, Sprout, HouseRoof, HouseWalls, HouseWindowLit, HouseBurned, Temple, PropGather, PropBuild, PropEat]);
+        Plaza.Concat(Forest).Concat(HouseSite).Concat(Emotes).Concat(Effects)
+            .Concat([Well, Bush, Mushroom, Sprout, HouseRoof, HouseWalls, HouseWindowLit, HouseBurned, Temple, PropGather, PropBuild, PropEat]);
 
     /// <summary>Families that must have at least a ".0" entry.</summary>
     public static IEnumerable<string> Families =>
-        CropBySeason.Concat([Grass, Flowers, Path, Water, TreeRound, TreeTall, TreePine, Rock, SoilTop, SoilMid, SoilBottom, Stockpile, Man, Woman, ElderMan, ElderWoman]);
+        CropBySeason.Concat(EffectFamilies).Concat([Grass, Flowers, Path, Water, TreeRound, TreeTall, TreePine, Rock, SoilTop, SoilMid, SoilBottom, Stockpile, Man, Woman, ElderMan, ElderWoman]);
 
     /// <summary>Families drawn as <c>TileMapLayer</c> cells: every entry must be exactly one tile.</summary>
     public static IEnumerable<string> TileFamilies =>
         CropBySeason.Concat([Grass, Flowers, Path, Water, TreeRound, TreeTall, TreePine, Rock, SoilTop, SoilMid, SoilBottom]);
 
     /// <summary>Tints that must exist.</summary>
-    public static IEnumerable<string> Tints => [RoofTint, CrowdedTint, BurningTint, BurnedTint, HairTint, ClothesTint, SelectedTint, HoverTint, LawBreakTint];
+    public static IEnumerable<string> Tints =>
+        [RoofTint, CrowdedTint, BurningTint, BurnedTint, HairTint, ClothesTint, SelectedTint, HoverTint, LawBreakTint, InspireTint, FireGlowTint, FlashTint, LostTint];
 
     /// <summary>Villager bodies: one tile each (the palette shader finds hair and clothes by the row inside the tile).</summary>
     public static IEnumerable<string> Bodies => [Man, Woman, ElderMan, ElderWoman];

@@ -25,6 +25,11 @@ public sealed partial class Main : Node2D
     private CameraRig _camera = null!;
     private TownView _town = null!;
     private FxLayer _worldFx = null!;
+    private FxGlow _fxGlow = null!;
+    private EmoteLayer _emotes = null!;
+    private EmoteTriggers _emoteTriggers = new();
+    private LostLook _lostLook = null!;
+    private readonly GameClock _clock = new();
     private VillagersLayer _villagers = null!;
     private PrayerLights _prayerLights = null!;
     private DayNight _dayNight = null!;
@@ -61,7 +66,10 @@ public sealed partial class Main : Node2D
     /// <summary>Forces the playtest log on or off; null = ui.cfg and the command line decide (D88).</summary>
     public bool? PlaytestEnabled { get; set; }
 
-    /// <summary>Multiplier for screen-effect durations (the smoke test shortens them).</summary>
+    /// <summary>
+    /// Multiplier for the screen-level juice that runs in real seconds (camera shake, the white fade); the tests shorten
+    /// them. World effects and emotes follow game time instead (<see cref="Clock"/>, D93).
+    /// </summary>
     public float FxTimeScale { get; set; } = 1;
 
     /// <summary>The chosen speed (0 = paused).</summary>
@@ -87,6 +95,18 @@ public sealed partial class Main : Node2D
     public Node2D Sorted => _sorted;
 
     public PrayerLights PrayerLights => _prayerLights;
+
+    /// <summary>Fire, smoke, lightning, sparkles, beams and torches (D93).</summary>
+    public FxLayer Fx => _worldFx;
+
+    /// <summary>The emote balloons and the selection marker (D93).</summary>
+    public EmoteLayer Emotes => _emotes;
+
+    /// <summary>The desaturated look of a lost town (D93).</summary>
+    public LostLook LostLook => _lostLook;
+
+    /// <summary>Game time for the presentation: what effects and emotes live by.</summary>
+    public GameClock Clock => _clock;
 
     /// <summary>Screen rectangle of the map (the smoke test checks the demand rail stays below it).</summary>
     public Rect2 MapRect => _mapRect.GetGlobalRect();
@@ -181,7 +201,7 @@ public sealed partial class Main : Node2D
         _world = new Node2D { Name = "World" };
         _mapViewport.AddChild(_world);
         _town = new TownView { Name = "TownView" };
-        _worldFx = new FxLayer { Name = "WorldFx", TileSize = TileSize };
+        _worldFx = new FxLayer { Name = "WorldFx" };
         _villagers = new VillagersLayer { Name = "Villagers" };
         // Trees, buildings and people sort by where they meet the ground, so a house hides who stands behind it (D92).
         _sorted = new Node2D { Name = "Sorted", YSortEnabled = true };
@@ -195,14 +215,27 @@ public sealed partial class Main : Node2D
         _dayNight = new DayNight { Name = "DayNight" };
         _mapViewport.AddChild(_dayNight);
 
+        // Above the world: the lost-town shade (layer 1), then light and balloons that follow the camera but are not
+        // darkened by the night or greyed by the lost look (layer 2, D93).
+        _lostLook = new LostLook { Name = "LostLook" };
+        _lostLook.Setup(Catalog.Tint(SpriteKeys.LostTint));
+        _mapViewport.AddChild(_lostLook);
+        var overlay = new CanvasLayer { Name = "MapOverlay", Layer = 2, FollowViewportEnabled = true };
+        _fxGlow = new FxGlow { Name = "FxGlow" };
+        _emotes = new EmoteLayer { Name = "Emotes" };
+        overlay.AddChild(_fxGlow);
+        overlay.AddChild(_emotes);
+        _mapViewport.AddChild(overlay);
+
         // Counts and "+N" badges: crisp text in the map viewport's own pixels, above the night tint (D92).
-        var badgeLayer = new CanvasLayer { Name = "MapBadges", Layer = 1 };
+        var badgeLayer = new CanvasLayer { Name = "MapBadges", Layer = 3 };
         _badges = new MapBadges { Name = "Badges" };
         badgeLayer.AddChild(_badges);
         _mapViewport.AddChild(badgeLayer);
 
         // Above the map (and its night tint), below the HUD.
         _prayerLights = new PrayerLights { Name = "PrayerLights" };
+        _prayerLights.Bind(Catalog);
         AddChild(_prayerLights);
 
         _hud = new Hud { Name = "Hud", Config = _config, Catalog = Catalog };
@@ -238,8 +271,12 @@ public sealed partial class Main : Node2D
         var actualSeed = seed ?? (long)(Time.GetUnixTimeFromSystem() * 1000) ^ (long)Time.GetTicksUsec();
         Session = new GameSession(_config, actualSeed);
         _map = new TileMapping(TileSize, Catalog.TilePixels);
+        _clock.Restart(Sim.State.Tick);
         _town.Bind(Sim, _map, actualSeed, Catalog, _sorted);
-        _villagers.Reset(_map, _villagerArt, _sorted, Sim.Layout.Height);
+        _villagers.Reset(_map, _villagerArt, _sorted, Sim.Layout.Height, _clock);
+        _worldFx.Bind(Catalog, _map, _clock, _town.Buildings, _villagers, _fxGlow);
+        _emotes.Bind(Catalog, _map, _clock, _villagers, new MapEmoteAnchors(_villagers, _town.Buildings));
+        _lostLook.Show(false);
         _badges.Bind(_town.Buildings, _villagers.Crowds);
         _villagers.HoursPerSecondAt1x = (float)HoursPerSecondAt1x;
         _villagers.Sync(Sim);
@@ -250,6 +287,8 @@ public sealed partial class Main : Node2D
         _tickAccumulator = 0;
         _camera.Configure(_town.Valley, _map.ArtScale, TileSize);
         SubscribeVisuals();
+        _emoteTriggers = new EmoteTriggers();
+        _emoteTriggers.Bind(Session, _emotes, _villagers, _map);
         _hoveredHouse = null;
         GD.Print($"New world, seed {actualSeed}");
         RunStarted?.Invoke(Session);
@@ -303,9 +342,9 @@ public sealed partial class Main : Node2D
         var hoverSpeed = Speed * _config.Presentation.HoverSpeed;
         EffectiveSpeed = TurboTicksPerFrame > 0 ? 8 : hovered is not null ? hoverSpeed : Speed;
 
+        var ticks = 0;
         if (!sim.State.RunEnded)
         {
-            var ticks = 0;
             if (TurboTicksPerFrame > 0)
             {
                 ticks = TurboTicksPerFrame;
@@ -321,17 +360,26 @@ public sealed partial class Main : Node2D
             {
                 sim.Tick();
             }
+        }
 
-            if (ticks > 0)
-            {
-                _villagers.Sync(sim);
-                _town.Sync();
-            }
+        _clock.Advance(sim.State.Tick + (sim.State.RunEnded ? 0 : _tickAccumulator));
+        _dayNight.SetHour(sim.Clock.HourOfDay(sim.State.Tick) + _tickAccumulator);
+        var tint = _dayNight.Color;
+        _town.Buildings.WindowGlow = new Color(1 / Mathf.Max(0.05f, tint.R), 1 / Mathf.Max(0.05f, tint.G), 1 / Mathf.Max(0.05f, tint.B));
+        _town.Buildings.Lost = sim.State.IsLost;
+        _lostLook.Show(sim.State.IsLost);
+        _emotes.Modulate = sim.State.IsLost ? Catalog.Tint(SpriteKeys.LostTint) : Colors.White; // balloons sit above the grey shader
+        _worldFx.Night = Mathf.Clamp((1 - tint.Luminance) * 2, 0, 1);
+        if (ticks > 0)
+        {
+            _villagers.Sync(sim);
+            _town.Sync();
+            _emoteTriggers.AfterTicks();
         }
 
         _villagers.TimeScale = (float)EffectiveSpeed;
+        _emotes.View = VisibleWorld();
         PlacePrayerLights(sim);
-        _dayNight.SetHour(sim.Clock.HourOfDay(sim.State.Tick) + _tickAccumulator);
         _hover.Show(overMap ? Describe(hovered, worldMouse) : null, mouse);
         var house = overMap && hovered is null ? _town.HouseAt(worldMouse) : null;
         if (house != _hoveredHouse)
@@ -524,6 +572,15 @@ public sealed partial class Main : Node2D
         }
     }
 
+    /// <summary>The part of the world the map shows right now (world pixels).</summary>
+    private Rect2 VisibleWorld()
+    {
+        var inverse = _mapViewport.GetCanvasTransform().AffineInverse();
+        var from = inverse * Vector2.Zero;
+        var to = inverse * new Vector2(_mapViewport.Size.X, _mapViewport.Size.Y);
+        return new Rect2(from, to - from).Abs();
+    }
+
     /// <summary>Screen point → physical pixel inside the map viewport.</summary>
     private Vector2 ToMapPixels(Vector2 screen) => (screen - _mapRect.GetGlobalRect().Position) * MapPixelScale;
 
@@ -554,6 +611,16 @@ public sealed partial class Main : Node2D
         _ => "Idle",
     };
 
+    /// <summary>
+    /// What Core's <c>HouseBurned</c> shows (also what the SmokeTest drives): a red flash and the plot burning, then a
+    /// ruin; the fire and smoke are <see cref="FxLayer"/>'s, read from the ruin while it lasts.
+    /// </summary>
+    public void ShowHouseBurned(TilePos plot, long tick)
+    {
+        _fx.FlashRed(0.3f);
+        _town.HouseBurned(plot, tick);
+    }
+
     private void SubscribeVisuals()
     {
         var s = Session;
@@ -567,19 +634,19 @@ public sealed partial class Main : Node2D
             _fx.FlashRed(0.18f);
             if (_villagers.PositionOf(e.VillagerId) is { } at)
             {
-                _worldFx.Lightning(at);
+                _worldFx.Smite(at);
             }
 
             feed.Add($"You smote {e.Name}.", Palette.Warning);
         });
         s.On<BlessingGiven>(e =>
         {
-            _worldFx.Sparkles(_map.Centre(e.Centre), _config.DivinePower.BlessRadius * TileSize, new Color(1f, 0.85f, 0.35f), 90);
+            _worldFx.Bless(_map.Centre(e.Centre), _config.DivinePower.BlessRadius * TileSize);
             feed.Add($"You blessed the land: +{e.Food:0} food, {e.VillagersTouched} rejoiced.", Palette.Good);
         });
         s.On<InspirationGiven>(e =>
         {
-            _worldFx.Sparkles(_map.Centre(e.Centre), _config.DivinePower.InspireRadius * TileSize, new Color(0.55f, 0.75f, 1f), 70);
+            _worldFx.Inspire(_map.Centre(e.Centre), _config.DivinePower.InspireRadius * TileSize);
             feed.Add($"You inspired {e.VillagersTouched} villagers.", Palette.Good);
         });
         s.On<LawChanged>(e => feed.Add(
@@ -639,17 +706,14 @@ public sealed partial class Main : Node2D
         s.On<HouseBuilt>(_ => feed.Add($"A new house was built ({Sim.State.Houses.Count} houses for {Sim.State.Population} people)."));
         s.On<HouseBurned>(e =>
         {
-            _fx.FlashRed(0.3f);
-            _town.HouseBurned(e.Tile, e.Tick);
-            _worldFx.Fire(_map.HouseCentre(e.Tile) + new Vector2(0, TileSize * 0.6f), 7 * FxTimeScale);
+            ShowHouseBurned(e.Tile, e.Tick);
             feed.Add(e.Deaths > 0 ? $"A house burned down. {e.Deaths} died." : "A house burned down.", Palette.Warning);
         });
         s.On<RiotBroke>(e =>
         {
             _fx.FlashRed(0.35f);
             _camera.Shake(5, 0.3f * FxTimeScale);
-            _worldFx.Riot(_map.Centre(Sim.Layout.Plaza));
-            _villagers.Riot(_map.Centre(Sim.Layout.Plaza), TileSize * 4, 4 * FxTimeScale);
+            _villagers.Riot(_map.Centre(Sim.Layout.Plaza), TileSize * 4);
             feed.Add(e.Deaths > 0 ? $"Riot! {e.Deaths} died in the streets." : "Riot in the streets!", Palette.Warning);
         });
         s.On<DefianceSpread>(_ => feed.Add("Defiance spreads – nobody cares for your laws now.", Palette.Warning));

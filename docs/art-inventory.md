@@ -27,7 +27,7 @@ Adventure, sheets from `Backgrounds/Tilesets/`.
 | Construction site | TT 106 log pile + TF 76 crate (stage 1), walls without roof TT 72 + 74 (stage 2), untinted roof TT 60 / 62 over 72 / 74 (stage 3); no scaffold | NEEDS TWO PIECES | none; the house sprite tinted – MISSING |
 | House – normal | 2 × 2: roof TT 60 + 62 (grey, takes the per-house roof tint) or 64 + 66 (red), walls TT 84 (window) + 85 (door); stone walls 88 + 89; wider houses with 52–54 / 64–67 gable | NEEDS TWO PIECES | TilesetHouse whole houses 3×3 (0,7) … 4×3 (0,0) (4,0) (8,0) – OK but 48–64 px wide: they touch on the 3-tile plot grid |
 | House – crowded | the house + a red count badge (procedural, as today); "people sitting outside" = villagers drawn at the door | NEEDS TWO PIECES | same |
-| House – burning | **no fire or smoke sprite** in the family (TD 29 is a banner) | **MISSING** → pixel flames + smoke particles (spike: 4 drawn flames; G3: `GPUParticles2D`) | `FX/Elemental/Flam`, `FX/Smoke` animations – OK |
+| House – burning | **no fire or smoke sprite** in the family (TD 29 is a banner) | **MISSING** → pixel flames + smoke particles (spike: 4 drawn flames). *G3 (D93): generated 16 px flame, smoke and ember tiles in the family palette (`fx.*`), pooled particles in game time* | `FX/Elemental/Flam`, `FX/Smoke` animations – OK |
 | House – burned | walls TT 72 + 74 darkened + TT 106 logs | TINT ONLY | the house darkened – TINT ONLY |
 | Temple | stone chapel: roof TT 48 + 63 (gable) + 50, walls TT 76 + 90 (door) + 79, a small tower TT 125 on top, gravestones TD 65 either side | NEEDS TWO PIECES – **yes, a chapel can be built from Tiny Town pieces** | TilesetHouse dojo (12,0) 4×3, torii gate, statues – OK (Japanese) |
 | Stockpile + food level | TF crates of produce 11 / 23 / 35 / 47 / 59 / 71, hay bales 96 / 97, barrel 85, sack 74, basket 75 – 0–6 pieces by food per head | OK | TilesetElement crates / barrels / jars – OK |
@@ -38,11 +38,11 @@ Adventure, sheets from `Backgrounds/Tilesets/`.
 | Priest (temple) | TD 111 hooded monk, TD 84 wizard | OK | Monk, Monk2, Master – OK |
 | Activity props | hoe/pitchfork TT 116, TF 88 (sickle); hammer TT 128 / TF 86; axe TT 127 / TF 87; pickaxe TT 115; watering can TF 84; bucket TF 72–73; potions TD 113–116 | OK; **bowl MISSING** (use TF 72 bucket or a produce icon) | Items folder (not inventoried beyond a glance) |
 | Poses: kneel (worship), hands up (riot) | static sprites only | **MISSING** → a 2-frame bob, a lower draw offset for kneeling, a raised prop for riots (procedural) | 4-direction walk + attack frames; no kneel – MISSING |
-| Law broken | Emotes "!" (`emote_exclamation`) + an outline shader | OK + shader | `Ui/Emote/emote22` "!" – OK |
-| Smite / Bless / Inspire | none (no lightning, sparkle or beam) | **MISSING** → particles / drawn bolt (G3) | `FX/Elemental/Thunder…`, `FX/Magic`, `FX/Particle` – OK |
-| Prayer waiting | Emotes "?" (`emote_question`) + today's soft light | OK | emote25 "?" – OK |
-| Riot, chaos | Emotes anger / exclamations; **torches and smoke MISSING** | NEEDS TWO PIECES + MISSING → particles | emote9 / 4 angry faces; `FX/Smoke` – OK |
-| Lost town | ruins (tint), desaturate (shader); **crows MISSING** (TD 120 bat as a stand-in) | TINT ONLY / MISSING | Animal folder has no crow either – MISSING |
+| Law broken | Emotes "!" (`emote_exclamation`) + an outline shader | OK + shader – *G3: `emote.alert`, the procedural "!" removed* | `Ui/Emote/emote22` "!" – OK |
+| Smite / Bless / Inspire | none (no lightning, sparkle or beam) | **MISSING** → *G3: generated bolt (3 tiles, flickering), flash halo, dust, sparkles, motes and a light beam (`fx.*`)* | `FX/Elemental/Thunder…`, `FX/Magic`, `FX/Particle` – OK |
+| Prayer waiting | Emotes "?" (`emote_question`) + today's soft light | OK – *G3: `emote.question` over a stepped pixel glow (`fx.glow`)* | emote25 "?" – OK |
+| Riot, chaos | Emotes anger / exclamations; **torches and smoke MISSING** | NEEDS TWO PIECES + MISSING → *G3: `emote.anger` + generated 2-frame torch (`fx.torch`) with embers* | emote9 / 4 angry faces; `FX/Smoke` – OK |
+| Lost town | ruins (tint), desaturate (shader); **crows MISSING** (TD 120 bat as a stand-in) | TINT ONLY / MISSING – *G3: desaturate-and-darken screen shader (`map.lost` shade), empty houses as ruins; still no crows* | Animal folder has no crow either – MISSING |
 | HUD, rail, Verdict | Pixel UI pack: 9-slices `9-Slice/Ancient/{tan,brown,grey,white}(+_inlay,_pressed)`, `Colored/*`, `Outline/*`, plus a 750-tile sheet (16 px, 2 px margin); Kenney fonts `kenpixel*.ttf` | OK (see the font note below) | `Ui/` dialog boxes, theme, fonts – OK |
 
 ## The specific questions
@@ -76,6 +76,12 @@ style 8 has no balloon). At 1.52× and above all of these read: **heart** (`hear
 with Tiny Farm's wheat sheaf (TF 68) inside; it reads at 2× and is a blur at 1.52×. Better candidates for G3: a
 produce icon (TF 44 tomato, TF 8 carrot) or `cash` ($) for greed / theft. Also useful: `dots1–3` ("…" gossip),
 `swirl` (confusion), `idea`, `laugh`, `faceHappy`, `faceAngry`, `cloud`, `star(s)`.
+*Built in G3 (D93):* eight balloons from Style 1 – `emote.alert` (exclamation), `emote.sad` (faceSad), `emote.anger`,
+`emote.heart`, `emote.music`, `emote.sleep` (sleeps), `emote.question`, and `emote.food`, the empty balloon with
+Tiny Farm's loaf (TF 125, the bowl stand-in from G2) at half scale inside – it reads at 2× and above. Nothing in the
+Tiny family or the Emotes Pack is a lightning bolt, flame, smoke puff, sparkle, light beam, torch or selection
+marker, so those 16 tiles are generated pixel maps in the Tiny palette (`GeneratedArt` sheet `fx`, from
+`godot/Scripts/Art/FxPixels.cs`), not drawn vectors. Still missing: crows for the lost town.
 
 ## Font note
 

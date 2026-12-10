@@ -14,7 +14,7 @@ public sealed class SpriteSet(Vector2 size, IReadOnlyList<SpritePiece> pieces)
     public IReadOnlyList<SpritePiece> Pieces { get; } = pieces;
 
     /// <summary>True for a plain one-tile sprite (what a <c>TileMapLayer</c> cell can show).</summary>
-    public bool IsSingleTile => Pieces.Count == 1 && Pieces[0].Offset == Vector2.Zero && Pieces[0].Region.Size == Size;
+    public bool IsSingleTile => Pieces.Count == 1 && Pieces[0].Offset == Vector2.Zero && Pieces[0].Scale == 1 && Pieces[0].Region.Size == Size;
 
     /// <summary>Draws every piece with its top-left corner at <paramref name="topLeft"/>, <paramref name="scale"/> units per source pixel.</summary>
     public void Draw(CanvasItem canvas, Vector2 topLeft, float scale, Color modulate)
@@ -22,7 +22,7 @@ public sealed class SpriteSet(Vector2 size, IReadOnlyList<SpritePiece> pieces)
         for (var i = 0; i < Pieces.Count; i++)
         {
             var piece = Pieces[i];
-            canvas.DrawTextureRectRegion(piece.Texture, new Rect2(topLeft + (piece.Offset * scale), piece.Region.Size * scale), piece.Region, modulate);
+            canvas.DrawTextureRectRegion(piece.Texture, new Rect2(topLeft + (piece.Offset * scale), piece.Region.Size * scale * piece.Scale), piece.Region, modulate);
         }
     }
 }

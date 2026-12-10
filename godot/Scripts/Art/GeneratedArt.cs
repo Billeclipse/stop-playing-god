@@ -4,8 +4,9 @@ namespace StopPlayingGod;
 
 /// <summary>
 /// The few tiles the Tiny family does not have, drawn once in code in the family's palette (docs/art-inventory.md):
-/// the river's water (two tiles, as in the G0 spike) and a lit window that sits exactly on the window of the house
-/// walls (Tiny Town 84). The catalog names them as <c>generated:water</c> / <c>generated:window</c> sheets.
+/// the river's water (two tiles, as in the G0 spike), a lit window that sits exactly on the window of the house
+/// walls (Tiny Town 84) and the effect tiles of <see cref="FxPixels"/> (D93). The catalog names them as
+/// <c>generated:water</c> / <c>generated:window</c> / <c>generated:fx</c> sheets.
 /// </summary>
 public static class GeneratedArt
 {
@@ -14,8 +15,45 @@ public static class GeneratedArt
     {
         "water" => Water(tile),
         "window" => LitWindow(tile),
-        _ => throw new InvalidOperationException($"Unknown generated sheet '{name}' (known: water, window)"),
+        "fx" => Effects(tile),
+        _ => throw new InvalidOperationException($"Unknown generated sheet '{name}' (known: water, window, fx)"),
     };
+
+    /// <summary>The effect tiles of <see cref="FxPixels"/> in one row (flames, smoke, sparkles, bolt, beam, torch, glow, marker).</summary>
+    private static ImageTexture Effects(int tile)
+    {
+        var tiles = FxPixels.Tiles;
+        var image = Image.CreateEmpty(tile * tiles.Count, tile, false, Image.Format.Rgba8);
+        image.Fill(new Color(0, 0, 0, 0));
+        for (var t = 0; t < tiles.Count; t++)
+        {
+            var (start, rows) = tiles[t];
+            for (var r = 0; r < rows.Length; r++)
+            {
+                if (rows[r].Length != tile || start + r >= tile)
+                {
+                    throw new InvalidOperationException($"FxPixels tile {t} row {start + r} is not {tile} pixels inside the tile");
+                }
+
+                for (var x = 0; x < tile; x++)
+                {
+                    image.SetPixel((t * tile) + x, start + r, FxPixels.Colour(rows[r][x]));
+                }
+            }
+        }
+
+        var centre = (tile - 1) / 2f;
+        for (var y = 0; y < tile; y++)
+        {
+            for (var x = 0; x < tile; x++)
+            {
+                var alpha = FxPixels.GlowRing(new Vector2(x - centre, y - centre).Length());
+                image.SetPixel((FxPixels.GlowTile * tile) + x, y, new Color(1, 1, 1, alpha));
+            }
+        }
+
+        return ImageTexture.CreateFromImage(image);
+    }
 
     /// <summary>Two water tiles side by side: deep blue with short light ripples, offset between the two.</summary>
     private static ImageTexture Water(int tile)

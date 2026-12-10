@@ -1,12 +1,23 @@
 {
   "_comment": "Game concept -> picture (design-v0.3 A7, D91). The ONLY place that maps a key to texture regions; SpriteCatalog.cs reads it. Sheets are Kenney packed tilemaps (16 px tiles, no spacing, index = row * columns + column, see docs/art-inventory.md). 'generated:*' sheets are drawn in code (GeneratedArt.cs) because the Tiny family has no such tile. A sprite is either one tile {sheet, tile} or a composite {size, pieces[{sheet, tile, x, y}]} in source pixels. Numbered keys (x.0, x.1 ...) are variants. Tints are multiplied onto the sprite (Modulate).",
+  "_comment_fx": "Effects (D93): the Tiny family has no fire, smoke, lightning, sparkles, torches or marker (D90), so they are generated tiles (FxPixels.cs) in the family's palette. fx.bolt is drawn bottom-centred on the struck villager.",
+  "_comment_emotes": "Emote balloons (Emotes Pack, pixel style 1, one 16 px file per emote). The pack has no food balloon: an empty balloon with Tiny Farm's loaf at half size inside (D90, D93).",
   "tilePixels": 16,
   "sheets": {
     "town": "res://assets/tiny-town/tilemap_packed.png",
     "farm": "res://assets/tiny-farm/tilemap_packed.png",
     "dungeon": "res://assets/tiny-dungeon/tilemap_packed.png",
     "water": "generated:water",
-    "window": "generated:window"
+    "window": "generated:window",
+    "fx": "generated:fx",
+    "emote.alert": "res://assets/emotes-pack/emote_exclamation.png",
+    "emote.anger": "res://assets/emotes-pack/emote_anger.png",
+    "emote.sad": "res://assets/emotes-pack/emote_faceSad.png",
+    "emote.heart": "res://assets/emotes-pack/emote_heart.png",
+    "emote.music": "res://assets/emotes-pack/emote_music.png",
+    "emote.question": "res://assets/emotes-pack/emote_question.png",
+    "emote.sleep": "res://assets/emotes-pack/emote_sleeps.png",
+    "emote.empty": "res://assets/emotes-pack/emote__.png"
   },
   "sprites": {
     "terrain.grass.0": { "sheet": "town", "tile": 0 },
@@ -160,6 +171,39 @@
     "villager.prop.gather": { "sheet": "town", "tile": 116 },
     "villager.prop.build": { "sheet": "dungeon", "tile": 117 },
     "villager.prop.eat": { "sheet": "farm", "tile": 125 },
+
+    "fx.flame.0": { "sheet": "fx", "tile": 0 },
+    "fx.flame.1": { "sheet": "fx", "tile": 1 },
+    "fx.smoke.0": { "sheet": "fx", "tile": 2 },
+    "fx.smoke.1": { "sheet": "fx", "tile": 3 },
+    "fx.sparkle.0": { "sheet": "fx", "tile": 4 },
+    "fx.sparkle.1": { "sheet": "fx", "tile": 5 },
+    "fx.dust": { "sheet": "fx", "tile": 6 },
+    "fx.bolt": {
+      "size": [16, 64],
+      "pieces": [
+        { "sheet": "fx", "tile": 7, "x": 0, "y": 0 }, { "sheet": "fx", "tile": 8, "x": 0, "y": 16 },
+        { "sheet": "fx", "tile": 8, "x": 0, "y": 32 }, { "sheet": "fx", "tile": 9, "x": 0, "y": 48 }
+      ]
+    },
+    "fx.beam": { "sheet": "fx", "tile": 10 },
+    "fx.torch.0": { "sheet": "fx", "tile": 11 },
+    "fx.torch.1": { "sheet": "fx", "tile": 12 },
+    "fx.ember": { "sheet": "fx", "tile": 13 },
+    "fx.glow": { "sheet": "fx", "tile": 14 },
+    "marker.selected": { "sheet": "fx", "tile": 15 },
+
+    "emote.alert": { "sheet": "emote.alert", "tile": 0 },
+    "emote.anger": { "sheet": "emote.anger", "tile": 0 },
+    "emote.sad": { "sheet": "emote.sad", "tile": 0 },
+    "emote.heart": { "sheet": "emote.heart", "tile": 0 },
+    "emote.music": { "sheet": "emote.music", "tile": 0 },
+    "emote.question": { "sheet": "emote.question", "tile": 0 },
+    "emote.sleep": { "sheet": "emote.sleep", "tile": 0 },
+    "emote.food": {
+      "size": [16, 16],
+      "pieces": [ { "sheet": "emote.empty", "tile": 0, "x": 0, "y": 0 }, { "sheet": "farm", "tile": 125, "x": 4, "y": 2, "scale": 0.5 } ]
+    },
     "stockpile.6": {
       "size": [48, 22],
       "pieces": [
@@ -177,11 +221,16 @@
     "villager.clothes": [ "c0cbdc", "4f7fbf", "5a9a4a", "b84a4a", "d8a83a", "3a9a9a", "9b4ca3", "8a6a4a" ],
     "villager.selected": [ "ffe066" ],
     "villager.hover": [ "fff6d8" ],
-    "villager.lawbreak": [ "ff3b30" ]
+    "villager.lawbreak": [ "ff3b30" ],
+    "fx.inspire": [ "b8ecff" ],
+    "fx.fireglow": [ "ffb347" ],
+    "fx.flash": [ "e2faff" ],
+    "map.lost": [ "a7a2b4" ]
   },
   "people": {
-    "_comment": "Presentation only (D90/D92): at most crowdCap people drawn per tile (the rest are one '+N' badge per cluster of capped tiles); children are drawn at childScale of their sex's adult body.",
+    "_comment": "Presentation only (D90/D92/D93): at most crowdCap people drawn per tile (the rest are one '+N' badge per cluster of capped tiles); children are drawn at childScale of their sex's adult body; at most emoteBudget emote balloons on screen, the most important first.",
     "crowdCap": 6,
-    "childScale": 0.75
+    "childScale": 0.75,
+    "emoteBudget": 20
   }
 }

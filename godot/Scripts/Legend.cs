@@ -5,7 +5,7 @@ namespace StopPlayingGod;
 /// <summary>
 /// A small key to the pictures on the map (people by age, houses, crowded houses, temple, stockpile, plaza,
 /// building site, fields, law breakers). World items come from the same <see cref="SpriteCatalog"/> as the map,
-/// people included (D92); the law-breaker mark is still <see cref="Art"/>'s until the emotes (G3). Sized to its content; the header
+/// people included (D92), and the law-breaker's "!" balloon (D93). Sized to its content; the header
 /// ("Legend ▾ / ▸") or the L key collapses and expands it.
 /// </summary>
 public sealed partial class Legend : Control
@@ -142,7 +142,7 @@ public sealed partial class Legend : Control
                 Sprite(SpriteKeys.SoilMid + ".0", at, Colors.White, 16);
                 Sprite(SpriteKeys.CropBySeason[1] + ".0", at, Colors.White, 16);
                 break;
-            case 9: Art.LawBrokenIcon(this, at + new Vector2(0, 16), 22, 1); break;
+            case 9: Sprite(SpriteKeys.EmoteAlert, at, Colors.White, 16); break;
             case 10: MiniBadge(at, "+N", Colors.White); break;
         }
     }
