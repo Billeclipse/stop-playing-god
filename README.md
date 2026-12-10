@@ -9,8 +9,8 @@ town asks of its god – prayers, trials, strangers at the gate – goes through
 with countdowns. Phase 1a (pressure) is built and waits for a playtest – with a local playtest log
 ([`docs/playtest-1a.md`](docs/playtest-1a.md)); Phase 1b (codex, revelations) comes after it.
 
-**v0.3 – the look** ([`docs/design-v0.3.md`](docs/design-v0.3.md)): G1, the world in CC0 pixel art (D91), G2,
-the people (D92), and G3, effects and emotes (D93), are built; the UI follows in G4.
+**v0.3 – the look** ([`docs/design-v0.3.md`](docs/design-v0.3.md)) is built: G1, the world in CC0 pixel art (D91),
+G2, the people (D92), G3, effects and emotes (D93), and G4, the UI (D94).
 
 ## Screenshots
 The world and its people are CC0 pixel art from Kenney's Tiny family (Tiny Town, Tiny Farm, Tiny Dungeon), mapped to
@@ -19,12 +19,15 @@ hair recoloured per person by a shader, children at 75 %, at most six drawn per 
 cluster. Effects (D93) are pixel art too and run in game time: a lightning bolt for Smite, falling sparkles for
 Bless, a beam of light for Inspire, fire and smoke on burning houses, torches in a riot, a grey palette for a lost
 town, and Emotes Pack balloons over people for what Core reports (a broken law, grief, anger, hunger, love, music at
-the plaza, sleep, prayer) – at most 20 at once, the most important kept. The UI is still the v0.2 look (G4). All
-from seed 42 at 1280×720, taken with the screenshot helper (see the end of this file); more in
+the plaza, sleep, prayer) – at most 20 at once, the most important kept. The UI (D94) is Kenney's Pixel UI pack
+through one Godot theme – brown panels, tan buttons that turn grey when disabled, pixel toggles and bars – with
+KenPixel for numbers and short titles and a plain readable font for everything you read. All from seed 42 at
+1280×720, taken with the screenshot helper (see the end of this file); more in
 [docs/screenshots/v0.3-g1/](docs/screenshots/v0.3-g1/) (the world, a pixel-exact 1920×1080 shot),
 [docs/screenshots/v0.3-g2/](docs/screenshots/v0.3-g2/) (the people, close-ups at 3×) and
 [docs/screenshots/v0.3-g3/](docs/screenshots/v0.3-g3/) (smite, bless and inspire, a fire at night, a riot, the lost
-town and an emote sampler).
+town and an emote sampler) and [docs/screenshots/v0.3-g4/](docs/screenshots/v0.3-g4/) (the UI at 1280×720 and
+1920×1080, the board, the Verdict with the playtest questions, the lost town).
 
 **The valley early on (year 32).** Eleven houses around the chapel and the plaza, fields on both sides, the forest and
 the river beyond. Four strangers ask to settle – the god answers from the card below the map.
@@ -37,11 +40,11 @@ mood; the selected villager's needs and traits on the right; two prayers wait be
 ![The villager board on the left and a villager's details in the right panel](docs/screenshots/board.png)
 
 **The valley is full (year 59).** Every plot is built on, houses are over capacity (red walls, red counts), the
-plaza is so crowded that its people merge into a "+N" badge, three prayers for food at once and chaos at 64.
+plaza is so crowded that its people merge into a "+N" badge, three prayers for food at once and chaos at 61.
 
 ![A full valley with crowded red-walled houses and three prayer cards](docs/screenshots/crowded.png)
 
-**The town is lost (year 65).** Only THE RESET is still heard; the valley turns grey and dark, houses burn. Left
+**The town is lost (year 62).** Only THE RESET is still heard; the valley turns grey and dark, houses burn. Left
 alone, a lost town tears itself apart within a few minutes.
 
 ![The town-lost state: a grey, darkened valley, powers and laws greyed out](docs/screenshots/lost.png)
@@ -50,6 +53,11 @@ alone, a lost town tears itself apart within a few minutes.
 reset a town still at peace.
 
 ![The Verdict screen: LOSE, The Impatient Destroyer, with five reasons](docs/screenshots/verdict.png)
+
+## Art and credits
+All art is CC0 by Kenney: Tiny Town, Tiny Farm and Tiny Dungeon (world and people), the Emotes Pack (balloons), the
+Pixel UI pack (panels, buttons, toggles, bars) and KenPixel (numbers and titles); a few missing tiles are drawn in
+code. Packs, versions, sources and the files used are listed in [docs/credits.md](docs/credits.md).
 
 ## Requirements
 - .NET 8 SDK
@@ -63,6 +71,7 @@ reset a town still at peace.
 | `src/Spg.Playtest` | Local playtest log: recorder, analyzer, Markdown summary (pure C#, no Godot, no Core). |
 | `tests/Spg.Core.Tests` | xUnit tests for Core. |
 | `tools/Spg.SimRunner` | Headless console runner for balancing. |
+| `tools/ui-art` | Python script that cuts the UI art from Kenney's Pixel UI pack (D94). |
 | `godot/` | Godot project – thin presentation layer. |
 
 ## Build & test
@@ -166,7 +175,9 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
   When you've had enough, click **THE RESET** twice. Only then are you judged – or when a lost town you would not
   end has torn itself apart: nobody is born there any more, the riots get deadlier by the day, and two or three
   minutes later nobody is left.
-- Finished runs are saved as JSON under `user://runs/`.
+- Finished runs are saved as JSON under `user://runs/`; launch with `--no-archive` to save none or
+  `--archive-dir <path>` to save them elsewhere. The test scenes (SmokeTest, LongRun, Screenshot, Perf) never save
+  runs there.
 - Playtest markers (while the playtest log records): **G** good tension · **T** too much / unfair · **N** bored.
 
 ### Playtest log
@@ -210,7 +221,7 @@ On Windows the export may not exit after printing `savepack` DONE; the files are
 
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
 ```bash
-godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild | --plaza | --lawbreak] [--smite | --bless | --riot | --lost | --emotes]
+godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild | --plaza | --lawbreak] [--smite | --bless | --riot | --lost | --emotes | --cards]
 ```
 The G3 shots: `--years 30 --hour 12 --smite --zoom 3`, `--years 30 --hour 11 --bless --zoom 3`, `--fire --zoom 3`,
 `--years 58 --riot --zoom 3`, `--years 60 --lost`, `--years 30 --emotes --zoom 3`. Launch with `--no-playtest-log`

@@ -25,6 +25,10 @@ window/stretch/aspect="expand"
 
 project/assembly_name="StopPlayingGod.Godot"
 
+[gui]
+
+theme/custom="res://art/ui_theme.tres"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

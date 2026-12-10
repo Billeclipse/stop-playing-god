@@ -11,14 +11,15 @@ public static class Palette
     public static readonly Color Child = new(0.55f, 0.82f, 1f);
     public static readonly Color Adult = new(0.98f, 0.82f, 0.4f);
     public static readonly Color Elder = new(0.82f, 0.82f, 0.86f);
-    public static readonly Color Selection = new(1, 1, 1);
     public static readonly Color LawBroken = new(1f, 0.15f, 0.1f);
 
-    public static readonly Color Panel = new(0.07f, 0.08f, 0.1f, 0.92f);
+    // Panels, cards and buttons take their colours from the pixel UI theme (godot/art/ui_theme.tres, D94).
 
-    /// <summary>A prayer card lies over the town and lets clicks through, so what is under it stays visible.</summary>
-    public static readonly Color PrayerCard = new(0.07f, 0.08f, 0.1f, 0.8f);
-    public static readonly Color TextDim = new(0.7f, 0.72f, 0.76f);
+    /// <summary>Body text on the theme's dark brown panels (the theme's own label colour, D94).</summary>
+    public static readonly Color Text = new(0.95f, 0.92f, 0.85f);
+
+    /// <summary>Quieter text (notes, labels before a value): warm grey, ≥ 5:1 on panels and cards (measured, D94).</summary>
+    public static readonly Color TextDim = new(0.78f, 0.74f, 0.66f);
     public static readonly Color Warning = new(1f, 0.45f, 0.35f);
     public static readonly Color Good = new(0.5f, 0.9f, 0.55f);
     public static readonly Color Ambiguous = new(0.95f, 0.85f, 0.45f);

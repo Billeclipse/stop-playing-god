@@ -17,7 +17,7 @@ public sealed partial class EventFeed : VBoxContainer
     {
         for (var i = 0; i < MaxLines; i++)
         {
-            var label = Ui.Label(string.Empty, 12, Palette.TextDim);
+            var label = Ui.Label(string.Empty, Ui.ProseSize, Palette.TextDim);
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             label.CustomMinimumSize = new Vector2(270, 0);
             label.Visible = false;

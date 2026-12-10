@@ -10,19 +10,23 @@ namespace StopPlayingGod;
 /// with the town's mood at the top. Clicking a row raises <see cref="VillagerChosen"/>, and <see cref="Main"/>
 /// selects that villager exactly as a click on the map would – Smite still goes through the selection and the Smite
 /// button/key. Queries Core at most twice a second; the rows are a fixed pool of <see cref="VillagerBoardRowView"/>
-/// re-bound to whatever is scrolled into view, so nothing is allocated per frame.
+/// re-bound to whatever is scrolled into view, so nothing is allocated per frame. Drawn on the theme's panel box with a
+/// KenPixel title, themed sort buttons and scroll bar and Pixel UI fold arrows (D94).
 /// </summary>
 public sealed partial class VillagerBoardPanel : Control
 {
-    public const float OpenWidth = 270;
-    public const float TabWidth = 26;
+    public const float OpenWidth = 300;
+    public const float TabWidth = 34;
     private const float Margin = 10;
-    private const float TitleHeight = 24;
-    private const float SortHeight = 28;
-    private const float MoodHeight = 22;
+    private const float Pad = 10;
+    private const float TitleHeight = 30;
+    private const float SortHeight = 36;
+    private const float MoodHeight = 30;
     private const float HeaderHeight = TitleHeight + SortHeight + MoodHeight;
-    private const float ScrollWidth = 10;
-    private const int FontSize = 12;
+    private const float BottomPad = 12;
+    private const float ScrollWidth = 12;
+    private const int FontSize = Ui.ProseSize;
+    private const int PixelSize = 16;
     private const ulong RefreshMs = 500;
 
     private readonly PresentationConfig _presentation;
@@ -31,6 +35,12 @@ public sealed partial class VillagerBoardPanel : Control
     private readonly List<VillagerBoardRowView> _pool = new();
     private readonly Button[] _sortButtons = new Button[3];
     private readonly VScrollBar _scroll;
+    private readonly StyleBox _panel = UiTheme.Box("panel", "PanelContainer");
+    private readonly StyleBox _barBack = UiTheme.Box("background", "ProgressBar");
+    private readonly Texture2D _open = UiTheme.Icon("close_left", UiTheme.Fold);
+    private readonly Texture2D _closed = UiTheme.Icon("closed", UiTheme.Fold);
+    private readonly Font _prose = UiTheme.ProseFont;
+    private readonly Font _pixel = UiTheme.PixelFont;
     private readonly string _title;
     private HappinessSummary _summary;
     private VillagerSort _sort = VillagerSort.MostLawsBroken;
@@ -44,7 +54,7 @@ public sealed partial class VillagerBoardPanel : Control
     {
         _presentation = presentation;
         _laws = laws;
-        _title = $"Villagers ({KeyBindings.Name(KeyBindings.Board)})";
+        _title = $"VILLAGERS ({KeyBindings.Name(KeyBindings.Board)})";
         MouseFilter = MouseFilterEnum.Stop;
         ClipContents = true;
         AnchorLeft = 0;
@@ -67,9 +77,8 @@ public sealed partial class VillagerBoardPanel : Control
             {
                 Text = sorts[i].Label, TooltipText = sorts[i].Tip, ToggleMode = true, ButtonGroup = group,
                 FocusMode = FocusModeEnum.None, ButtonPressed = i == 0,
-                Position = new Vector2(6 + (i * 84), TitleHeight), Size = new Vector2(80, SortHeight - 4),
+                Position = new Vector2(Pad + (i * 92), TitleHeight), Size = new Vector2(88, SortHeight - 4),
             };
-            button.AddThemeFontSizeOverride("font_size", FontSize);
             button.Pressed += () => SetSort(sort);
             _sortButtons[i] = button;
             AddChild(button);
@@ -189,36 +198,44 @@ public sealed partial class VillagerBoardPanel : Control
 
     public override void _Draw()
     {
-        DrawRect(new Rect2(Vector2.Zero, Size), Palette.Panel with { A = 0.88f });
-        var font = ThemeDB.FallbackFont;
+        DrawStyleBox(_panel, new Rect2(Vector2.Zero, Size));
         if (!_expanded)
         {
-            DrawString(font, new Vector2(8, 17), KeyBindings.Name(KeyBindings.Board), HorizontalAlignment.Left, -1, FontSize, Colors.White);
-            var a = new Vector2(TabWidth / 2, 34);
-            Art.Triangle(this, a + new Vector2(-3, -5), a + new Vector2(-3, 5), a + new Vector2(3, 0), Palette.TextDim);
+            DrawString(_pixel, new Vector2(Mathf.Round((TabWidth - _pixel.GetStringSize(KeyBindings.Name(KeyBindings.Board), HorizontalAlignment.Left, -1, PixelSize).X) / 2) + 1, 24),
+                KeyBindings.Name(KeyBindings.Board), HorizontalAlignment.Left, -1, PixelSize, Palette.Ambiguous);
+            DrawTexture(_closed, new Vector2(Mathf.Round((TabWidth - _closed.GetWidth()) / 2), 32));
             return;
         }
 
-        DrawString(font, new Vector2(8, 17), _title, HorizontalAlignment.Left, -1, FontSize, Colors.White);
-        var arrow = new Vector2(Size.X - 14, TitleHeight / 2);
-        Art.Triangle(this, arrow + new Vector2(3, -5), arrow + new Vector2(3, 5), arrow + new Vector2(-3, 0), Palette.TextDim);
+        DrawString(_pixel, new Vector2(Pad, 22), _title, HorizontalAlignment.Left, -1, PixelSize, Palette.Ambiguous);
+        DrawTexture(_open, new Vector2(Size.X - Pad - _open.GetWidth(), 9));
 
-        // Mood at a glance: a three-colour bar and the counts.
+        // Mood at a glance: a three-colour bar in a Pixel UI frame, and the counts.
         var y = TitleHeight + SortHeight;
         var total = Math.Max(1, _summary.Total);
-        var barWidth = Size.X - 16;
-        var x = 8f;
-        x = MoodSegment(x, y, barWidth * _summary.Happy / total, Palette.Good);
-        x = MoodSegment(x, y, barWidth * _summary.Ok / total, Palette.Ambiguous);
-        MoodSegment(x, y, barWidth * _summary.Unhappy / total, Palette.Warning);
+        var frame = new Rect2(Pad, y, Size.X - (2 * Pad), 10);
+        DrawStyleBox(_barBack, frame);
+        var inner = frame.Grow(-3);
+        var x = inner.Position.X;
+        x = MoodSegment(x, inner, inner.Size.X * _summary.Happy / total, Palette.Good);
+        x = MoodSegment(x, inner, inner.Size.X * _summary.Ok / total, Palette.Ambiguous);
+        MoodSegment(x, inner, inner.Size.X * _summary.Unhappy / total, Palette.Warning);
 
-        DrawString(font, new Vector2(8, y + 19), $"{_summary.Happy} happy · {_summary.Ok} OK · {_summary.Unhappy} unhappy", HorizontalAlignment.Left,
-            barWidth, FontSize, Palette.TextDim);
+        DrawString(_prose, new Vector2(Pad, y + 27), MoodText, HorizontalAlignment.Left, -1, FontSize, Palette.Text);
     }
 
-    private float MoodSegment(float x, float y, float width, Color colour)
+    /// <summary>The mood line under the bar (the smoke test checks it fits the board).</summary>
+    public string MoodText => $"{_summary.Happy} happy · {_summary.Ok} OK · {_summary.Unhappy} unhappy";
+
+    /// <summary>Width the mood line needs, in the font it is drawn in.</summary>
+    public float MoodTextWidth => _prose.GetStringSize(MoodText, HorizontalAlignment.Left, -1, FontSize).X;
+
+    /// <summary>Room for the mood line.</summary>
+    public static float MoodTextRoom => OpenWidth - (2 * Pad);
+
+    private float MoodSegment(float x, Rect2 inner, float width, Color colour)
     {
-        DrawRect(new Rect2(x, y + 2, width, 5), colour);
+        DrawRect(new Rect2(x, inner.Position.Y, width, inner.Size.Y), colour);
         return x + width;
     }
 
@@ -242,7 +259,7 @@ public sealed partial class VillagerBoardPanel : Control
         {
             // A short tab, not a full-height strip.
             AnchorBottom = 0;
-            OffsetBottom = OffsetTop + 48;
+            OffsetBottom = OffsetTop + 54;
         }
         else
         {
@@ -263,7 +280,7 @@ public sealed partial class VillagerBoardPanel : Control
     /// <summary>Points the pooled rows at the villagers scrolled into view; grows the pool only when it is too small.</summary>
     private void Rebind()
     {
-        var listHeight = Math.Max(0, Size.Y - HeaderHeight - 4);
+        var listHeight = Math.Max(0, Size.Y - HeaderHeight - BottomPad);
         var visible = _expanded ? (int)(listHeight / VillagerBoardRowView.Height) : 0;
         while (_pool.Count < visible)
         {
@@ -272,7 +289,7 @@ public sealed partial class VillagerBoardPanel : Control
             AddChild(row);
         }
 
-        _scroll.Position = new Vector2(Size.X - ScrollWidth - 2, HeaderHeight);
+        _scroll.Position = new Vector2(Size.X - ScrollWidth - 6, HeaderHeight);
         _scroll.Size = new Vector2(ScrollWidth, listHeight);
         _scroll.MaxValue = Math.Max(_rows.Count, 1);
         _scroll.Page = Math.Max(visible, 1);
@@ -283,8 +300,8 @@ public sealed partial class VillagerBoardPanel : Control
             var index = first + i;
             if (i < visible && index < _rows.Count)
             {
-                view.Position = new Vector2(4, HeaderHeight + (i * VillagerBoardRowView.Height));
-                view.Size = new Vector2(Size.X - ScrollWidth - 10, VillagerBoardRowView.Height);
+                view.Position = new Vector2(6, HeaderHeight + (i * VillagerBoardRowView.Height));
+                view.Size = new Vector2(Size.X - ScrollWidth - 16, VillagerBoardRowView.Height);
                 var row = _rows[index];
                 view.Bind(row, row.Id == _selectedId);
             }

@@ -9,14 +9,17 @@ namespace StopPlayingGod;
 /// <summary>
 /// One pooled line of the villager board. The board keeps just enough of these for the visible rows and re-binds
 /// them to whichever villagers are scrolled into view, so 600 villagers cost the same as 20. Drawn by hand (no child
-/// nodes); redraws only when its row, width or selection changes.
+/// nodes); redraws only when its row, width, hover or selection changes. Prose at 14 px; the hover and selection
+/// backgrounds are the theme's <c>BoardRow</c> boxes (D94). A name too long for its column ends in "…" (the tooltip
+/// has it whole); the shortened text is made when the row is bound or resized, never per frame.
 /// </summary>
 public sealed partial class VillagerBoardRowView : Control
 {
-    public const float Height = 22;
-    private const int FontSize = 12;
+    public const float Height = 24;
+    private const int FontSize = Ui.ProseSize;
     private const float BarWidth = 44;
     private const float LawColumn = 64;
+    private const float Baseline = 17;
 
     private readonly Action<int> _clicked;
     private readonly double _happyAtLeast;
@@ -25,6 +28,13 @@ public sealed partial class VillagerBoardRowView : Control
     private VillagerBoardRow _row;
     private bool _selected;
     private bool _bound;
+    private bool _hovered;
+    private string _shownName = string.Empty;
+    private float _nameRoom = -1;
+    private readonly StyleBox _normal = UiTheme.Box("normal", UiTheme.BoardRow);
+    private readonly StyleBox _hover = UiTheme.Box("hover", UiTheme.BoardRow);
+    private readonly StyleBox _selectedBox = UiTheme.Box("selected", UiTheme.BoardRow);
+    private readonly Font _font = UiTheme.ProseFont;
 
     public VillagerBoardRowView(Action<int> clicked, double happyAtLeast, double unhappyBelow, LawsConfig laws)
     {
@@ -46,6 +56,11 @@ public sealed partial class VillagerBoardRowView : Control
             return;
         }
 
+        if (!_bound || _row.FullName != row.FullName)
+        {
+            _nameRoom = -1;
+        }
+
         _row = row;
         _selected = selected;
         _bound = true;
@@ -59,6 +74,25 @@ public sealed partial class VillagerBoardRowView : Control
         {
             _bound = false;
             Visible = false;
+        }
+    }
+
+    /// <summary>The name as drawn (shortened with "…" if the column is too narrow).</summary>
+    public string ShownName => _shownName;
+
+    /// <summary>Room for the name at the current width.</summary>
+    public float NameRoom => Size.X - 16 - 30 - BarWidth - LawColumn;
+
+    public override void _Notification(int what)
+    {
+        if (what is (int)NotificationMouseEnter or (int)NotificationMouseExit)
+        {
+            _hovered = what == NotificationMouseEnter;
+            QueueRedraw();
+        }
+        else if (what == NotificationResized)
+        {
+            _nameRoom = -1;
         }
     }
 
@@ -104,39 +138,42 @@ public sealed partial class VillagerBoardRowView : Control
             return;
         }
 
-        var font = ThemeDB.FallbackFont;
+        var font = _font;
         var w = Size.X;
-        if (_selected)
+        DrawStyleBox(_selected ? _selectedBox : _hovered ? _hover : _normal, new Rect2(Vector2.Zero, Size));
+
+        // Stage dot · name (shortened to fit) · age.
+        DrawCircle(new Vector2(8, Height / 2), 3.5f, Palette.ForStage(_row.Stage));
+        var nameWidth = NameRoom;
+        if (_nameRoom != nameWidth)
         {
-            DrawRect(new Rect2(Vector2.Zero, Size), Palette.Selection with { A = 0.16f });
+            _nameRoom = nameWidth;
+            _shownName = Fit(font, _row.FullName, nameWidth);
         }
 
-        // Stage dot · name (clipped) · age.
-        DrawCircle(new Vector2(7, Height / 2), 3.5f, Palette.ForStage(_row.Stage));
-        var nameWidth = w - 16 - 30 - BarWidth - LawColumn;
-        DrawString(font, new Vector2(14, 15), _row.FullName, HorizontalAlignment.Left, nameWidth, FontSize, Colors.White);
-        var ageX = 14 + nameWidth + 2;
-        DrawString(font, new Vector2(ageX, 15), $"{_row.AgeYears:0}y", HorizontalAlignment.Left, 28, FontSize, Palette.TextDim);
+        DrawString(font, new Vector2(16, Baseline), _shownName, HorizontalAlignment.Left, -1, FontSize, _selected ? Colors.Black : Palette.Text);
+        var ageX = 16 + nameWidth;
+        DrawString(font, new Vector2(ageX, Baseline), $"{_row.AgeYears:0}y", HorizontalAlignment.Left, -1, FontSize, _selected ? new Color(0.2f, 0.15f, 0.1f) : Palette.TextDim);
 
         // Happiness bar.
         var barX = ageX + 30;
-        var bar = new Rect2(barX, 7, BarWidth, 8);
-        DrawRect(bar, new Color(0, 0, 0, 0.5f));
+        var bar = new Rect2(barX, 8, BarWidth, 8);
+        DrawRect(bar.Grow(1), new Color(0, 0, 0, 0.6f));
         DrawRect(new Rect2(bar.Position, new Vector2(BarWidth * (float)Math.Clamp(_row.Happiness / 100, 0, 1), bar.Size.Y)), HappinessColour(_row.Happiness, _happyAtLeast, _unhappyBelow));
 
         // Breaks: count + one initial per law kind, and a marker if recent.
         if (_row.LawsBroken > 0)
         {
             var x = barX + BarWidth + 6;
-            DrawString(font, new Vector2(x, 15), _row.LawsBroken.ToString(), HorizontalAlignment.Left, 24, FontSize, Palette.Warning);
+            DrawString(font, new Vector2(x, Baseline), _row.LawsBroken.ToString(), HorizontalAlignment.Left, -1, FontSize, Palette.Warning);
             x += 22;
             for (var i = 0; i < _laws.Definitions.Count; i++)
             {
                 var law = _laws.Definitions[i];
                 if (Contains(_row.LawKinds, law.Id))
                 {
-                    DrawString(font, new Vector2(x, 15), law.Initial, HorizontalAlignment.Left, 10, 10, Palette.LawBroken);
-                    x += 8;
+                    DrawString(font, new Vector2(x, Baseline), law.Initial, HorizontalAlignment.Left, -1, FontSize, Palette.LawBroken);
+                    x += 10;
                 }
             }
 
@@ -145,6 +182,26 @@ public sealed partial class VillagerBoardRowView : Control
                 DrawCircle(new Vector2(w - 6, Height / 2), 3.5f, Palette.LawBroken);
             }
         }
+    }
+
+    /// <summary>The text, shortened with "…" until it fits <paramref name="room"/> pixels (made at bind time only).</summary>
+    public static string Fit(Font font, string text, float room)
+    {
+        if (font.GetStringSize(text, HorizontalAlignment.Left, -1, FontSize).X <= room)
+        {
+            return text;
+        }
+
+        for (var n = text.Length - 1; n > 0; n--)
+        {
+            var shorter = text[..n].TrimEnd() + "…";
+            if (font.GetStringSize(shorter, HorizontalAlignment.Left, -1, FontSize).X <= room)
+            {
+                return shorter;
+            }
+        }
+
+        return "…";
     }
 
     /// <summary>Same colours as the rest of the UI and the same bands as the board's summary: green, yellow, red.</summary>

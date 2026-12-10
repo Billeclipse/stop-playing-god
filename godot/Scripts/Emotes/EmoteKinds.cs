@@ -40,6 +40,12 @@ public static class EmoteKinds
         _ => SpriteKeys.EmoteSleep,
     };
 
+    /// <summary>
+    /// Chatter and love (music, heart): the balloons that would read as cheerful noise over a lost town or a riot, so
+    /// they are hushed then (D94). Grief, anger, the law broken, hunger and sleep stay.
+    /// </summary>
+    public static bool IsLight(EmoteKind kind) => kind is EmoteKind.Music or EmoteKind.Heart;
+
     /// <summary>Every kind, in priority order (highest first).</summary>
     public static readonly IReadOnlyList<EmoteKind> All =
         [EmoteKind.Alert, EmoteKind.Sad, EmoteKind.Anger, EmoteKind.Hungry, EmoteKind.Heart, EmoteKind.Music, EmoteKind.Sleep];

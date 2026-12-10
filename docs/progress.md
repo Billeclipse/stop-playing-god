@@ -14,7 +14,8 @@
 | v0.3 G0 – art spike | ✅ done (D90: Tiny family) |
 | v0.3 G1 – the world in pixel art | ✅ done (D91) |
 | v0.3 G2 – the people in pixel art | ✅ done (D92) |
-| v0.3 G3–G4 – effects, UI | not started |
+| v0.3 G3 – effects and emotes | ✅ done (D93) |
+| v0.3 G4 – the UI in pixel art | ✅ done (D94) |
 
 ## M1 – Scaffold
 - Solution + projects: `Spg.Core` (net8.0), `Spg.Core.Tests` (xUnit), `Spg.SimRunner` (console), Godot project
@@ -1115,7 +1116,7 @@ PRESSURE OFF TARGET   (at 12 s a card: Normal 10 %, busiest minute 21 %, Fast 80
   not lost): p99 4.0 ms (1280×720) and 7.0 ms (1920×1080) at 1×, 4.4 / 5.2 ms at 4× (G2: 8.9 / 9.8 and 12.6 / 13.2 ms;
   target ≤ 16.7 ms). The town goes lost inside each window (seed 42 does by year 62), so lost-town drawing is measured
   too.
-- **Export:** EXPORT_LINE
+- **Export:** not recorded in G3 (this line was left as a placeholder); G4 re-checked the Windows export.
 - **Screenshots:** [docs/screenshots/v0.3-g3/](screenshots/v0.3-g3/) – smite and bless + inspire at 3×, a burning
   house at night at 3×, a riot with anger and torches, the lost town at fit zoom, an emote sampler at 3×. The README
   shots are retaken.
@@ -1123,6 +1124,33 @@ PRESSURE OFF TARGET   (at 12 s a card: Normal 10 %, busiest minute 21 %, Fast 80
   `claude/v0.3-g2`. Tests: 417 (unchanged); SmokeTest passes in 71 frames with six new checks; LongRun three runs, no
   leaks, pools bounded (particles peak 32 / 1024, emotes 10 / 160).
 - **Next:** G4 – the UI in pixel art, not started.
+
+## v0.3 G4 – the UI in pixel art (2026-12-10)
+- **What (D94):** one Godot theme, `godot/art/ui_theme.tres` (the project theme), built from Kenney's Pixel UI pack:
+  brown 9-slice panels, tan buttons (grey when disabled, brighter on hover, red for THE RESET), pixel toggles for the
+  laws, pixel bars for Divine Power, chaos (coloured by band) and card countdowns, fold arrows for the legend and the
+  board. 19 PNGs cut and scaled 2× by `tools/ui-art/make_ui_art.py`. No StyleBox is made in code any more.
+- **Fonts:** KenPixel for numbers and short titles (top-bar values, section headers, badge numbers, the Verdict
+  title); everything read as text stays in the default font at 14 px. Kenney Fonts has no mixed-case face, so no
+  other font.
+- **Reskinned, layout kept:** top bar, laws, Divine Powers and THE RESET, inspector, feed, demand cards, villager
+  board, legend, Verdict, playtest end panel, tooltips. The top bar no longer clips: title and REC moved to the head
+  of the side panel, and "TOWN LOST" replaces the chaos number and bar, so the widest bar is 1272 of 1280 px.
+- **G3 leftovers:** music and heart balloons are hushed while the town is lost or a riot is on; `FxLayer.cs` is split
+  into six small classes (smite, bless + inspire, fire, riot and lost shots byte-identical before and after); test
+  scenes no longer write run archives into `user://runs` (the game also takes `--no-archive` / `--archive-dir`).
+- **Frame time:** `Tests/Perf.tscn` (as D93, each window starts at 441 people, year 60): p99 4.2 ms (1280×720) and
+  6.9 ms (1920×1080) at 1×, 4.6 / 4.8 ms at 4× – within 0.2 ms of G3 (target ≤ 16.7 ms).
+- **Export:** the Windows preset exports cleanly (the theme and all 19 UI images packed); the build ran 600 frames
+  with `--no-playtest-log`, exit 0, no error lines.
+- **Screenshots:** [docs/screenshots/v0.3-g4/](screenshots/v0.3-g4/) – the game at 1280×720 and 1920×1080 with three
+  cards running (one option too dear, greyed), the villager board with the inspector at 1920×1080, the Verdict with
+  the playtest questions, the lost town (top bar fits, no music balloons). The README shots are retaken.
+- **No game change:** Core and its JSON untouched; the verdict and spiral reports are byte-identical to
+  `claude/v0.3-g3`. Tests: 417 (unchanged); SmokeTest passes with seven new checks (theme, disabled look, labels fit at
+  1280×720 and 1920×1080, widest top bar, Verdict titles, hushed balloons, no run archives); LongRun three runs, no
+  leaks.
+- **Next:** v0.3 is complete; Part B (villager interactions through ties) waits for its own brief.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

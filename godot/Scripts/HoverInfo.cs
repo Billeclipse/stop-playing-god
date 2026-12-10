@@ -2,7 +2,7 @@ using Godot;
 
 namespace StopPlayingGod;
 
-/// <summary>Tooltip that follows the mouse and explains whatever is under it (villager, house, temple, fields…).</summary>
+/// <summary>Tooltip that follows the mouse and explains whatever is under it (villager, house, temple, fields…), in the theme's tooltip panel (D94).</summary>
 public sealed partial class HoverInfo : CanvasLayer
 {
     private PanelContainer _panel = null!;
@@ -11,10 +11,10 @@ public sealed partial class HoverInfo : CanvasLayer
     public override void _Ready()
     {
         Layer = 30;
-        _panel = Ui.Panel(new Color(0.05f, 0.05f, 0.07f, 0.92f), 6);
+        _panel = Ui.Panel("TooltipPanel");
         _panel.MouseFilter = Control.MouseFilterEnum.Ignore;
         _panel.Visible = false;
-        _label = Ui.Label(string.Empty, 13, Colors.White);
+        _label = Ui.Label(string.Empty, Ui.ProseSize, Palette.Text);
         _label.MouseFilter = Control.MouseFilterEnum.Ignore;
         _panel.AddChild(_label);
         AddChild(_panel);

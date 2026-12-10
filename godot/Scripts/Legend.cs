@@ -6,15 +6,18 @@ namespace StopPlayingGod;
 /// A small key to the pictures on the map (people by age, houses, crowded houses, temple, stockpile, plaza,
 /// building site, fields, law breakers). World items come from the same <see cref="SpriteCatalog"/> as the map,
 /// people included (D92), and the law-breaker's "!" balloon (D93). Sized to its content; the header
-/// ("Legend ▾ / ▸") or the L key collapses and expands it.
+/// ("LEGEND (L)" with a Pixel UI arrow) or the L key collapses and expands it. Drawn on the theme's panel box, labels
+/// in prose at 14 px, header and badge numbers in KenPixel (D94); the boxes and fonts are the theme's, looked up once.
 /// </summary>
 public sealed partial class Legend : Control
 {
     private const float Row = 22;
-    private const float Pad = 8;
+    private const float Pad = 10;
     private const float IconColumn = 40;
-    private const float HeaderHeight = 24;
-    private const int FontSize = 12;
+    private const float HeaderHeight = 30;
+    private const float BottomPad = 12;
+    private const int FontSize = Ui.ProseSize;
+    private const int PixelSize = 16;
     private const float Margin = 10;
 
     private static readonly string[] Labels =
@@ -27,6 +30,11 @@ public sealed partial class Legend : Control
     private const float IconBox = 20;
 
     private readonly SpriteCatalog _catalog;
+    private readonly StyleBox _panel = UiTheme.Box("panel", "PanelContainer");
+    private readonly Texture2D _open = UiTheme.Icon("open", UiTheme.Fold);
+    private readonly Texture2D _closed = UiTheme.Icon("closed", UiTheme.Fold);
+    private readonly Font _prose = UiTheme.ProseFont;
+    private readonly Font _pixel = UiTheme.PixelFont;
     private readonly float _expandedWidth;
     private readonly float _collapsedWidth;
     private readonly string _header;
@@ -36,16 +44,15 @@ public sealed partial class Legend : Control
     {
         _catalog = catalog;
         _expanded = expanded;
-        _header = $"Legend ({KeyBindings.Name(KeyBindings.Legend)})";
+        _header = $"LEGEND ({KeyBindings.Name(KeyBindings.Legend)})";
         MouseFilter = MouseFilterEnum.Stop;
-        var font = ThemeDB.FallbackFont;
         var widest = 0f;
         foreach (var label in Labels)
         {
-            widest = Mathf.Max(widest, font.GetStringSize(label, HorizontalAlignment.Left, -1, FontSize).X);
+            widest = Mathf.Max(widest, _prose.GetStringSize(label, HorizontalAlignment.Left, -1, FontSize).X);
         }
 
-        _collapsedWidth = Pad + font.GetStringSize(_header, HorizontalAlignment.Left, -1, FontSize).X + 24;
+        _collapsedWidth = Mathf.Ceil(Pad + _pixel.GetStringSize(_header, HorizontalAlignment.Left, -1, PixelSize).X + 12 + _closed.GetWidth() + Pad);
         _expandedWidth = Mathf.Ceil(Mathf.Max(_collapsedWidth, Pad + IconColumn + widest + Pad));
         AnchorLeft = 0;
         AnchorRight = 0;
@@ -76,21 +83,18 @@ public sealed partial class Legend : Control
         }
     }
 
+    /// <summary>The widest prose label, measured with the font it is drawn in (the smoke test checks it fits).</summary>
+    public float WidestLabel => Labels.Max(l => _prose.GetStringSize(l, HorizontalAlignment.Left, -1, FontSize).X);
+
+    /// <summary>Where the labels start, from the legend's left edge.</summary>
+    public static float LabelLeft => Pad + IconColumn;
+
     public override void _Draw()
     {
-        DrawRect(new Rect2(Vector2.Zero, Size), Palette.Panel with { A = 0.85f });
-        var font = ThemeDB.FallbackFont;
-        var arrow = new Vector2(Size.X - 14, HeaderHeight / 2);
-        if (_expanded)
-        {
-            Art.Triangle(this, arrow + new Vector2(-5, -3), arrow + new Vector2(5, -3), arrow + new Vector2(0, 3), Palette.TextDim);
-        }
-        else
-        {
-            Art.Triangle(this, arrow + new Vector2(-3, -5), arrow + new Vector2(-3, 5), arrow + new Vector2(3, 0), Palette.TextDim);
-        }
-
-        DrawString(font, new Vector2(Pad, 17), _header, HorizontalAlignment.Left, -1, FontSize, Colors.White);
+        DrawStyleBox(_panel, new Rect2(Vector2.Zero, Size));
+        var arrow = _expanded ? _open : _closed;
+        DrawTexture(arrow, new Vector2(Size.X - Pad - arrow.GetWidth(), Mathf.Round((HeaderHeight - arrow.GetHeight()) / 2) + 2));
+        DrawString(_pixel, new Vector2(Pad, 22), _header, HorizontalAlignment.Left, -1, PixelSize, Palette.Ambiguous);
         if (!_expanded)
         {
             return;
@@ -100,13 +104,13 @@ public sealed partial class Legend : Control
         {
             var y = HeaderHeight + (i * Row);
             DrawIcon(i, new Vector2(Pad + 14, y + 14));
-            DrawString(font, new Vector2(Pad + IconColumn, y + 15), Labels[i], HorizontalAlignment.Left, -1, FontSize, Palette.TextDim);
+            DrawString(_prose, new Vector2(Pad + IconColumn, y + 16), Labels[i], HorizontalAlignment.Left, -1, FontSize, Palette.Text);
         }
     }
 
     private void Relayout()
     {
-        var height = HeaderHeight + (_expanded ? (Labels.Length * Row) + Pad : 0);
+        var height = _expanded ? HeaderHeight + (Labels.Length * Row) + BottomPad : HeaderHeight + 6;
         var width = _expanded ? _expandedWidth : _collapsedWidth;
         CustomMinimumSize = new Vector2(width, height);
         OffsetLeft = Margin;
@@ -155,15 +159,14 @@ public sealed partial class Legend : Control
         sprite.Draw(this, feet - new Vector2(sprite.Size.X * s / 2, sprite.Size.Y * s), s, Colors.White);
     }
 
-    /// <summary>The map's badge style in small: dark pill, coloured number.</summary>
+    /// <summary>The map's badge style in small: dark pill, coloured KenPixel number (as on the map, D94).</summary>
     private void MiniBadge(Vector2 centre, string text, Color colour)
     {
-        var font = ThemeDB.FallbackFont;
-        var size = font.GetStringSize(text, HorizontalAlignment.Left, -1, 10);
-        var rect = new Rect2((centre - (size / 2) - new Vector2(2, 0)).Round(), (size + new Vector2(4, 0)).Round());
+        var size = MapBadges.PixelTextSize(_pixel, text, MapBadges.FontSize);
+        var rect = new Rect2((centre - (size / 2) - new Vector2(3, 1)).Round(), (size + new Vector2(6, 2)).Round());
         DrawRect(rect.Grow(1), new Color(0, 0, 0, 0.9f));
         DrawRect(rect, new Color(0.08f, 0.08f, 0.1f));
-        DrawString(font, new Vector2(rect.Position.X + 2, rect.Position.Y + font.GetAscent(10)), text, HorizontalAlignment.Left, -1, 10, colour);
+        DrawString(_pixel, new Vector2(rect.Position.X + 3, rect.Position.Y + 1 + MapBadges.PixelAscent(MapBadges.FontSize)), text, HorizontalAlignment.Left, -1, MapBadges.FontSize, colour);
     }
 
     /// <summary>A house as on the map: tinted roof, walls (reddened when <paramref name="walls"/> says so), lit windows.</summary>

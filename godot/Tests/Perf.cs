@@ -10,7 +10,8 @@ namespace StopPlayingGod.Tests;
 /// window's start, end and lowest (a town that falls apart during a fast window is visible), and whether and when
 /// Core called it lost (G3, D93: run one speed per process so each window starts the moment the town reaches
 /// <c>--people</c>; a town that is already lost then is reported). Uses only Main's public knobs that existed
-/// before G2, so the same file measures older branches for a baseline. Since G3 the 3 s warm-up runs paused.
+/// before G2 plus G4's <c>ArchiveFolder</c> (drop that one line to measure an older branch for a baseline). Since G3
+/// the 3 s warm-up runs paused.
 /// Usage: godot --path godot res://Tests/Perf.tscn -- [--people 400] [--size 1280x720] [--seconds 60] [--speeds 1,4]
 /// </summary>
 public sealed partial class Perf : Node
@@ -57,6 +58,7 @@ public sealed partial class Perf : Node
         _main = GD.Load<PackedScene>("res://Scenes/Main.tscn").Instantiate<Main>();
         _main.FixedSeed = 42;
         _main.PlaytestEnabled = false;
+        _main.ArchiveFolder = null; // a probe never writes into the player's user://runs (D94)
         _main.TurboTicksPerFrame = 150;
         AddChild(_main);
         GD.Print($"Perf: {RenderingServer.GetVideoAdapterName()} ({RenderingServer.GetVideoAdapterVendor()}), {OS.GetProcessorName()}, window {_size.X}x{_size.Y}, vsync off");

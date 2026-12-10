@@ -15,6 +15,8 @@ namespace StopPlayingGod;
 /// <item>state after ticks: food over whoever just reached Core's "hungry" level (<c>chaos.hungryLevel</c>), music over
 /// whoever just started socialising on the plaza, zZz over every house with someone asleep inside.</item>
 /// </list>
+/// While the town is lost or a riot is on (<see cref="Hushed"/>, D94) no hearts or music start, and the layer hides
+/// any still alive.
 /// Scratch sets are reused, so scanning allocates nothing per frame.
 /// </summary>
 public sealed class EmoteTriggers
@@ -29,6 +31,14 @@ public sealed class EmoteTriggers
     private VillagersLayer _villagers = null!;
     private Simulation _sim = null!;
     private TileMapping _map = new(32);
+    private long _riotTick = long.MinValue / 2;
+
+    /// <summary>
+    /// True while the town is lost (Core's <c>State.IsLost</c>) or a riot is on – within
+    /// <see cref="VillagersLayer.RiotHours"/> game hours of Core's last <c>RiotBroke</c>. No new rule: both come from
+    /// what Core reports; this only decides which balloons fit the mood.
+    /// </summary>
+    public bool Hushed => _sim is not null && (_sim.State.IsLost || _sim.State.Tick - _riotTick < VillagersLayer.RiotHours);
 
     /// <summary>Wires a new world's events to the layer.</summary>
     public void Bind(GameSession session, EmoteLayer layer, VillagersLayer villagers, TileMapping map)
@@ -38,15 +48,22 @@ public sealed class EmoteTriggers
         _sim = session.Simulation;
         _map = map;
         _hungry.Clear();
+        _riotTick = long.MinValue / 2;
         session.On<LawBroken>(e => _layer.Trigger(EmoteKind.Alert, e.VillagerId));
         session.On<CoupleFormed>(e =>
         {
+            if (Hushed)
+            {
+                return;
+            }
+
             _layer.Trigger(EmoteKind.Heart, e.FemaleId);
             _layer.Trigger(EmoteKind.Heart, e.MaleId);
         });
         session.On<VillagerDied>(Mourn);
-        session.On<RiotBroke>(_ =>
+        session.On<RiotBroke>(e =>
         {
+            _riotTick = e.Tick;
             // Main has already marked who the riot caught (VillagersLayer.Riot); they are angry while it lasts.
             foreach (var w in _villagers.All)
             {
@@ -64,6 +81,7 @@ public sealed class EmoteTriggers
         var state = _sim.State;
         var hungryLevel = _sim.Config.Chaos.HungryLevel;
         var plaza = _sim.Layout.Plaza;
+        var hushed = Hushed;
         _stillHungry.Clear();
         _asleep.Clear();
         foreach (var v in state.Villagers)
@@ -77,7 +95,7 @@ public sealed class EmoteTriggers
                 }
             }
 
-            if (v.Activity == Activity.Socialise && v.PreviousActivity != Activity.Socialise
+            if (!hushed && v.Activity == Activity.Socialise && v.PreviousActivity != Activity.Socialise
                 && Math.Abs(v.Tile.X - plaza.X) <= 1 && Math.Abs(v.Tile.Y - plaza.Y) <= 1)
             {
                 _layer.Trigger(EmoteKind.Music, v.Id);

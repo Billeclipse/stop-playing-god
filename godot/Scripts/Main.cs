@@ -67,6 +67,16 @@ public sealed partial class Main : Node2D
     public bool? PlaytestEnabled { get; set; }
 
     /// <summary>
+    /// Where finished runs are archived (<see cref="RunArchive"/>); null = nowhere. Normal play keeps user://runs; test
+    /// scenes set null (or a folder of their own) before the scene enters the tree, so a test run never writes into the
+    /// player's runs (D94). <c>-- --no-archive</c> or <c>-- --archive-dir &lt;path&gt;</c> on the command line override it.
+    /// </summary>
+    public string? ArchiveFolder { get; set; } = RunArchive.Folder;
+
+    /// <summary>The file the last finished run was archived to, or null if it was not archived.</summary>
+    public string? LastArchivePath { get; private set; }
+
+    /// <summary>
     /// Multiplier for the screen-level juice that runs in real seconds (camera shake, the white fade); the tests shorten
     /// them. World effects and emotes follow game time instead (<see cref="Clock"/>, D93).
     /// </summary>
@@ -154,6 +164,8 @@ public sealed partial class Main : Node2D
     {
         Speed = _config.Presentation.Speeds[_config.Presentation.DefaultSpeedIndex];
         _speedBeforePause = Speed;
+        ArchiveFolder = RunArchive.FolderFromCommandLine(ArchiveFolder);
+        UiTheme.Apply(GetTree().Root);
 
         Catalog = SpriteCatalog.Load();
         var problems = Catalog.Validate();
@@ -369,6 +381,7 @@ public sealed partial class Main : Node2D
         _town.Buildings.Lost = sim.State.IsLost;
         _lostLook.Show(sim.State.IsLost);
         _emotes.Modulate = sim.State.IsLost ? Catalog.Tint(SpriteKeys.LostTint) : Colors.White; // balloons sit above the grey shader
+        _emotes.Hushed = _emoteTriggers.Hushed; // no music or hearts over a lost town or a riot (D94)
         _worldFx.Night = Mathf.Clamp((1 - tint.Luminance) * 2, 0, 1);
         if (ticks > 0)
         {
@@ -734,7 +747,8 @@ public sealed partial class Main : Node2D
         });
         s.On<VerdictDelivered>(e =>
         {
-            var path = RunArchive.Save(e.Summary);
+            var path = ArchiveFolder is null ? null : RunArchive.Save(e.Summary, ArchiveFolder);
+            LastArchivePath = path;
             GD.Print($"Run ended: {e.Verdict.Outcome} – {e.Verdict.Title}" + (path is null ? string.Empty : $" (saved {path})"));
             _fx.WhiteFade(() =>
             {

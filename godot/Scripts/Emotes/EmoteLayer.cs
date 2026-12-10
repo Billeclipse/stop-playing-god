@@ -38,6 +38,12 @@ public sealed partial class EmoteLayer : Node2D
     /// <summary>The visible part of the world (Main sets it each frame): balloons off screen do not use the budget.</summary>
     public Rect2 View { get; set; }
 
+    /// <summary>
+    /// True while the town is lost or a riot is on (Main sets it each frame from <see cref="EmoteTriggers.Hushed"/>):
+    /// the light balloons – chatter and love – are not drawn then (D94), the rest are.
+    /// </summary>
+    public bool Hushed { get; set; }
+
     /// <summary>At most this many balloons on screen (catalog <c>people.emoteBudget</c>).</summary>
     public int Budget => _shown.Length;
 
@@ -137,6 +143,11 @@ public sealed partial class EmoteLayer : Node2D
             }
 
             active++;
+            if (Hushed && EmoteKinds.IsLight(e.Kind))
+            {
+                continue;
+            }
+
             if (Anchor(e) is { } at && view.HasPoint(at))
             {
                 Keep(i, at);

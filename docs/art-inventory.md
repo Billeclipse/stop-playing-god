@@ -89,3 +89,7 @@ The Kenney Fonts on OpenGameArt (`ken_fonts.zip`, 2011) are KenPixel / KenVector
 case only** (lower-case input comes out in capitals – see the rail sample in every Tiny shot). It looks right on a
 Pixel UI panel but a whole HUD in capitals reads loud; G4 should try the newer Kenney font set from kenney.nl (mixed
 case) if it can be downloaded, or keep the default font for body text and use KenPixel for titles and numbers.
+
+**As built in G4 (D94):** the local Kenney Fonts folder (`C:\dev\spg-art-source\Kenney Fonts\`) has no mixed-case
+face either – every font in it draws lowercase as capitals – so the default font stays for everything read as text
+and KenPixel (16 px, 32 px for the Verdict title) draws numbers and short titles only.

@@ -21,6 +21,8 @@ namespace StopPlayingGod.Tests;
 /// tiles east of it and shoots 3 hours later; <c>--riot</c> waits for a riot (they break out at midnight) until its
 /// rioters are out of doors with torches and anger, centred on the plaza; <c>--lost</c> waits until Core says the town is lost; <c>--emotes</c> centres on the plaza and waits, an hour a
 /// frame, for at least four kinds of balloon on screen. Effects freeze while paused, so each is shot paused mid-effect.
+/// <c>--cards</c> runs at 1× and blesses until three cards are open and one option costs more Divine Power than is
+/// left, then shoots running (enabled and disabled options side by side).
 /// </summary>
 public sealed partial class Screenshot : Node
 {
@@ -49,6 +51,9 @@ public sealed partial class Screenshot : Node
     private bool _riot;
     private bool _lost;
     private bool _emotes;
+    private bool _cards;
+    private int _cardFrames;
+    private bool _redacted;
     private long _riotTick = -1;
     private bool _riotArmed;
     private double _effectAt = -1;
@@ -81,6 +86,7 @@ public sealed partial class Screenshot : Node
                 case "--riot": _riot = true; break;
                 case "--lost": _lost = true; break;
                 case "--emotes": _emotes = true; break;
+                case "--cards": _cards = true; break;
                 case "--size":
                     var wh = args[++i].Split('x');
                     _size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1]));
@@ -101,6 +107,7 @@ public sealed partial class Screenshot : Node
         _main.FixedSeed = 42;
         _main.PlaytestEnabled = _playtest; // screenshots are not playtests unless asked
         _main.PlaytestFolder = "user://playtests-screenshot";
+        _main.ArchiveFolder = null; // screenshots never write into the player's user://runs (D94)
         _main.TurboTicksPerFrame = 150;
         if (_fire)
         {
@@ -178,6 +185,11 @@ public sealed partial class Screenshot : Node
                 return;
             }
 
+            if (_cards && !CardsReady(sim))
+            {
+                return;
+            }
+
             if (_prayer && (sim.State.Demands.Count == 0 || (_hour >= 0 && sim.Clock.HourOfDay(sim.State.Tick) != _hour)) && !sim.State.TownLost)
             {
                 _main.TurboTicksPerFrame = 1;
@@ -185,13 +197,13 @@ public sealed partial class Screenshot : Node
             }
 
             _main.TurboTicksPerFrame = 0;
-            _main.SetSpeed(0);
+            _main.SetSpeed(_cards ? 1 : 0);
             if (_lawbreak)
             {
                 _main.Villagers.ClearLawFlashes();
             }
 
-            int? adult = _prayer || _smite || _bless || _emotes || _riot ? null : _lawbreak ? NearestAdult(sim, _breaker!.Value) : sim.State.Villagers.FirstOrDefault(v => v.Stage == Spg.Core.Model.LifeStage.Adult)?.Id;
+            int? adult = _prayer || _cards || _smite || _bless || _emotes || _riot ? null : _lawbreak ? NearestAdult(sim, _breaker!.Value) : sim.State.Villagers.FirstOrDefault(v => v.Stage == Spg.Core.Model.LifeStage.Adult)?.Id;
             _main.Villagers.Select(adult);
             _main.Hud.Board.Expanded = _board;
             if (_verdict)
@@ -211,7 +223,7 @@ public sealed partial class Screenshot : Node
                 camera.LookAt(at, _zoom / map.ArtScale);
             }
 
-            _settleFrames = 90;
+            _settleFrames = _cards ? 2 : 90;
             return;
         }
 
@@ -226,6 +238,22 @@ public sealed partial class Screenshot : Node
             return;
         }
 
+        if (_cards && !CardsReady(sim))
+        {
+            _settleFrames = -1; // a card closed while the shot settled: wait for three again
+            return;
+        }
+
+        if (_playtest && _main.Playtest.LastJsonPath is { } log && _main.Playtest.EndPanel.Showing && !_redacted)
+        {
+            // Shots go into the repo: name the user-data folder generically, not by this machine's profile path.
+            _main.Playtest.EndPanel.ShowFor(@"%APPDATA%\Godot\app_userdata\STOP PLAYING GOD!\playtests-screenshot",
+                System.IO.Path.GetFileNameWithoutExtension(log) + ".json / .md");
+            _redacted = true;
+            _settleFrames = 2; // a frame for the label to lay out
+            return;
+        }
+
         var image = GetViewport().GetTexture().GetImage();
         var error = image.SavePng(_out);
         GD.Print($"Effects: {_main.Fx.ActiveBursts} bursts, {_main.Fx.ActiveParticles} particles, {_main.Fx.Torches} torches; {_main.Emotes.ShownCount} balloons shown of {_main.Emotes.Active}");
@@ -233,6 +261,33 @@ public sealed partial class Screenshot : Node
                  $"{sim.State.Houses.Count} houses, map viewport {_main.MapViewportSize.X}x{_main.MapViewportSize.Y} for a {_main.MapRect.Size.X}x{_main.MapRect.Size.Y} map at scale {_main.MapPixelScale:0.###}, " +
                  $"art zoom {_main.Camera.ArtZoom:0.###})");
         GetTree().Quit(error == Error.Ok ? 0 : 1);
+    }
+
+    /// <summary>
+    /// <c>--cards</c>: at 1×, a blessing every second while Divine Power can pay for every option on the cards; ready
+    /// once three cards are open and one of their options costs more than is left while another is still affordable.
+    /// </summary>
+    private bool CardsReady(Spg.Core.Simulation sim)
+    {
+        _main.TurboTicksPerFrame = 0;
+        if (_main.Speed <= 0)
+        {
+            _main.SetSpeed(1);
+        }
+
+        var power = sim.State.DivinePower;
+        var costs = sim.State.Demands.Open.SelectMany(d => d.Options).Where(o => o.Choosable).Select(o => o.Cost).ToList();
+        if (_main.Hud.Rail.VisibleCards >= 3 && costs.Any(c => c > power) && costs.Any(c => c <= power))
+        {
+            return true;
+        }
+
+        if (++_cardFrames % 30 == 0 && power >= sim.Config.DivinePower.BlessCost && costs.Append(0).Max() <= power)
+        {
+            _main.UseBless();
+        }
+
+        return false;
     }
 
     /// <summary>

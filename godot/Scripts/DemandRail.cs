@@ -22,7 +22,7 @@ public sealed partial class DemandRail : Control
     /// <summary>The most option buttons a card has (trials and strangers offer three).</summary>
     public const int MaxOptions = 3;
 
-    private const float Gap = 6;
+    private const float Gap = 4;
 
     private readonly Card[] _cards = new Card[Slots];
     private double _ticksPerSecondAt1x = 7;
@@ -43,7 +43,6 @@ public sealed partial class DemandRail : Control
         OffsetBottom = 0;
 
         var back = new Panel { MouseFilter = MouseFilterEnum.Ignore };
-        back.AddThemeStyleboxOverride("panel", Ui.PanelStyle(Palette.Panel, 0));
         back.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(back);
         for (var i = 0; i < Slots; i++)
@@ -287,37 +286,38 @@ public sealed partial class DemandRail : Control
     /// <summary>One reusable card in a fixed slot.</summary>
     private sealed class Card
     {
-        private readonly StyleBoxFlat _filled = Ui.PanelStyle(Palette.PrayerCard, 6);
-        private readonly StyleBoxFlat _empty;
         private readonly VBoxContainer _content;
         private int _seconds = int.MinValue;
 
         public Card()
         {
-            _empty = Ui.PanelStyle(new Color(1, 1, 1, 0.04f), 6);
-            Root = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };
-            Root.AddThemeStyleboxOverride("panel", _empty);
+            Root = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore, ClipContents = true, ThemeTypeVariation = UiTheme.CardEmpty };
             _content = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Visible = false };
-            _content.AddThemeConstantOverride("separation", 3);
+            _content.AddThemeConstantOverride("separation", 1);
             Root.AddChild(_content);
 
-            Title = Line(13, Palette.Ambiguous);
-            Speech = Line(12, Colors.White);
+            Title = Line(Palette.Ambiguous);
+            Speech = Line(Palette.Text);
             _content.AddChild(Title);
             _content.AddChild(Speech);
 
+            // The countdown row is only as tall as its bar: the seconds label sits in a bar-high holder and its line's
+            // empty top and bottom padding overhangs into the gaps, so four lines of 14 px text fit the 140 px rail.
             var timeRow = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
             timeRow.AddThemeConstantOverride("separation", 6);
-            Wait = Ui.Bar(Palette.Ambiguous);
+            Wait = Ui.Bar();
             Wait.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            Wait.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            Wait.CustomMinimumSize = new Vector2(60, 8);
+            Wait.CustomMinimumSize = new Vector2(60, 12);
             Wait.MouseFilter = MouseFilterEnum.Ignore;
             timeRow.AddChild(Wait);
-            Seconds = Ui.Label(string.Empty, 11, Palette.TextDim);
-            Seconds.CustomMinimumSize = new Vector2(42, 0);
+            var holder = new Control { CustomMinimumSize = new Vector2(52, 12), MouseFilter = MouseFilterEnum.Ignore };
+            Seconds = Ui.Label(string.Empty, Ui.ProseSize, Palette.TextDim);
+            Seconds.SetAnchorsPreset(LayoutPreset.FullRect);
+            Seconds.GrowVertical = GrowDirection.Both;
             Seconds.HorizontalAlignment = HorizontalAlignment.Right;
-            timeRow.AddChild(Seconds);
+            Seconds.VerticalAlignment = VerticalAlignment.Center;
+            holder.AddChild(Seconds);
+            timeRow.AddChild(holder);
             _content.AddChild(timeRow);
 
             var buttons = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -325,16 +325,12 @@ public sealed partial class DemandRail : Control
             for (var j = 0; j < MaxOptions; j++)
             {
                 Options[j] = new Button { FocusMode = FocusModeEnum.None, Visible = false };
-                Options[j].AddThemeFontSizeOverride("font_size", 12);
-                Ui.Face(Options[j]);
                 buttons.AddChild(Options[j]);
             }
 
             var spacer = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
             buttons.AddChild(spacer);
             Find = new Button { Text = "Find", FocusMode = FocusModeEnum.None, TooltipText = "Show who this is about – the inspector holds the facts." };
-            Find.AddThemeFontSizeOverride("font_size", 12);
-            Ui.Face(Find);
             buttons.AddChild(Find);
             _content.AddChild(buttons);
         }
@@ -395,7 +391,7 @@ public sealed partial class DemandRail : Control
             Find.Visible = demand.SubjectId is not null;
             _seconds = int.MinValue;
             _content.Visible = true;
-            Root.AddThemeStyleboxOverride("panel", _filled);
+            Root.ThemeTypeVariation = UiTheme.CardPanel;
         }
 
         public void Clear()
@@ -403,7 +399,7 @@ public sealed partial class DemandRail : Control
             DemandId = -1;
             SubjectId = -1;
             _content.Visible = false;
-            Root.AddThemeStyleboxOverride("panel", _empty);
+            Root.ThemeTypeVariation = UiTheme.CardEmpty;
         }
 
         /// <summary>Real seconds left at the current speed; negative while time stands still.</summary>
@@ -419,10 +415,11 @@ public sealed partial class DemandRail : Control
         }
 
         /// <summary>Wraps inside the card's fixed width: a long name makes the text wrap, never the card wider.</summary>
-        private static Label Line(int size, Color colour)
+        private static Label Line(Color colour)
         {
-            var label = Ui.Label(string.Empty, size, colour);
+            var label = Ui.Label(string.Empty, Ui.ProseSize, colour);
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            label.AddThemeConstantOverride("line_spacing", 0); // 14 px prose in a 140 px rail: lines sit close
             label.MouseFilter = MouseFilterEnum.Ignore;
             return label;
         }

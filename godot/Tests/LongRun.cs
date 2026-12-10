@@ -41,6 +41,7 @@ public sealed partial class LongRun : Node
         _main.FixedSeed = 7;
         _main.PlaytestEnabled = true;
         _main.PlaytestFolder = PlaytestFolder;
+        _main.ArchiveFolder = null; // a test run never writes into the player's user://runs (D94)
         ClearPlaytestFolder();
         var args = OS.GetCmdlineUserArgs();
         var i = Array.IndexOf(args, "--ticks-per-frame");

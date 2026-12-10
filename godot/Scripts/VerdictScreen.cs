@@ -5,7 +5,10 @@ using Spg.Core.Runs;
 
 namespace StopPlayingGod;
 
-/// <summary>Shown only after a run ends: outcome, title, the reasons, run stats and "Begin a new world".</summary>
+/// <summary>
+/// Shown only after a run ends: outcome, title, the reasons, run stats and "Begin a new world". In the theme's Verdict
+/// panel; the title is KenPixel at 32 px (4 × its grid), everything that is read as sentences stays in prose (D94).
+/// </summary>
 public sealed partial class VerdictScreen : CanvasLayer
 {
     private Label _outcome = null!;
@@ -14,6 +17,15 @@ public sealed partial class VerdictScreen : CanvasLayer
     private VBoxContainer _reasons = null!;
     private Label _stats = null!;
     private PanelContainer _panel = null!;
+
+    /// <summary>KenPixel size of the Verdict's title (4 × the font's 8 px grid: crisp at 720p and 1080p).</summary>
+    public const int TitleSize = 32;
+
+    /// <summary>Width of the Verdict's text column; every title from verdict.json fits it on one line (smoke test).</summary>
+    public const int TitleWidth = 660;
+
+    /// <summary>The labels whose text must fit (the smoke test measures them).</summary>
+    public IEnumerable<Label> TextLabels => new[] { _outcome, _title, _stats }.Concat(_reasonLines.Where(l => l.Visible));
 
     public event Action? NewWorldRequested;
 
@@ -37,7 +49,7 @@ public sealed partial class VerdictScreen : CanvasLayer
         centre.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(centre);
 
-        var panel = Ui.Panel(new Color(0.09f, 0.09f, 0.12f), 28);
+        var panel = Ui.Panel(UiTheme.VerdictPanel);
         panel.CustomMinimumSize = new Vector2(720, 0);
         centre.AddChild(panel);
         _panel = panel;
@@ -46,10 +58,12 @@ public sealed partial class VerdictScreen : CanvasLayer
         col.AddThemeConstantOverride("separation", 12);
         panel.AddChild(col);
 
-        col.AddChild(Ui.Label("THE VERDICT", 14, Palette.TextDim));
+        col.AddChild(Ui.Heading("The Verdict"));
         _outcome = Ui.Label(size: 20);
         col.AddChild(_outcome);
-        _title = Ui.Label(size: 34, colour: Colors.White);
+        _title = Ui.Pixel(colour: Palette.Text);
+        _title.AddThemeFontSizeOverride("font_size", TitleSize);
+        _title.CustomMinimumSize = new Vector2(TitleWidth, 0);
         _title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         col.AddChild(_title);
         col.AddChild(new HSeparator());
@@ -60,12 +74,13 @@ public sealed partial class VerdictScreen : CanvasLayer
         {
             var label = Ui.Label(string.Empty, 16);
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            label.CustomMinimumSize = new Vector2(660, 0);
+            label.CustomMinimumSize = new Vector2(TitleWidth, 0);
             _reasons.AddChild(label);
             _reasonLines[i] = label;
         }
         col.AddChild(new HSeparator());
-        _stats = Ui.Label(size: 13, colour: Palette.TextDim);
+        _stats = Ui.Label(colour: Palette.TextDim);
+        _stats.CustomMinimumSize = new Vector2(TitleWidth, 0);
         _stats.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         col.AddChild(_stats);
 
@@ -84,7 +99,7 @@ public sealed partial class VerdictScreen : CanvasLayer
             _ => ("AMBIGUOUS – the heavens are undecided", Palette.Ambiguous),
         };
         _outcome.AddThemeColorOverride("font_color", colour);
-        _title.Text = verdict.Title;
+        _title.Text = verdict.Title.ToUpperInvariant();
 
         for (var i = 0; i < _reasonLines.Length; i++)
         {

@@ -43,6 +43,7 @@ public sealed partial class SmokeTest : Node
     private bool _sawFire;
     private bool _movedAfterPause;
     private bool _lostSet;
+    private string[] _archivesBefore = [];
 
     private enum Phase
     {
@@ -66,6 +67,7 @@ public sealed partial class SmokeTest : Node
         CheckingLost,
         CheckingPause,
         CheckingLongDemands,
+        CheckingLargeWindow,
         WaitingForVerdict,
         CheckingEndPanel,
         WaitingForUnrecordedVerdict,
@@ -87,6 +89,8 @@ public sealed partial class SmokeTest : Node
         _main.FixedSeed = 42;
         _main.PlaytestEnabled = true;
         _main.PlaytestFolder = PlaytestFolder;
+        _main.ArchiveFolder = null; // a test run never writes into the player's user://runs (D94)
+        _archivesBefore = RunArchive.Files(RunArchive.Folder);
         ClearPlaytestFolder();
         _main.TurboTicksPerFrame = 200;
         _main.FxTimeScale = 0.05f;
@@ -439,6 +443,7 @@ public sealed partial class SmokeTest : Node
                 }
 
                 var lostOn = _main.LostLook.Active && _main.LostLook.Material?.Shader is not null;
+                CheckHushed();
                 sim.State.IsLost = false;
                 if (!lostOn)
                 {
@@ -482,6 +487,32 @@ public sealed partial class SmokeTest : Node
                 var cards = _main.Hud.Rail;
                 Print($"{cards.VisibleCards} cards with the longest texts fit the rail and show every word: \"{cards.CardTitle(1)}\" " +
                       $"({cards.CardRect(0).Size.X:0}×{cards.CardRect(0).Size.Y:0} px each, rail {cards.RailRect.Position.Y:0}–{cards.RailRect.End.Y:0} px, map ends at {_main.MapRect.End.Y:0} px)");
+                CheckTheme();
+                CheckDisabledLook();
+                CheckLabelsFit("1280×720");
+                CheckLongestTopBar(sim);
+                CheckVerdictTitlesFit(sim);
+                GetWindow().Size = new Vector2I(1920, 1080);
+                _prayerFrame = _frame;
+                _phase = Phase.CheckingLargeWindow;
+                break;
+
+            case Phase.CheckingLargeWindow:
+                if (_frame < _prayerFrame + 3)
+                {
+                    return;
+                }
+
+                CheckLabelsFit("1920×1080");
+                for (var card = 0; card < DemandRail.Slots; card++)
+                {
+                    if (!_main.Hud.Rail.CardShowsAllText(card))
+                    {
+                        throw new InvalidOperationException($"at 1920×1080 card {card} cuts its text");
+                    }
+                }
+
+                GetWindow().Size = new Vector2I(1280, 720);
                 sim.State.Demands.Open.RemoveAll(_longDemands.Contains);
 
                 // Still paused: THE RESET is the one command that works while time stands still.
@@ -502,6 +533,10 @@ public sealed partial class SmokeTest : Node
                 }
 
                 Print("THE RESET worked while time stood still");
+                if (_main.LastArchivePath is not null)
+                {
+                    throw new InvalidOperationException($"a test run archived itself to {_main.LastArchivePath}");
+                }
 
                 if (verdict.Reasons.Count < 3)
                 {
@@ -563,6 +598,7 @@ public sealed partial class SmokeTest : Node
 
                 Print($"playtest log off: a whole run wrote nothing ({files.Length} files from the recorded run only), no questions shown");
                 ClearPlaytestFolder();
+                CheckNoArchives();
                 _phase = Phase.Done;
                 Print($"done in {_frame} frames");
                 GD.Print("SMOKE TEST PASSED");
@@ -1317,6 +1353,219 @@ public sealed partial class SmokeTest : Node
         }
 
         Print($"top bar fits: minimum width {minimum:0} px of {viewport:0} px");
+    }
+
+    /// <summary>
+    /// The project theme is the pixel UI theme and every control takes its boxes and fonts from it: no box from
+    /// Godot's default theme, no box made in code (StyleBoxFlat), no font but KenPixel and the prose font (D94).
+    /// </summary>
+    private void CheckTheme()
+    {
+        var theme = UiTheme.Current;
+        if (ThemeDB.GetProjectTheme() is not { } project || project.ResourcePath != UiTheme.ThemePath || theme.GetInstanceId() != project.GetInstanceId())
+        {
+            throw new InvalidOperationException($"the project theme is not {UiTheme.ThemePath}");
+        }
+
+        var fallback = ThemeDB.GetDefaultTheme();
+        var fonts = new[] { UiTheme.PixelFont.GetInstanceId(), UiTheme.ProseFont.GetInstanceId() };
+        int controls = 0, boxes = 0, labels = 0;
+        foreach (var control in Walk<Control>(_main))
+        {
+            controls++;
+            var (type, names) = control switch
+            {
+                CheckButton => ("CheckButton", new[] { "normal", "hover", "pressed", "disabled" }),
+                Button => ("Button", new[] { "normal", "hover", "pressed", "disabled" }),
+                ProgressBar => ("ProgressBar", new[] { "background", "fill" }),
+                VScrollBar => ("VScrollBar", new[] { "scroll", "grabber" }),
+                PanelContainer => ("PanelContainer", new[] { "panel" }),
+                Panel => ("Panel", new[] { "panel" }),
+                _ => (string.Empty, Array.Empty<string>()),
+            };
+            foreach (var name in names)
+            {
+                var box = control.GetThemeStylebox(name);
+                if (box is null or StyleBoxFlat || box.GetInstanceId() == fallback.GetStylebox(name, type).GetInstanceId())
+                {
+                    throw new InvalidOperationException($"{control.GetPath()} ({type}) draws its '{name}' box from outside the pixel theme ({box?.GetClass() ?? "none"})");
+                }
+
+                boxes++;
+            }
+
+            if (control is Label label)
+            {
+                labels++;
+                if (!fonts.Contains(label.GetThemeFont("font").GetInstanceId()))
+                {
+                    throw new InvalidOperationException($"{label.GetPath()} uses a font that is neither KenPixel nor the prose font");
+                }
+            }
+        }
+
+        Print($"theme: {UiTheme.ThemePath} is the project theme; {controls} controls, {boxes} boxes and {labels} labels all come from it (no default-theme stragglers)");
+    }
+
+    /// <summary>Paused, so laws, powers and card options are disabled: each must look it (own box, dimmer text or icon).</summary>
+    private void CheckDisabledLook()
+    {
+        var disabled = Walk<BaseButton>(_main).Where(b => b.IsVisibleInTree() && b.Disabled).ToList();
+        if (disabled.Count < 6)
+        {
+            throw new InvalidOperationException($"paused, only {disabled.Count} buttons are disabled (expected laws, powers and card options)");
+        }
+
+        foreach (var button in disabled)
+        {
+            var box = button is CheckButton // a toggle shows it by its icon, not its row
+                || button.GetThemeStylebox("disabled").GetInstanceId() != button.GetThemeStylebox("normal").GetInstanceId();
+            var text = button.GetThemeColor("font_disabled_color");
+            var dimmer = text.A < button.GetThemeColor("font_color").A - 0.1f || Math.Abs(text.Luminance - button.GetThemeColor("font_color").Luminance) > 0.2f;
+            var icon = button is not CheckButton check
+                || check.GetThemeIcon("unchecked_disabled").GetInstanceId() != check.GetThemeIcon("unchecked").GetInstanceId();
+            if (!box || !dimmer || !icon)
+            {
+                throw new InvalidOperationException($"disabled {button.GetPath()} does not look disabled (own box {box}, dimmer text {dimmer}, own icon {icon})");
+            }
+        }
+
+        Print($"{disabled.Count} disabled buttons (paused) each have dimmer text and their own box (toggles: their own icon)");
+    }
+
+    /// <summary>
+    /// Every visible label shows its whole text: as wide as its text (or wrapping), every line shown, inside the screen
+    /// and inside its panel. Run with the longest demand texts bound, at 1280×720 and at 1920×1080.
+    /// </summary>
+    private void CheckLabelsFit(string where)
+    {
+        var screen = GetViewport().GetVisibleRect().Grow(0.5f);
+        var count = 0;
+        foreach (var label in Walk<Label>(_main))
+        {
+            if (!label.IsVisibleInTree() || string.IsNullOrEmpty(label.Text))
+            {
+                continue;
+            }
+
+            count++;
+            var rect = label.GetGlobalRect();
+            var wraps = label.AutowrapMode != TextServer.AutowrapMode.Off;
+            var cut = (!wraps && rect.Size.X + 0.5f < label.GetMinimumSize().X) || label.GetVisibleLineCount() < label.GetLineCount();
+            var scroll = Ancestor<ScrollContainer>(label);
+            var outside = scroll is null ? !screen.Encloses(rect) : rect.End.X > scroll.GetGlobalRect().End.X + 0.5f;
+            var panel = Ancestor<PanelContainer>(label);
+            var outsidePanel = panel is not null && scroll is null && !panel.GetGlobalRect().Grow(0.5f).Encloses(rect);
+            if (cut || outside || outsidePanel)
+            {
+                throw new InvalidOperationException($"at {where} label {label.GetPath()} \"{label.Text}\" is cut off or out of place ({rect}, needs {label.GetMinimumSize()}, cut {cut}, off screen {outside}, out of its panel {outsidePanel})");
+            }
+        }
+
+        var legend = _main.Hud.Legend;
+        if (legend.Expanded && Legend.LabelLeft + legend.WidestLabel > legend.Size.X)
+        {
+            throw new InvalidOperationException($"at {where} the legend's widest label needs {Legend.LabelLeft + legend.WidestLabel:0} px of {legend.Size.X:0}");
+        }
+
+        Print($"at {where} all {count} visible labels show their whole text inside their panels and the screen");
+    }
+
+    /// <summary>The top bar holds its widest possible texts (lost town, long counts, good harvest) in 1280 px.</summary>
+    private void CheckLongestTopBar(Spg.Core.Simulation sim)
+    {
+        var width = _main.Hud.WidestTopBar(sim.Config.Presentation.SeasonNames);
+        if (width > 1280)
+        {
+            throw new InvalidOperationException($"with its longest texts (\"{Hud.LostText}\") the top bar needs {width:0} px of 1280");
+        }
+
+        Print($"top bar with its longest texts (town lost, five-digit food, good harvest): {width:0} px of 1280");
+    }
+
+    /// <summary>Every Verdict title in verdict.json fits the title line in KenPixel at its size.</summary>
+    private void CheckVerdictTitlesFit(Spg.Core.Simulation sim)
+    {
+        var config = sim.Config.Verdict ?? throw new InvalidOperationException("no verdict config");
+        var titles = config.Titles.Select(t => t.Title).Append(config.WinTitle).Append(config.LoseTitle).Append(config.AmbiguousTitle);
+        var font = UiTheme.PixelFont;
+        var widest = titles.Select(t => t.ToUpperInvariant()).MaxBy(t => font.GetStringSize(t, HorizontalAlignment.Left, -1, VerdictScreen.TitleSize).X)!;
+        var width = font.GetStringSize(widest, HorizontalAlignment.Left, -1, VerdictScreen.TitleSize).X;
+        if (width > VerdictScreen.TitleWidth)
+        {
+            throw new InvalidOperationException($"the Verdict title \"{widest}\" needs {width:0} px of {VerdictScreen.TitleWidth}");
+        }
+
+        Print($"every Verdict title fits one line: the widest, \"{widest}\", {width:0} px of {VerdictScreen.TitleWidth}");
+    }
+
+    /// <summary>While the town is lost no chatter or love balloon shows; sleep (and grief, anger, hunger) still do (D94).</summary>
+    private void CheckHushed()
+    {
+        var emotes = _main.Emotes;
+        var villagers = _main.Villagers;
+        var drawn = villagers.All.Where(w => villagers.IsDrawn(w) && emotes.View.HasPoint(w.Position)).Take(3).ToList();
+        if (!emotes.Hushed || drawn.Count < 3)
+        {
+            throw new InvalidOperationException($"lost town: balloons hushed {emotes.Hushed}, {drawn.Count} villagers on screen");
+        }
+
+        emotes.Clear();
+        emotes.Trigger(EmoteKind.Music, drawn[0].Id);
+        emotes.Trigger(EmoteKind.Heart, drawn[1].Id);
+        emotes.Trigger(EmoteKind.Sleep, drawn[2].Id);
+        emotes.Refresh();
+        var kinds = Enumerable.Range(0, emotes.ShownCount).Select(i => emotes.Shown(i).Kind).ToList();
+        emotes.Clear();
+        if (kinds.Any(EmoteKinds.IsLight) || !kinds.Contains(EmoteKind.Sleep))
+        {
+            throw new InvalidOperationException($"lost town shows balloons [{string.Join(", ", kinds)}]: no music or heart, but sleep");
+        }
+
+        Print("lost town: music and heart balloons stay hidden, sleep still shows");
+    }
+
+    /// <summary>A test run archives nothing: the player's user://runs holds exactly the files it held before (D94).</summary>
+    private void CheckNoArchives()
+    {
+        var after = RunArchive.Files(RunArchive.Folder);
+        if (!after.ToHashSet().SetEquals(_archivesBefore) || _main.LastArchivePath is not null)
+        {
+            throw new InvalidOperationException($"the test run wrote into {RunArchive.Folder}: {string.Join(", ", after.Except(_archivesBefore))}");
+        }
+
+        Print($"two Verdicts and nothing written under {RunArchive.Folder} ({after.Length} files there, as before)");
+    }
+
+    private static IEnumerable<T> Walk<T>(Node root)
+        where T : Node
+    {
+        foreach (var child in root.GetChildren())
+        {
+            if (child is T match)
+            {
+                yield return match;
+            }
+
+            foreach (var deeper in Walk<T>(child))
+            {
+                yield return deeper;
+            }
+        }
+    }
+
+    private static T? Ancestor<T>(Node node)
+        where T : Node
+    {
+        for (var parent = node.GetParent(); parent is not null; parent = parent.GetParent())
+        {
+            if (parent is T match)
+            {
+                return match;
+            }
+        }
+
+        return null;
     }
 
     private static void Print(string text) => GD.Print("[smoke] " + text);

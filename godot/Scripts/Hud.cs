@@ -20,13 +20,19 @@ public sealed partial class Hud : CanvasLayer
     private Legend _legend = null!;
     private bool _legendExpandedLast = true;
     private Label _population = null!;
+    private Label _plots = null!;
     private Label _food = null!;
+    private Label _foodNote = null!;
     private Label _power = null!;
     private ProgressBar _powerBar = null!;
     private Label _chaosLabel = null!;
     private ProgressBar _chaosBar = null!;
-    private StyleBoxFlat _chaosFill = null!;
+    private readonly StyleBox[] _chaosBands = new StyleBox[4];
+    private int _chaosBand = -1;
+    private bool _chaosLostShown;
+    private Label _year = null!;
     private Label _clock = null!;
+    private double _speedShown = double.NaN;
     private Label _inspector = null!;
     private Button _bless = null!;
     private Button _smite = null!;
@@ -76,6 +82,9 @@ public sealed partial class Hud : CanvasLayer
 
     public bool LegendExpanded => _legend.Expanded;
 
+    /// <summary>The map legend, for tests that measure it.</summary>
+    public Legend Legend => _legend;
+
     /// <summary>Screen rectangle of the legend (the smoke test checks the board stays clear of it).</summary>
     public Rect2 LegendRect => _legend.GetGlobalRect();
 
@@ -98,6 +107,12 @@ public sealed partial class Hud : CanvasLayer
 
     /// <summary>The top bar; the smoke test checks that its minimum width fits a 1280-wide viewport.</summary>
     public Control TopBar { get; private set; } = null!;
+
+    /// <summary>The title and REC row at the head of the side panel (moved out of the top bar to make room, D94).</summary>
+    public Control TitleRow { get; private set; } = null!;
+
+    /// <summary>The power and law buttons and THE RESET (the smoke test checks that disabled ones look disabled).</summary>
+    public IEnumerable<BaseButton> PowerButtons => _lawButtons.Values.Cast<BaseButton>().Append(_bless).Append(_smite).Append(_inspire).Append(_reset);
 
     /// <summary>Balance data the HUD describes (costs, durations, thresholds). Set before the HUD enters the tree.</summary>
     public GameConfig Config { get; set; } = null!;
@@ -156,27 +171,38 @@ public sealed partial class Hud : CanvasLayer
         var amplitude = sim.Config.Work.HarvestSeasonAmplitude;
         var harvest = season > 1 + (amplitude / 2) ? " (good harvest)" : season < 1 - (amplitude / 2) ? " (lean)" : string.Empty;
         // Two of the cards' deciding facts live here: room for strangers is plots left and food a head (design-v0.2 §2.5).
-        SetText(_population, $"Population {s.Population} · {DemandFacts.FreePlots(sim.Context)} plots left");
-        SetText(_food, $"Food {s.Food:0} · {DemandFacts.FoodPerHead(s):0.0} a head{harvest}");
-        SetText(_power, $"Divine Power {s.DivinePower:0}");
+        SetText(_population, Number(s.Population));
+        SetText(_plots, $"· {DemandFacts.FreePlots(sim.Context)} plots left");
+        SetText(_food, Number(s.Food));
+        SetText(_foodNote, $"· {DemandFacts.FoodPerHead(s):0.0} a head{harvest}");
+        SetText(_power, Number(s.DivinePower));
         SetValue(_powerBar, Math.Round(s.DivinePower));
         SetValue(_chaosBar, Math.Round(s.Chaos));
-        SetText(_chaosLabel, s.TownLost ? "CHAOS – TOWN LOST" : $"Chaos {s.Chaos:0}");
-        var chaosColour = ChaosColour(s.Chaos, sim.Config.Chaos.Thresholds);
-        if (_chaosFill.BgColor != chaosColour)
+        SetText(_chaosLabel, s.TownLost ? LostText : Number(s.Chaos));
+        if (_chaosLostShown != s.TownLost)
         {
-            _chaosFill.BgColor = chaosColour;
+            _chaosLostShown = s.TownLost;
+            _chaosLabel.AddThemeColorOverride("font_color", s.TownLost ? Palette.Warning : Palette.Text);
+            _chaosBar.Visible = !s.TownLost; // the warning takes the bar's place, as it takes the number's
+        }
+
+        var band = ChaosBand(s.Chaos, sim.Config.Chaos.Thresholds);
+        if (band != _chaosBand)
+        {
+            _chaosBand = band;
+            _chaosBar.AddThemeStyleboxOverride("fill", _chaosBands[band]); // the theme's own box, swapped, never made
         }
 
         var clock = sim.Clock;
         var seasonName = sim.Config.Presentation.SeasonNames[clock.SeasonIndex(s.Tick)];
-        SetText(_clock, $"Year {clock.YearAt(s.Tick) + 1} · {seasonName} · {TimeOfDay(clock.HourOfDay(s.Tick))}");
-        foreach (var (value, button) in _speedButtons)
+        SetText(_year, Number(clock.YearAt(s.Tick) + 1));
+        SetText(_clock, $"· {seasonName} · {TimeOfDay(clock.HourOfDay(s.Tick))}");
+        if (speed != _speedShown)
         {
-            var modulate = value == speed ? Palette.Good : Colors.White;
-            if (button.Modulate != modulate)
+            _speedShown = speed;
+            foreach (var (value, button) in _speedButtons)
             {
-                button.Modulate = modulate;
+                button.ThemeTypeVariation = value == speed ? UiTheme.SelectedButton : string.Empty;
             }
         }
 
@@ -283,59 +309,69 @@ public sealed partial class Hud : CanvasLayer
         }
     }
 
+    /// <summary>What the chaos value says once the town is lost (KenPixel has capitals only).</summary>
+    public const string LostText = "TOWN LOST";
+
+    /// <summary>Space between the top bar's facts.</summary>
+    private const int GroupGap = 8;
+
     /// <summary>
-    /// Title · stats · clock · speed buttons. The stats sit in a clipping box with no minimum width, so on a narrow
-    /// window they are cut off instead of pushing the bar (and the speed buttons) past the right edge.
+    /// Puts the widest texts the top bar can ever show into it (a lost town, four- and five-digit counts, a good
+    /// harvest, the longest season and time of day) and returns the width the bar then needs. The next
+    /// <see cref="Refresh"/> puts the real values back. Lets a test prove the bar fits its longest texts.
+    /// </summary>
+    public float WidestTopBar(IEnumerable<string> seasonNames)
+    {
+        var font = UiTheme.ProseFont;
+        string Widest(IEnumerable<string> texts) => texts.MaxBy(t => font.GetStringSize(t, HorizontalAlignment.Left, -1, Ui.ProseSize).X)!;
+        _population.Text = "8888";
+        _plots.Text = "· 88 plots left";
+        _food.Text = "88888";
+        _foodNote.Text = "· 88.8 a head (good harvest)";
+        _power.Text = "888";
+        _chaosLabel.Text = LostText;
+        _chaosBar.Visible = false;
+        _year.Text = "888";
+        _clock.Text = $"· {Widest(seasonNames)} · {Widest(new[] { 0, 6, 12, 18 }.Select(TimeOfDay))}";
+        _chaosLostShown = !_chaosLostShown; // the next Refresh sets colour and bar again
+        return TopBar.GetCombinedMinimumSize().X;
+    }
+
+    /// <summary>
+    /// Stats · clock · speed buttons, each fact as a prose word and a KenPixel number (D94). No clipping box: the bar is
+    /// laid out to fit its longest texts at 1280 px (the smoke test sets them and measures), so nothing is cut off and
+    /// nothing runs into the next item. The game's title and REC sit at the head of the side panel instead.
     /// </summary>
     private Control BuildTopBar()
     {
-        var bar = Ui.Panel(margin: 6);
+        var bar = Ui.Panel(UiTheme.TopBar);
         bar.AnchorRight = 1;
         bar.OffsetBottom = TopBarHeight;
+        bar.MouseFilter = Control.MouseFilterEnum.Pass;
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 10);
+        row.AddThemeConstantOverride("separation", GroupGap);
         bar.AddChild(row);
 
-        row.AddChild(Ui.Label(CoreInfo.GameName, 16, Palette.Ambiguous));
-        _rec = Ui.Label("● REC", 12, Palette.Warning);
-        _rec.MouseFilter = Control.MouseFilterEnum.Stop;
-        _rec.TooltipText = "Playtest log: what you do with the cards is written to a local file (user://playtests). Nothing leaves this machine. " +
-                           "Off: [playtest] log=false in user://ui.cfg, or start with --no-playtest-log. See docs/playtest-1a.md.";
-        _rec.Visible = false;
-        row.AddChild(_rec);
-
-        // A plain Control (not a container) reports no minimum size of its own: the stats can only shrink.
-        var statsClip = new Control { ClipContents = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
-        row.AddChild(statsClip);
-        var stats = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
-        stats.AddThemeConstantOverride("separation", 10);
-        stats.SetAnchorsPreset(Control.LayoutPreset.LeftWide);
-        statsClip.AddChild(stats);
-
-        _population = Ui.Label();
-        _food = Ui.Label();
-        stats.AddChild(_population);
-        stats.AddChild(_food);
-
-        var powerBox = new HBoxContainer();
-        _power = Ui.Label();
-        _powerBar = Ui.Bar(new Color(0.6f, 0.75f, 1f));
+        (_population, _plots) = Stat(row, "Population", note: true);
+        (_food, _foodNote) = Stat(row, "Food", note: true);
+        (_power, _) = Stat(row, "Divine Power", note: false);
+        _powerBar = Ui.Bar(UiTheme.PowerBar);
+        _powerBar.CustomMinimumSize = new Vector2(56, 14);
         _powerBar.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        powerBox.AddChild(_power);
-        powerBox.AddChild(_powerBar);
-        stats.AddChild(powerBox);
+        ((Container)_power.GetParent()).AddChild(_powerBar);
 
-        var chaosBox = new HBoxContainer();
-        _chaosLabel = Ui.Label();
-        (_chaosBar, _chaosFill) = Ui.BarWithFill(Palette.Good);
-        _chaosBar.CustomMinimumSize = new Vector2(110, 14);
+        (_chaosLabel, _) = Stat(row, "Chaos", note: false);
+        _chaosBar = Ui.Bar(UiTheme.ChaosBar);
+        _chaosBar.CustomMinimumSize = new Vector2(80, 14);
         _chaosBar.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        chaosBox.AddChild(_chaosLabel);
-        chaosBox.AddChild(_chaosBar);
-        stats.AddChild(chaosBox);
+        ((Container)_chaosLabel.GetParent()).AddChild(_chaosBar);
+        for (var i = 0; i < _chaosBands.Length; i++)
+        {
+            _chaosBands[i] = UiTheme.Box($"band{i}", UiTheme.ChaosBar);
+        }
 
-        _clock = Ui.Label();
-        row.AddChild(_clock);
+        row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
+        (_year, _clock) = Stat(row, "Year", note: true);
 
         // Short labels; the full name and key are in the tooltip.
         var presentation = Config.Presentation;
@@ -352,10 +388,37 @@ public sealed partial class Hud : CanvasLayer
         return bar;
     }
 
+    /// <summary>One top-bar fact: a prose word, a KenPixel value and, if asked, a prose note after it.</summary>
+    private static (Label Value, Label Note) Stat(Container row, string word, bool note)
+    {
+        var group = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        group.AddThemeConstantOverride("separation", 4);
+        row.AddChild(group);
+        var label = Ui.Label(word, Ui.ProseSize, Palette.TextDim);
+        label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        group.AddChild(label);
+        var value = Ui.Pixel();
+        value.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        group.AddChild(value);
+        Label after = null!;
+        if (note)
+        {
+            after = Ui.Label();
+            after.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            group.AddChild(after);
+        }
+
+        return (value, after);
+    }
+
+    /// <summary>A whole number for KenPixel (invariant culture, no separators).</summary>
+    private static string Number(double value) => Math.Round(value).ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+
     private void AddSpeedButton(Container parent, string label, double value, string tip)
     {
         var b = Ui.Button(label, () => SpeedChosen?.Invoke(value), tip);
-        b.CustomMinimumSize = new Vector2(34, 0);
+        b.CustomMinimumSize = new Vector2(32, 0);
+        b.AddThemeConstantOverride("h_separation", 0);
         _speedButtons[value] = b;
         parent.AddChild(b);
     }
@@ -389,7 +452,9 @@ public sealed partial class Hud : CanvasLayer
         col.AddThemeConstantOverride("separation", 6);
         scroll.AddChild(col);
 
-        col.AddChild(Ui.Heading("Laws – decrees are free"));
+        TitleRow = BuildTitleRow();
+        col.AddChild(TitleRow);
+        col.AddChild(Ui.Heading("Laws", "decrees are free"));
         foreach (var definition in Config.Laws.Definitions)
         {
             var law = definition.Id;
@@ -400,7 +465,7 @@ public sealed partial class Hud : CanvasLayer
         }
 
         col.AddChild(new HSeparator());
-        col.AddChild(Ui.Heading($"Divine powers (keys {KeyBindings.Name(KeyBindings.Bless)} · {KeyBindings.Name(KeyBindings.Smite)} · {KeyBindings.Name(KeyBindings.Inspire)})"));
+        col.AddChild(Ui.Heading("Divine powers", $"keys {KeyBindings.Name(KeyBindings.Bless)} · {KeyBindings.Name(KeyBindings.Smite)} · {KeyBindings.Name(KeyBindings.Inspire)}"));
         var dp = Config.DivinePower;
         _bless = Ui.Button($"Bless {dp.BlessCost:0}", () => BlessRequested?.Invoke(),
             $"[{KeyBindings.Name(KeyBindings.Bless)}] Costs {dp.BlessCost:0} power. {dp.BlessFood:0} food + {dp.BlessFoodPerVillager:0.#} per villager for the stockpile, and joy within {dp.BlessRadius} tiles of the selected villager (or the plaza).");
@@ -408,17 +473,23 @@ public sealed partial class Hud : CanvasLayer
         _inspire = Ui.Button($"Inspire {dp.InspireCost:0}", () => InspireRequested?.Invoke(),
             $"[{KeyBindings.Name(KeyBindings.Inspire)}] Costs {dp.InspireCost:0} power. Raise obedience within {dp.InspireRadius} tiles of the selected villager (or the plaza) for {dp.InspireDurationHours / Config.Time.HoursPerDay:0.#} days.");
         var grid = new GridContainer { Columns = 3 };
+        grid.AddThemeConstantOverride("h_separation", 4);
+        foreach (var power in new[] { _bless, _smite, _inspire })
+        {
+            power.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        }
+
         grid.AddChild(_bless);
         grid.AddChild(_smite);
         grid.AddChild(_inspire);
         col.AddChild(grid);
         _reset = Ui.Button("THE RESET", OnResetPressed, "Wipe out everyone at once. Ends the run. Click twice.");
-        _reset.Modulate = Palette.Warning;
+        _reset.ThemeTypeVariation = UiTheme.DangerButton;
         col.AddChild(_reset);
 
         col.AddChild(new HSeparator());
         col.AddChild(Ui.Heading("Inspector"));
-        _inspector = Ui.Label(size: 12);
+        _inspector = Ui.Label();
         _inspector.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _inspector.CustomMinimumSize = new Vector2(270, 0);
         col.AddChild(_inspector);
@@ -428,6 +499,22 @@ public sealed partial class Hud : CanvasLayer
         Feed = new EventFeed();
         col.AddChild(Feed);
         return panel;
+    }
+
+    /// <summary>The game's name in KenPixel and the REC mark of the playtest log (D88).</summary>
+    private Control BuildTitleRow()
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 10);
+        row.AddChild(Ui.Pixel(CoreInfo.GameName, Palette.Ambiguous));
+        _rec = Ui.Label("● REC", Ui.ProseSize, Palette.Warning);
+        _rec.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        _rec.MouseFilter = Control.MouseFilterEnum.Stop;
+        _rec.TooltipText = "Playtest log: what you do with the cards is written to a local file (user://playtests). Nothing leaves this machine. " +
+                           "Off: [playtest] log=false in user://ui.cfg, or start with --no-playtest-log. See docs/playtest-1a.md.";
+        _rec.Visible = false;
+        row.AddChild(_rec);
+        return row;
     }
 
     private void OnResetPressed()
@@ -472,10 +559,8 @@ public sealed partial class Hud : CanvasLayer
                $"Home: {home}\nLaws broken: {broken}{lastBreak}{prayed}";
     }
 
-    private static readonly Color[] ChaosBands = [Palette.Good, Palette.Ambiguous, new Color(1f, 0.6f, 0.25f), Palette.Warning];
-
-    /// <summary>Colour by how many of the configured chaos thresholds have been passed.</summary>
-    private static Color ChaosColour(double chaos, IReadOnlyList<double> thresholds)
+    /// <summary>How many of the configured chaos thresholds have been passed (0–3): picks the bar's fill.</summary>
+    private static int ChaosBand(double chaos, IReadOnlyList<double> thresholds)
     {
         var band = 0;
         foreach (var t in thresholds)
@@ -486,7 +571,7 @@ public sealed partial class Hud : CanvasLayer
             }
         }
 
-        return ChaosBands[Math.Min(band, ChaosBands.Length - 1)];
+        return Math.Min(band, 3);
     }
 
     /// <summary>Why the powers and laws are held back right now, if they are.</summary>

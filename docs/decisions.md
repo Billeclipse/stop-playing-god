@@ -1919,3 +1919,95 @@ ALL PLAYERS ON TARGET
   pause and speed, harder to bound); Kenney's Particle Pack (not pixel art, clashes with the Tiny family); emotes on
   a timer in real seconds (would linger over a dead person at 4× and fly by at ¾×); a per-sprite grey tint for the
   lost town instead of one screen shader (touches every layer).
+
+### D94. G4: the UI is one pixel theme from Kenney's Pixel UI pack, KenPixel for numbers and titles, prose stays readable
+- **Presentation only – no Core, JSON or rule change.** `git diff claude/v0.3-g3 -- src` is empty (only the new
+  `tools/ui-art/` script under `tools`); `--report verdict --seed 1 --seeds 20` and `--report spiral --seed 1
+  --seeds 20 --years 70` are byte-identical to G3 (SHA-256 prefixes cecdff868700 / 9084bd8bbcf9).
+- **One theme, set as the project theme:** `godot/art/ui_theme.tres` is `gui/theme/custom` in `project.godot`, so
+  every Control in every CanvasLayer gets it (a theme on the root Window does not reach through CanvasLayers).
+  `UiTheme.Apply` sets the root's default texture filter to nearest at start-up. All its boxes are `StyleBoxTexture`
+  9-slices (tiled edges, modulate for shade) built from the pack's own pixels; no StyleBox, font or colour object is
+  made in code any more (`Ui.PanelStyle`, `Ui.Face`, `Ui.ButtonFace`, `Ui.BarWithFill`, `Art.cs` and the
+  `Palette.Panel/PrayerCard/Selection` colours are gone). The chaos bar swaps among four cached theme boxes
+  (`ChaosBar/band0..3`) when its band changes; the speed buttons switch theme type variation only when the speed
+  changes.
+- **Art as built:** `tools/ui-art/make_ui_art.py` (Python stdlib only) cuts 19 PNGs from the unzipped pack into
+  `godot/assets/pixel-ui-pack/ui/`, scaled 2× nearest so one art pixel is 2 px at 720p and exactly 3 px at 1080p:
+  panel (9-Slice/Ancient brown), inlay (brown inlay – cards and insets), button / button_pressed (tan), button_disabled
+  (grey), danger / danger_pressed (Colored red – THE RESET), check_on / check_off and their disabled greys (toggles,
+  board scroll grabber), arrow down / left / right (fold icons – the left and right are the down triangle rotated),
+  bar_empty plus yellow / green / orange / blue fills (sheet tiles joined without the sheet's gaps). Theme type
+  variations: TopBar, VerdictPanel, CardPanel, CardEmpty, InsetPanel, TooltipPanel, BoardRow, SelectedButton,
+  DangerButton, PowerBar, ChaosBar (bands), Fold, PixelLabel, HeaderLabel.
+- **Fonts:** KenPixel (CC0, already in the repo) at 16 px – twice its 8 px grid, 24 px at 1080p – for numbers and
+  short titles only: top-bar values, section headers ("LAWS", "DIVINE POWERS", "INSPECTOR", "WHAT HAPPENED",
+  "PLAYTEST", "THE VERDICT"), the legend and board titles, map badge numbers, and the Verdict title at 32 px. It is
+  imported without antialiasing or hinting and falls back to the default font for the few glyphs it lacks (en dash,
+  ●). Everything read as text stays in Godot's default font at 14 px: card claims and speech, inspector, feed,
+  legend labels, board rows, Verdict reasons and stats, playtest questions, tooltips. The Kenney Fonts source
+  (`C:\dev\spg-art-source\Kenney Fonts\`) has no mixed-case face – every font draws lowercase as capitals – so no
+  other font was added.
+- **Reskinned (layout kept – D84 rail, side panel, board, legend):** top bar; laws panel (pixel toggles); Divine
+  Powers buttons and THE RESET (red); inspector; event feed; demand rail cards (claim, speech, countdown bar, option
+  buttons with costs, Find, paused and too-poor states); villager board (panel, title, sort buttons, mood bar, rows
+  with hover and selection boxes, names shortened with "…" to fit); legend; Verdict screen; playtest end panel;
+  tooltips. Text colours: `Palette.Text` 9.9:1 on panels and 8.3:1 on cards, `Palette.TextDim` 6.3:1 / 5.3:1
+  (measured on the rendered shots). Disabled buttons are grey with dim text, toggles have grey disabled icons;
+  hover brightens a button, the board row under the cursor gets a box.
+- **Top bar fit:** the old bar clipped into a fixed-width box, so "CHAOS – TOWN LOST" ran into the year. Now nothing
+  clips: the title and "● REC" moved to the head of the side panel, each fact is a prose word plus a KenPixel value,
+  and in a lost town "TOWN LOST" replaces both the chaos number and its bar. `Hud.WidestTopBar` fills the bar with
+  its widest possible texts (lost town, 4-digit population, 5-digit food, "(good harvest)", the longest season and
+  time of day) and the smoke test requires ≤ 1280 px: 1272 px.
+- **Cards at 14 px in the 140 px rail:** four lines of 14 px text need the room, so card lines have no extra line
+  spacing, the card's rows are 1 px apart, the rail gap is 4 px (was 6), and the countdown seconds sit in a holder
+  as high as the bar beside it (the label's empty line padding overhangs into the gaps). The longest config texts
+  fit: the smoke test's three longest cards are 321 × 132 px.
+- **G3 leftovers:** (1) chatter and love balloons (music, heart) are hushed while the town is lost or a riot is on
+  (`EmoteTriggers.Hushed` → `EmoteLayer.Hushed`; existing ones are not shown, new ones not triggered); grief, anger,
+  law-break, hunger, prayer and sleep stay. (2) `FxLayer.cs` (501 lines) is split with no behaviour change into
+  `FxLayer` (171, the node and its public API), `Fx/FxKit` (pool, mapping, clock, the shared seeded random),
+  `Fx/FireEffects`, `Fx/BurstEffects`, `Fx/TorchEffects` and `Fx/ParticlePainter`; the order of random draws is
+  unchanged, and the smite, bless + inspire, fire, riot and lost shots (`--fixed-fps 30`) are byte-identical before
+  and after the split. (3) Test runs no longer archive into the player's `user://runs`: `Main.ArchiveFolder` (null =
+  none) is set to null by SmokeTest, LongRun, Screenshot and Perf (ArtSpike never archived); the game also accepts
+  `--no-archive` and `--archive-dir <path>`. Normal play is unchanged (`user://runs`).
+- **Tests:** SmokeTest adds: the project theme is the pixel theme and all 203 controls take their boxes (205) and
+  fonts (61 labels) from it – none from Godot's default theme, no StyleBoxFlat; the 14 disabled buttons while paused
+  each have dimmer text and their own box (toggles their own icon); with the longest cards bound, every visible
+  label shows its whole text inside its panel and the screen at 1280×720 and at 1920×1080, and the legend's widest
+  label fits; the top bar fits its widest texts; every Verdict title fits one line (widest "THE BENEVOLENT ABSENT
+  GOD", 548 of 660 px); no music or heart balloon while lost (sleep still shows); after two Verdicts nothing new under
+  `user://runs` (142 files before and after). Screenshot gains `--cards` (runs at 1×, blesses until three cards are
+  open and one option is too dear, shoots running); with `--playtest` it shows the log folder as
+  `%APPDATA%\…` instead of this machine's profile path.
+- **Frame time:** `Tests/Perf.tscn` as in D93 (same machine, seed 42, vsync off, paused warm-up, one speed per
+  process, each window starting at 441 people, year 60, not lost):
+
+  | Window | Speed | G4 avg | G4 p99 | G3 avg | G3 p99 |
+  |---|---|---|---|---|---|
+  | 1280×720 | 1× (60 s) | 2.95 ms | **4.22 ms** | 2.89 ms | 4.03 ms |
+  | 1920×1080 | 1× (60 s) | 3.44 ms | **6.93 ms** | 4.33 ms | 6.97 ms |
+  | 1280×720 | 4× (20 s) | 2.94 ms | 4.55 ms | 2.89 ms | 4.36 ms |
+  | 1920×1080 | 4× (20 s) | 3.02 ms | 4.75 ms | 3.25 ms | 5.15 ms |
+
+  The UI skin costs nothing measurable: every p99 is within 0.2 ms of G3 and far under the 16.7 ms target. The town
+  goes lost 11 s (1×) and 3 s (4×) into each window, so the lost-town top bar is measured too; worst single frames
+  (max 23 ms at 1280×720 1×) are rare hitches, as in G3.
+- **Written outside the repo while building G4:** Godot's user-data folder
+  `%APPDATA%\Godot\app_userdata\STOP PLAYING GOD!\` – its own `logs\` and `shader_cache\`, the Verdict
+  screenshots' playtest logs (two runs in `playtests-screenshot\`, `run-…-seed42.json/.md`), and the test scenes'
+  `playtests-smoke\` / `playtests-longrun\` (created and removed by those tests, as before); the session's temp
+  folder (scripts, comparison shots, logs) and `verify.sh`'s `%TEMP%\spg-verify\` logs. Nothing under
+  `user://runs` (142 files before and after). The Pixel UI pack and Kenney Fonts sources in
+  `C:\dev\spg-art-source\` were only read.
+- **Export:** `--export-release "Windows Desktop"` into the git-ignored `builds/windows/` packs the theme and all 19
+  UI images; the exported game ran 600 frames with `--no-playtest-log`, exit 0, no error lines.
+- **Not done / known:** the art spike scene (`ArtSpike.tscn`) now also draws with the project theme; its committed G0
+  shots were not re-rendered (they document G0). Hover on board rows and buttons was checked in code and by the
+  theme's boxes, not by a real mouse in a headless run.
+- **Alternatives:** a theme on the root Window (does not reach Controls under CanvasLayers); StyleBoxFlat colours
+  matched to the pack (not pixel art, the brief asks for the pack's 9-slices); KenPixel for all text (capitals only,
+  hard to read in sentences); a mixed-case pixel font from outside Kenney Fonts (the brief allows no other fonts);
+  a taller demand rail for 14 px text (would shrink the pixel-exact 980 × 536 map, D91).

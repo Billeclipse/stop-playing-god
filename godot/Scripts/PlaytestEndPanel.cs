@@ -10,7 +10,7 @@ namespace StopPlayingGod;
 public sealed partial class PlaytestEndPanel : CanvasLayer
 {
     /// <summary>Panel width at the base 1280×720 canvas: it fits right of the 720-px Verdict panel.</summary>
-    public const float Width = 256;
+    public const float Width = 272;
 
     private static readonly string[] Questions =
     [
@@ -39,7 +39,7 @@ public sealed partial class PlaytestEndPanel : CanvasLayer
     {
         Layer = 41; // just above the Verdict screen (40)
         Visible = false;
-        _panel = Ui.Panel(new Color(0.12f, 0.12f, 0.16f, 0.97f), 10);
+        _panel = Ui.Panel();
         _panel.AnchorLeft = 1;
         _panel.AnchorRight = 1;
         _panel.OffsetLeft = -Width - 8;
@@ -50,10 +50,10 @@ public sealed partial class PlaytestEndPanel : CanvasLayer
         var col = new VBoxContainer();
         col.AddThemeConstantOverride("separation", 5);
         _panel.AddChild(col);
-        col.AddChild(Wrapped("PLAYTEST – OPTIONAL", 12, Palette.TextDim));
+        col.AddChild(Ui.Heading("Playtest", "optional"));
         for (var q = 0; q < Questions.Length; q++)
         {
-            col.AddChild(Wrapped(Questions[q], 12, Colors.White));
+            col.AddChild(Wrapped(Questions[q], Ui.ProseSize, Palette.Text));
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 3);
             _groups[q] = new ButtonGroup { AllowUnpress = true };
@@ -61,7 +61,7 @@ public sealed partial class PlaytestEndPanel : CanvasLayer
             for (var v = 0; v < 5; v++)
             {
                 var b = new Button { Text = (v + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), ToggleMode = true, ButtonGroup = _groups[q], FocusMode = Control.FocusModeEnum.None };
-                b.CustomMinimumSize = new Vector2(34, 24);
+                b.CustomMinimumSize = new Vector2(40, 0);
                 b.TooltipText = "Press again to skip this question.";
                 _choices[q][v] = b;
                 row.AddChild(b);
@@ -71,14 +71,13 @@ public sealed partial class PlaytestEndPanel : CanvasLayer
         }
 
         _note = new LineEdit { PlaceholderText = "One line: what stood out?", MaxLength = 200 };
-        _note.AddThemeFontSizeOverride("font_size", 12);
         col.AddChild(_note);
         col.AddChild(Ui.Button("Save answers", Save, "Stores your answers in the run's log and rewrites its summary."));
-        _status = Wrapped(string.Empty, 11, Palette.Good);
+        _status = Wrapped(string.Empty, Ui.ProseSize, Palette.Good);
         col.AddChild(_status);
         col.AddChild(new HSeparator());
-        col.AddChild(Wrapped("Log and summary (local files only):", 11, Palette.TextDim));
-        _folder = Wrapped(string.Empty, 11, Palette.TextDim);
+        col.AddChild(Wrapped("Log and summary (local files only):", Ui.ProseSize, Palette.TextDim));
+        _folder = Wrapped(string.Empty, Ui.ProseSize, Palette.TextDim);
         _folder.AutowrapMode = TextServer.AutowrapMode.Arbitrary; // a path has long runs without spaces
         col.AddChild(_folder);
         col.AddChild(Ui.Button("Open folder", () => OS.ShellOpen(_folderPath), "Opens the folder in your file manager."));
@@ -158,7 +157,7 @@ public sealed partial class PlaytestEndPanel : CanvasLayer
     {
         var label = Ui.Label(text, size, colour);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        label.CustomMinimumSize = new Vector2(Width - 20, 0);
+        label.CustomMinimumSize = new Vector2(Width - 24, 0);
         _labels.Add(label);
         return label;
     }
