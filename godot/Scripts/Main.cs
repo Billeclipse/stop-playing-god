@@ -73,6 +73,12 @@ public sealed partial class Main : Node2D
     /// </summary>
     public string? ArchiveFolder { get; set; } = RunArchive.Folder;
 
+    /// <summary>
+    /// False = the map ignores the mouse: no hover tooltip, no hover slow-down, no clicks, wheel or drag. For recordings
+    /// (Trailer.tscn, D96), where a cursor resting over the window must not change what is filmed. Normal play keeps it on.
+    /// </summary>
+    public bool MouseEnabled { get; set; } = true;
+
     /// <summary>The file the last finished run was archived to, or null if it was not archived.</summary>
     public string? LastArchivePath { get; private set; }
 
@@ -344,7 +350,7 @@ public sealed partial class Main : Node2D
     {
         var sim = Sim;
         FitMapViewport();
-        var mouse = GetViewport().GetMousePosition();
+        var mouse = MouseEnabled ? GetViewport().GetMousePosition() : new Vector2(-1, -1);
         var worldMouse = MapPoint(mouse);
         var overMap = IsOverMap(mouse);
 
@@ -408,7 +414,7 @@ public sealed partial class Main : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (_verdict.Showing)
+        if (_verdict.Showing || (!MouseEnabled && @event is InputEventMouse))
         {
             return;
         }

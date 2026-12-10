@@ -16,6 +16,7 @@
 | v0.3 G2 – the people in pixel art | ✅ done (D92) |
 | v0.3 G3 – effects and emotes | ✅ done (D93) |
 | v0.3 G4 – the UI in pixel art | ✅ done (D94) |
+| Showcase media – trailer, GIF, v0.2 preview builds | ✅ done (D96), release is a draft |
 
 ## M1 – Scaffold
 - Solution + projects: `Spg.Core` (net8.0), `Spg.Core.Tests` (xUnit), `Spg.SimRunner` (console), Godot project
@@ -1151,6 +1152,15 @@ PRESSURE OFF TARGET   (at 12 s a card: Normal 10 %, busiest minute 21 %, Fast 80
   1280×720 and 1920×1080, widest top bar, Verdict titles, hushed balloons, no run archives); LongRun three runs, no
   leaks.
 - **Next:** v0.3 is complete; Part B (villager interactions through ties) waits for its own brief.
+
+## Showcase media (2026-12-10)
+- **Trailer tool:** `godot/Tests/Trailer.tscn` plays a planned god run of seed 13 in nine beats (first two, growth,
+  law, cards, powers, crowding, night fire, riot and TOWN LOST, the Verdict). `tools/trailer/make_media.py` records
+  it with Movie Maker at 1920×1080/60 fps and cuts the clips and MP4s into `C:\dev\spg-media\` (≈ 72 s in all).
+- **README GIF:** `docs/media/showcase.gif`, 7 s of the night fire, 960 px, ~4.1 MB.
+- **v0.2 preview:** Windows and Linux zips with a README.txt, attached to a draft release on `v0.2-preview`.
+- `Main.MouseEnabled` (default on) lets the recording ignore the mouse; nothing in Core changed. The verdict report
+  for seeds 1–20 is byte-identical to main.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

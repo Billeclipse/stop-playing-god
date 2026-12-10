@@ -2036,3 +2036,44 @@ ALL PLAYERS ON TARGET
 - **Alternatives:** publish as is (exposes the emails); squash everything into one commit in a fresh repo (clean, but
   loses the milestone history this project documents step by step); rewrite in place (PR refs keep the old commits).
 - **Local clones** of the old repo can't pull from the new one (every hash differs): clone the new repo fresh.
+
+## 2026-12-10 – showcase media
+
+### D96. Showcase media: a planned, deterministic trailer run, clips and a README GIF from one tool, draft v0.2 preview
+- **Trailer tool** (`godot/Tests/Trailer.tscn`, a dev tool like `Screenshot.tscn`, not part of `verify.sh` and
+  excluded from exports by `Tests/*`). `TrailerPlanner` runs the seed ahead headless in a `TrailerProbe` (a
+  `GameSession` that records events) and finds each beat's tick. Branch choices (which card to answer, whom to smite)
+  are tried on `TrailerProbe.Replay` copies and kept only if they work. The live run queues the plan's `TrailerCue`s
+  at exactly the planned tick (the Trailer node runs before Main each frame and keeps speed ≤ 1 tick a frame, so a
+  cue never lands a tick late). Same seed + same commands at the same ticks = the planned run: every beat checks
+  what it expected (law broken, fire, riot, town lost, Verdict) and prints `TRAILER MISMATCH` otherwise.
+  Beat scripts are C# iterators (one yield per frame) with a smoothstep/log-zoom `TrailerCamera`, fades through
+  black, and slow motion through `Main.TicksPerSecondAt1x` (HUD speed stays a standard value).
+  `--plan-only --seeds a-b` lists which seeds give all nine beats.
+- **Seed 13** (seeds 1–60: 51 deliver all nine; 13 was chosen because the law is broken an hour after the decree and
+  the riot comes before the town is lost). Beats: 1 first two (from tick 7), 2 growth (seasons of year 1, then
+  stop-motion to year 38), 3 No Stealing decreed and broken by villager 96, 4 cards (a prayer granted and strangers
+  welcomed in year 39, a trial pardoned in year 46), 5 Bless / Inspire / Smite in year 46, 6 crowding (year 53),
+  7 night fire (year 54), 8 riot and TOWN LOST (year 55), 9 THE RESET and the Verdict "The Distracted Ear".
+  All nine beats were delivered; none was dropped.
+- **Recording:** Movie Maker (`--write-movie`, `--fixed-fps 60`, MJPEG AVI). Movie Maker sizes the movie from the
+  project settings, not `--resolution`, so `tools/trailer/make_media.py` writes a temporary `godot/override.cfg`
+  (1920×1080) and removes it afterwards. For recordings, `Main.MouseEnabled = false` and `GuiDisableInput` stop a
+  cursor resting on the window from hovering, slowing time or lighting buttons. This is the only change outside
+  `godot/Tests`, and normal play keeps the mouse on. Red screen flashes are hidden during fast-forwards.
+- **Clips:** `make_media.py` cuts one clip per `TRAILER BEAT nn name start end` line with stream copy (MJPEG is all
+  key frames, so cuts are frame-exact) and encodes H.264 MP4s (libx264, CRF 18, yuv420p, faststart). Output goes to
+  `C:\dev\spg-media\` (outside the repo, not committed).
+- **GIF** (`docs/media/showcase.gif`, 7 s, 960×540, 15 fps, about 4.1 MB): beat 7 recorded again on its own
+  (`--only 7 --hold 2.4 --pace 0.5`, a longer, slower still shot). The middle of the hold the run reports as
+  `TRAILER HOLD` is taken, so the camera is fixed and the loop only jumps in time. ffmpeg `palettegen`
+  (128 colours, `stats_mode=diff`) + `paletteuse` (Bayer 4, `diff_mode=rectangle`).
+- **Release:** Windows and Linux exports (existing presets) zipped as `StopPlayingGod-v0.2-preview-<os>-x64.zip`.
+  Each holds a `StopPlayingGod/` folder with the build, its `data_*` folder and a README.txt (what it is, how to run,
+  controls, CC0 Kenney art credit → `docs/credits.md`, MIT licence). Both are attached to a **draft** GitHub release
+  on the existing `v0.2-preview` tag; publishing is left to the owner. Builds are not committed (`builds/` is ignored).
+- **Reason:** a scripted, deterministic run can be re-recorded at any time and gives the same film, and the planner
+  finds the dramatic moments instead of hoping a seed has them. Screen capture of a live session would not be
+  repeatable, and hand-picking ticks breaks with every balance change.
+- **Alternatives:** an external screen recorder (not repeatable, depends on the desktop); driving the real HUD by
+  synthetic clicks (fragile across layout changes); a GIF from the full trailer (cuts and camera moves make a poor loop).
