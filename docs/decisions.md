@@ -668,7 +668,7 @@ Spiral after Group D (20 seeds):
 
 ### D65. Final retune for playtest round 3; minute report shows crowding
 - **Decision:** on top of D62–D64: `chaos.minSizeFactor` 0.2 → 0.1 and `chaos.sizeReferencePopulation` 300 → 200.
-  Net change for the round (vs commit 961724f):
+  Net change for the round (vs commit 4f58a41):
 
   | Setting | Before | After | Lever |
   | --- | --- | --- | --- |
@@ -965,7 +965,7 @@ ALL PLAYERS ON TARGET
 ## 2026-11-16 – Prayers review
 
 ### D75. Review of prayers v1: four bugs fixed, design questions listed and left alone
-- **Scope:** review of commit `06218b0` only – rule bugs, determinism / save-load, Verdict loopholes, UI at 1280×720.
+- **Scope:** review of commit `ec6dcce` only – rule bugs, determinism / save-load, Verdict loopholes, UI at 1280×720.
   Clear bugs fixed with tests; everything that is a matter of design is listed below and not changed.
 - **Fixed:**
   1. **Smiting the petitioner erased the prayer (Verdict loophole).** D74 dropped a prayer unjudged when its
@@ -1296,7 +1296,7 @@ ALL PLAYERS ON TARGET
   (README, "Release builds").
 - **How v0.1's builds were made and checked:** the official `Godot_v4.7.2-stable_mono_export_templates.tpz`
   (SHA-512 checked against Godot's published list) was installed, both presets exported from the tagged commit
-  `3548b2e`, and each build packed with a short README.txt (zip for Windows, tar.gz for Linux so the binary keeps its
+  `b61fc0f`, and each build packed with a short README.txt (zip for Windows, tar.gz for Linux so the binary keeps its
   executable bit). The Windows build ran 600 frames in a real window, from the export folder and again from the
   extracted zip, and quit with exit code 0 and no errors in its log. The Linux build was not run (no Linux machine).
 - **Known rough edge:** on Windows the headless export finishes (`dotnet_publish_project` and `savepack` both DONE)
@@ -1413,7 +1413,7 @@ ALL PLAYERS ON TARGET
   - `AnswerDemandCommand(demandId, optionId)`; `GrantPetitionCommand` is a thin alias. Events `DemandRaised`,
     `DemandAnswered`, `DemandTimedOut`, `DemandDropped` are published next to the prayer events (Listening and the
     feed still read those).
-- **Proof:** built before (`a682d2d`) and after into separate folders: the 20-seed verdict report and the four
+- **Proof:** built before (`1d7278c`) and after into separate folders: the 20-seed verdict report and the four
   70-year spiral reports are byte-identical; the seed-42 table differs only in its wall-clock line.
 - **Alternatives:** the fully data-driven kind (typed conditions and an effect vocabulary in JSON, design §5) – see
   D87; keeping `PetitionSystem` beside a new system (two clocks for one queue).
@@ -1530,7 +1530,7 @@ ALL PLAYERS ON TARGET
   - **No Core change:** every field the log needs was already on an event or in state – the Conscience tag on
     `DemandAnswered` / `DemandTimedOut.Judgment`, need/whim on `Petition.Deserved` (kept by the tap from the card,
     never shown). The D85 proof was run anyway, because SimRunner's latency player gained an optional recorder: built
-    before (`1bdb65c`) and after into separate folders, `--report verdict --seed 1 --seeds 20`, the four `--report
+    before (`afe0b37`) and after into separate folders, `--report verdict --seed 1 --seeds 20`, the four `--report
     spiral --seed 1 --seeds 20 --years 70` runs (`--laws none`, `all`, `LimitOfChildren`, `--strategy meddle`),
     `--report pressure` and the seed-42 table are byte-identical (SHA-256 prefixes: verdict `d8cbbe5d712b`, none
     `9084bd8bbcf9`, all `c802e37bc3a7`, LimitOfChildren `659f02aa0143`, meddle `4b0367d996d8`, pressure
@@ -2011,3 +2011,28 @@ ALL PLAYERS ON TARGET
   matched to the pack (not pixel art, the brief asks for the pack's 9-slices); KenPixel for all text (capitals only,
   hard to read in sentences); a mixed-case pixel font from outside Kenney Fonts (the brief allows no other fonts);
   a taller demand rail for 14 px text (would shrink the pixel-exact 980 × 536 map, D91).
+
+## 2026-12-10 – publishing the repo
+
+### D95. History rewritten for publication: author emails → GitHub noreply, fresh repo, MIT licence
+- **Decision:** before making the repo public, every commit authored or committed by the project owner was rewritten
+  to one identity, `Vasilios Giogourtsoglou <17092072+Billeclipse@users.noreply.github.com>` (61 commits; Claude
+  commits unchanged), and the `v0.1-prototype` tag was recreated with the same message and date. The rewritten history
+  was pushed to a **new** repo `Billeclipse/stop-playing-god`; the original repo, with its pull requests, was renamed
+  `stop-playing-god-dev` and stays private as the archive. Kept branches: `main` (fast-forwarded to `claude/v0.2`),
+  `claude/v0.2`, `baseline`, `claude/godot-milestones-m1-m5-t8fmtl`; tags `baseline`, `v0.1-prototype`, and a new
+  `v0.2-preview`. The intermediate branches (`claude/v0.3-design`, `-g0` … `-g4`, `claude/readme-screenshots`,
+  `claude/export-presets`) are not carried over – their commits are all on `claude/v0.2`. Code and docs are MIT
+  (`LICENSE`); the art stays CC0 (`docs/credits.md`).
+- **Commit hashes changed.** Hash references in `docs/decisions.md` and `docs/progress.md` were updated to the new
+  hashes; hashes inside commit messages and in older docs text that quote a hash (e.g. in this file's past entries
+  written before today) may still show the old value. Old → new for the milestones: `3548b2e` → `b61fc0f`
+  (v0.1-prototype), `844a412` → `e188c66` (baseline), `06e487b` → `3a477b4`, `ad48ec1` → `a8aa029` (D88),
+  `87104cf` → `fc5f689` (G4, D94). A few example version strings in code comments and a test fixture keep their
+  old hash values; they are examples, not references.
+- **Reason:** a public repo shows every commit's author email; 41 commits carried a work address and 2 a personal one.
+  GitHub keeps pull-request refs (`refs/pull/*`) forever and a force-push can't remove them, so rewriting in place
+  would still have exposed the old commits through the three PRs – hence a new repo.
+- **Alternatives:** publish as is (exposes the emails); squash everything into one commit in a fresh repo (clean, but
+  loses the milestone history this project documents step by step); rewrite in place (PR refs keep the old commits).
+- **Local clones** of the old repo can't pull from the new one (every hash differs): clone the new repo fresh.

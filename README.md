@@ -59,6 +59,10 @@ All art is CC0 by Kenney: Tiny Town, Tiny Farm and Tiny Dungeon (world and peopl
 Pixel UI pack (panels, buttons, toggles, bars) and KenPixel (numbers and titles); a few missing tiles are drawn in
 code. Packs, versions, sources and the files used are listed in [docs/credits.md](docs/credits.md).
 
+## License
+The code and docs are MIT licensed – see [LICENSE](LICENSE). The art is CC0 (public domain) by Kenney, credited
+in [docs/credits.md](docs/credits.md).
+
 ## Requirements
 - .NET 8 SDK
 - Godot **4.7.2 stable, .NET build**

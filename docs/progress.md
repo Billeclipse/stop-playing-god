@@ -627,7 +627,7 @@ Spiral report (20 seeds each, `--report spiral --seed 1 --seeds 20 --years 70`):
 --laws LimitOfChildren: median 21.3 min (min 18.9, max 26.7); 18/20 seeds in window; spiralled 20/20 -> ON TARGET
 --strategy meddle: median 17.5 min (min 16.5, max 21.2); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
 ```
-Before the housing fix (same calendar, commit e2fd0f6), for comparison:
+Before the housing fix (same calendar, commit 8e9f243), for comparison:
 ```
 --laws none: median 19.1 min (min 17.3, max 20.9); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
 --laws all: median 19.5 min (min 16.2, max 23.7); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
@@ -672,7 +672,7 @@ exponential growth. Seed 42, 40 years, untouched: chaos 100 from year 35, Verdic
 (was −1.00). Whether the calmer middle needs more pressure is a playtest question (see D53).
 
 ### Playtest round 3 – before/after (2026-11-05, 20 seeds, `--report spiral --seed 1 --seeds 20 --years 70`)
-Before (commit 961724f: 24 h birth cooldown, 2 builders max, children could be sent alone to an empty house):
+Before (commit 4f58a41: 24 h birth cooldown, 2 builders max, children could be sent alone to an empty house):
 ```
 --laws none: median 19.0 min (min 18.3, max 20.4); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
 --laws all: median 19.2 min (min 16.6, max 22.7); 20/20 seeds in window; spiralled 20/20 -> ON TARGET
