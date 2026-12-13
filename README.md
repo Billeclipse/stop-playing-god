@@ -4,7 +4,7 @@ Proof of concept: a god sim where the town always spirals out of control – and
 whether you were a good god. See [`docs/plan.md`](docs/plan.md) for the full design and
 [`docs/progress.md`](docs/progress.md) for status. Latest release:
 **[v0.2.1-preview](https://github.com/Billeclipse/stop-playing-god/releases/tag/v0.2.1-preview)** (Windows and Linux
-zips; fixes from the v0.2-preview QA pass, see [`docs/decisions.md`](docs/decisions.md) D97–D104).
+zips; fixes from the v0.2-preview QA pass, see [`docs/decisions.md`](docs/decisions.md) D97–D106).
 
 **Next: v0.2 – pressure and the roguelike loop** ([`docs/design-v0.2.md`](docs/design-v0.2.md)). Everything the
 town asks of its god – prayers, trials, strangers at the gate – goes through one demand queue and up to three cards

@@ -16,6 +16,7 @@
 | v0.3 G2 – the people in pixel art | ✅ done (D92) |
 | v0.3 G3 – effects and emotes | ✅ done (D93) |
 | v0.3 G4 – the UI in pixel art | ✅ done (D94) |
+| v0.2.1-preview – QA fixes (B01–B11) | ✅ done (D97–D106), release waits for the owner's OK |
 
 ## M1 – Scaffold
 - Solution + projects: `Spg.Core` (net8.0), `Spg.Core.Tests` (xUnit), `Spg.SimRunner` (console), Godot project
@@ -1151,6 +1152,28 @@ PRESSURE OFF TARGET   (at 12 s a card: Normal 10 %, busiest minute 21 %, Fast 80
   1280×720 and 1920×1080, widest top bar, Verdict titles, hushed balloons, no run archives); LongRun three runs, no
   leaks.
 - **Next:** v0.3 is complete; Part B (villager interactions through ties) waits for its own brief.
+
+## v0.2.1-preview – fixes from the v0.2-preview QA pass (2026-12-13)
+QA's bugs are on `qa/v0.2-preview` (`qa/v0.2-preview/bugs.md`); none was S1/S2. Every fix has a regression check that
+was written first and failed on the old code.
+- **B01 (D97):** a fresh clone passes `tools/verify.sh` on its first run. Cause: Godot loads `gui/theme/custom` before
+  the first import, so the pixel theme's textures failed to load. The setting now names an empty theme, and Main
+  merges the pixel theme into it. New `tools/verify-fresh.sh` runs verify once in a fresh `git worktree` and then
+  requires the worktree to still be clean. It failed at `73bb1ae` (40 `ERROR:` lines) and passes now. The SmokeTest
+  checks that Godot's tooltip window draws the pixel theme; `Screenshot -- --tooltip` matches QA's K12 shot.
+- **B04 (D98):** `Simulation.IssueWhilePaused` replaces `ApplyPendingCommands`. Only commands *issued* while paused
+  are refused; an answer given while time ran is applied at the next tick. 6 new Core tests (`PauseCommandTests`).
+- **B05 (D99):** "Begin a new world" runs at 1×. **B08 (D100):** an open tooltip follows a pause flip. Both are
+  SmokeTest checks.
+- **B03 (D102):** the playtest log is off unless the launch passes `--playtest-log`; `ui.cfg` no longer turns it on.
+  Covered by `PlaytestSwitchTests` and a SmokeTest check. **B07 (D103):** design §2.6 says a card keeps its slot.
+- **B06 (D101):** `Counted.Of` for every printed count; `CountedTests`. **B10:** README and the release README.txt
+  template (`tools/release/README.txt`).
+- **B11 (D104):** the window can't be made smaller than 1280×720; SmokeTest check.
+- **B02, B09, version (D105, D106):** version 0.2.1 everywhere (`VersionTests`); `*.import` files stay LF;
+  `tools/release.sh <tag>` builds both zips from a clean worktree of an annotated tag. It checks each assembly's
+  informational version against the tag's commit and adds LICENSE, CREDITS, and the Godot and .NET notices.
+- **Tests:** 441 Core tests (417 before this pass: +6 pause, +10 counts, +5 playtest switch, +3 version).
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
