@@ -270,13 +270,24 @@ public sealed partial class Main : Node2D
         _hud.VillagerChosen += id => SelectVillager(id, Spg.Playtest.PlaytestNames.ByBoard);
         _hud.SubjectFound += id => SelectVillager(id, Spg.Playtest.PlaytestNames.ByFind);
         _hud.AnswerRequested += (id, option) => Issue(new AnswerDemandCommand(id, option));
-        _verdict.NewWorldRequested += () => StartNewRun();
+        _verdict.NewWorldRequested += () => BeginNewWorld();
 
         FitMapViewport();
         StartNewRun(FixedSeed == 0 ? null : FixedSeed);
     }
 
     /// <summary>Begins a fresh world (new seed unless one is given).</summary>
+    /// <summary>
+    /// "Begin a new world" on the Verdict: a fresh run that runs at the default speed (1×), like a fresh launch – even
+    /// when the old run ended paused, which THE RESET allows (QA B05, D99).
+    /// </summary>
+    public void BeginNewWorld(long? seed = null)
+    {
+        StartNewRun(seed);
+        var presentation = _config.Presentation;
+        SetSpeed(presentation.Speeds[presentation.DefaultSpeedIndex]);
+    }
+
     public void StartNewRun(long? seed = null)
     {
         Session?.Dispose();
@@ -494,8 +505,9 @@ public sealed partial class Main : Node2D
     }
 
     /// <summary>
-    /// Queues a command. While paused, Core applies it at once without advancing time
-    /// (<see cref="Simulation.ApplyPendingCommands"/>) – the presentation never decides how time passes.
+    /// Hands a command to Core: queued for the next tick while time runs, or – while paused – given to
+    /// <see cref="Simulation.IssueWhilePaused"/>, where Core refuses everything but THE RESET and leaves anything issued
+    /// before the pause queued (D98). The presentation never decides how time passes or what a pause allows.
     /// </summary>
     private void Issue(ICommand command)
     {
@@ -504,14 +516,16 @@ public sealed partial class Main : Node2D
             return;
         }
 
-        Sim.Enqueue(command);
         CommandIssued?.Invoke(command);
         if (Speed == 0 && TurboTicksPerFrame == 0)
         {
-            Sim.ApplyPendingCommands();
+            Sim.IssueWhilePaused(command);
             _villagers.Sync(Sim);
             _town.Sync();
+            return;
         }
+
+        Sim.Enqueue(command);
     }
 
     private TilePos TargetTile() =>

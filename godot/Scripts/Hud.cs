@@ -278,6 +278,19 @@ public sealed partial class Hud : CanvasLayer
                 _ => tooltip,
             };
         }
+
+        RefreshOpenTooltip();
+    }
+
+    /// <summary>
+    /// B08: Godot reads a tooltip's text once, when it opens, and only looks again when the cursor moves. A tooltip left
+    /// open across a pause flip would keep saying the old thing, so the cursor's position is sent again (it does not move).
+    /// </summary>
+    private void RefreshOpenTooltip()
+    {
+        var viewport = GetViewport();
+        var at = viewport.GetMousePosition();
+        viewport.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at });
     }
 
     private static string TimeOfDay(int hour) => hour switch

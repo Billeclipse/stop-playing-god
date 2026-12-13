@@ -140,12 +140,11 @@ public sealed class CommandTests
         var rejected = new List<CommandRejected>();
         sim.Events.Subscribe<CommandRejected>(rejected.Add);
 
-        sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
-        sim.Enqueue(new InspireCommand(sim.Layout.Plaza));
-        sim.Enqueue(new SmiteCommand(sim.State.Villagers[0].Id));
-        sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true));
-        sim.Enqueue(new AnswerDemandCommand(1, "grant"));
-        sim.ApplyPendingCommands();
+        sim.IssueWhilePaused(new BlessCommand(sim.Layout.Plaza));
+        sim.IssueWhilePaused(new InspireCommand(sim.Layout.Plaza));
+        sim.IssueWhilePaused(new SmiteCommand(sim.State.Villagers[0].Id));
+        sim.IssueWhilePaused(new SetLawCommand(WorshipLaw.Key, true));
+        sim.IssueWhilePaused(new AnswerDemandCommand(1, "grant"));
 
         Assert.Equal(5, rejected.Count);
         Assert.All(rejected, r => Assert.Equal(Simulation.TimeStandsStill, r.Reason));
@@ -167,9 +166,8 @@ public sealed class CommandTests
         var rejected = new List<CommandRejected>();
         sim.Events.Subscribe<CommandRejected>(rejected.Add);
 
-        sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
-        sim.Enqueue(new ResetCommand());
-        sim.ApplyPendingCommands();
+        sim.IssueWhilePaused(new BlessCommand(sim.Layout.Plaza));
+        sim.IssueWhilePaused(new ResetCommand());
 
         Assert.True(sim.State.RunEnded);
         Assert.Equal(tick, sim.State.Tick);
@@ -214,8 +212,7 @@ public sealed class CommandTests
         var sim = new Simulation(TestConfig.Default, 4);
         sim.Run(100);
         var target = sim.State.Villagers[0].Id;
-        sim.Enqueue(new SmiteCommand(target));
-        sim.ApplyPendingCommands();
+        sim.IssueWhilePaused(new SmiteCommand(target));
         Assert.NotNull(sim.Context.FindVillager(target));
     }
 

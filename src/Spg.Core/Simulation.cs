@@ -106,33 +106,30 @@ public sealed class Simulation
     }
 
     /// <summary>
-    /// What a host calls when the god acts while time stands still. Pause is for looking, not answering
-    /// (docs/design-v0.2.md §2.4): only THE RESET is applied – at once, without advancing time – and every other queued
-    /// command is rejected with <see cref="TimeStandsStill"/> and leaves no record. (This reverses D25/D42, where any
-    /// power applied while paused.)
+    /// What a host calls instead of <see cref="Enqueue"/> when the god acts while time stands still. Pause is for
+    /// looking, not answering (docs/design-v0.2.md §2.4): a command issued while paused is rejected at once with
+    /// <see cref="TimeStandsStill"/>, never queued, and leaves no record. THE RESET is the exception: it is queued and the
+    /// queue is applied at once, without advancing time.
+    /// Commands issued while time ran are not touched: they wait in the queue through the pause and are applied at the
+    /// next <see cref="Tick"/>, so an answer clicked just before pausing still counts (QA B04, D98) – or, if THE RESET
+    /// comes first, are applied just before it, in the order they were issued. (This reverses D25/D42, where any power
+    /// applied while paused; before D98 every queued command was rejected here, including the earlier answer.)
     /// </summary>
-    public void ApplyPendingCommands()
+    public void IssueWhilePaused(ICommand command)
     {
-        if (State.RunEnded || State.PendingCommands.Count == 0)
+        ArgumentNullException.ThrowIfNull(command);
+        if (State.RunEnded)
         {
             return;
         }
 
-        var queue = State.PendingCommands;
-        for (var i = 0; i < queue.Count; i++)
+        if (command is not ResetCommand)
         {
-            if (queue[i] is not ResetCommand)
-            {
-                Context.Publish(new CommandRejected(Context.Tick, queue[i].GetType().Name, TimeStandsStill));
-                queue.RemoveAt(i--);
-            }
-        }
-
-        if (queue.Count == 0)
-        {
+            Context.Publish(new CommandRejected(Context.Tick, command.GetType().Name, TimeStandsStill));
             return;
         }
 
+        Enqueue(command);
         Context.BeginTick();
         if (!State.PausedBatchOpen)
         {

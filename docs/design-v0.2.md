@@ -149,8 +149,10 @@ laws lately.
 
 - **Pause = look, not answer.** While paused, time and every countdown stop; the map, hover tooltips, the villager
   board, the inspector, the cards and their Find buttons all work. **No command is applied while paused except THE
-  RESET.** This is a Core rule, not a greyed button: `Simulation.ApplyPendingCommands` (D42) rejects every other
-  command with `CommandRejected` ("Time stands still. Let it run to answer."), and nothing reaches the log. The HUD
+  RESET.** This is a Core rule, not a greyed button: the host hands every command issued while paused to
+  `Simulation.IssueWhilePaused` (D98), which rejects all but THE RESET with `CommandRejected` ("Time stands still. Let
+  it run to answer."), and nothing reaches the log. Only commands *issued* while paused are refused: an answer clicked
+  while time ran stays queued through the pause and is applied at the next tick (QA B04). The HUD
   greys option and power buttons while paused and says why in the tooltip. THE RESET stays allowed: it is the one
   decision about the whole run, not an answer to a card, and refusing it would protect nothing.
 - This deliberately reverses D25/D42's "issuing a power while paused applies at once" – the build phase records it.

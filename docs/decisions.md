@@ -2068,3 +2068,43 @@ ALL PLAYERS ON TARGET
   first open); committing `.godot/imported/` (build output in git); embedding the textures and font in the `.tres` as
   inline data (duplicates the art and needs a generator); setting the theme on each CanvasLayer's root Control (easy to
   miss one, and tooltip windows hang off the hovered control).
+
+### D98. Only commands issued while paused are refused; an answer given while time ran survives the pause (B04)
+- **Decision:** `Simulation.ApplyPendingCommands()` is replaced by `Simulation.IssueWhilePaused(ICommand)`, which the
+  host calls *instead of* `Enqueue` while paused. A command issued while paused is rejected at once (`TimeStandsStill`),
+  never queued and never logged; THE RESET is queued and the queue is applied at once, without advancing time.
+  Commands issued while time ran stay in the queue through the pause and are applied at the next `Tick()`. If THE
+  RESET comes first, they are applied just before it, in the order they were issued, so an answer given before the
+  pause is in the log ahead of the Reset. `Main.Issue` routes on its pause state; `TownState` is unchanged.
+- **Reason:** design §2.1 ("an answer queued on the tick a countdown ends wins") and §2.4 (only commands *issued* while
+  paused are refused). Before, the paused path rejected everything in the queue, including an answer clicked just
+  before Space (QA B04: answer → Space → B → unpause, and the card stayed open and could time out).
+- **Tests (`PauseCommandTests`, written first; 3 of 6 failed on the old code):** answer, then pause, then a paused
+  Bless (only the Bless is refused, and the answer wins at the next tick); answer on the card's last tick, then a
+  paused law (the answer wins, no timeout); answer, pause, unpause with nothing in between (applied on the next tick,
+  exactly once); an answer issued while paused is still refused and the card stays open; THE RESET while paused with
+  nothing queued; THE RESET while paused after a running answer (answer first). The existing paused-command tests
+  call the new method with unchanged assertions.
+- **Alternatives:** a pause flag in Core set by the host, stamping each queued command (a second piece of state that
+  the host must keep in step with its own speed); stamping each queued command with "issued while paused" (a wrapper
+  type in the serialised queue, for no gain, since a paused command never needs queueing).
+
+### D99. "Begin a new world" runs at the default speed (B05)
+- **Decision:** the Verdict's button calls `Main.BeginNewWorld`, which starts the run and sets the speed to
+  `presentation.speeds[defaultSpeedIndex]` (1×). `StartNewRun` itself doesn't touch the speed (tests and tools start
+  runs at whatever speed they drive).
+- **Reason:** THE RESET is allowed while paused, so a run can end paused. The next world then started paused, with
+  powers greyed and nothing to show why (QA B05). A new world should look like a fresh launch.
+- **Alternatives:** keep the speed from before the pause (a world can then start at 4×, which is surprising); show a
+  "paused" banner instead (fixes the cue, not the surprise).
+
+### D100. An open tooltip follows a pause flip (B08)
+- **Decision:** when the HUD swaps the powers' and laws' tooltips for the "Time stands still…" text (or back), it
+  sends the viewport a mouse-motion event at the cursor's current position.
+- **Reason:** Godot reads a tooltip's text when it opens and checks it again only on mouse motion. A cursor resting on
+  Bless kept the paused text after unpausing (QA B08). The extra event doesn't move the cursor, and it happens only
+  when the held state flips, not every frame.
+- **Test:** the SmokeTest rests the cursor on Bless while paused, unpauses without moving it, and waits for the open
+  tooltip to show the running text; then pauses again and waits for the paused text.
+- **Alternatives:** custom tooltip controls (`_MakeCustomTooltip`) whose label the HUD updates live (needs a subclass
+  for each button type); hiding the tooltip window directly (Godot keeps its own pointer to it).

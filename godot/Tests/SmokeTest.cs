@@ -46,6 +46,7 @@ public sealed partial class SmokeTest : Node
     private bool _sawFire;
     private bool _movedAfterPause;
     private ulong _hoverStartMs;
+    private bool _tooltipFlipped;
     private bool _lostSet;
     private string[] _archivesBefore = [];
 
@@ -73,6 +74,8 @@ public sealed partial class SmokeTest : Node
         CheckingLongDemands,
         CheckingTooltip,
         CheckingLargeWindow,
+        CheckingTooltipRunning,
+        CheckingTooltipPausedAgain,
         WaitingForVerdict,
         CheckingEndPanel,
         WaitingForUnrecordedVerdict,
@@ -538,6 +541,30 @@ public sealed partial class SmokeTest : Node
                 GetWindow().Size = new Vector2I(1280, 720);
                 sim.State.Demands.Open.RemoveAll(_longDemands.Contains);
 
+                // B08: rest the cursor on Bless while paused, then unpause without moving it.
+                Hover(_main.Hud.BlessButton.GetGlobalRect().GetCenter());
+                _hoverStartMs = Time.GetTicksMsec();
+                _tooltipFlipped = false;
+                _phase = Phase.CheckingTooltipRunning;
+                break;
+
+            case Phase.CheckingTooltipRunning:
+            case Phase.CheckingTooltipPausedAgain:
+                if (!StepTooltipFollowsPause())
+                {
+                    return;
+                }
+
+                if (_phase == Phase.CheckingTooltipRunning)
+                {
+                    _hoverStartMs = Time.GetTicksMsec();
+                    _tooltipFlipped = false;
+                    _phase = Phase.CheckingTooltipPausedAgain;
+                    return;
+                }
+
+                Hover(new Vector2(4, 4));
+
                 // Still paused: THE RESET is the one command that works while time stands still.
                 _main.UseReset();
                 _phase = Phase.WaitingForVerdict;
@@ -591,11 +618,25 @@ public sealed partial class SmokeTest : Node
 
                 // Off: a new world without the log writes nothing and shows no REC.
                 _main.Playtest.Enabled = false;
-                _main.StartNewRun(43);
+                if (_main.Speed != 0)
+                {
+                    throw new InvalidOperationException("the run should have ended paused (THE RESET while paused)");
+                }
+
+                _main.BeginNewWorld(43); // what "Begin a new world" does
                 if (_main.Sim.State.Population != 2 || _main.IsShowingVerdict)
                 {
                     throw new InvalidOperationException("New world did not start cleanly");
                 }
+
+                // B05: a new world runs at the default speed (1×), even when the old run ended paused.
+                var defaultSpeed = sim.Config.Presentation.Speeds[sim.Config.Presentation.DefaultSpeedIndex];
+                if (_main.Speed != defaultSpeed)
+                {
+                    throw new InvalidOperationException($"a new world starts at speed {_main.Speed}, not {defaultSpeed}× (the old run ended paused)");
+                }
+
+                Print($"a new world begun from a paused Verdict runs at {defaultSpeed}×");
 
                 if (_main.Hud.Recording || _main.Playtest.Log is not null || _main.Playtest.EndPanel.Showing)
                 {
@@ -1104,8 +1145,7 @@ public sealed partial class SmokeTest : Node
 
         var blessings = sim.State.Log.Count(TownActionKinds.Bless);
         sim.State.DivinePower = sim.Config.DivinePower.Max;
-        sim.Enqueue(new Spg.Core.Commands.BlessCommand(sim.Layout.Plaza));
-        sim.ApplyPendingCommands();
+        sim.IssueWhilePaused(new Spg.Core.Commands.BlessCommand(sim.Layout.Plaza));
         if (sim.State.Log.Count(TownActionKinds.Bless) != blessings || sim.PendingCommands != 0)
         {
             throw new InvalidOperationException("a Bless forced while paused was applied (or left queued)");
@@ -1687,6 +1727,49 @@ public sealed partial class SmokeTest : Node
         }
 
         Print($"tooltip window (hovering Bless, frame {_frame}) draws the pixel theme's TooltipPanel box and tooltip label: \"{label.Text}\"");
+    }
+
+    /// <summary>
+    /// B08: with Godot's tooltip up on Bless and the cursor not moving, flipping pause must change what the open tooltip
+    /// says (running → its normal text, paused → "Time stands still…"). First waits for the tooltip with the current
+    /// text, then flips pause and waits for the new text. True once seen; throws after <see cref="TooltipWaitMs"/>.
+    /// </summary>
+    private bool StepTooltipFollowsPause()
+    {
+        var bless = _main.Hud.BlessButton;
+        var shown = FindTooltip() is { } tip ? WalkAll<Label>(tip).First().Text : null;
+        if (!_tooltipFlipped)
+        {
+            if (shown is null || shown != bless.TooltipText)
+            {
+                ThrowIfLate("before flipping pause, the tooltip on Bless", bless.TooltipText, shown);
+                return false;
+            }
+
+            _main.TogglePause();
+            _hoverStartMs = Time.GetTicksMsec();
+            _tooltipFlipped = true;
+            return false;
+        }
+
+        var paused = _main.Speed == 0;
+        var expected = bless.TooltipText;
+        if (paused != expected.StartsWith(Spg.Core.Simulation.TimeStandsStill, StringComparison.Ordinal) || shown != expected)
+        {
+            ThrowIfLate($"after {(paused ? "pausing" : "unpausing")} with the cursor still, the tooltip on Bless", expected, shown);
+            return false;
+        }
+
+        Print($"tooltip follows pause without moving the cursor ({(paused ? "paused" : "running")}): \"{shown}\"");
+        return true;
+    }
+
+    private void ThrowIfLate(string what, string expected, string? shown)
+    {
+        if (Time.GetTicksMsec() > _hoverStartMs + TooltipWaitMs)
+        {
+            throw new InvalidOperationException($"{what} says \"{shown ?? "(no tooltip)"}\", expected \"{expected}\"");
+        }
     }
 
     /// <summary>Like <see cref="Walk{T}"/>, but also through internal children (a popup's label is one).</summary>

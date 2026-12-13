@@ -97,11 +97,10 @@ public sealed class RunVerdictTests
         sim.Run(100);
         sim.State.DivinePower = sim.Config.DivinePower.Max;
 
-        sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
-        sim.Enqueue(new BlessCommand(sim.Layout.Plaza));
-        sim.Enqueue(new InspireCommand(sim.Layout.Plaza));
-        sim.Enqueue(new SetLawCommand(WorshipLaw.Key, true));
-        sim.ApplyPendingCommands();
+        sim.IssueWhilePaused(new BlessCommand(sim.Layout.Plaza));
+        sim.IssueWhilePaused(new BlessCommand(sim.Layout.Plaza));
+        sim.IssueWhilePaused(new InspireCommand(sim.Layout.Plaza));
+        sim.IssueWhilePaused(new SetLawCommand(WorshipLaw.Key, true));
 
         sim.Run(10);
         sim.Enqueue(new ResetCommand());
