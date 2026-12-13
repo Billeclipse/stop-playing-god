@@ -19,3 +19,6 @@ obj/
 TestResults/
 *.binlog
 mono_crash.*
+
+# Local scratch (fresh-clone worktrees, test archives)
+scratch/

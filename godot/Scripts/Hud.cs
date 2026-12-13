@@ -112,6 +112,9 @@ public sealed partial class Hud : CanvasLayer
     public Control TitleRow { get; private set; } = null!;
 
     /// <summary>The power and law buttons and THE RESET (the smoke test checks that disabled ones look disabled).</summary>
+    /// <summary>The Bless button (tests hover it to check the tooltip window, B01/B08).</summary>
+    public Button BlessButton => _bless;
+
     public IEnumerable<BaseButton> PowerButtons => _lawButtons.Values.Cast<BaseButton>().Append(_bless).Append(_smite).Append(_inspire).Append(_reset);
 
     /// <summary>Balance data the HUD describes (costs, durations, thresholds). Set before the HUD enters the tree.</summary>

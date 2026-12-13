@@ -17,6 +17,9 @@ public sealed partial class SmokeTest : Node
 {
     private const int TimeoutFrames = 580;
 
+    /// <summary>Real time to wait for Godot's tooltip window after hovering a button (its delay, 0.5 s, is real time).</summary>
+    private const ulong TooltipWaitMs = 2000;
+
     /// <summary>The smoke test's own playtest folder (never the player's user://playtests).</summary>
     private const string PlaytestFolder = "user://playtests-smoke";
     private const int Years = 4;
@@ -42,6 +45,7 @@ public sealed partial class SmokeTest : Node
     private double _frozenPrint;
     private bool _sawFire;
     private bool _movedAfterPause;
+    private ulong _hoverStartMs;
     private bool _lostSet;
     private string[] _archivesBefore = [];
 
@@ -67,6 +71,7 @@ public sealed partial class SmokeTest : Node
         CheckingLost,
         CheckingPause,
         CheckingLongDemands,
+        CheckingTooltip,
         CheckingLargeWindow,
         WaitingForVerdict,
         CheckingEndPanel,
@@ -492,6 +497,24 @@ public sealed partial class SmokeTest : Node
                 CheckLabelsFit("1280×720");
                 CheckLongestTopBar(sim);
                 CheckVerdictTitlesFit(sim);
+                Hover(_main.Hud.BlessButton.GetGlobalRect().GetCenter());
+                _hoverStartMs = Time.GetTicksMsec();
+                _phase = Phase.CheckingTooltip;
+                break;
+
+            case Phase.CheckingTooltip:
+                if (FindTooltip() is not { } tooltip)
+                {
+                    if (Time.GetTicksMsec() > _hoverStartMs + TooltipWaitMs)
+                    {
+                        throw new InvalidOperationException($"no tooltip window appeared within {TooltipWaitMs} ms of hovering Bless");
+                    }
+
+                    return;
+                }
+
+                CheckTooltipTheme(tooltip);
+                Hover(new Vector2(4, 4)); // off the button, so the tooltip closes
                 GetWindow().Size = new Vector2I(1920, 1080);
                 _prayerFrame = _frame;
                 _phase = Phase.CheckingLargeWindow;
@@ -1362,9 +1385,16 @@ public sealed partial class SmokeTest : Node
     private void CheckTheme()
     {
         var theme = UiTheme.Current;
-        if (ThemeDB.GetProjectTheme() is not { } project || project.ResourcePath != UiTheme.ThemePath || theme.GetInstanceId() != project.GetInstanceId())
+        if (ThemeDB.GetProjectTheme() is not { } project || project.ResourcePath != UiTheme.ProjectThemePath || !UiTheme.Installed || project.GetStylebox("panel", "PanelContainer").GetInstanceId() != theme.GetStylebox("panel", "PanelContainer").GetInstanceId())
         {
-            throw new InvalidOperationException($"the project theme is not {UiTheme.ThemePath}");
+            throw new InvalidOperationException($"the project theme is not {UiTheme.ProjectThemePath} with {UiTheme.ThemePath} merged in");
+        }
+
+        // B01 (D97): the theme Godot loads at startup – before the first import – must not depend on imported files.
+        var stub = Godot.FileAccess.GetFileAsString(UiTheme.ProjectThemePath);
+        if ((string)ProjectSettings.GetSetting("gui/theme/custom") != UiTheme.ProjectThemePath || stub.Contains("ext_resource", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"gui/theme/custom must name the dependency-free {UiTheme.ProjectThemePath} (a fresh clone's first import fails otherwise)");
         }
 
         var fallback = ThemeDB.GetDefaultTheme();
@@ -1404,7 +1434,7 @@ public sealed partial class SmokeTest : Node
             }
         }
 
-        Print($"theme: {UiTheme.ThemePath} is the project theme; {controls} controls, {boxes} boxes and {labels} labels all come from it (no default-theme stragglers)");
+        Print($"theme: {UiTheme.ThemePath} is merged into the dependency-free project theme; {controls} controls, {boxes} boxes and {labels} labels all come from it (no default-theme stragglers)");
     }
 
     /// <summary>Paused, so laws, powers and card options are disabled: each must look it (own box, dimmer text or icon).</summary>
@@ -1609,6 +1639,71 @@ public sealed partial class SmokeTest : Node
         if (!camera.Focused || _boardPickAt is not { } at || camera.TargetPosition.DistanceTo(at) > 1)
         {
             throw new InvalidOperationException($"the camera is not heading to villager {id} (focused {camera.Focused}, target {camera.TargetPosition})");
+        }
+    }
+
+    /// <summary>Moves the mouse to <paramref name="at"/> (window coordinates), as a real cursor would.</summary>
+    private static void Hover(Vector2 at) =>
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
+
+    /// <summary>Godot's own tooltip: a visible popup window anywhere in the tree (it hangs below the hovered control) holding a label, or null.</summary>
+    private Window? FindTooltip()
+    {
+        foreach (var child in WalkAll<Window>(GetTree().Root))
+        {
+            if (child is PopupPanel { Visible: true } popup && WalkAll<Label>(popup).Any())
+            {
+                return popup;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// B01 (D97): tooltips are separate windows, so they must still draw from the pixel theme now that it is merged
+    /// into the project theme at startup: the theme's TooltipPanel box (not Godot's default one) and a theme font.
+    /// </summary>
+    private void CheckTooltipTheme(Window tooltip)
+    {
+        var expected = _main.Hud.BlessButton.TooltipText;
+        var label = WalkAll<Label>(tooltip).First();
+        var box = tooltip.GetThemeStylebox("panel");
+        var pixelBox = UiTheme.Box("panel", "TooltipPanel");
+        if (box is null || box.GetInstanceId() != pixelBox.GetInstanceId() || box.GetInstanceId() == ThemeDB.GetDefaultTheme().GetStylebox("panel", "TooltipPanel").GetInstanceId())
+        {
+            throw new InvalidOperationException($"the tooltip window draws its panel from outside the pixel theme ({box?.GetClass() ?? "none"})");
+        }
+
+        var fonts = new[] { UiTheme.PixelFont.GetInstanceId(), UiTheme.ProseFont.GetInstanceId() };
+        if (!fonts.Contains(label.GetThemeFont("font").GetInstanceId()) || label.GetThemeColor("font_color") != UiTheme.Current.GetColor("font_color", "TooltipLabel"))
+        {
+            throw new InvalidOperationException("the tooltip label does not use the pixel theme's tooltip font and colour");
+        }
+
+        if (label.Text != expected)
+        {
+            throw new InvalidOperationException($"the tooltip says \"{label.Text}\", Bless's tooltip is \"{expected}\"");
+        }
+
+        Print($"tooltip window (hovering Bless, frame {_frame}) draws the pixel theme's TooltipPanel box and tooltip label: \"{label.Text}\"");
+    }
+
+    /// <summary>Like <see cref="Walk{T}"/>, but also through internal children (a popup's label is one).</summary>
+    private static IEnumerable<T> WalkAll<T>(Node root)
+        where T : Node
+    {
+        foreach (var child in root.GetChildren(true))
+        {
+            if (child is T match)
+            {
+                yield return match;
+            }
+
+            foreach (var deeper in WalkAll<T>(child))
+            {
+                yield return deeper;
+            }
         }
     }
 

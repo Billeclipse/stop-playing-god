@@ -5,7 +5,7 @@ namespace StopPlayingGod.Tests;
 /// <summary>
 /// Developer tool (needs a real display or Xvfb, not --headless): fast-forwards the main scene and saves a
 /// screenshot. Usage: godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--hour 12] [--board] [--prayer] [--playtest]
-/// [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild] [--plaza] [--lawbreak] [--smite | --bless | --riot | --lost | --emotes]
+/// [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild] [--plaza] [--lawbreak] [--smite | --bless | --riot | --lost | --emotes] [--tooltip]
 /// (<c>--prayer</c> waits for the next prayer after those years, so the card and the petitioner's light are in the shot;
 /// <c>--playtest</c> records a playtest log into user://playtests-screenshot, so REC and the end-of-run questions show;
 /// <c>--people</c> waits for that population instead of the years; <c>--size</c> sets the window (borderless, at the
@@ -23,6 +23,7 @@ namespace StopPlayingGod.Tests;
 /// frame, for at least four kinds of balloon on screen. Effects freeze while paused, so each is shot paused mid-effect.
 /// <c>--cards</c> runs at 1× and blesses until three cards are open and one option costs more Divine Power than is
 /// left, then shoots running (enabled and disabled options side by side).
+/// <c>--tooltip</c> rests the cursor on Bless (paused) so Godot's tooltip window is in the shot.
 /// </summary>
 public sealed partial class Screenshot : Node
 {
@@ -52,6 +53,7 @@ public sealed partial class Screenshot : Node
     private bool _lost;
     private bool _emotes;
     private bool _cards;
+    private bool _tooltip;
     private int _cardFrames;
     private bool _redacted;
     private long _riotTick = -1;
@@ -87,6 +89,7 @@ public sealed partial class Screenshot : Node
                 case "--lost": _lost = true; break;
                 case "--emotes": _emotes = true; break;
                 case "--cards": _cards = true; break;
+                case "--tooltip": _tooltip = true; break;
                 case "--size":
                     var wh = args[++i].Split('x');
                     _size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1]));
@@ -206,6 +209,13 @@ public sealed partial class Screenshot : Node
             int? adult = _prayer || _cards || _smite || _bless || _emotes || _riot ? null : _lawbreak ? NearestAdult(sim, _breaker!.Value) : sim.State.Villagers.FirstOrDefault(v => v.Stage == Spg.Core.Model.LifeStage.Adult)?.Id;
             _main.Villagers.Select(adult);
             _main.Hud.Board.Expanded = _board;
+            if (_tooltip)
+            {
+                // Godot's tooltip is its own window; the shot proves it is drawn in the pixel theme (B01, D97).
+                var at = _main.Hud.BlessButton.GetGlobalRect().GetCenter();
+                Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
+            }
+
             if (_verdict)
             {
                 _main.FxTimeScale = 0.01f;

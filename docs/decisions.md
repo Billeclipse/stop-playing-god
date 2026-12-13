@@ -2036,3 +2036,35 @@ ALL PLAYERS ON TARGET
 - **Alternatives:** publish as is (exposes the emails); squash everything into one commit in a fresh repo (clean, but
   loses the milestone history this project documents step by step); rewrite in place (PR refs keep the old commits).
 - **Local clones** of the old repo can't pull from the new one (every hash differs): clone the new repo fresh.
+
+## 2026-12-13 – v0.2.1-preview fixes (QA pass on `qa/v0.2-preview`, bugs B01–B11)
+
+### D97. The project theme setting names an empty theme; the pixel theme is merged into it at startup (B01)
+- **Decision:** `gui/theme/custom` now names `res://art/project_theme.tres`, an empty `Theme` with no dependencies.
+  `UiTheme.Apply`, which `Main._Ready` already calls before it builds any UI, now first calls `UiTheme.Install()`. That
+  merges `res://art/ui_theme.tres` into the project theme with `Theme.MergeWith` and copies the theme-wide defaults
+  (`default_font_size`, base scale, default font) that `MergeWith` does not copy. `UiTheme.Current` reads the pixel theme
+  resource itself, so code lookups don't depend on when the install ran (the merged theme holds the same objects).
+- **Root cause:** Godot loads the project theme when it starts (`ThemeDB::initialize_theme`). That happens before it
+  scans and imports the project, `--import` and the editor included. On a fresh clone `.godot/imported/` is empty, so
+  the theme's 19 Pixel UI textures and KenPixel failed to load: 64 `ERROR:` lines, and `tools/verify.sh` failed on its
+  first run and passed on its second (QA B01). Reproduced with `tools/verify-fresh.sh` at `73bb1ae` (40 `ERROR:` lines).
+- **Why a merge into the project theme:** the HUD's Controls sit under CanvasLayers, and Godot does not pass a theme
+  set on the root window through a CanvasLayer, so `GetTree().Root.Theme` would have missed most of the UI. Godot has
+  no scripting setter for the project theme, but the one it loaded can be filled in. Everything that used the
+  project theme before (every CanvasLayer, Godot's tooltip windows, popups) still does. Main doesn't run during an
+  import or in the editor, so nothing loads the pixel theme before its files are imported.
+- **Not an autoload:** the first attempt used a C# autoload. The fresh-worktree run caught it:
+  `ERROR: Failed to create an autoload, script 'res://Scripts/ThemeLoader.cs' is not compiling`, because the first
+  `--import` runs before the Godot assembly is built. Every scene that needs the theme instantiates Main anyway.
+- **Regression checks:** `tools/verify-fresh.sh [commit]` runs `verify.sh` once in a fresh `git worktree` (no
+  `.godot/`, `bin/` or `obj/`) under the ignored `scratch/`. The SmokeTest checks that `gui/theme/custom` names the
+  stub, the stub has no `ext_resource`, and the pixel theme is installed. Because tooltips are separate windows, it
+  also hovers Bless and checks that Godot's tooltip window draws the pixel theme's `TooltipPanel` box and tooltip
+  label. `Screenshot.tscn -- --tooltip` shoots the same thing; compared with QA's `K12_hover_tooltip_bless.png`, the
+  tooltip, board and legend look the same.
+- **Cost:** the editor previews scenes in Godot's default theme (the game is unchanged).
+- **Alternatives:** a second `--import` pass in `verify.sh` (hides the cause, and the editor still logs the errors on
+  first open); committing `.godot/imported/` (build output in git); embedding the textures and font in the `.tres` as
+  inline data (duplicates the art and needs a generator); setting the theme on each CanvasLayer's root Control (easy to
+  miss one, and tooltip windows hang off the hovered control).
