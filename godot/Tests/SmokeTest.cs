@@ -150,6 +150,7 @@ public sealed partial class SmokeTest : Node
                 }
 
                 _main.TurboTicksPerFrame = 1;
+                CheckMinimumWindow();
                 CheckTopBarFits();
                 CheckCatalog();
                 if (!_main.Hud.Recording || !_main.Hud.RecLabel.IsVisibleInTree() || _main.Playtest.Log is null)
@@ -1689,6 +1690,30 @@ public sealed partial class SmokeTest : Node
         {
             throw new InvalidOperationException($"the camera is not heading to villager {id} (focused {camera.Focused}, target {camera.TargetPosition})");
         }
+    }
+
+    /// <summary>
+    /// B11 (D104): the window can't be made smaller than the layout's design size, 1280×720 – below it prose is
+    /// downscaled with dropped pixels. Asks for 800×600 and checks the window stays at the minimum.
+    /// </summary>
+    private void CheckMinimumWindow()
+    {
+        var window = GetWindow();
+        var design = new Vector2I(1280, 720);
+        if (window.MinSize != design)
+        {
+            throw new InvalidOperationException($"the window's minimum size is {window.MinSize}, not {design}");
+        }
+
+        window.Size = new Vector2I(800, 600);
+        var clamped = window.Size;
+        window.Size = design;
+        if (clamped.X < design.X || clamped.Y < design.Y)
+        {
+            throw new InvalidOperationException($"the window could be made {clamped}, smaller than {design}");
+        }
+
+        Print($"window: minimum {window.MinSize}; asking for 800×600 gives {clamped}");
     }
 
     /// <summary>Moves the mouse to <paramref name="at"/> (window coordinates), as a real cursor would.</summary>

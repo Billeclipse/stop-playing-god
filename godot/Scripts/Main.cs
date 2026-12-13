@@ -167,6 +167,7 @@ public sealed partial class Main : Node2D
         _speedBeforePause = Speed;
         ArchiveFolder = RunArchive.FolderFromCommandLine(ArchiveFolder);
         UiTheme.Apply(GetTree().Root);
+        WindowLimits.Apply(GetTree().Root);
 
         Catalog = SpriteCatalog.Load();
         var problems = Catalog.Validate();

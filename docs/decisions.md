@@ -2143,3 +2143,14 @@ ALL PLAYERS ON TARGET
   this.
 - **Reason:** the two rules in §2.6 conflicted once a slot freed up (QA B07: 15 s / 1 s / 25 s). Reshuffling cards
   under the cursor causes misclicks; keeping the slot was what the build did.
+
+### D104. The window can't be made smaller than 1280×720 (B11)
+- **Decision:** `WindowLimits.Apply` (called by Main at start) sets the root window's `MinSize` to the project's
+  viewport size, 1280×720, the size the layout is designed for. On a screen whose usable area is smaller, the
+  minimum is that area instead, so the window still fits.
+- **Reason:** below 1280×720 the `canvas_items` stretch downscales the UI and prose loses pixels ("Worsh p", "Limit of
+  Ch ldren"; QA B11). The layout itself held, so the fix is a floor, not a new layout.
+- **Tests:** the SmokeTest checks `MinSize` and that asking for 800×600 leaves the window at 1280×720. In a real
+  window, `Screenshot.tscn -- --size 800x600` also comes out at 1280×720.
+- **Alternatives:** a second, smaller layout (a design task, not a patch); integer scaling with letterboxing (changes
+  how 1920×1080 looks); allowing small windows with a bigger font (the panels would no longer fit).
