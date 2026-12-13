@@ -1,0 +1,10 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 582.53 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1070
+
+Sprite catalog: 108 sprites loaded, villager shader ready
+New world, seed 42
+[qa] ENV INFO: screen (3840, 2160), window (1280, 720), part arrows
+[qa] K08b PASS: zoom 1.5: start (448, 352), Up (448, 146.66667), Right (601.3334, 146.66667), Down (601.3334, 426.2106), Left (321.9779, 426.2106)
+[qa] SHOT INFO: K08b_arrows_zoomed.png (1280x720)
+[qa] SUMMARY INFO: 0 failed checks; answers 0, timeouts 0, echoes 0, kinds [], max open 0, rejected 0
+exit 0

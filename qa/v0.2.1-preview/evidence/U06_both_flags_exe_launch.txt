@@ -1,0 +1,14 @@
+﻿args: --playtest-log --no-playtest-log
+exit code: 0
+--- stdout ---
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 582.53 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1070
+
+Sprite catalog: 108 sprites loaded, villager shader ready
+New world, seed 1797127724402
+
+--- stderr ---
+
+--- user data files (shader_cache omitted):
+﻿\Godot\app_userdata\STOP PLAYING GOD!\ui.cfg  20
+\Godot\app_userdata\STOP PLAYING GOD!\logs\godot.log  262

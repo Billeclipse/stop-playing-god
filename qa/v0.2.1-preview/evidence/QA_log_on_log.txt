@@ -1,0 +1,27 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 582.53 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1070
+
+Sprite catalog: 108 sprites loaded, villager shader ready
+New world, seed 42
+[qa] ENV INFO: screen (3840, 2160), window (1280, 720), part log
+[qa] LOG INFO: playtest log enabled True, REC visible True, args [res://Tests/QaRun.tscn --no-archive --respect-flags --playtest-log] [--out-dir C:/dev/spg-qa21/qa-scratch/shots/log --part log]
+[qa] SHOT INFO: U05_log_on_first_frame.png (1280x720)
+[qa] LOG.marker INFO: G: feed 'Marked: good tension'
+[qa] LOG.marker INFO: T: feed 'Marked: too much'
+[qa] LOG.marker INFO: N: feed 'Marked: bored'
+[qa] LOG.marker.paused INFO: G while paused: feed 'Marked: good tension'
+[qa] SHOT INFO: U05_answer_before_click.png (1280x720)
+[qa] U05_answer PASS: clicked 'Grant' on 'Tobin Nettle prays for a house': answered True; feed 'Dov Fallow was born.'
+[qa] SHOT INFO: U05_answer_after_answer.png (1280x720)
+[qa] SHOT INFO: U05_running_with_rec.png (1280x720)
+Run ended: Lose – The Impatient Destroyer
+Playtest log: C:\dev\spg-qa21\qa-scratch\appdata-qa\Godot\app_userdata\STOP PLAYING GOD!\playtests\run-20261213-043328-seed42.json (summary: C:\dev\spg-qa21\qa-scratch\appdata-qa\Godot\app_userdata\STOP PLAYING GOD!\playtests\run-20261213-043328-seed42.md)
+[qa] U05 PASS: log True: REC visible True, questions panel True, last log C:\dev\spg-qa21\qa-scratch\appdata-qa\Godot\app_userdata\STOP PLAYING GOD!\playtests\run-20261213-043328-seed42.json
+[qa] SHOT INFO: U05_verdict_with_questions.png (1280x720)
+Playtest log: C:\dev\spg-qa21\qa-scratch\appdata-qa\Godot\app_userdata\STOP PLAYING GOD!\playtests\run-20261213-043328-seed42.json (summary: C:\dev\spg-qa21\qa-scratch\appdata-qa\Godot\app_userdata\STOP PLAYING GOD!\playtests\run-20261213-043328-seed42.md)
+[qa] U05.answers INFO: answers saved for C:\dev\spg-qa21\qa-scratch\appdata-qa\Godot\app_userdata\STOP PLAYING GOD!\playtests\run-20261213-043328-seed42.json
+New world, seed 1797137307620
+[qa] LOG.run2 INFO: second run: REC True, questions False
+[qa] SUMMARY INFO: 0 failed checks; answers 1, timeouts 1, echoes 0, kinds [prayer], max open 2, rejected 0
+Playtest log: C:\dev\spg-qa21\qa-scratch\appdata-qa\Godot\app_userdata\STOP PLAYING GOD!\playtests\run-20261213-043336-seed1797137307620.json (summary: C:\dev\spg-qa21\qa-scratch\appdata-qa\Godot\app_userdata\STOP PLAYING GOD!\playtests\run-20261213-043336-seed1797137307620.md)
+exit 0

@@ -1,0 +1,8 @@
+[playtest]
+
+log=true
+
+[legend]
+
+seen=true
+

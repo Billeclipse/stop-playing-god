@@ -1,0 +1,26 @@
+== StopPlayingGod-v0.2.1-preview-linux-x64.zip 201 entries
+   StopPlayingGod/CREDITS.txt 7474
+   StopPlayingGod/DOTNET-THIRD-PARTY-NOTICES.txt 67638
+   StopPlayingGod/GODOT-COPYRIGHT.txt 100379
+   StopPlayingGod/GODOT-LICENSE.txt 1149
+   StopPlayingGod/LICENSE.txt 1101
+   StopPlayingGod/README.txt 3012
+   StopPlayingGod/StopPlayingGod.x86_64 73755520
+   StopPlayingGod/data_StopPlayingGod.Godot_linuxbsd_x86_64/Spg.Core.dll 442368
+   StopPlayingGod/data_StopPlayingGod.Godot_linuxbsd_x86_64/Spg.Core.xml 210004
+   StopPlayingGod/data_StopPlayingGod.Godot_linuxbsd_x86_64/Spg.Playtest.dll 131584
+   StopPlayingGod/data_StopPlayingGod.Godot_linuxbsd_x86_64/Spg.Playtest.xml 49394
+   StopPlayingGod/data_StopPlayingGod.Godot_linuxbsd_x86_64/StopPlayingGod.Godot.dll 482304
+== StopPlayingGod-v0.2.1-preview-windows-x64.zip 201 entries
+   StopPlayingGod/CREDITS.txt 7474
+   StopPlayingGod/DOTNET-THIRD-PARTY-NOTICES.txt 68910
+   StopPlayingGod/GODOT-COPYRIGHT.txt 100379
+   StopPlayingGod/GODOT-LICENSE.txt 1149
+   StopPlayingGod/LICENSE.txt 1101
+   StopPlayingGod/README.txt 3012
+   StopPlayingGod/StopPlayingGod.exe 109596336
+   StopPlayingGod/data_StopPlayingGod.Godot_windows_x86_64/Spg.Core.dll 442368
+   StopPlayingGod/data_StopPlayingGod.Godot_windows_x86_64/Spg.Core.xml 210004
+   StopPlayingGod/data_StopPlayingGod.Godot_windows_x86_64/Spg.Playtest.dll 131584
+   StopPlayingGod/data_StopPlayingGod.Godot_windows_x86_64/Spg.Playtest.xml 49394
+   StopPlayingGod/data_StopPlayingGod.Godot_windows_x86_64/StopPlayingGod.Godot.dll 482304

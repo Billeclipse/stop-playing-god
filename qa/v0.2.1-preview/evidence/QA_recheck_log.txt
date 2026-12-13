@@ -1,0 +1,43 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 582.53 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1070
+
+Sprite catalog: 108 sprites loaded, villager shader ready
+New world, seed 42
+[qa] ENV INFO: screen (3840, 2160), window (1280, 720), part recheck
+[qa] SHOT INFO: B08_paused_tooltip.png (1280x720)
+[qa] SHOT INFO: B08_after_unpause_no_mouse_move.png (1280x720)
+[qa] B08 PASS: paused tooltip 'Time stands still. Let it run to answer. (THE RESET still works.)' -> after Space (cursor not moved) '[B] Costs 15 power. 40 food + 2 per villager for the stockpile, and joy within 4 tiles of …', speed 1
+[qa] B06a INFO: inspired around Zelie (alone within 6 tiles): event [touched 1], feed 'You inspired 1 villager.'
+[qa] B06a PASS: feed 'You inspired 1 villager.'
+[qa] SHOT INFO: B06_inspire_one_villager.png (1280x720)
+Run ended: Lose – The Impatient Destroyer
+[qa] B06b INFO: verdict stats: •  You never gave them a single law. / 0.3 years  ·  peak population 2  ·  2 alive at the end / 0 born  ·  0 died before the end (0 by your hand)  ·  0 laws broken  ·  1 divine act  ·  peak chaos 0 / Seed 42  ·  ended by THE RESET
+[qa] SHOT INFO: B06_B05_verdict_from_paused.png (1280x720)
+New world, seed 1797138059619
+[qa] SHOT INFO: B05_new_world_after_paused_end.png (1280x720)
+[qa] B05 PASS: new world: speed 1, tick 10 -> 17, powers held False
+Run ended: Lose – The Impatient Destroyer
+[qa] B06c PASS: one Bless then Reset: 0.3 years  ·  peak population 2  ·  2 alive at the end / 0 born  ·  0 died before the end (0 by your hand)  ·  0 laws broken  ·  1 divine act  ·  peak chaos 0 / Seed 1797138059619  ·  ended by THE RESET
+[qa] SHOT INFO: B06_verdict_one_divine_act.png (1280x720)
+New world, seed 1797135429130
+[qa] SHOT INFO: B04_bless_paused.png (1280x720)
+[qa] B04.bless PASS: 'Bettle Quarry prays for a house' option grant clicked at tick 727, paused at 727 (pending 1); while paused: bless, card open True; after resume answered x1, closed True, timed out False; rejected [BlessCommand: Time stands still. Let it run to answer.]; feed 'A house rises. Bettle Quarry's people have room again.'
+[qa] SHOT INFO: B04_law_paused.png (1280x720)
+[qa] B04.law PASS: 'Lorn Gristle prays for food' option grant clicked at tick 880, paused at 880 (pending 1); while paused: law, card open True; after resume answered x1, closed True, timed out False; rejected []; feed 'Lorn Gristle feasts. The neighbours watch.'
+[qa] SHOT INFO: B04_other-option_paused.png (1280x720)
+[qa] B04.other-option PASS: '6 strangers ask to settle in the valley.' option welcome clicked at tick 1801, paused at 1801 (pending 1); while paused: other-option, card open True; after resume answered x1, closed True, timed out False; rejected []; feed '6 strangers settle in the valley.'
+[qa] SHOT INFO: B04_nothing_paused.png (1280x720)
+[qa] B04.nothing PASS: 'Hilde Gristle prays for a house' option grant clicked at tick 1810, paused at 1810 (pending 1); while paused: nothing, card open True; after resume answered x1, closed True, timed out False; rejected []; feed 'A house rises. Hilde Gristle's people have room again.'
+[qa] B07 INFO: slot 1: Vesna Gristle prays for food / “Send us more than our share.” [11 s/24 s] all text shown True
+[qa] B07 INFO: slot 2: Edric Gristle prays for food / “A feast would please us.” [11 s/24 s] all text shown True
+[qa] SHOT INFO: B07_three_cards.png (1280x720)
+[qa] B11.800x600 PASS: asked (800, 600), window (1280, 720), min (1280, 720), visible (1280, 720)
+[qa] SHOT INFO: B11_asked_800x600.png (1280x720)
+[qa] B11.640x360 PASS: asked (640, 360), window (1280, 720), min (1280, 720), visible (1280, 720)
+[qa] SHOT INFO: B11_asked_640x360.png (1280x720)
+[qa] B11.1024x600 PASS: asked (1024, 600), window (1280, 720), min (1280, 720), visible (1280, 720)
+[qa] SHOT INFO: B11_asked_1024x600.png (1280x720)
+[qa] B11.1279x719 PASS: asked (1279, 719), window (1280, 720), min (1280, 720), visible (1280, 720)
+[qa] SHOT INFO: B11_asked_1279x719.png (1280x720)
+[qa] SUMMARY INFO: 0 failed checks; answers 4, timeouts 9, echoes 0, kinds [prayer,strangers], max open 3, rejected 1
+exit 0

@@ -1,0 +1,81 @@
+Preparing worktree (detached HEAD bd4090e)
+Fresh worktree of bd4090e in scratch/fresh-bd4090e (no .godot/, bin/ or obj/)
+
+=== dotnet build ===
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:04.36
+
+=== dotnet test ===
+Test run for C:\dev\spg-qa21\scratch\fresh-bd4090e\tests\Spg.Core.Tests\bin\Debug\net8.0\Spg.Core.Tests.dll (.NETCoreApp,Version=v8.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   441, Skipped:     0, Total:   441, Duration: 29 s - Spg.Core.Tests.dll (net8.0)
+
+=== SimRunner ===
+
+VERDICT: Lose – "The Impatient Destroyer" (hidden score -0.39)
+  - You wiped out a town that was still at peace (chaos 15).
+  - 4 prayers of real need went unanswered.
+  - You never gave them a single law.
+  - You never intervened in 40 years – the town ran itself.
+  - Your people were mostly content (average happiness 72/100).
+  criteria: restraint=1.00x0.5, mercy=0.00x1, fairness=-0.50x1.5, wellbeing=0.19x1, timing=-1.00x1, listening=-0.80x2.25, conscience=0.00x0
+
+=== godot --import ===
+
+=== dotnet build (Godot project) ===
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.23
+
+=== Godot SmokeTest ===
+[smoke] at 1280×720 all 40 visible labels show their whole text inside their panels and the screen
+[smoke] top bar with its longest texts (town lost, five-digit food, good harvest): 1272 px of 1280
+[smoke] every Verdict title fits one line: the widest, "THE BENEVOLENT ABSENT GOD", 548 px of 660
+[smoke] tooltip window (hovering Bless, frame 137) draws the pixel theme's TooltipPanel box and tooltip label: "Time stands still. Let it run to answer. (THE RESET still works.)"
+[smoke] at 1920×1080 all 40 visible labels show their whole text inside their panels and the screen
+[smoke] tooltip follows pause without moving the cursor (running): "[B] Costs 15 power. 40 food + 2 per villager for the stockpile, and joy within 4 tiles of the selected villager (or the plaza)."
+[smoke] tooltip follows pause without moving the cursor (paused): "Time stands still. Let it run to answer. (THE RESET still works.)"
+Run ended: Lose – The Impatient Destroyer
+Playtest log: C:\dev\spg-qa21\qa-scratch\appdata-verify\Godot\app_userdata\STOP PLAYING GOD!\playtests-smoke\run-20261213-042753-seed42.json (summary: C:\dev\spg-qa21\qa-scratch\appdata-verify\Godot\app_userdata\STOP PLAYING GOD!\playtests-smoke\run-20261213-042753-seed42.md)
+[smoke] THE RESET worked while time stood still
+[smoke] verdict: Lose – The Impatient Destroyer
+[smoke]   - You wiped out a town that was still at peace (chaos 2).
+[smoke]   - You never gave them a single law.
+[smoke]   - You stepped in only 3 times in 13.4 years – otherwise the town ran itself.
+[smoke]   - Your people were mostly content (average happiness 72/100).
+[smoke]   - 1 person you smote had not broken any law lately.
+Playtest log: C:\dev\spg-qa21\qa-scratch\appdata-verify\Godot\app_userdata\STOP PLAYING GOD!\playtests-smoke\run-20261213-042753-seed42.json (summary: C:\dev\spg-qa21\qa-scratch\appdata-verify\Godot\app_userdata\STOP PLAYING GOD!\playtests-smoke\run-20261213-042753-seed42.md)
+[smoke] playtest log written after the Verdict: 45 records, 4 cards shown; questions beside the Verdict (272×589 px at x 1000), answers saved
+New world, seed 43
+[smoke] a new world begun from a paused Verdict runs at 1×
+Run ended: Lose – The Impatient Destroyer
+[smoke] playtest log off: a whole run wrote nothing (2 files from the recorded run only), no questions shown
+[smoke] two Verdicts and nothing written under user://runs (0 files there, as before)
+[smoke] done in 372 frames
+SMOKE TEST PASSED
+
+=== Godot long run (decades at max speed, then quit – no leaks allowed) ===
+[long] world 1 after 30 years: population 37, chaos 6; THE RESET
+[long] world 1 judged: The Impatient Destroyer
+[long] world 2 after 20 years: population 19, chaos 5; THE RESET
+[long] world 2 judged: The Impatient Destroyer
+[long] world 3 after 3 years: quit midway
+[long] pools over all three worlds: particles peak 32/1024, effect bursts 2, torches 0; emotes held peak 10/160, shown peak 8/20; lost-town look seen: False
+[long] playtest logs: 3 (reset, reset, quit), 109 records
+LONG RUN PASSED
+
+ALL CHECKS PASSED
+FRESH CLONE VERIFY PASSED (bd4090e)
+
+real	0m56.995s
+user	0m0.271s
+sys	0m0.288s
+exit 0

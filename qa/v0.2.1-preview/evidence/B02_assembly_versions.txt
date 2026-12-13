@@ -1,0 +1,16 @@
+win\StopPlayingGod\data_StopPlayingGod.Godot_windows_x86_64\Spg.Core.dll  0.2.1.0  0.2.1+bd4090e441f715e3b37787ebd009c8085b948fdd
+win\StopPlayingGod\data_StopPlayingGod.Godot_windows_x86_64\Spg.Playtest.dll  0.2.1.0  0.2.1+bd4090e441f715e3b37787ebd009c8085b948fdd
+win\StopPlayingGod\data_StopPlayingGod.Godot_windows_x86_64\StopPlayingGod.Godot.dll  0.2.1.0  0.2.1+bd4090e441f715e3b37787ebd009c8085b948fdd
+linux\StopPlayingGod\data_StopPlayingGod.Godot_linuxbsd_x86_64\Spg.Core.dll  0.2.1.0  0.2.1+bd4090e441f715e3b37787ebd009c8085b948fdd
+linux\StopPlayingGod\data_StopPlayingGod.Godot_linuxbsd_x86_64\Spg.Playtest.dll  0.2.1.0  0.2.1+bd4090e441f715e3b37787ebd009c8085b948fdd
+linux\StopPlayingGod\data_StopPlayingGod.Godot_linuxbsd_x86_64\StopPlayingGod.Godot.dll  0.2.1.0  0.2.1+bd4090e441f715e3b37787ebd009c8085b948fdd
+752d02baea469570f6f78371e87f4ec575538ab0fbc50e16ce18b59ccea4818f */c/dev/spg-media/release-v0.2.1/StopPlayingGod-v0.2.1-preview-linux-x64.zip
+e56d69dcc82164995af97ed1967ca9ca58c545311c72f01af9ebae15db214d6f */c/dev/spg-media/release-v0.2.1/StopPlayingGod-v0.2.1-preview-windows-x64.zip
+
+bd4090e441f715e3b37787ebd009c8085b948fdd
++ claude/v0.2.1-fixes
+  main
+* qa/v0.2.1-preview
+  remotes/origin/HEAD -> origin/main
+  remotes/origin/claude/v0.2.1-fixes
+  remotes/origin/main
