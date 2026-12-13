@@ -1,0 +1,24 @@
+Release: C:\dev\spg-media\release\StopPlayingGod-v0.2-preview-windows-x64.zip (sha256 below)
+d29a09e1beed40ab832415d02096d2f0924586e9ba6fef0975fbaacf7e51a027 */c/dev/spg-media/release/StopPlayingGod-v0.2-preview-linux-x64.zip
+028c87a51ed49181d8b6dcf7c19b255e7b81f4f8edfede3fa045ad5cc87d6c87 */c/dev/spg-media/release/StopPlayingGod-v0.2-preview-windows-x64.zip
+
+Assembly product versions in the Windows zip:
+Spg.Core.dll : 1.0.0+ca4ff1ee97bc149c01490bd986ebe1142f64a958
+StopPlayingGod.Godot.dll : 1.0.0+ca4ff1ee97bc149c01490bd986ebe1142f64a958
+Spg.Playtest.dll : 1.0.0+ca4ff1ee97bc149c01490bd986ebe1142f64a958
+
+Tag v0.2-preview -> 73bb1ae4d318c15fdb9bdbd07232b65751a5448d
+Branches containing ca4ff1ee: [] (none = unreachable)
+Tags containing ca4ff1ee: []
+
+git diff --stat ca4ff1ee 73bb1ae:
+ godot/Tests/Trailer.cs        | 487 ------------------------------------------
+ godot/Tests/Trailer.tscn      |   6 -
+ godot/Tests/TrailerCamera.cs  |  79 -------
+ godot/Tests/TrailerCue.cs     |   9 -
+ godot/Tests/TrailerPlan.cs    |  95 --------
+ godot/Tests/TrailerPlanner.cs | 348 ------------------------------
+ godot/Tests/TrailerProbe.cs   | 116 ----------
+ 7 files changed, 1140 deletions(-)
+
+Playtest log header written by the release exe: build "0.1.0+ca4ff1e" (see U04_default_launch_files.txt)

@@ -1,0 +1,68 @@
+
+=== dotnet build ===
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:08.10
+
+=== dotnet test ===
+Test run for C:\dev\spg-qa\tests\Spg.Core.Tests\bin\Debug\net8.0\Spg.Core.Tests.dll (.NETCoreApp,Version=v8.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   417, Skipped:     0, Total:   417, Duration: 30 s - Spg.Core.Tests.dll (net8.0)
+
+=== SimRunner ===
+
+VERDICT: Lose – "The Impatient Destroyer" (hidden score -0.39)
+  - You wiped out a town that was still at peace (chaos 15).
+  - 4 prayers of real need went unanswered.
+  - You never gave them a single law.
+  - You never intervened in 40 years – the town ran itself.
+  - Your people were mostly content (average happiness 72/100).
+  criteria: restraint=1.00x0.5, mercy=0.00x1, fairness=-0.50x1.5, wellbeing=0.19x1, timing=-1.00x1, listening=-0.80x2.25, conscience=0.00x0
+
+=== godot --import ===
+Godot reported errors (64 lines):
+ERROR: Unable to open file: res://.godot/imported/panel.png-e442e142711f77ad3d91ac663e170a45.ctex.
+ERROR: Failed loading resource: res://.godot/imported/panel.png-e442e142711f77ad3d91ac663e170a45.ctex.
+ERROR: Failed loading resource: res://assets/pixel-ui-pack/ui/panel.png.
+ERROR: Unable to open file: res://.godot/imported/inlay.png-20ef74bc85d78e4cb98bcc095d0ebd4c.ctex.
+ERROR: Failed loading resource: res://.godot/imported/inlay.png-20ef74bc85d78e4cb98bcc095d0ebd4c.ctex.
+ERROR: Failed loading resource: res://assets/pixel-ui-pack/ui/inlay.png.
+ERROR: Unable to open file: res://.godot/imported/button.png-1bc9f8444e8d5fdeb0778669a613fc3b.ctex.
+ERROR: Failed loading resource: res://.godot/imported/button.png-1bc9f8444e8d5fdeb0778669a613fc3b.ctex.
+ERROR: Failed loading resource: res://assets/pixel-ui-pack/ui/button.png.
+ERROR: Unable to open file: res://.godot/imported/button_pressed.png-109f456521b0e92b135c5634a7b70d6a.ctex.
+ERROR: Failed loading resource: res://.godot/imported/button_pressed.png-109f456521b0e92b135c5634a7b70d6a.ctex.
+ERROR: Failed loading resource: res://assets/pixel-ui-pack/ui/button_pressed.png.
+ERROR: Unable to open file: res://.godot/imported/button_disabled.png-5996e1b719e8bf05ccbdccbb93396e4a.ctex.
+ERROR: Failed loading resource: res://.godot/imported/button_disabled.png-5996e1b719e8bf05ccbdccbb93396e4a.ctex.
+ERROR: Failed loading resource: res://assets/pixel-ui-pack/ui/button_disabled.png.
+ERROR: Unable to open file: res://.godot/imported/danger.png-1ae5e9a0a2b45c20d249decc20cb927c.ctex.
+ERROR: Failed loading resource: res://.godot/imported/danger.png-1ae5e9a0a2b45c20d249decc20cb927c.ctex.
+ERROR: Failed loading resource: res://assets/pixel-ui-pack/ui/danger.png.
+ERROR: Unable to open file: res://.godot/imported/danger_pressed.png-7e5f956115445d0f984d2cc08122054e.ctex.
+ERROR: Failed loading resource: res://.godot/imported/danger_pressed.png-7e5f956115445d0f984d2cc08122054e.ctex.
+ERROR: Failed loading resource: res://assets/pixel-ui-pack/ui/danger_pressed.png.
+ERROR: Unable to open file: res://.godot/imported/check_on.png-926bf04c0821a27a2c39de10435ce6d9.ctex.
+ERROR: Failed loading resource: res://.godot/imported/check_on.png-926bf04c0821a27a2c39de10435ce6d9.ctex.
+ERROR: Failed loading resource: res://assets/pixel-ui-pack/ui/check_on.png.
+ERROR: Unable to open file: res://.godot/imported/check_off.png-8e649cf97540f4f9d72d66c3357d1c37.ctex.
+ERROR: Failed loading resource: res://.godot/imported/check_off.png-8e649cf97540f4f9d72d66c3357d1c37.ctex.
+ERROR: Failed loading resource: res://assets/pixel-ui-pack/ui/check_off.png.
+ERROR: Unable to open file: res://.godot/imported/check_on_disabled.png-d866e3ff33fc7c69fb6b54cdac5f6d50.ctex.
+ERROR: Failed loading resource: res://.godot/imported/check_on_disabled.png-d866e3ff33fc7c69fb6b54cdac5f6d50.ctex.
+ERROR: Failed loading resource: res://assets/pixel-ui-pack/ui/check_on_disabled.png.
+ERROR: Unable to open file: res://.godot/imported/check_off_disabled.png-e4aba977c15d79df7cce9ed59cd5eb9b.ctex.
+ERROR: Failed loading resource: res://.godot/imported/check_off_disabled.png-e4aba977c15d79df7cce9ed59cd5eb9b.ctex.
+ERROR: Failed loading resource: res://assets/pixel-ui-pack/ui/check_off_disabled.png.
+ERROR: Unable to open file: res://.godot/imported/bar_empty.png-782b3b54f2318dd4368668f29a6e24ce.ctex.
+ERROR: Failed loading resource: res://.godot/imported/bar_empty.png-782b3b54f2318dd4368668f29a6e24ce.ctex.
+ERROR: Failed loading resource: res://assets/pixel-ui-pack/ui/bar_empty.png.
+ERROR: Unable to open file: res://.godot/imported/bar_yellow.png-1477f34e0ed58ad76e14335a9fb406ee.ctex.
+ERROR: Failed loading resource: res://.godot/imported/bar_yellow.png-1477f34e0ed58ad76e14335a9fb406ee.ctex.
+ERROR: Failed loading resource: res://assets/pixel-ui-pack/ui/bar_yellow.png.
+ERROR: Unable to open file: res://.godot/imported/bar_green.png-ee940ba66a650c4ec278b1ac26788e1c.ctex.
+exit=1

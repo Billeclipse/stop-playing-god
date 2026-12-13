@@ -1,0 +1,50 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 582.53 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1070
+
+Sprite catalog: 108 sprites loaded, villager shader ready
+New world, seed 42
+[qa] ENV INFO: screen (3840, 2160), window (1280, 720), part hunt
+[qa] H01 INFO: B+X+I same frame: population 9->8, power 100.0->60.8, feed 'You inspired 9 villagers.'
+[qa] SHOT INFO: H01_three_powers_one_frame.png (1280x720)
+[qa] H02 INFO: Space then option click in one frame on 'Tobin Nettle prays for a house' (grant): open True, speed 0, feed 'Time stands still. Let it run to answer.'
+[qa] H03 INFO: option click then Space in one frame on 'Mira Fallow prays for food' (grant): open True, speed 0, feed 'Tobin Nettle's house stays crowded. They pray less.'
+[qa] H03 INFO: after resume: card 2 open True
+[qa] SHOT INFO: H03b_answer_then_pause_then_bless.png (1280x720)
+[qa] H03b INFO: answered 'Mira Fallow prays for food' (grant) then paused in the same frame: pending 2; after B while paused rejected [AnswerDemandCommand: Time stands still. Let it run to answer. | AnswerDemandCommand: Time stands still. Let it run to answer. | BlessCommand: Time stands still. Let it run to answer.]; after resume card open True
+[qa] H04 INFO: answer clicked at tick 1232 (slot 1) for a card expiring at 1233: answers +1, timeouts +0
+[qa] H05 INFO: mash: speed 0, run ended False, population 14, board False
+[qa] SHOT INFO: H05_after_key_mash.png (1280x720)
+[qa] H06 INFO: clicks outside the map: run ended False, selected none
+Run ended: Lose – The Impatient Destroyer
+[qa] H07 INFO: answer + Reset ×4 in two frames: ended True, verdict True, answers 1, title 'The Impatient Destroyer'
+[qa] SHOT INFO: H07_reset_while_answering.png (1280x720)
+[qa] H07 PASS: Reset during an answer ends the run with a Verdict
+New world, seed 1797097874193
+Run ended: Lose – The Impatient Destroyer
+[qa] H08 INFO: double-click New world then Reset ×2 at once: seed 1797097874193, ended True, verdict True, population 0, tick 1
+[qa] SHOT INFO: H08_reset_right_after_new_world.png (1280x720)
+New world, seed 1797097414227
+Run ended: Lose – The Impatient Destroyer
+New world, seed 1797086486458
+Run ended: Lose – The Impatient Destroyer
+New world, seed 1797084692167
+Run ended: Lose – The Impatient Destroyer
+New world, seed 1797091320407
+Run ended: Lose – The Impatient Destroyer
+New world, seed 1797087556605
+Run ended: Lose – The Impatient Destroyer
+New world, seed 1797077359263
+Run ended: Lose – The Impatient Destroyer
+New world, seed 1797075679492
+Run ended: Lose – The Impatient Destroyer
+New world, seed 1797075965711
+Run ended: Lose – The Impatient Destroyer
+New world, seed 1797082620199
+Run ended: Lose – The Impatient Destroyer
+New world, seed 1797080888525
+Run ended: Lose – The Impatient Destroyer
+New world, seed 1797068671103
+[qa] H09 INFO: 10 resets in a row: verdict False, population 2, fx bursts 0, particles 0, emotes 0
+[qa] QA FAIL: helper threw InvalidOperationException: Sequence contains no matching element
+[qa] SUMMARY INFO: 1 failed checks; answers 1, timeouts 1, echoes 0, kinds [prayer], max open 2, rejected 46
+exit=3

@@ -1,0 +1,4 @@
+[qa] ENV INFO: screen (3840, 2160), window (1280, 720), part arrows
+[qa] K08b PASS: zoom 1.5: start (448, 352), Up (448, 146.66667), Right (601.3334, 146.66667), Down (601.3334, 422.77756), Left (325.22183, 422.77756)
+[qa] SHOT INFO: K08b_arrows_zoomed.png (1280x720)
+[qa] SUMMARY INFO: 0 failed checks; answers 0, timeouts 0, echoes 0, kinds [], max open 0, rejected 0

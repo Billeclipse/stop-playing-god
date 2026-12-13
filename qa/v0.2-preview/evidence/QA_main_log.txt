@@ -1,0 +1,87 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 582.53 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1070
+
+Sprite catalog: 108 sprites loaded, villager shader ready
+New world, seed 42
+[qa] ENV INFO: screen (3840, 2160), window (1280, 720), part main
+[qa] SHOT INFO: L01_first_frame.png (1280x720)
+[qa] L01 PASS: population 2, houses 1, food 57, power 52
+[qa] L02 PASS: speed 0, tick 10 -> 10 while paused
+[qa] SHOT INFO: L02_paused.png (1280x720)
+[qa] L03 PASS: speed 1, tick 10 -> 17 after resume
+[qa] L04.1 PASS: key 1 -> speed 0.75
+[qa] L04.2 PASS: key 2 -> speed 1
+[qa] L04.3 PASS: key 3 -> speed 2
+[qa] L04.4 PASS: key 4 -> speed 4
+[qa] SHOT INFO: L04_speed_4x.png (1280x720)
+[qa] SHOT INFO: L05_law_on.png (1280x720)
+[qa] L05 PASS: LimitOfChildren: on after click True, off after second click True
+[qa] K11 PASS: map click at (648.42993, 333.06842) selected 1 (aimed at 1); inspector: Zelie Alder / Female, 19 years (Adult) – GatherFood / Hunger 48  Energy 85  Happiness 68 / Obedience 0.22  Faith 0.22 / Fertility 0.76  Greed 0.75 / Partner: Fa…
+[qa] SHOT INFO: K11_villager_selected.png (1280x720)
+[qa] L06 PASS: B: power 100.0 -> 88.3; feed 'You blessed the land: +48 food, 1 rejoiced.'
+[qa] SHOT INFO: L06_bless.png (1280x720)
+[qa] L08 PASS: I: power 89.1 -> 72.3; feed 'You inspired 1 villagers.'
+[qa] SHOT INFO: L08_inspire.png (1280x720)
+[qa] SHOT INFO: L07_smite.png (1280x720)
+[qa] L07 PASS: X on 1: population 4 -> 3; feed 'You smote Zelie Alder.'
+[qa] K04 PASS: Esc -> selected none
+[qa] K06 PASS: L: legend True -> False
+[qa] SHOT INFO: K06_legend_toggled.png (1280x720)
+[qa] K07 PASS: V: board open True
+[qa] SHOT INFO: K07_board_open.png (1280x720)
+[qa] K08 PASS: WASD: camera (448, 338.54684) -> (448, 384)
+[qa] K08b FAIL: arrows: camera (448, 384) -> (448, 384)
+[qa] K09 PASS: wheel up: zoom 0.761 -> 1
+[qa] K10 PASS: right-drag (448, 384) -> (448, 324); middle-drag -> (448, 384)
+[qa] SHOT INFO: K05_recentred.png (1280x720)
+[qa] K05 INFO: C: camera at (448, 354.4167), zoom 0.761, manual False
+[qa] K13 INFO: G/T/N with the log off: feed 'You smote Zelie Alder.', REC visible False
+[qa] SHOT INFO: K12_hover_tooltip_bless.png (1280x720)
+[qa] D15 INFO: first demand 'Gwen Dunmore prays for a house' (prayer) raised in year 12
+[qa] SHOT INFO: D04_first_card_1x.png (1280x720)
+[qa] D04 INFO: slot 0: Gwen Dunmore prays for a house / “There is no room left under our roof.” [23 s] all text shown True
+[qa] SHOT INFO: D02_card_4x.png (1280x720)
+[qa] D02 INFO: slot 0: Gwen Dunmore prays for a house / “There is no room left under our roof.” [6 s] all text shown True
+[qa] D05 PASS: Find on slot 0 selected 5; inspector: Gwen Dunmore / Female, 27 years (Adult) – Build / Hunger 38  Energy 75  Happiness 63 / Obedience 0.83  Faith 0.91 / Fertility 0.74  Greed 0.53 / Partner: Falk Fallow / Children: 4 (4 with partner) / Home: 9 in a house for 5 / Laws broken: never
+[qa] SHOT INFO: D05_find_inspector.png (1280x720)
+[qa] SHOT INFO: L09_before_click.png (1280x720)
+[qa] L09 PASS: clicked 'Grant' on 'Gwen Dunmore prays for a house': answered True; feed 'A house rises. Gwen Dunmore's people have room again.'
+[qa] SHOT INFO: L09_after_answer.png (1280x720)
+[qa] SHOT INFO: D08_paused_card_tooltip.png (1280x720)
+[qa] D08 PASS: paused: option 'grant' greyed True, powers/laws held True, seconds label 'paused'
+[qa] D09 PASS: paused click + B: card still open True, tick 1081->1081, power 100.0->100.0, feed 'Time stands still. Let it run to answer.', rejected 2
+[qa] SHOT INFO: D08_paused_bless_tooltip.png (1280x720)
+[qa] L10 PASS: timeouts 0 -> 2; feed 'Mira Fallow sulks: no new house came.'
+[qa] SHOT INFO: D03_after_timeout_feed.png (1280x720)
+[qa] SHOT INFO: D01_three_cards.png (1280x720)
+[qa] D01 INFO: slot 0: Liss Dunmore prays for food / “Our table could be richer.” [15 s/1 s/25 s] all text shown True
+[qa] D01 INFO: slot 1: Gwen Thatcher prays for a house / “We sleep four to a bed.” [15 s/1 s/25 s] all text shown True
+[qa] D01 INFO: slot 2: 5 strangers ask to settle in the valley. / “There is nothing behind us now.” [15 s/1 s/25 s] all text shown True
+[qa] D06 INFO: top bar: Population · 92 · · 27 plots left · Food · 473 · · 5.1 a head · Divine Power · 100 · Chaos · 13 · Year · 37 · · Autumn · Night
+[qa] D01 PASS: max open demands seen 3; kinds seen [prayer,strangers]
+[qa] D12 FAIL: kinds raised so far [prayer,strangers]
+[qa] SHOT INFO: A02_town_year45.png (1280x720)
+[qa] SHOT INFO: L11_reset_armed.png (1280x720)
+Run ended: Lose – The Impatient Destroyer
+[qa] L11 PASS: first click ended run: False; after second: ended True, verdict True; 2 cards were open (paused)
+[qa] SHOT INFO: L12_verdict.png (1280x720)
+[qa] L12 PASS: verdict Lose 'The Impatient Destroyer', 5 reasons: You wiped out a town that was still at peace (chaos 13). | You decreed 2 times and kept your word. | 7 prayers of real need went unanswered. | You stepped in only 6 times in 45.1 years – otherwise the town ran itself. | Your people were mostly content (average happiness 73/100).
+[qa] D10 INFO: rail on verdict: 0 cards drawn, 0 open in Core
+[qa] P03 PASS: after keys on the Verdict: still showing True, speed 0, board False
+[qa] SHOT INFO: P03_verdict_after_keys.png (1280x720)
+New world, seed 1797073894114
+[qa] SHOT INFO: L13_new_world.png (1280x720)
+[qa] L13 PASS: new run: population 2, tick 0, seed 1797073894114
+[qa] L14 PASS: leftovers: speed 0 (paused True), rail 0, selected none, board False, legend True, laws [], fx bursts 0, emotes 0, feed 'A new world (seed 1797073894114). Two people, one house.'
+[qa] ECHO INFO: The strangers you sent away came back as raiders.
+[qa] ECHO INFO: The strangers you sent away came back as raiders.
+[qa] SHOT INFO: A03_lost_town.png (1280x720)
+[qa] A03 INFO: lost True in year 66, population 358, chaos 100
+[qa] SHOT INFO: H_board_in_lost_town.png (1280x720)
+Run ended: Ambiguous – The Distracted Ear
+[qa] L16 PASS: lost in year 66, ended by itself in year 79 (population 0); verdict True 'The Distracted Ear'
+[qa] D11 PASS: rail at the end of a lost run: 0 cards drawn, 0 open in Core
+[qa] SHOT INFO: L16_verdict_after_lost_town.png (1280x720)
+[qa] REJ INFO: BlessCommand: Time stands still. Let it run to answer.
+[qa] SUMMARY INFO: 2 failed checks; answers 2, timeouts 73, echoes 2, kinds [prayer,strangers,trial], max open 3, rejected 2
+exit=3

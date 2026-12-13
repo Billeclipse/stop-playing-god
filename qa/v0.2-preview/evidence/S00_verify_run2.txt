@@ -1,0 +1,74 @@
+
+=== dotnet build ===
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.77
+
+=== dotnet test ===
+Test run for C:\dev\spg-qa\tests\Spg.Core.Tests\bin\Debug\net8.0\Spg.Core.Tests.dll (.NETCoreApp,Version=v8.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   417, Skipped:     0, Total:   417, Duration: 29 s - Spg.Core.Tests.dll (net8.0)
+
+=== SimRunner ===
+
+VERDICT: Lose – "The Impatient Destroyer" (hidden score -0.39)
+  - You wiped out a town that was still at peace (chaos 15).
+  - 4 prayers of real need went unanswered.
+  - You never gave them a single law.
+  - You never intervened in 40 years – the town ran itself.
+  - Your people were mostly content (average happiness 72/100).
+  criteria: restraint=1.00x0.5, mercy=0.00x1, fairness=-0.50x1.5, wellbeing=0.19x1, timing=-1.00x1, listening=-0.80x2.25, conscience=0.00x0
+
+=== godot --import ===
+
+=== dotnet build (Godot project) ===
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:04.52
+
+=== Godot SmokeTest ===
+[smoke] key T while paused: 'too much' marker in the log, "Marked: too much" in the feed
+[smoke] 3 cards with the longest texts fit the rail and show every word: "Fenna Fallow is accused of breaking Limit of Children." (321×132 px each, rail 580–720 px, map ends at 580 px)
+[smoke] theme: res://art/ui_theme.tres is the project theme; 203 controls, 205 boxes and 61 labels all come from it (no default-theme stragglers)
+[smoke] 14 disabled buttons (paused) each have dimmer text and their own box (toggles: their own icon)
+[smoke] at 1280×720 all 40 visible labels show their whole text inside their panels and the screen
+[smoke] top bar with its longest texts (town lost, five-digit food, good harvest): 1272 px of 1280
+[smoke] every Verdict title fits one line: the widest, "THE BENEVOLENT ABSENT GOD", 548 px of 660
+[smoke] at 1920×1080 all 40 visible labels show their whole text inside their panels and the screen
+Run ended: Lose – The Impatient Destroyer
+Playtest log: C:\Users\Billy\AppData\Roaming\Godot\app_userdata\STOP PLAYING GOD!\playtests-smoke\run-20261212-210424-seed42.json (summary: C:\Users\Billy\AppData\Roaming\Godot\app_userdata\STOP PLAYING GOD!\playtests-smoke\run-20261212-210424-seed42.md)
+[smoke] THE RESET worked while time stood still
+[smoke] verdict: Lose – The Impatient Destroyer
+[smoke]   - You wiped out a town that was still at peace (chaos 5).
+[smoke]   - You never gave them a single law.
+[smoke]   - You stepped in only 3 times in 13.2 years – otherwise the town ran itself.
+[smoke]   - Your people were mostly content (average happiness 72/100).
+[smoke]   - 1 person you smote had not broken any law lately.
+Playtest log: C:\Users\Billy\AppData\Roaming\Godot\app_userdata\STOP PLAYING GOD!\playtests-smoke\run-20261212-210424-seed42.json (summary: C:\Users\Billy\AppData\Roaming\Godot\app_userdata\STOP PLAYING GOD!\playtests-smoke\run-20261212-210424-seed42.md)
+[smoke] playtest log written after the Verdict: 43 records, 4 cards shown; questions beside the Verdict (272×589 px at x 1000), answers saved
+New world, seed 43
+Run ended: Lose – The Impatient Destroyer
+[smoke] playtest log off: a whole run wrote nothing (2 files from the recorded run only), no questions shown
+[smoke] two Verdicts and nothing written under user://runs (143 files there, as before)
+[smoke] done in 77 frames
+SMOKE TEST PASSED
+
+=== Godot long run (decades at max speed, then quit – no leaks allowed) ===
+[long] world 1 after 30 years: population 37, chaos 6; THE RESET
+[long] world 1 judged: The Impatient Destroyer
+[long] world 2 after 20 years: population 19, chaos 5; THE RESET
+[long] world 2 judged: The Impatient Destroyer
+[long] world 3 after 3 years: quit midway
+[long] pools over all three worlds: particles peak 32/1024, effect bursts 2, torches 0; emotes held peak 10/160, shown peak 8/20; lost-town look seen: False
+[long] playtest logs: 3 (reset, reset, quit), 109 records
+LONG RUN PASSED
+
+ALL CHECKS PASSED
+exit=0

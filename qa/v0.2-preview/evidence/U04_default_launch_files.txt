@@ -1,0 +1,60 @@
+Release exe launched with no flags, APPDATA -> qa-scratch/appdata-u04, closed after ~20 s with WM_CLOSE.
+
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 582.53 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1070
+
+Sprite catalog: 108 sprites loaded, villager shader ready
+New world, seed 1797103898524
+Playtest log: C:\dev\spg-qa\qa-scratch\appdata-u04\Godot\app_userdata\STOP PLAYING GOD!\playtests\run-20261212-211020-seed1797103898524.json (summary: C:\dev\spg-qa\qa-scratch\appdata-u04\Godot\app_userdata\STOP PLAYING GOD!\playtests\run-20261212-211020-seed1797103898524.md)
+
+Files written (shader cache omitted):
+./Godot/app_userdata/STOP PLAYING GOD!/logs/godot.log
+./Godot/app_userdata/STOP PLAYING GOD!/playtests/run-20261212-211020-seed1797103898524.json
+./Godot/app_userdata/STOP PLAYING GOD!/playtests/run-20261212-211020-seed1797103898524.md
+./Godot/app_userdata/STOP PLAYING GOD!/ui.cfg
+
+ui.cfg:
+[legend]
+
+seen=true
+
+[playtest]
+
+log=true
+
+playtest json header:
+{
+  "version": 1,
+  "header": {
+    "build": "0.1.0+ca4ff1e",
+    "seed": 1797103898524,
+    "startSpeed": 1,
+    "windowWidth": 1280,
+    "windowHeight": 720,
+    "startedLocal": "2026-12-12T21:10:20",
+    "configHashes": {
+      "balance.json": "9cc3278f72f9",
+      "demands.json": "bd0c20f01924",
+      "names.json": "bd691984081b",
+      "verdict.json": "1064139ad3bd"
+    },
+    "ticksPerSecondAt1x": 7,
+    "ticksPerYear": 72,
+    "speeds": [
+      0.75,
+      1,
+      2,
+      4
+    ],
+    "speedNames": [
+      "Slow",
+      "Normal",
+      "Fast",
+      "Fastest"
+    ]
+  },
+  "records": [
+    {
+      "$type": "townSample",
+      "tick": 0,
+      "wall":
