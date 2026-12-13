@@ -6,3 +6,7 @@
 
 # Visual Studio solution files are conventionally CRLF in the working tree.
 *.sln text eol=crlf
+
+# Godot rewrites every *.import file with LF endings on import; with core.autocrlf=true a Windows checkout would show
+# them all as modified after the first import (and release.sh refuses a dirty tree). Keep them LF everywhere (D105).
+*.import text eol=lf
