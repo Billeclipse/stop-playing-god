@@ -139,11 +139,6 @@ python -I "$wt/tools/release/make_zip.py" .release-stage/linux/StopPlayingGod "$
 
 echo "== done"
 for z in "$zip_win" "$zip_linux"; do
-  python -I -c 'import sys,zipfile,os,hashlib
-p=sys.argv[1]; z=zipfile.ZipFile(p)
-top=[i for i in z.infolist() if "/data_" not in i.filename]
-print(f"{os.path.basename(p)}: {os.path.getsize(p):,} bytes, {len(z.infolist())} files, sha256 {hashlib.sha256(open(p,"rb").read()).hexdigest()}")
-for i in top: print(f"   {i.file_size:>12,}  {oct(i.external_attr>>16 & 0o777)}  {i.filename}")
-print(f"   (+ {len(z.infolist())-len(top)} files under data_*/)")' "$z"
+  python -I "$wt/tools/release/make_zip.py" --list "$z"
 done
 echo "RELEASE BUILT: $tag ($sha) → $out"
