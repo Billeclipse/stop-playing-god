@@ -194,8 +194,9 @@ player (7) pays for each check.
   fixed slots side by side (≈ 320 × 128 px each at 1280×720). The map's `SubViewport` (D51) ends above the rail, so a
   card can never cover a clickable part of the map; the camera frames the town in the smaller area as it already does
   for the side panel. Empty slots stay as faint frames, so the rail does not jump.
-- Slots are ordered by time left (most urgent on the left); a card keeps its slot while open – no reshuffling under
-  the cursor.
+- A card **keeps its slot** while open – no reshuffling under the cursor, so no misclick. A new card takes the leftmost
+  free slot, so the slots are *not* ordered by time left once a card has closed; each card's own bar shows its time
+  (owner's call after QA B07, D103).
 - D79's click-through card over the map is replaced; the petitioner's light (`PrayerLights`) stays.
 - SmokeTest: the rail's rectangle and the map viewport's rectangle do not overlap at 1280×720; three cards with the
   longest config texts fit their slots without cut words.
@@ -428,7 +429,7 @@ default; after LawCompliance, where PetitionSystem runs today), `Systems/EchoSys
 `Setup`, next-ids. `GrantPetitionCommand` is kept as a thin alias in Phase 0 and removed after.
 
 **Godot (thin)**
-`DemandRail` (2.6: three fixed slots below the map, pooled cards, most urgent first; each: claim, speech,
+`DemandRail` (2.6: three fixed slots below the map, pooled cards, each keeping its slot while open; each: claim, speech,
 real-seconds bar, up to 3 option buttons with costs, Find), the new inspector / tooltip lines of 2.5, paused state on buttons, `ProfileStore`, `CodexScreen`,
 `ValleyPicker` (Phase 2), Verdict screen additions. No rule in Godot: what is locked, what is right, what happens on
 timeout – all Core.

@@ -1,7 +1,8 @@
 # Playtest 1a – how to play it and what to send back
 
 Phase 1a (D87) is built. Before choosing between Phase 1b (the roguelike loop) and retuning the pressure, play
-**three runs** with the local playtest log on. The log turns each run into numbers – seconds per card, whether you
+**three runs** with the local playtest log on: start the game with **`--playtest-log`** (from the editor: Project
+Settings → Editor → Run → Main Run Args). Since v0.2.1 the log is off unless you pass it (D102). The log turns each run into numbers – seconds per card, whether you
 checked the facts, why cards timed out, how you used the pause – plus your own markers and three short answers.
 
 Nothing leaves your machine: the log is two files per run in a local folder, written only when the Verdict appears (or
@@ -99,11 +100,6 @@ paused – the markers and your answers carry that.
 
 ## Switching the log off
 
-- For good: in `%APPDATA%\Godot\app_userdata\STOP PLAYING GOD!\ui.cfg` set
-  ```
-  [playtest]
-  log=false
-  ```
-  (the key is written there, set to `true`, the first time the game starts).
-- For one launch: start the game with `--no-playtest-log` (from the editor: Project Settings → Editor → Run → Main Run
-  Args).
+The log is **off by default** (D102): it records only in a launch started with `--playtest-log`. `--no-playtest-log`
+still turns it off, even next to `--playtest-log`. The `[playtest] log` key that v0.2-preview wrote into `ui.cfg` is
+no longer read, so it can't turn the log on.

@@ -93,6 +93,15 @@ public sealed partial class SmokeTest : Node
             return;
         }
 
+        // B03 (D102): this test is launched without --playtest-log, so a plain launch must not record – whatever an
+        // older build left in this machine's ui.cfg. The test then turns the log on itself to check it.
+        if (PlaytestTap.OnFromCommandLine())
+        {
+            Fail("a launch without --playtest-log would record a playtest log");
+            return;
+        }
+
+        Print("playtest log: off for a launch without --playtest-log");
         _main = main;
         _main.FixedSeed = 42;
         _main.PlaytestEnabled = true;

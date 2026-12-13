@@ -23,8 +23,6 @@ public sealed partial class PlaytestTap : Node
 {
     public const string DefaultFolder = "user://playtests";
 
-    /// <summary>Command-line switch that turns the log off for one launch (after "--" or among Godot's own arguments).</summary>
-    public const string NoLogArgument = "--no-playtest-log";
 
     private readonly Dictionary<int, Demand> _demands = new();
     private PlaytestEndPanel _panel = null!;
@@ -54,7 +52,7 @@ public sealed partial class PlaytestTap : Node
     public override void _Ready()
     {
         ProcessPriority = -10; // count this frame's time before Main ticks the simulation
-        Enabled = Host.PlaytestEnabled ?? (!HasNoLogArgument() && UiSettings.PlaytestLogOn());
+        Enabled = Host.PlaytestEnabled ?? OnFromCommandLine();
         _panel = new PlaytestEndPanel { Name = "PlaytestEndPanel" };
         AddChild(_panel);
         _panel.SaveRequested += SaveAnswers;
@@ -353,6 +351,10 @@ public sealed partial class PlaytestTap : Node
 
     private PlaytestTime At() => new(_sim?.State.Tick ?? 0, _wall, _unpaused);
 
-    private static bool HasNoLogArgument() =>
-        OS.GetCmdlineArgs().Contains(NoLogArgument) || OS.GetCmdlineUserArgs().Contains(NoLogArgument);
+    /// <summary>
+    /// Off unless this launch passed <c>--playtest-log</c> (among Godot's arguments or after "--"); <c>ui.cfg</c> plays no
+    /// part (B03, D102).
+    /// </summary>
+    public static bool OnFromCommandLine() =>
+        PlaytestSwitch.IsOn(OS.GetCmdlineArgs().Concat(OS.GetCmdlineUserArgs()).ToArray());
 }

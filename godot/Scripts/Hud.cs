@@ -527,7 +527,7 @@ public sealed partial class Hud : CanvasLayer
         _rec.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         _rec.MouseFilter = Control.MouseFilterEnum.Stop;
         _rec.TooltipText = "Playtest log: what you do with the cards is written to a local file (user://playtests). Nothing leaves this machine. " +
-                           "Off: [playtest] log=false in user://ui.cfg, or start with --no-playtest-log. See docs/playtest-1a.md.";
+                           "On only because the game was started with --playtest-log. See docs/playtest-1a.md.";
         _rec.Visible = false;
         row.AddChild(_rec);
         return row;

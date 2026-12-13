@@ -2108,3 +2108,25 @@ ALL PLAYERS ON TARGET
   tooltip to show the running text; then pauses again and waits for the paused text.
 - **Alternatives:** custom tooltip controls (`_MakeCustomTooltip`) whose label the HUD updates live (needs a subclass
   for each button type); hiding the tooltip window directly (Godot keeps its own pointer to it).
+
+### D102. The playtest log is off by default; only `--playtest-log` turns it on (B03, owner's decision)
+- **Decision:** a launch records a playtest log only with `--playtest-log` (among Godot's arguments or after `--`).
+  `--no-playtest-log` still works and wins if both are passed. The rule is `Spg.Playtest.PlaytestSwitch.IsOn`, which
+  is pure and unit-tested; `PlaytestTap` passes it the command line. The `[playtest] log` key in `user://ui.cfg` is no
+  longer read or written.
+- **Why the key is ignored:** v0.2-preview wrote `[playtest] log=true` into every player's `ui.cfg` on first start
+  (this machine's has it). If the key still counted, the log would silently stay on for exactly the players the owner
+  wants it off for. A public player now never sees ● REC or the questions panel, and gets no files under
+  `playtests/` unless they pass the flag.
+- **Tests:** `PlaytestSwitchTests`. The SmokeTest is launched without the flag and checks that a plain launch would
+  not record, on a machine whose `ui.cfg` says `log=true`; launched with `-- --playtest-log`, that check fails as it
+  should. The test then turns the log on itself (`Main.PlaytestEnabled`) to check recording, as before.
+- **Alternatives:** keep honouring `log=true` but stop writing it (still on for every v0.2-preview player); a menu
+  toggle (no settings screen yet).
+
+### D103. A rail card keeps its slot; §2.6 no longer promises "most urgent on the left" (B07, owner's decision)
+- **Decision:** design §2.6 now says a card keeps its slot while open and a new card takes the leftmost free slot, so
+  the slots are not ordered by time left; each card's bar shows its time. No code change: `DemandRail` already did
+  this.
+- **Reason:** the two rules in §2.6 conflicted once a slot freed up (QA B07: 15 s / 1 s / 25 s). Reshuffling cards
+  under the cursor causes misclicks; keeping the slot was what the build did.
