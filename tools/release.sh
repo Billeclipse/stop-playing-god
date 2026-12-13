@@ -7,7 +7,7 @@
 #
 # Usage: GODOT=/path/to/Godot_v4.7.2-stable_mono_win64_console.exe tools/release.sh v0.2.1-preview [out-dir]
 # Needs: Godot 4.7.2 .NET with its export templates, the .NET 8 SDK, python (zip), git. Writes only into the repo's
-# ignored scratch/ (the worktree) and into out-dir (default C:/dev/spg-media/release-<version>, must not hold the zips).
+# ignored scratch/ (the worktree) and into out-dir (default C:/dev/spg-media/release-v<version>, must not hold the zips).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 repo="$PWD"
@@ -26,7 +26,7 @@ short="${sha:0:7}"
 version="$(git show "$sha:src/Spg.Core/CoreInfo.cs" | sed -n 's/.*const string Version = "\([^"]*\)".*/\1/p')"
 [ -n "$version" ] || fail "no CoreInfo.Version at $tag"
 case "$tag" in "v$version" | "v$version"-*) ;; *) fail "tag '$tag' does not match the game's version $version" ;; esac
-out="${2:-C:/dev/spg-media/release-$version}"
+out="${2:-C:/dev/spg-media/release-v$version}"
 zip_win="$out/StopPlayingGod-$tag-windows-x64.zip"
 zip_linux="$out/StopPlayingGod-$tag-linux-x64.zip"
 [ ! -e "$zip_win" ] && [ ! -e "$zip_linux" ] || fail "$out already holds this release's zips; move them away first"
