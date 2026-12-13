@@ -227,6 +227,16 @@ godot --headless --path godot --export-release "Linux" ../builds/linux/StopPlayi
 Ship the whole output folder: the `data_…` folder next to the executable holds the .NET runtime and the game's code.
 On Windows the export may not exit after printing `savepack` DONE; the files are complete by then (D82).
 
+A public release is built by `tools/release.sh <tag>` (D106), never from a working copy: it exports both presets from a
+clean worktree of the annotated tag, refuses a dirty tree, an untagged commit or a tag that doesn't match the game's
+version, checks that the exported assemblies' informational version carries the tag's commit, and zips each build with
+`README.txt` (from `tools/release/README.txt`), `LICENSE.txt`, `CREDITS.txt` (from `docs/credits.md` and the packs'
+licence files) and the engine and runtime notices: `GODOT-LICENSE.txt` and `GODOT-COPYRIGHT.txt`, written by
+`res://Tests/Notices.tscn` from the engine itself, and the .NET runtime pack's `THIRD-PARTY-NOTICES.TXT`:
+```bash
+GODOT="/c/Program Files/Godot/Godot_v4.7.2-stable_mono_win64_console.exe" tools/release.sh v0.2.1-preview
+```
+
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
 ```bash
 godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild | --plaza | --lawbreak] [--smite | --bless | --riot | --lost | --emotes | --cards] [--tooltip]

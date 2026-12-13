@@ -2154,3 +2154,34 @@ ALL PLAYERS ON TARGET
   window, `Screenshot.tscn -- --size 800x600` also comes out at 1280×720.
 - **Alternatives:** a second, smaller layout (a design task, not a patch); integer scaling with letterboxing (changes
   how 1920×1080 looks); allowing small windows with a bigger font (the panels would no longer fit).
+
+### D105. `*.import` files are LF in every checkout
+- **Decision:** `.gitattributes` has `*.import text eol=lf` (own commit; `git add --renormalize .` changed nothing,
+  because the index already held LF through `text=auto`).
+- **Reason:** Godot rewrites `.import` files with LF when it imports. With `core.autocrlf=true`, a Windows checkout
+  wrote them as CRLF, so the first import left 32 files "modified". The clean-tree checks in `tools/release.sh` would
+  then refuse it, and anyone could commit noise.
+- **Alternatives:** `core.autocrlf=false` per clone (a step everyone has to remember); ignoring the dirty state in
+  release.sh (hides real changes).
+
+### D106. Version 0.2.1 everywhere; releases are built by `tools/release.sh` from a tag (B02, B09)
+- **Decision:** one version, 0.2.1: `CoreInfo.Version` (what the playtest log stamps), `<Version>` in
+  `Directory.Build.props` (every assembly; the SDK appends the commit, giving `0.2.1+<sha>`) and `project.godot`'s
+  `application/config/version`. `VersionTests` keeps them equal. `tools/release.sh <tag>` builds both zips from a fresh
+  worktree of an **annotated** tag under the ignored `scratch/`. It refuses a dirty tree, a non-tag, a lightweight tag,
+  a tag whose name isn't `v<version>[-…]`, existing zips in the output folder, `ERROR:` lines in the import or exports,
+  and a tree left dirty by the import. It also refuses assemblies (`StopPlayingGod.Godot.dll`, `Spg.Core.dll`,
+  `Spg.Playtest.dll`, both platforms) whose informational version isn't exactly `<version>+<tag's sha>`.
+- **What each zip holds:** the export, `README.txt` (template `tools/release/README.txt`: no "saves", the flags,
+  where files go), `LICENSE.txt` (the game's MIT), `CREDITS.txt` (`docs/credits.md`, a note that prose uses Godot's
+  built-in font, and every pack's `License.txt`), `GODOT-LICENSE.txt` and `GODOT-COPYRIGHT.txt`, and
+  `DOTNET-THIRD-PARTY-NOTICES.txt`. The Godot files are written by a new tool scene, `res://Tests/Notices.tscn`, from
+  `Engine.get_license_text()` / `get_copyright_info()` / `get_license_info()` of the engine that builds the release,
+  which must report 4.7.2. The .NET file is the `THIRD-PARTY-NOTICES.TXT` of the exact runtime pack the export
+  shipped, read from the exported `deps.json`. Both zips are made by `tools/release/make_zip.py`, which keeps the
+  Linux binary at mode 0755.
+- **Reason:** QA B02 (the v0.2-preview zips came from `ca4ff1e`, a commit on no branch, and stamped 1.0.0 / 0.1.0) and
+  B09 (no licence notices in the zips, though Godot's MIT licence asks for them).
+- **Alternatives:** copy Godot's `LICENSE.txt`/`COPYRIGHT.txt` from the source tree on GitHub (a download, and it can
+  differ from the binary); CI builds (no external services, plan §0); tar.gz for Linux (the owner asked for zips; the
+  zip keeps the executable bit anyway).

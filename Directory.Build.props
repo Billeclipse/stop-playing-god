@@ -6,5 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
+    <!-- The game's version: also CoreInfo.Version and godot/project.godot's application/config/version (VersionTests).
+         The SDK appends the git commit to the informational version ("0.2.1+<sha>"), which tools/release.sh checks. -->
+    <Version>0.2.1</Version>
   </PropertyGroup>
 </Project>
