@@ -2109,6 +2109,19 @@ ALL PLAYERS ON TARGET
 - **Alternatives:** custom tooltip controls (`_MakeCustomTooltip`) whose label the HUD updates live (needs a subclass
   for each button type); hiding the tooltip window directly (Godot keeps its own pointer to it).
 
+### D101. One helper for counts in player text: `Counted.Of` (B06)
+- **Decision:** `Spg.Core.Text.Counted.Of(count, one, many, format)` prints a count with the word that agrees with
+  it; the word is singular exactly when the number prints as "1". `ReasonText`'s `{count|one|many}` uses the same rule
+  (`Counted.Word`). Used for the feed ("You inspired 1 villager.", the new-house line), the Verdict's stats ("1 law
+  broken", "1 divine act"), plots left, ages in the inspector, hover and board tooltips, and the Bless/Inspire
+  tooltips.
+- **Reason:** QA B06 ("You inspired 1 villagers.", "1 divine acts"). The Verdict's reasons already agreed through
+  config templates; the hand-written strings in Godot did not. A one-year-old read "1 years" too.
+- **Tests:** `CountedTests` (0/1/2/11, a value that rounds to 1, formats, the two QA lines, and that `ReasonText`
+  agrees).
+- **Alternatives:** fix the strings one by one (they slip again); move every UI string into JSON templates now (a
+  bigger change than a patch release needs).
+
 ### D102. The playtest log is off by default; only `--playtest-log` turns it on (B03, owner's decision)
 - **Decision:** a launch records a playtest log only with `--playtest-log` (among Godot's arguments or after `--`).
   `--no-playtest-log` still works and wins if both are passed. The rule is `Spg.Playtest.PlaytestSwitch.IsOn`, which

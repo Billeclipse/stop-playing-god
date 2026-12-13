@@ -5,6 +5,7 @@ using Spg.Core.Demands;
 using Spg.Core.Laws;
 using Spg.Core.Model;
 using Spg.Core.Runs;
+using Spg.Core.Text;
 
 namespace StopPlayingGod;
 
@@ -175,7 +176,7 @@ public sealed partial class Hud : CanvasLayer
         var harvest = season > 1 + (amplitude / 2) ? " (good harvest)" : season < 1 - (amplitude / 2) ? " (lean)" : string.Empty;
         // Two of the cards' deciding facts live here: room for strangers is plots left and food a head (design-v0.2 §2.5).
         SetText(_population, Number(s.Population));
-        SetText(_plots, $"· {DemandFacts.FreePlots(sim.Context)} plots left");
+        SetText(_plots, $"· {Counted.Of(DemandFacts.FreePlots(sim.Context), "plot", "plots")} left");
         SetText(_food, Number(s.Food));
         SetText(_foodNote, $"· {DemandFacts.FoodPerHead(s):0.0} a head{harvest}");
         SetText(_power, Number(s.DivinePower));
@@ -484,10 +485,10 @@ public sealed partial class Hud : CanvasLayer
         col.AddChild(Ui.Heading("Divine powers", $"keys {KeyBindings.Name(KeyBindings.Bless)} · {KeyBindings.Name(KeyBindings.Smite)} · {KeyBindings.Name(KeyBindings.Inspire)}"));
         var dp = Config.DivinePower;
         _bless = Ui.Button($"Bless {dp.BlessCost:0}", () => BlessRequested?.Invoke(),
-            $"[{KeyBindings.Name(KeyBindings.Bless)}] Costs {dp.BlessCost:0} power. {dp.BlessFood:0} food + {dp.BlessFoodPerVillager:0.#} per villager for the stockpile, and joy within {dp.BlessRadius} tiles of the selected villager (or the plaza).");
+            $"[{KeyBindings.Name(KeyBindings.Bless)}] Costs {dp.BlessCost:0} power. {dp.BlessFood:0} food + {dp.BlessFoodPerVillager:0.#} per villager for the stockpile, and joy within {Counted.Of(dp.BlessRadius, "tile", "tiles")} of the selected villager (or the plaza).");
         _smite = Ui.Button($"Smite {dp.SmiteCost:0}", () => SmiteRequested?.Invoke(), $"[{KeyBindings.Name(KeyBindings.Smite)}] Costs {dp.SmiteCost:0} power. Kill the selected villager. The others will obey… for now.");
         _inspire = Ui.Button($"Inspire {dp.InspireCost:0}", () => InspireRequested?.Invoke(),
-            $"[{KeyBindings.Name(KeyBindings.Inspire)}] Costs {dp.InspireCost:0} power. Raise obedience within {dp.InspireRadius} tiles of the selected villager (or the plaza) for {dp.InspireDurationHours / Config.Time.HoursPerDay:0.#} days.");
+            $"[{KeyBindings.Name(KeyBindings.Inspire)}] Costs {dp.InspireCost:0} power. Raise obedience within {Counted.Of(dp.InspireRadius, "tile", "tiles")} of the selected villager (or the plaza) for {Counted.Of(dp.InspireDurationHours / Config.Time.HoursPerDay, "day", "days", "0.#")}.");
         var grid = new GridContainer { Columns = 3 };
         grid.AddThemeConstantOverride("h_separation", 4);
         foreach (var power in new[] { _bless, _smite, _inspire })
@@ -567,7 +568,7 @@ public sealed partial class Hud : CanvasLayer
         };
         var prayed = DemandFacts.PrayedHungry(ctx, v) is { } hunger ? $"\nPrayed hungry ({hunger:0})" : string.Empty;
         return $"{v.FullName}\n" +
-               $"{v.Sex}, {sim.Context.YearsOld(v):0} years ({v.Stage}) – {v.Activity}\n" +
+               $"{v.Sex}, {Counted.Of(sim.Context.YearsOld(v), "year", "years")} ({v.Stage}) – {v.Activity}\n" +
                $"Hunger {n.Hunger:0}  Energy {n.Energy:0}  Happiness {n.Happiness:0}\n" +
                $"Obedience {t.Obedience:0.00}  Faith {t.Faith:0.00}\nFertility {t.Fertility:0.00}  Greed {t.Greed:0.00}\n" +
                $"Partner: {partner?.FullName ?? "none"}\n" +

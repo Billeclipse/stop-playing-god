@@ -17,7 +17,7 @@ public static partial class ReasonText
 
         var text = PluralPattern().Replace(template, m =>
             formatted.TryGetValue(m.Groups["key"].Value, out var value)
-                ? (value == "1" ? m.Groups["one"].Value : m.Groups["many"].Value)
+                ? Text.Counted.Word(value, m.Groups["one"].Value, m.Groups["many"].Value)
                 : m.Value);
 
         foreach (var (key, value) in formatted)

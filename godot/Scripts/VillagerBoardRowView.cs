@@ -3,6 +3,7 @@ using Spg.Core.Board;
 using Spg.Core.Config;
 using Spg.Core.Laws;
 using Spg.Core.Model;
+using Spg.Core.Text;
 
 namespace StopPlayingGod;
 
@@ -128,7 +129,7 @@ public sealed partial class VillagerBoardRowView : Control
             ? "has never broken a law"
             : $"broke laws {_row.LawsBroken}× ({string.Join(", ", _row.LawKinds.Distinct().Select(law => _laws.Get(law).Name))})" +
               (_row.BrokeRecently ? " – recently" : string.Empty);
-        return $"{_row.FullName}, {_row.AgeYears:0} years ({_row.Stage})\nHappiness {_row.Happiness:0} · {laws}\nClick to select (then {KeyBindings.Name(KeyBindings.Smite)} to smite).";
+        return $"{_row.FullName}, {Counted.Of(_row.AgeYears, "year", "years")} ({_row.Stage})\nHappiness {_row.Happiness:0} · {laws}\nClick to select (then {KeyBindings.Name(KeyBindings.Smite)} to smite).";
     }
 
     public override void _Draw()

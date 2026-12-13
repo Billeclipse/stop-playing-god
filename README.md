@@ -2,12 +2,14 @@
 
 Proof of concept: a god sim where the town always spirals out of control – and you only learn *after* the run
 whether you were a good god. See [`docs/plan.md`](docs/plan.md) for the full design and
-[`docs/progress.md`](docs/progress.md) for status. Latest release: **v0.1-prototype**.
+[`docs/progress.md`](docs/progress.md) for status. Latest release:
+**[v0.2.1-preview](https://github.com/Billeclipse/stop-playing-god/releases/tag/v0.2.1-preview)** (Windows and Linux
+zips; fixes from the v0.2-preview QA pass, see [`docs/decisions.md`](docs/decisions.md) D97–D104).
 
 **Next: v0.2 – pressure and the roguelike loop** ([`docs/design-v0.2.md`](docs/design-v0.2.md)). Everything the
 town asks of its god – prayers, trials, strangers at the gate – goes through one demand queue and up to three cards
-with countdowns. Phase 1a (pressure) is built and waits for a playtest – with a local playtest log
-([`docs/playtest-1a.md`](docs/playtest-1a.md)); Phase 1b (codex, revelations) comes after it.
+with countdowns. Phase 1a (pressure) is built and waits for a playtest – with a local playtest log you switch on with
+`--playtest-log` ([`docs/playtest-1a.md`](docs/playtest-1a.md)); Phase 1b (codex, revelations) comes after it.
 
 **v0.3 – the look** ([`docs/design-v0.3.md`](docs/design-v0.3.md)) is built: G1, the world in CC0 pixel art (D91),
 G2, the people (D92), G3, effects and emotes (D93), and G4, the UI (D94).
@@ -185,14 +187,16 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
 - Playtest markers (while the playtest log records): **G** good tension · **T** too much / unfair · **N** bored.
 
 ### Playtest log
-On the v0.2 playtest branch the game keeps a **local** playtest log (D88): what you do with the demand cards – when
+Started with **`--playtest-log`**, the game keeps a **local** playtest log (D88): what you do with the demand cards – when
 each appears, when you hover, Find, inspect, answer, pause, change speed, and the markers above – so a playtest gives
 numbers, not only a feeling. A small **● REC** in the top bar shows it is on; nothing about right or wrong answers is
 shown during a run. When the Verdict appears, the run is written as two files – `run-YYYYMMDD-HHMMSS-seed<seed>.json`
 (the raw log) and `.md` (its summary) – in `user://playtests/` (Windows:
 `%APPDATA%\Godot\app_userdata\STOP PLAYING GOD!\playtests\`), and a small panel beside the Verdict asks three optional
 1–5 questions. Nothing is sent anywhere.
-- **Switch it off:** `[playtest] log=false` in `user://ui.cfg`, or launch with `--no-playtest-log`.
+- **Off by default** (D102): a plain launch records nothing, shows no ● REC and no questions. `--no-playtest-log`
+  still turns it off, even next to `--playtest-log`; the `[playtest] log` key older builds wrote into `user://ui.cfg`
+  is no longer read.
 - **Summaries:** `dotnet run --project tools/Spg.SimRunner -- --report playtest --dir <folder>` (or `--file <log.json>`)
   prints every run plus a side-by-side table and the pressure model's prediction for your own speed.
 - How to play the 1a playtest and what to send back: [docs/playtest-1a.md](docs/playtest-1a.md).
@@ -225,11 +229,11 @@ On Windows the export may not exit after printing `savepack` DONE; the files are
 
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
 ```bash
-godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild | --plaza | --lawbreak] [--smite | --bless | --riot | --lost | --emotes | --cards]
+godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild | --plaza | --lawbreak] [--smite | --bless | --riot | --lost | --emotes | --cards] [--tooltip]
 ```
 The G3 shots: `--years 30 --hour 12 --smite --zoom 3`, `--years 30 --hour 11 --bless --zoom 3`, `--fire --zoom 3`,
-`--years 58 --riot --zoom 3`, `--years 60 --lost`, `--years 30 --emotes --zoom 3`. Launch with `--no-playtest-log`
-before the `--` to leave no playtest log behind.
+`--years 58 --riot --zoom 3`, `--years 60 --lost`, `--years 30 --emotes --zoom 3`. Screenshots record no playtest
+log unless `--playtest` is passed. `--tooltip` rests the cursor on Bless so Godot's tooltip window is in the shot (D97).
 
 Frame-time probe (D92; a real window, vsync off; fast-forwards seed 42 to `--people`, then prints the average and p99
 frame time per speed, the population range and whether the town went lost; run one speed per process so each

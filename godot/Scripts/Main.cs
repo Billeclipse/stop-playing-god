@@ -5,6 +5,7 @@ using Spg.Core.Config;
 using Spg.Core.Events;
 using Spg.Core.Model;
 using Spg.Core.Runs;
+using Spg.Core.Text;
 
 namespace StopPlayingGod;
 
@@ -619,7 +620,7 @@ public sealed partial class Main : Node2D
     {
         if (villagerId is { } id && Sim.Context.FindVillager(id) is { } v)
         {
-            return $"{v.FullName} – {Sim.Context.YearsOld(v):0} years ({v.Stage})\n{ActivityText(v.Activity)}\nClick to select (time slows while you aim).";
+            return $"{v.FullName} – {Counted.Of(Sim.Context.YearsOld(v), "year", "years")} ({v.Stage})\n{ActivityText(v.Activity)}\nClick to select (time slows while you aim).";
         }
 
         return _town.Describe(worldPoint);
@@ -674,7 +675,7 @@ public sealed partial class Main : Node2D
         s.On<InspirationGiven>(e =>
         {
             _worldFx.Inspire(_map.Centre(e.Centre), _config.DivinePower.InspireRadius * TileSize);
-            feed.Add($"You inspired {e.VillagersTouched} villagers.", Palette.Good);
+            feed.Add($"You inspired {Counted.Of(e.VillagersTouched, "villager", "villagers")}.", Palette.Good);
         });
         s.On<LawChanged>(e => feed.Add(
             $"Decree: {_config.Laws.Get(e.Law).Name} is {(e.Enabled ? "now law" : "repealed")}." + (e.FaithLost > 0.001 ? " Faith wavers." : string.Empty),
@@ -730,7 +731,7 @@ public sealed partial class Main : Node2D
                 feed.Add($"{e.Name} died ({e.Cause}).");
             }
         });
-        s.On<HouseBuilt>(_ => feed.Add($"A new house was built ({Sim.State.Houses.Count} houses for {Sim.State.Population} people)."));
+        s.On<HouseBuilt>(_ => feed.Add($"A new house was built ({Counted.Of(Sim.State.Houses.Count, "house", "houses")} for {Counted.Of(Sim.State.Population, "person", "people")})."));
         s.On<HouseBurned>(e =>
         {
             ShowHouseBurned(e.Tile, e.Tick);
