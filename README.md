@@ -1,69 +1,57 @@
 # STOP PLAYING GOD!
 
-Proof of concept: a god sim where the town always spirals out of control – and you only learn *after* the run
-whether you were a good god. See [`docs/plan.md`](docs/plan.md) for the full design and
-[`docs/progress.md`](docs/progress.md) for status. Latest release:
-**[v0.2.1-preview](https://github.com/Billeclipse/stop-playing-god/releases/tag/v0.2.1-preview)** (Windows and Linux
-zips; fixes from the v0.2-preview QA pass, see [`docs/decisions.md`](docs/decisions.md) D97–D106).
+**A free proof-of-concept god sim. A town starts with two people – it always spirals, and only after THE RESET do you learn if you were a good god.**
 
-**Next: v0.2 – pressure and the roguelike loop** ([`docs/design-v0.2.md`](docs/design-v0.2.md)). Everything the
-town asks of its god – prayers, trials, strangers at the gate – goes through one demand queue and up to three cards
-with countdowns. Phase 1a (pressure) is built and waits for a playtest – with a local playtest log you switch on with
-`--playtest-log` ([`docs/playtest-1a.md`](docs/playtest-1a.md)); Phase 1b (codex, revelations) comes after it.
+### ▶ [Play free on itch.io](https://billeclipse.itch.io/stop-playing-god) &nbsp;·&nbsp; ▶ [Download the latest release](https://github.com/Billeclipse/stop-playing-god/releases/latest)
 
-**v0.3 – the look** ([`docs/design-v0.3.md`](docs/design-v0.3.md)) is built: G1, the world in CC0 pixel art (D91),
-G2, the people (D92), G3, effects and emotes (D93), and G4, the UI (D94).
+**v0.2.1 preview – early prototype** · Windows + Linux · free · code MIT
 
-## Screenshots
-The world and its people are CC0 pixel art from Kenney's Tiny family (Tiny Town, Tiny Farm, Tiny Dungeon), mapped to
-game concepts in one place, `godot/art/catalog.json` (D91, D92): villagers are Tiny Dungeon townsfolk with clothes and
-hair recoloured per person by a shader, children at 75 %, at most six drawn per tile with one "+N" badge per crowded
-cluster. Effects (D93) are pixel art too and run in game time: a lightning bolt for Smite, falling sparkles for
-Bless, a beam of light for Inspire, fire and smoke on burning houses, torches in a riot, a grey palette for a lost
-town, and Emotes Pack balloons over people for what Core reports (a broken law, grief, anger, hunger, love, music at
-the plaza, sleep, prayer) – at most 20 at once, the most important kept. The UI (D94) is Kenney's Pixel UI pack
-through one Godot theme – brown panels, tan buttons that turn grey when disabled, pixel toggles and bars – with
-KenPixel for numbers and short titles and a plain readable font for everything you read. All from seed 42 at
-1280×720, taken with the screenshot helper (see the end of this file); more in
-[docs/screenshots/v0.3-g1/](docs/screenshots/v0.3-g1/) (the world, a pixel-exact 1920×1080 shot),
-[docs/screenshots/v0.3-g2/](docs/screenshots/v0.3-g2/) (the people, close-ups at 3×) and
-[docs/screenshots/v0.3-g3/](docs/screenshots/v0.3-g3/) (smite, bless and inspire, a fire at night, a riot, the lost
-town and an emote sampler) and [docs/screenshots/v0.3-g4/](docs/screenshots/v0.3-g4/) (the UI at 1280×720 and
-1920×1080, the board, the Verdict with the playtest questions, the lost town).
+![STOP PLAYING GOD! – the town at night, houses on fire as the spiral takes hold](docs/media/showcase.gif)
 
-**The valley early on (year 32).** Eleven houses around the chapel and the plaza, fields on both sides, the forest and
-the river beyond. Four strangers ask to settle – the god answers from the card below the map.
+🎬 **[Watch the trailer (45 s)](https://www.youtube.com/watch?v=a70mkR3OtJk)** · Shorts: [They start with two…](https://www.youtube.com/watch?v=jLSA9bLSgzc) · [You only find out after the reset…](https://www.youtube.com/watch?v=QquyFoKEUWM) · more on [@BilleclipseProd](https://www.youtube.com/@BilleclipseProd) and [billeclipseprod.online](https://billeclipseprod.online)
 
-![The valley with eleven houses, fields, forest and river, and a strangers card below the map](docs/screenshots/prayer.png)
+Two people. They multiply. They break your laws. They pray, they demand, they wait.
+You bless or smite – and it always spirals, until you wipe everyone out with **THE RESET**.
+Only then does a hidden **Verdict** tell you whether you were a good god.
 
-**The villager board (V) and the inspector (year 42).** Everyone in town, sorted by laws broken, with each one's
-mood; the selected villager's needs and traits on the right; two prayers wait below the map.
+## What makes it different
+- **No score, no hints – you're judged only at the end.** The hidden Verdict weighs 7 virtues (Restraint, Mercy, Fairness, Wellbeing, Timing, Listening, Conscience), and the game never says which answer was right.
+- **You can't win the town, only how you handle it.** Chaos always rises; the question is what kind of god you were while it did.
+- **Real-time demands with consequences.** Prayers, trials and strangers at the gate arrive as cards with countdowns. The facts that make an answer right are one click away – but checking costs time.
+- **Built like software, not a jam hack.** A pure C# simulation core, seeded and deterministic, 441 tests, and a headless balancing tool that tunes the spiral over many seeds.
 
-![The villager board on the left and a villager's details in the right panel](docs/screenshots/board.png)
+## Controls
+| Input | Action |
+| --- | --- |
+| Mouse click | Inspect a villager / answer a card |
+| Space | Pause (look, don't act – only THE RESET works while paused) |
+| 1 / 2 / 3 / 4 | Speed: Slow / Normal / Fast / Fastest |
+| B · X · I | Bless · Smite (the selected villager) · Inspire |
+| Mouse wheel · right-drag / WASD / arrows | Zoom · pan |
+| C | Re-centre the view |
+| L | Legend |
+| V | Villager board |
+| Esc | Deselect |
+| THE RESET (click twice) | End the run and face the Verdict |
 
-**The valley is full (year 59).** Every plot is built on, houses are over capacity (red walls, red counts), the
-plaza is so crowded that its people merge into a "+N" badge, three prayers for food at once and chaos at 61.
+More detail in [How to play](#how-to-play) below.
 
-![A full valley with crowded red-walled houses and three prayer cards](docs/screenshots/crowded.png)
+## Tech stack
+- **Godot 4.7 .NET**, **C# / .NET 8**, **xUnit**
+- Pure C# simulation core (`src/Spg.Core`, no Godot) with a thin Godot view (`godot/`)
+- Seeded and deterministic
+- Headless balancing tool (`tools/Spg.SimRunner`): spiral, pacing, Verdict and pressure reports over many seeds
+- 441 tests; an independent QA pass and a re-check before release
 
-**The town is lost (year 62).** Only THE RESET is still heard; the valley turns grey and dark, houses burn. Left
-alone, a lost town tears itself apart within a few minutes.
+## How it was built
+Designed and built with AI – game design, architecture and direction by me ([Vasilios](https://billeclipse.online/portfolio)); implemented with [Claude Code](https://claude.com/claude-code) as an AI pair programmer.
+STOP PLAYING GOD! is the first game from my indie label **[Billeclipse Prod](https://billeclipseprod.online)**.
 
-![The town-lost state: a grey, darkened valley, powers and laws greyed out](docs/screenshots/lost.png)
-
-**The Verdict.** Only after the run does the god learn how they were judged – here a god who decreed every law, then
-reset a town still at peace.
-
-![The Verdict screen: LOSE, The Impatient Destroyer, with five reasons](docs/screenshots/verdict.png)
-
-## Art and credits
-All art is CC0 by Kenney: Tiny Town, Tiny Farm and Tiny Dungeon (world and people), the Emotes Pack (balloons), the
-Pixel UI pack (panels, buttons, toggles, bars) and KenPixel (numbers and titles); a few missing tiles are drawn in
-code. Packs, versions, sources and the files used are listed in [docs/credits.md](docs/credits.md).
-
-## License
-The code and docs are MIT licensed – see [LICENSE](LICENSE). The art is CC0 (public domain) by Kenney, credited
-in [docs/credits.md](docs/credits.md).
+## Credits and licence
+- **Art:** [Kenney](https://kenney.nl) (CC0) – Tiny Town, Tiny Farm, Tiny Dungeon, Emotes Pack, Pixel UI pack, KenPixel; full list in [docs/credits.md](docs/credits.md)
+- **Music (trailer and Shorts):** "Fable's Edge", "Button Mash Blitz", "Clockwork Secret" – Made with ElevenMusic
+- **Video font:** Press Start 2P (OFL)
+- **Code and docs:** MIT – see [LICENSE](LICENSE). Art stays CC0 by Kenney.
 
 ## Requirements
 - .NET 8 SDK
@@ -79,6 +67,8 @@ in [docs/credits.md](docs/credits.md).
 | `tools/Spg.SimRunner` | Headless console runner for balancing. |
 | `tools/ui-art` | Python script that cuts the UI art from Kenney's Pixel UI pack (D94). |
 | `godot/` | Godot project – thin presentation layer. |
+
+Design and status: [docs/plan.md](docs/plan.md) · [docs/progress.md](docs/progress.md) · [docs/decisions.md](docs/decisions.md) · screenshots in [docs/screenshots/](docs/screenshots/)
 
 ## Build & test
 ```bash
