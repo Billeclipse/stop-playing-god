@@ -24,6 +24,10 @@ public sealed partial class SmokeTest : Node
     private const string PlaytestFolder = "user://playtests-smoke";
     private const int Years = 4;
 
+    /// <summary>Hours of the day at which the lost-town check may run: people are up and have had time to walk out.</summary>
+    private const int DaytimeFrom = 10;
+    private const int DaytimeTo = 16;
+
     /// <summary>Ticks per frame while waiting for the first prayer (they start after year 12).</summary>
     private const int PrayerTurbo = 50;
 
@@ -73,6 +77,7 @@ public sealed partial class SmokeTest : Node
         CheckingTies,
         CheckingFxFreeze,
         CheckingFireEnds,
+        WaitingForDay,
         CheckingLost,
         CheckingPause,
         CheckingLongDemands,
@@ -449,9 +454,20 @@ public sealed partial class SmokeTest : Node
                     return;
                 }
 
-                Engine.TimeScale = 1;
-                _main.SetSpeed(0);
+                Engine.TimeScale = 1; // the wait below runs at a pace where no frame skips the day
                 CheckFireEnded(sim);
+                _phase = Phase.WaitingForDay;
+                break;
+
+            case Phase.WaitingForDay:
+                // The fire ends at whatever hour this machine's frame rate made it; the lost-town check needs people
+                // outdoors, so at night the town runs on.
+                if (sim.Clock.HourOfDay(sim.State.Tick) is < DaytimeFrom or > DaytimeTo)
+                {
+                    return;
+                }
+
+                _main.SetSpeed(0);
                 _lostSet = false;
                 _prayerFrame = _frame;
                 _phase = Phase.CheckingLost;
@@ -1324,16 +1340,16 @@ public sealed partial class SmokeTest : Node
         }
     }
 
-    /// <summary>The selected villager's lines (one per friend, grudge and close relative) and the inspector's Ties section.</summary>
+    /// <summary>The selected villager's lines (one per friend and grudge), the marks of close relatives and the inspector's Ties section.</summary>
     private void CheckTies(Spg.Core.Simulation sim)
     {
         var v = _tied!;
         var lines = _main.TieLines.Lines;
         var kin = sim.State.Villagers.Count(o => o.Id != v.Id && Spg.Core.World.FamilyRules.AreKin(v, o));
         int Of(Color colour) => lines.Count(l => l.Colour == colour);
-        if (Of(Palette.TieFriend) != 1 || Of(Palette.TieGrudge) != 1 || Of(Palette.TieFamily) != kin)
+        if (Of(Palette.TieFriend) != 1 || Of(Palette.TieGrudge) != 1 || _main.TieLines.Family.Count != kin || lines.Count != 2)
         {
-            throw new InvalidOperationException($"tie lines: {Of(Palette.TieFriend)} friend, {Of(Palette.TieGrudge)} grudge, {Of(Palette.TieFamily)} family; expected 1, 1, {kin}");
+            throw new InvalidOperationException($"tie lines: {Of(Palette.TieFriend)} friend, {Of(Palette.TieGrudge)} grudge, {_main.TieLines.Family.Count} family; expected 1, 1, {kin}");
         }
 
         var text = _main.Hud.InspectorText;
@@ -1353,7 +1369,7 @@ public sealed partial class SmokeTest : Node
         v.Griefs = _griefsBefore;
         _main.Emotes.Clear();
         _main.Villagers.Select(null);
-        Print($"ties: 1 friend, 1 grudge and {kin} family line(s) from the selected villager, the inspector names them and who is mourned; chatter shows music, mourning sad over people and house");
+        Print($"ties: 1 friend, 1 grudge and {kin} family mark(s) for the selected villager, the inspector names them and who is mourned; chatter shows music, mourning sad over people and house");
     }
 
     /// <summary>While paused: a smite, a bless, an inspire and a house on fire start; their state is remembered.</summary>

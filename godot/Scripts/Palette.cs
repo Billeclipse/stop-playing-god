@@ -32,6 +32,9 @@ public static class Palette
     /// <summary>Dark edge under a tie line, so it reads on grass and roofs alike.</summary>
     public static readonly Color TieEdge = new(0.1f, 0.07f, 0.05f, 0.6f);
 
+    /// <summary>Solid edge of the gold bar under a relative.</summary>
+    public static readonly Color TieMarkEdge = new(0.1f, 0.07f, 0.05f);
+
     public static Color ForStage(Spg.Core.Model.LifeStage stage) => stage switch
     {
         Spg.Core.Model.LifeStage.Child => Child,

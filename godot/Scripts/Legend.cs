@@ -23,7 +23,7 @@ public sealed partial class Legend : Control
     private static readonly string[] Labels =
     [
         "Child · adult · elder", "House (lit = someone home)", "House count (white ok, amber/red over)", "Temple",
-        "Stockpile (crates = food)", "Plaza", "Building site", "Free plot (room for a house)", "Fields (crops follow the season)", "Broke a law", "+N more here (click again: next)", "Ties: friend · grudge · family",
+        "Stockpile (crates = food)", "Plaza", "Building site", "Free plot (room for a house)", "Fields (crops follow the season)", "Broke a law", "+N more here (click again: next)", "Friend · grudge · family (gold bar)",
     ];
 
     /// <summary>Largest icon, in pixels: catalog sprites are scaled down to fit this square.</summary>
@@ -151,7 +151,8 @@ public sealed partial class Legend : Control
             case 11:
                 TieLine(at + new Vector2(-14, -2), Palette.TieFriend);
                 TieLine(at + new Vector2(-4, -2), Palette.TieGrudge);
-                TieLine(at + new Vector2(6, -2), Palette.TieFamily);
+                DrawRect(new Rect2(at.X + 5, at.Y - 4, 11, 6), Palette.TieMarkEdge);
+                DrawRect(new Rect2(at.X + 7, at.Y - 2, 7, 2), Palette.TieFamily);
                 break;
         }
     }
