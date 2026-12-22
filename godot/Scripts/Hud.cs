@@ -573,8 +573,28 @@ public sealed partial class Hud : CanvasLayer
                $"Obedience {t.Obedience:0.00}  Faith {t.Faith:0.00}\nFertility {t.Fertility:0.00}  Greed {t.Greed:0.00}\n" +
                $"Partner: {partner?.FullName ?? "none"}\n" +
                $"Children: {v.ChildrenCount} ({v.ChildrenWithPartner} with partner)\n" +
-               $"Home: {home}\nLaws broken: {broken}{lastBreak}{prayed}";
+               $"Home: {home}\nLaws broken: {broken}{lastBreak}{prayed}\n" +
+               DescribeTies(sim, v);
     }
+
+    /// <summary>The "Ties" section: who is mourned, grudges with their cause and year, friends (rarest first: it may need scrolling).</summary>
+    private static string DescribeTies(Simulation sim, Villager v)
+    {
+        string Name(Tie t) => sim.Context.FindVillager(t.OtherId)?.FullName ?? "someone";
+        var friends = v.Ties.Where(t => t.Kind == TieKind.Friend).Select(Name).ToList();
+        var grudges = v.Ties.Where(t => t.Kind == TieKind.Grudge)
+            .Select(t => $"Grudge: {Name(t)} ({CauseText(t.Cause)}, year {sim.Clock.YearAt(t.SinceTick)})\n");
+        var mourned = v.Griefs.Select(g => $"Mourning: {g.DeadName} ({g.Bond.ToString().ToLowerInvariant()})\n");
+        return $"— Ties —\n{string.Concat(mourned)}{string.Concat(grudges)}Friends: {(friends.Count == 0 ? "none" : string.Join(", ", friends))}";
+    }
+
+    private static string CauseText(TieCause cause) => cause switch
+    {
+        TieCause.WitnessedTheft => "saw them steal",
+        TieCause.Fight => "a fight",
+        TieCause.Accusation => "an accusation",
+        _ => cause.ToString().ToLowerInvariant(),
+    };
 
     /// <summary>How many of the configured chaos thresholds have been passed (0–3): picks the bar's fill.</summary>
     private static int ChaosBand(double chaos, IReadOnlyList<double> thresholds)

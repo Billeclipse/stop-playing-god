@@ -33,6 +33,9 @@ public sealed partial class SmokeTest : Node
     private int _keyStep;
     private double _expectedSpeed = double.NaN;
     private int? _boardPick;
+    private Villager? _tied;
+    private List<Tie> _tiesBefore = [];
+    private List<Grief> _griefsBefore = [];
     private Vector2? _boardPickAt;
     private int _boardPickFrame;
     private bool _legendWasExpanded;
@@ -67,6 +70,7 @@ public sealed partial class SmokeTest : Node
         CheckingCrowds,
         CheckingCrowdInspector,
         CheckingEmotes,
+        CheckingTies,
         CheckingFxFreeze,
         CheckingFireEnds,
         CheckingLost,
@@ -405,6 +409,18 @@ public sealed partial class SmokeTest : Node
 
                 CheckEmotes();
                 _main.Villagers.Crowds.Cap = _main.Catalog.People.CrowdCap;
+                StartTies(sim);
+                _prayerFrame = _frame;
+                _phase = Phase.CheckingTies;
+                break;
+
+            case Phase.CheckingTies:
+                if (_frame < _prayerFrame + 2)
+                {
+                    return; // the lines and the inspector follow the selection on the next frame
+                }
+
+                CheckTies(sim);
                 StartFxFreeze(sim);
                 _prayerFrame = _frame;
                 _phase = Phase.CheckingFxFreeze;
@@ -1276,6 +1292,68 @@ public sealed partial class SmokeTest : Node
         emotes.Anchors = real;
         emotes.Clear();
         Print($"emotes: none over a villager hidden by the crowd cap; {GridAnchors.Count} triggers in one frame → {shown.Count} shown (budget {emotes.Budget}: {kinds}), worst kept priority {keptWorst} ≥ best dropped {droppedBest}; 500 more keep the pool at {EmoteLayer.PoolSize}");
+    }
+
+    /// <summary>
+    /// Selects someone with family and gives them a friend, a grudge and a loss (test-only state, undone in
+    /// <see cref="CheckTies"/>; grudges come with I2), and publishes what Core publishes for chatter and mourning.
+    /// </summary>
+    private void StartTies(Spg.Core.Simulation sim)
+    {
+        var people = sim.State.Villagers;
+        // Any two others will do: in this small town nearly everyone is family, and only the wiring is under test.
+        var v = people.First(p => p.HomeId is not null && people.Any(o => o.Id != p.Id && Spg.Core.World.FamilyRules.AreKin(p, o)));
+        var others = people.Where(o => o.Id != v.Id).Take(2).ToList();
+        _tied = v;
+        _tiesBefore = v.Ties;
+        _griefsBefore = v.Griefs;
+        v.Ties =
+        [
+            new Tie(others[0].Id, TieKind.Friend, 1, 0, TieCause.Plaza),
+            new Tie(others[1].Id, TieKind.Grudge, 1, 0, TieCause.WitnessedTheft),
+        ];
+        v.Griefs = [new Grief(-1, "Old Smoke", Bond.Child, 0, long.MaxValue)];
+        _main.Villagers.Select(v.Id);
+        _main.Emotes.Clear();
+        sim.Context.Publish(new Spg.Core.Events.FriendsChatted(sim.State.Tick, others[0].Id, others[1].Id));
+        var chatting = _main.Emotes.KindOf(others[0].Id) == EmoteKind.Music && _main.Emotes.KindOf(others[1].Id) == EmoteKind.Music;
+        sim.Context.Publish(new Spg.Core.Events.DeathMourned(sim.State.Tick, -1, "Old Smoke", [v.Id, others[0].Id]));
+        if (!chatting || _main.Emotes.KindOf(v.Id) != EmoteKind.Sad || _main.Emotes.KindOf(others[0].Id) != EmoteKind.Sad || !_main.Emotes.HasHouseEmote(v.HomeId!.Value))
+        {
+            throw new InvalidOperationException($"chatter shows music over both friends: {chatting}; mourners show {_main.Emotes.KindOf(v.Id)} and {_main.Emotes.KindOf(others[0].Id)}, their house {_main.Emotes.HasHouseEmote(v.HomeId!.Value)}");
+        }
+    }
+
+    /// <summary>The selected villager's lines (one per friend, grudge and close relative) and the inspector's Ties section.</summary>
+    private void CheckTies(Spg.Core.Simulation sim)
+    {
+        var v = _tied!;
+        var lines = _main.TieLines.Lines;
+        var kin = sim.State.Villagers.Count(o => o.Id != v.Id && Spg.Core.World.FamilyRules.AreKin(v, o));
+        int Of(Color colour) => lines.Count(l => l.Colour == colour);
+        if (Of(Palette.TieFriend) != 1 || Of(Palette.TieGrudge) != 1 || Of(Palette.TieFamily) != kin)
+        {
+            throw new InvalidOperationException($"tie lines: {Of(Palette.TieFriend)} friend, {Of(Palette.TieGrudge)} grudge, {Of(Palette.TieFamily)} family; expected 1, 1, {kin}");
+        }
+
+        var text = _main.Hud.InspectorText;
+        string[] expected =
+        [
+            $"Friends: {sim.Context.FindVillager(v.Ties[0].OtherId)!.FullName}",
+            $"Grudge: {sim.Context.FindVillager(v.Ties[1].OtherId)!.FullName} (saw them steal, year 0)",
+            "Mourning: Old Smoke (child)",
+        ];
+        if (expected.FirstOrDefault(e => !text.Contains(e, StringComparison.Ordinal)) is { } missing)
+        {
+            throw new InvalidOperationException($"the inspector's Ties section lacks \"{missing}\":\n{text}");
+        }
+
+        CheckLabelsFit("1280×720 with a full Ties section");
+        v.Ties = _tiesBefore;
+        v.Griefs = _griefsBefore;
+        _main.Emotes.Clear();
+        _main.Villagers.Select(null);
+        Print($"ties: 1 friend, 1 grudge and {kin} family line(s) from the selected villager, the inspector names them and who is mourned; chatter shows music, mourning sad over people and house");
     }
 
     /// <summary>While paused: a smite, a bless, an inspire and a house on fire start; their state is remembered.</summary>

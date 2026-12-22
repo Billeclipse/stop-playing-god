@@ -60,7 +60,9 @@ public static class VillagerBoard
                 v.LawsBrokenKinds,
                 v.LastLawBrokenTick,
                 RecentBreak.Of(v, clock, config.DivinePower, state.Tick),
-                v.HomeId));
+                v.HomeId,
+                v.CountTies(TieKind.Friend),
+                v.CountTies(TieKind.Grudge)));
         }
 
         rows.Sort(sort switch

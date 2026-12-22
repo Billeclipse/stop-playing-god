@@ -305,7 +305,7 @@ public sealed partial class VillagersLayer : Node2D
     {
         if (_walkers.TryGetValue(id, out var w) && IsDrawn(w))
         {
-            head = w.Position - new Vector2(0, Height(w) - (w.Activity == Activity.Worship && !w.Moving ? 3 * _map.ArtScale : 0));
+            head = w.Position - new Vector2(0, Height(w) - (w.Activity is Activity.Worship or Activity.Mourn && !w.Moving ? 3 * _map.ArtScale : 0));
             return true;
         }
 
@@ -372,7 +372,7 @@ public sealed partial class VillagersLayer : Node2D
         {
             lift = (int)(w.WalkPhase / Mathf.Pi) % 2 == 0 ? 0 : 1; // two-frame bob
         }
-        else if (w.Activity == Activity.Worship)
+        else if (w.Activity is Activity.Worship or Activity.Mourn)
         {
             lift = -3; // kneeling: lower and still
         }

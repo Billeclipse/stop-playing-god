@@ -28,6 +28,7 @@ public sealed partial class Main : Node2D
     private FxLayer _worldFx = null!;
     private FxGlow _fxGlow = null!;
     private EmoteLayer _emotes = null!;
+    private TieLines _tieLines = null!;
     private EmoteTriggers _emoteTriggers = new();
     private LostLook _lostLook = null!;
     private readonly GameClock _clock = new();
@@ -112,6 +113,8 @@ public sealed partial class Main : Node2D
 
     /// <summary>The emote balloons and the selection marker (D93).</summary>
     public EmoteLayer Emotes => _emotes;
+
+    public TieLines TieLines => _tieLines;
 
     /// <summary>The desaturated look of a lost town (D93).</summary>
     public LostLook LostLook => _lostLook;
@@ -237,7 +240,9 @@ public sealed partial class Main : Node2D
         var overlay = new CanvasLayer { Name = "MapOverlay", Layer = 2, FollowViewportEnabled = true };
         _fxGlow = new FxGlow { Name = "FxGlow" };
         _emotes = new EmoteLayer { Name = "Emotes" };
+        _tieLines = new TieLines { Name = "TieLines" };
         overlay.AddChild(_fxGlow);
+        overlay.AddChild(_tieLines); // under the balloons
         overlay.AddChild(_emotes);
         _mapViewport.AddChild(overlay);
 
@@ -301,6 +306,7 @@ public sealed partial class Main : Node2D
         _villagers.Reset(_map, _villagerArt, _sorted, Sim.Layout.Height, _clock);
         _worldFx.Bind(Catalog, _map, _clock, _town.Buildings, _villagers, _fxGlow);
         _emotes.Bind(Catalog, _map, _clock, _villagers, new MapEmoteAnchors(_villagers, _town.Buildings));
+        _tieLines.Bind(Sim, _villagers, _map);
         _lostLook.Show(false);
         _badges.Bind(_town.Buildings, _villagers.Crowds);
         _villagers.HoursPerSecondAt1x = (float)HoursPerSecondAt1x;
@@ -313,7 +319,7 @@ public sealed partial class Main : Node2D
         _camera.Configure(_town.Valley, _map.ArtScale, TileSize);
         SubscribeVisuals();
         _emoteTriggers = new EmoteTriggers();
-        _emoteTriggers.Bind(Session, _emotes, _villagers, _map);
+        _emoteTriggers.Bind(Session, _emotes, _villagers);
         _hoveredHouse = null;
         GD.Print($"New world, seed {actualSeed}");
         RunStarted?.Invoke(Session);
@@ -394,6 +400,7 @@ public sealed partial class Main : Node2D
         _town.Buildings.Lost = sim.State.IsLost;
         _lostLook.Show(sim.State.IsLost);
         _emotes.Modulate = sim.State.IsLost ? Catalog.Tint(SpriteKeys.LostTint) : Colors.White; // balloons sit above the grey shader
+        _tieLines.Modulate = _emotes.Modulate;
         _emotes.Hushed = _emoteTriggers.Hushed; // no music or hearts over a lost town or a riot (D94)
         _worldFx.Night = Mathf.Clamp((1 - tint.Luminance) * 2, 0, 1);
         if (ticks > 0)
@@ -636,6 +643,7 @@ public sealed partial class Main : Node2D
         Activity.Socialise => "Socialising",
         Activity.Reproduce => "Spending time with their partner",
         Activity.Worship => "Praying at the temple",
+        Activity.Mourn => "Mourning at the temple",
         Activity.StealFood => "Taking more than their share",
         _ => "Idle",
     };

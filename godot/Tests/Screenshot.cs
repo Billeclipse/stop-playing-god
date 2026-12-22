@@ -5,7 +5,7 @@ namespace StopPlayingGod.Tests;
 /// <summary>
 /// Developer tool (needs a real display or Xvfb, not --headless): fast-forwards the main scene and saves a
 /// screenshot. Usage: godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--hour 12] [--board] [--prayer] [--playtest]
-/// [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild] [--plaza] [--lawbreak] [--smite | --bless | --riot | --lost | --emotes] [--tooltip]
+/// [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild] [--plaza] [--lawbreak] [--smite | --bless | --riot | --lost | --emotes] [--tooltip] [--ties | --mourning]
 /// (<c>--prayer</c> waits for the next prayer after those years, so the card and the petitioner's light are in the shot;
 /// <c>--playtest</c> records a playtest log into user://playtests-screenshot, so REC and the end-of-run questions show;
 /// <c>--people</c> waits for that population instead of the years; <c>--size</c> sets the window (borderless, at the
@@ -54,6 +54,9 @@ public sealed partial class Screenshot : Node
     private bool _emotes;
     private bool _cards;
     private bool _tooltip;
+    private bool _ties;
+    private bool _mourning;
+    private int? _mourner;
     private int _cardFrames;
     private bool _redacted;
     private long _riotTick = -1;
@@ -90,6 +93,8 @@ public sealed partial class Screenshot : Node
                 case "--emotes": _emotes = true; break;
                 case "--cards": _cards = true; break;
                 case "--tooltip": _tooltip = true; break;
+                case "--ties": _ties = true; break; // selects whoever has the most lines to people outdoors
+                case "--mourning": _mourning = true; break; // waits for a death by day and frames a mourner's house
                 case "--size":
                     var wh = args[++i].Split('x');
                     _size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1]));
@@ -120,6 +125,7 @@ public sealed partial class Screenshot : Node
         AddChild(_main);
         _main.Session.On<Spg.Core.Events.HouseBurned>(e => _burned = (e.Tile, e.Tick));
         _main.Session.On<Spg.Core.Events.LawBroken>(e => _breaker ??= e.VillagerId);
+        _main.Session.On<Spg.Core.Events.DeathMourned>(e => _mourner = _mourning ? e.MournerIds[0] : null);
         _main.Session.On<Spg.Core.Events.RiotBroke>(e => _riotTick = e.Tick);
         _main.Session.On<Spg.Core.Events.VillagerSmitten>(_ => _effectAt = _main.Clock.Now);
         _main.Session.On<Spg.Core.Events.InspirationGiven>(_ => _effectAt = _main.Clock.Now);
@@ -199,6 +205,12 @@ public sealed partial class Screenshot : Node
                 return;
             }
 
+            if (_mourning && !MournerInSight(sim))
+            {
+                _main.TurboTicksPerFrame = 1;
+                return;
+            }
+
             _main.TurboTicksPerFrame = 0;
             _main.SetSpeed(_cards ? 1 : 0);
             if (_lawbreak)
@@ -207,7 +219,17 @@ public sealed partial class Screenshot : Node
             }
 
             int? adult = _prayer || _cards || _smite || _bless || _emotes || _riot ? null : _lawbreak ? NearestAdult(sim, _breaker!.Value) : sim.State.Villagers.FirstOrDefault(v => v.Stage == Spg.Core.Model.LifeStage.Adult)?.Id;
-            _main.Villagers.Select(adult);
+            if (_ties)
+            {
+                adult = MostTied(sim);
+                _focus = _main.Villagers.PositionOf(adult.Value);
+                if (!_main.Hud.LegendExpanded)
+                {
+                    _main.Hud.ToggleLegend(); // its last row explains the lines
+                }
+            }
+
+            _main.Villagers.Select(_mourner ?? adult);
             _main.Hud.Board.Expanded = _board;
             if (_tooltip)
             {
@@ -368,6 +390,32 @@ public sealed partial class Screenshot : Node
         var kinds = Enumerable.Range(0, emotes.ShownCount).Select(i => emotes.Shown(i).Kind).Distinct().Count();
         var hour = sim.Clock.HourOfDay(sim.State.Tick);
         return (hour is >= 8 and <= 18 && kinds >= 4) || _acted > 24 * 14;
+    }
+
+    /// <summary>The grown-up with friends and the most ties and close family outdoors right now.</summary>
+    private int MostTied(Spg.Core.Simulation sim) => sim.State.Villagers
+        .Where(v => v.Stage != Spg.Core.Model.LifeStage.Child && _main.Villagers.IsDrawn(v.Id))
+        .OrderByDescending(v => v.Ties.Count(t => _main.Villagers.IsDrawn(t.OtherId))
+            + Math.Min(3, sim.State.Villagers.Count(o => o.Id != v.Id && _main.Villagers.IsDrawn(o.Id) && Spg.Core.World.FamilyRules.AreKin(v, o))))
+        .First().Id;
+
+    /// <summary>By day, someone whose house shows a sad balloon and who is kneeling at the temple or at home.</summary>
+    private bool MournerInSight(Spg.Core.Simulation sim)
+    {
+        if (_mourner is not { } id)
+        {
+            return false;
+        }
+
+        if (sim.Context.FindVillager(id) is not { HomeId: { } home } v || !_main.Emotes.HasHouseEmote(home))
+        {
+            _mourner = null;
+            return false;
+        }
+
+        var map = new TileMapping(Main.TileSize, _main.Catalog.TilePixels);
+        _focus = map.HouseCentre(sim.State.Houses.First(h => h.Id == home).Tile);
+        return sim.Clock.HourOfDay(sim.State.Tick) is >= 7 and <= 18 && v.Activity == Spg.Core.Model.Activity.Mourn;
     }
 
     /// <summary>A riot whose people are outside: at least two torches and three anger balloons on screen.</summary>

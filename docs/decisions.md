@@ -2246,3 +2246,53 @@ ALL PLAYERS ON TARGET
 - **Reason:** I1–I3 would otherwise chase targets that can't be met or invent these rules one session at a time.
 - **Alternatives:** a cap of 6 friends (more ripple and spiral risk); household food stores so thefts have victims (a new
   economy rule); a false charge judged by Conscience only; birth inheritance only (the Orphan card would change nothing).
+
+### D109. v0.3 I1: the tie rules the design left open (2026-12-22)
+- **Decision:**
+  - **Family is never a tie.** Partner, parents, children and (half-)siblings by id don't become friends; a friend who
+    becomes a partner stops being a tie. Family has its own lines and its own mourning.
+  - **One 0–1 scale.** Affinity grows to 1, then the friendship starts at strength 1. It always fades (1 → 0 in
+    `fadeYears`), and a meeting adds enough that company at every sampled hour gives a friend in exactly `friendYears`
+    (or `alikeFriendYears` when greed, faith and obedience are close).
+  - **Weakest gives way:** at the cap, a new friend replaces the weakest friendship only if that one has already begun to
+    fade, on both sides. Otherwise the new one doesn't form: friends kept up are not swapped for strangers.
+  - **Sampling:** hours 9 (worship), 14, 17 and 22 (asleep at home). Of two companions the first is someone already
+    known, if present. An acquaintance list of 4. Building sites don't count as a place.
+  - **Mourning:** one grief per dead person with the closest bond; happiness and work are capped together at one close
+    loss. The temple visit is a new `Activity.Mourn` (6 h, by day), decided before the laws run, so nobody is judged for
+    it. It changes neither faith nor mood. `DeathSystem` clears partner links after mourning is worked out.
+  - **`--report social`:** grown-ups are adults and elders; churn is friendships formed plus ended per grown-up and
+    year. The timing warms up 40 years first, else it measures the JIT (1–3.7 ms, varying from run to run). Its gate
+    is a calm town of 500 with 2.2 friends each. A lost town filled up to 500 looked cheaper, but over a third of its
+    people die each day and nobody has a friend.
+  - **Cost:** the 1 ms covers `TieSystem` and `MourningSystem` together: 0.53 + 0.07 = 0.60 ms per game day at 500,
+    nearly all of it sampling. `DeathSystem` spends up to 0.2 ms more on the days' deaths (who mourns, whose ties
+    end), outside that figure, so I2 and I3 have about 0.2 ms left, not 0.4.
+  - **Faster lookups:** arrays by villager id instead of a dictionary and a set, and a check for a new partner only when
+    fading, took `TieSystem` from 0.72–0.76 ms to that. Seeds 42–61, without and with all laws, give the same saved
+    `TownState` as the slower version at the end of every one of 100 years.
+- **Tuning:** the first settings (hours 8/12/16/20, list of 8) were on target but had hubs at 9–11 % against a floor of
+  10 %, and a set without a night hour gave no friendships from home at all. The chosen set was tuned on seeds 42–61,
+  1–20 and 100–119. It holds on eight unseen blocks of 20 seeds (from 1000 to 5000 without laws, 1000 to 3000 with all
+  laws): median 2, loners 11–18 %, hubs 15–24 %. With all laws on, loners are close to their 10 % floor.
+- **Tests changed, not only added:** the new random draws move every seeded run.
+  - `PacingTests` asked for a median opening chaos > 10 over seeds 1–7; it now asks for a mean > 6 over seeds 1–30
+    (7.8). Those seven were a lucky group (11.2, now 6.8). Over 700 seeds, by the test's own formula, the mean is 8.1
+    (standard deviation 3.0) both before and after ties, and only 11 (before) and 14 (after) of 100 groups of seven have
+    a median above 10. Means of 30 seeds range from 7.2 to 9.0, so > 6 leaves room for chance but not for a calmer opening.
+  - `PetitionSystemTests` uses seed 4 where seed 3 no longer has a lone open whim. The rule it checks holds on every
+    usable one of 200 seeds, before and after.
+- **Alternatives:** friendship strength starting low (new friends would be the first to go); always replacing the
+  weakest (constant churn); mourning as worship (would raise faith for free).
+
+### D110. v0.3 I1: how ties show (2026-12-22)
+- **Decision:**
+  - Lines come from Core only after a tick or a new selection. Someone indoors is where their house is. The lines sit
+    above the night tint and under the balloons.
+  - The board is 30 px wider (330) for the ties column, so names keep their room: friends green, grudges red if any.
+  - The inspector's Ties section lists mourning, then grudges, then friends, because its end needs scrolling at 720p.
+    It stays below the demand cards' facts.
+  - Balloons: chatter shows music over both friends, which replaces music for anyone who starts socialising. Grief
+    follows Core's `DeathMourned`, which replaces the old "household and bystanders" guess. Only a house that lost a
+    partner or child is marked: one death in a big family otherwise marked nearly every roof.
+- **Alternatives:** a feed line per mourning (the feed already reports deaths); a line to family only on request.

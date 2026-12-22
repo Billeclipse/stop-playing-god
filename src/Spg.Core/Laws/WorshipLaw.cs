@@ -16,7 +16,7 @@ public sealed class WorshipLaw : ILawRule
         new Dictionary<string, string> { ["worshipHour"] = config.Laws.WorshipHour.ToString("00", CultureInfo.InvariantCulture) };
 
     public bool IsRelevant(SimContext ctx, Villager v) =>
-        v.Activity is not (Activity.Sleep or Activity.Eat or Activity.Reproduce) &&
+        v.Activity is not (Activity.Sleep or Activity.Eat or Activity.Reproduce or Activity.Mourn) &&
         ctx.Clock.CoversHour(ctx.Tick, ctx.Config.Laws.WorshipHour);
 
     public void Obey(SimContext ctx, Villager v) => v.Activity = Activity.Worship;

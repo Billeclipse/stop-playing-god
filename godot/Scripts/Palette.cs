@@ -24,6 +24,14 @@ public static class Palette
     public static readonly Color Good = new(0.5f, 0.9f, 0.55f);
     public static readonly Color Ambiguous = new(0.95f, 0.85f, 0.45f);
 
+    /// <summary>Tie lines, their legend row and the board's ties column: friends, grudges, close family.</summary>
+    public static readonly Color TieFriend = Good;
+    public static readonly Color TieGrudge = new(1f, 0.3f, 0.25f);
+    public static readonly Color TieFamily = new(1f, 0.8f, 0.25f);
+
+    /// <summary>Dark edge under a tie line, so it reads on grass and roofs alike.</summary>
+    public static readonly Color TieEdge = new(0.1f, 0.07f, 0.05f, 0.6f);
+
     public static Color ForStage(Spg.Core.Model.LifeStage stage) => stage switch
     {
         Spg.Core.Model.LifeStage.Child => Child,

@@ -78,8 +78,35 @@ public sealed class Villager
     /// <summary>True if that decision was to work anyway.</summary>
     public bool RestDayDefiant { get; set; }
 
+    /// <summary>Friends and grudges, oldest first (capped by age; see <see cref="Spg.Core.Systems.TieSystem"/>).</summary>
+    public List<Tie> Ties { get; set; } = new();
+
+    /// <summary>People this villager is getting to know (a short, capped list).</summary>
+    public List<Acquaintance> Acquaintances { get; set; } = new();
+
+    /// <summary>The deaths this villager is mourning right now.</summary>
+    public List<Grief> Griefs { get; set; } = new();
+
+    /// <summary>A mourner who has not been to the temple yet.</summary>
+    public bool TempleVisitDue { get; set; }
+
+    /// <summary>Absolute in-game hour until which this mourner kneels at the temple.</summary>
+    public long TempleVisitUntilHour { get; set; }
+
     /// <summary>Set when something decided this villager dies this tick; the death system resolves it.</summary>
     public DeathCause? PendingDeath { get; set; }
+
+    /// <summary>How many ties of this kind the villager has.</summary>
+    public int CountTies(TieKind kind)
+    {
+        var count = 0;
+        foreach (var t in Ties)
+        {
+            count += t.Kind == kind ? 1 : 0;
+        }
+
+        return count;
+    }
 
     /// <summary>Display name, e.g. "Mira Alder".</summary>
     [JsonIgnore]

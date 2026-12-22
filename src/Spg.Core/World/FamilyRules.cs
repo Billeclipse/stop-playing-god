@@ -14,6 +14,9 @@ public static class FamilyRules
         (a.MotherId is not null && a.MotherId == b.MotherId) ||
         (a.FatherId is not null && a.FatherId == b.FatherId);
 
+    /// <summary>Close family by id, partner included – never by a shared surname.</summary>
+    public static bool AreKin(Villager a, Villager b) => a.PartnerId == b.Id || AreCloseRelatives(a, b);
+
     public static bool IsSingleAdult(SimContext ctx, Villager v) =>
         v.Stage == LifeStage.Adult && v.PartnerId is null && v.PendingDeath is null &&
         ctx.YearsOld(v) <= ctx.Config.Housing.PairingMaxAgeYears;

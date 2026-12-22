@@ -29,7 +29,7 @@ public sealed class ActivitySystem : ISimulationSystem
                 LifeStage.Elder => work.ElderEfficiency,
                 LifeStage.Child => work.ChildEfficiency,
                 _ => 1.0,
-            };
+            } * MourningSystem.WorkFactor(ctx, v);
             switch (v.Activity)
             {
                 case Activity.Eat:
@@ -125,7 +125,7 @@ public sealed class ActivitySystem : ISimulationSystem
             Activity.Eat or Activity.StealFood => layout.Near(layout.Stockpile, ctx.Random),
             Activity.GatherFood => layout.RandomFieldTile(ctx.Random),
             Activity.Build => ctx.State.Construction?.Tile ?? layout.FreePlot(ctx.State) ?? home,
-            Activity.Worship => layout.Near(layout.Temple, ctx.Random),
+            Activity.Worship or Activity.Mourn => layout.Near(layout.Temple, ctx.Random),
             Activity.Socialise => layout.Near(layout.Plaza, ctx.Random),
             _ => home,
         };

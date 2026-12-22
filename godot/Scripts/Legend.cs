@@ -4,7 +4,7 @@ namespace StopPlayingGod;
 
 /// <summary>
 /// A small key to the pictures on the map (people by age, houses, crowded houses, temple, stockpile, plaza,
-/// building site, fields, law breakers). World items come from the same <see cref="SpriteCatalog"/> as the map,
+/// building site, fields, law breakers, tie lines). World items come from the same <see cref="SpriteCatalog"/> as the map,
 /// people included (D92), and the law-breaker's "!" balloon (D93). Sized to its content; the header
 /// ("LEGEND (L)" with a Pixel UI arrow) or the L key collapses and expands it. Drawn on the theme's panel box, labels
 /// in prose at 14 px, header and badge numbers in KenPixel (D94); the boxes and fonts are the theme's, looked up once.
@@ -23,7 +23,7 @@ public sealed partial class Legend : Control
     private static readonly string[] Labels =
     [
         "Child · adult · elder", "House (lit = someone home)", "House count (white ok, amber/red over)", "Temple",
-        "Stockpile (crates = food)", "Plaza", "Building site", "Free plot (room for a house)", "Fields (crops follow the season)", "Broke a law", "+N more here (click again: next)",
+        "Stockpile (crates = food)", "Plaza", "Building site", "Free plot (room for a house)", "Fields (crops follow the season)", "Broke a law", "+N more here (click again: next)", "Ties: friend · grudge · family",
     ];
 
     /// <summary>Largest icon, in pixels: catalog sprites are scaled down to fit this square.</summary>
@@ -148,7 +148,18 @@ public sealed partial class Legend : Control
                 break;
             case 9: Sprite(SpriteKeys.EmoteAlert, at, Colors.White, 16); break;
             case 10: MiniBadge(at, "+N", Colors.White); break;
+            case 11:
+                TieLine(at + new Vector2(-14, -2), Palette.TieFriend);
+                TieLine(at + new Vector2(-4, -2), Palette.TieGrudge);
+                TieLine(at + new Vector2(6, -2), Palette.TieFamily);
+                break;
         }
+    }
+
+    private void TieLine(Vector2 from, Color colour)
+    {
+        DrawLine(from, from + new Vector2(8, 0), Palette.TieEdge, 5);
+        DrawLine(from, from + new Vector2(8, 0), colour, 3);
     }
 
     /// <summary>A villager body from the catalog, feet at <paramref name="feet"/>, in its sheet colours.</summary>

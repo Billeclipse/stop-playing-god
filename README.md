@@ -18,7 +18,7 @@ Only then does a hidden **Verdict** tell you whether you were a good god.
 - **No score, no hints – you're judged only at the end.** The hidden Verdict weighs 7 virtues (Restraint, Mercy, Fairness, Wellbeing, Timing, Listening, Conscience), and the game never says which answer was right.
 - **You can't win the town, only how you handle it.** Chaos always rises; the question is what kind of god you were while it did.
 - **Real-time demands with consequences.** Prayers, trials and strangers at the gate arrive as cards with countdowns. The facts that make an answer right are one click away – but checking costs time.
-- **Built like software, not a jam hack.** A pure C# simulation core, seeded and deterministic, 441 tests, and a headless balancing tool that tunes the spiral over many seeds.
+- **Built like software, not a jam hack.** A pure C# simulation core, seeded and deterministic, 472 tests, and a headless balancing tool that tunes the spiral over many seeds.
 
 ## Controls
 | Input | Action |
@@ -40,8 +40,8 @@ More detail in [How to play](#how-to-play) below.
 - **Godot 4.7 .NET**, **C# / .NET 8**, **xUnit**
 - Pure C# simulation core (`src/Spg.Core`, no Godot) with a thin Godot view (`godot/`)
 - Seeded and deterministic
-- Headless balancing tool (`tools/Spg.SimRunner`): spiral, pacing, Verdict and pressure reports over many seeds
-- 441 tests; an independent QA pass and a re-check before release
+- Headless balancing tool (`tools/Spg.SimRunner`): spiral, pacing, Verdict, pressure and social reports over many seeds
+- 472 tests; an independent QA pass and a re-check before release
 
 ## How it was built
 Designed and built with AI – game design, architecture and direction by me ([Vasilios](https://billeclipse.online/portfolio)); implemented with [Claude Code](https://claude.com/claude-code) as an AI pair programmer.
@@ -106,7 +106,11 @@ Pressure report (how many cards a human would miss: one card at a time, most urg
 ```bash
 dotnet run --project tools/Spg.SimRunner -- --report pressure --seed 1 --seeds 20 [--latency 5] [--playtest-log folder]
 ```
-`--playtest-log` also writes each of the latency player's runs as a playtest log, in the format the game writes
+Social report (friends per grown-up, loners, hubs and tie churn at year 30, and what the ties cost per game day):
+```bash
+dotnet run -c Release --project tools/Spg.SimRunner -- --report social --seeds 20
+```
+`--playtest-log` (pressure report) also writes each of the latency player's runs as a playtest log, in the format the game writes
 (see "Playtest log" below).
 
 ## How to add a law
@@ -157,6 +161,9 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
     who it is about (a light stands over them) and the inspector shows their home ("7 in a house for 5"), law breaks
     this year, whether the last break was made hungry, or how hungry they prayed; plots left and food a head are on
     the top bar. Checking takes time while the countdown runs. The game never says which answer was right.
+- **Ties:** people who spend time together become friends, and drift apart when they don't. Select a villager to see
+  lines to their friends (green), grudges (red, none yet) and close family (gold); the inspector names them. Friends who meet
+  cheer each other up. A death costs family and friends happiness and some of their work for a while.
 - Hover anything for a tooltip; **L** (or the legend's header) collapses/expands the legend.
 - **V** (or the tab at the top left) opens the **villager board**: everyone in town, sorted by laws broken (most
   recent first), unhappiness or age, with the town's mood at the top. A red dot means they broke a law recently (the
@@ -229,7 +236,7 @@ GODOT="/c/Program Files/Godot/Godot_v4.7.2-stable_mono_win64_console.exe" tools/
 
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
 ```bash
-godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild | --plaza | --lawbreak] [--smite | --bless | --riot | --lost | --emotes | --cards] [--tooltip]
+godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild | --plaza | --lawbreak] [--smite | --bless | --riot | --lost | --emotes | --cards | --ties | --mourning] [--tooltip]
 ```
 The G3 shots: `--years 30 --hour 12 --smite --zoom 3`, `--years 30 --hour 11 --bless --zoom 3`, `--fire --zoom 3`,
 `--years 58 --riot --zoom 3`, `--years 60 --lost`, `--years 30 --emotes --zoom 3`. Screenshots record no playtest

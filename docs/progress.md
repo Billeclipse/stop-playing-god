@@ -16,6 +16,7 @@
 | v0.3 G2 – the people in pixel art | ✅ done (D92) |
 | v0.3 G3 – effects and emotes | ✅ done (D93) |
 | v0.3 G4 – the UI in pixel art | ✅ done (D94) |
+| v0.3 I1 – ties you can see | ✅ done (D109, D110) |
 | v0.2.1-preview – QA fixes (B01–B11) | ✅ done (D97–D106), release waits for the owner's OK |
 
 ## M1 – Scaffold
@@ -1174,6 +1175,37 @@ was written first and failed on the old code.
   `tools/release.sh <tag>` builds both zips from a clean worktree of an annotated tag. It checks each assembly's
   informational version against the tag's commit and adds LICENSE, CREDITS, and the Godot and .NET notices.
 - **Tests:** 441 Core tests (417 before this pass: +6 pause, +10 counts, +5 playtest switch, +3 version).
+
+## v0.3 I1 – ties you can see (2026-12-22)
+- **Core:** `Tie`, `Acquaintance` and `Grief` on the villager (saved with the town). `TieSystem` forms and fades
+  friendships and lets friends chat; `MourningSystem` costs the bereaved happiness and work and sends each to the temple
+  once. Grudges are modelled and capped only; what causes them comes with I2. All numbers are in `balance.json` → `ties`.
+- **View:** lines from the selected villager (green friends, red grudges, gold family) with a legend row, a Ties section
+  in the inspector, a ties column on the board, balloons for chatter and mourning.
+- **SimRunner:** `--report social`. **Tools:** `Screenshot -- --ties | --mourning`, `Perf -- --select`.
+- **Gate** (20 seeds, 42..61; before = 157e2e1):
+
+| Check | Target | Before | After |
+| --- | --- | --- | --- |
+| Spiral, no laws | 8–12 min | 9.6 min (20/20) | 9.4 min (20/20) |
+| Spiral, all laws | 8–12 min | 10.6 min (19/20) | 10.8 min (19/20) |
+| Collapse | same in kind | 2.4 min (20/20) | 2.3 min (20/20) |
+| Verdict players | all on target | all | all |
+| Pressure, missed at ¾×/1×/2×/4× | same (off target since D87) | 0/0/0/65 % | 0/0/0/64 % |
+| Friends per grown-up, median | 2–3 | – | 2 |
+| Loners | 10–25 % | – | 16 % |
+| Hubs (4 friends) | 10–35 % | – | 16 % |
+| TieSystem + MourningSystem per game day at 500 | < 1 ms | – | 0.60 ms (0.53 + 0.07) |
+| p99 frame 1280×720, nobody selected | ≤ 7 ms | 4.01 ms | 4.25 ms |
+| p99 frame 1920×1080, nobody selected | ≤ 10 ms | 7.03 ms | 4.28 ms |
+| p99 frame 1280×720, villager selected | ≤ 7 ms | – | 5.37 ms |
+| p99 frame 1920×1080, villager selected | ≤ 10 ms | – | 5.42 ms |
+
+- Frame times are medians of three 60 s runs at 1× with 440+ people. Single runs jump by up to 3 ms: before, 1920×1080
+  gave 7.04, 4.12 and 7.03, so the lower figure after is not a gain. With a villager selected, one run at 1280×720 was
+  6.96 ms, right at the limit. Those selected runs were made before the faster lookups (D109).
+- `DeathSystem` spends up to 0.2 ms more per game day on mourning and ending ties, outside the 0.60 ms.
+- **Next:** I2, the god's acts ripple (needs its own brief).
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

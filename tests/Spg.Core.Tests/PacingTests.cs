@@ -23,8 +23,13 @@ public sealed class PacingTests
         double MedianOfMinutes(int from, int to) => Median(perSeed.Select(m => m.Skip(from - 1).Take(to - from + 1).Average()));
 
         // The founders' crowded house is felt early in an untouched town (Rest Day and Worship cheer them up).
-        var opening = Median(perSeed.Select(m => m.Take(3).Max()));
-        Assert.True(allLaws || opening > 10, $"median peak chaos in minutes 1–3 was {opening:F1}");
+        // One seed says little (standard deviation 3.0), so 30 are averaged: over 700 seeds the mean is 8.1, with and
+        // without ties (D109).
+        if (!allLaws)
+        {
+            var opening = Enumerable.Range(1, 30).Average(seed => ChaosPerMinute(seed, allLaws, minutes: 3).Max());
+            Assert.True(opening > 6, $"mean peak chaos in minutes 1–3 was {opening:F1}");
+        }
 
         var early = MedianOfMinutes(3, 5);
         var middle = MedianOfMinutes(6, 8);

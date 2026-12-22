@@ -54,4 +54,25 @@ public sealed record TargetsConfig
 
     /// <summary>Share of time with at least one card open at Normal, from <see cref="PressureFromMinute"/>.</summary>
     public required double PressureOpenShareMin { get; init; }
+
+    /// <summary>Median friends per grown-up at year 30, all seeds pooled: between this…</summary>
+    public required double SocialMedianFriendsMin { get; init; }
+
+    /// <summary>…and this.</summary>
+    public required double SocialMedianFriendsMax { get; init; }
+
+    /// <summary>Share of grown-ups without a single friend: between this…</summary>
+    public required double SocialLonersMin { get; init; }
+
+    /// <summary>…and this.</summary>
+    public required double SocialLonersMax { get; init; }
+
+    /// <summary>Share of grown-ups with as many friends as anyone can have: between this…</summary>
+    public required double SocialHubsMin { get; init; }
+
+    /// <summary>…and this.</summary>
+    public required double SocialHubsMax { get; init; }
+
+    /// <summary>What the TieSystem and MourningSystem together may cost per game day in a town of 500.</summary>
+    public required double TieSystemMaxMsPerDay { get; init; }
 }

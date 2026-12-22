@@ -15,4 +15,7 @@ public enum Activity
     Reproduce,
     Worship,
     StealFood,
+
+    /// <summary>Kneeling at the temple for someone who died (no worship: it changes neither faith nor mood).</summary>
+    Mourn,
 }

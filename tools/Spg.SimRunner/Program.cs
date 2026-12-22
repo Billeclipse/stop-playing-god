@@ -51,6 +51,11 @@ if (string.Equals(options.Report, "collapse", StringComparison.OrdinalIgnoreCase
     return CollapseReport.Run(config, options);
 }
 
+if (string.Equals(options.Report, "social", StringComparison.OrdinalIgnoreCase))
+{
+    return SocialReport.Run(config, options);
+}
+
 var sim = new Simulation(config, options.Seed);
 LawSetup.Apply(sim, options.Laws);
 

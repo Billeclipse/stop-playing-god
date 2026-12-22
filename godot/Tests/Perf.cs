@@ -12,7 +12,8 @@ namespace StopPlayingGod.Tests;
 /// <c>--people</c>; a town that is already lost then is reported). Uses only Main's public knobs that existed
 /// before G2 plus G4's <c>ArchiveFolder</c> (drop that one line to measure an older branch for a baseline). Since G3
 /// the 3 s warm-up runs paused.
-/// Usage: godot --path godot res://Tests/Perf.tscn -- [--people 400] [--size 1280x720] [--seconds 60] [--speeds 1,4]
+/// Usage: godot --path godot res://Tests/Perf.tscn -- [--people 400] [--size 1280x720] [--seconds 60] [--speeds 1,4] [--select]
+/// (<c>--select</c> keeps a villager selected, so their tie lines are drawn in every frame).
 /// </summary>
 public sealed partial class Perf : Node
 {
@@ -23,6 +24,7 @@ public sealed partial class Perf : Node
     private Vector2I _size = new(1280, 720);
     private double _seconds = 60;
     private double[] _speeds = [1, 4];
+    private bool _select;
     private Main _main = null!;
     private int _speedIndex = -1;
     private double _elapsed;
@@ -43,6 +45,7 @@ public sealed partial class Perf : Node
                 case "--people": _people = int.Parse(args[++i], CultureInfo.InvariantCulture); break;
                 case "--seconds": _seconds = double.Parse(args[++i], CultureInfo.InvariantCulture); break;
                 case "--speeds": _speeds = args[++i].Split(',').Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray(); break;
+                case "--select": _select = true; break;
                 case "--size":
                     var wh = args[++i].Split('x');
                     _size = new Vector2I(int.Parse(wh[0], CultureInfo.InvariantCulture), int.Parse(wh[1], CultureInfo.InvariantCulture));
@@ -90,6 +93,11 @@ public sealed partial class Perf : Node
         }
 
         var population = _main.Sim.State.Population;
+        if (_select && population > 0 && _main.Sim.Context.FindVillager(_main.Villagers.SelectedId) is null)
+        {
+            _main.Villagers.Select(_main.Sim.State.Villagers[0].Id);
+        }
+
         if (_count == 0)
         {
             _main.SetSpeed(_speeds[_speedIndex]); // the warm-up ran paused, so the window starts where --people was reached

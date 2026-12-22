@@ -57,6 +57,24 @@ public sealed class ConfigValidationTests
     }
 
     [Fact]
+    public void BadTies_AreReported()
+    {
+        var ties = TestConfig.Default.Ties;
+        void Reports(TiesConfig t, string setting) =>
+            Assert.Contains((TestConfig.Default with { Ties = t }).Validate(), e => e.Contains(setting, StringComparison.Ordinal));
+
+        Reports(ties with { SampleHours = [] }, "ties.sampleHours");
+        Reports(ties with { SampleHours = [8, 24] }, "ties.sampleHours");
+        Reports(ties with { SampleHours = [8, 8] }, "ties.sampleHours");
+        Reports(ties with { FadeYears = 0 }, "ties.fadeYears");
+        Reports(ties with { FriendYears = 0.5 }, "ties.friendYears");
+        Reports(ties with { AdultMaxFriends = 1 }, "ties: adults");
+        Reports(ties with { ChatterHappiness = -1 }, "ties.chatterHappiness");
+        Reports(ties with { Mourning = ties.Mourning with { TempleVisitHours = 0 } }, "ties.mourning.templeVisitHours");
+        Reports(ties with { Mourning = ties.Mourning with { Close = ties.Mourning.Light, Light = ties.Mourning.Close } }, "ties.mourning.close");
+    }
+
+    [Fact]
     public void Loader_RejectsAnInvalidFile()
     {
         var json = ConfigLoader.ReadResource(ConfigLoader.BalanceResource).Replace("\"maxBreakChance\": 0.9", "\"maxBreakChance\": 9");

@@ -429,7 +429,7 @@ public sealed class PetitionSystemTests
     [InlineData(false, true)]
     public void TheLog_CountsAnOpenNeedAsRefused_AndIgnoresAnOpenWhim_AtTheResetAndWhenTheTownIsLost(bool need, bool lost)
     {
-        var sim = TownWithAnOpenPrayer(3, p => p.Deserved == need);
+        var sim = TownWithAnOpenPrayer(4, p => p.Deserved == need); // a seed whose first need and first whim are open alone
         var before = sim.State.Log.OfKind(TownActionKinds.Petition).Count();
         var open = sim.State.Demands.All<Petition>().Where(p => p.Deserved == need).ToList();
         Assert.Equal(sim.State.Demands.All<Petition>().Count, open.Count);

@@ -35,6 +35,7 @@ public sealed class ConfigValidator
         v.Chaos(c.Chaos);
         v.Demands(c.Demands);
         v.Power(c.DivinePower);
+        v.Ties(c);
         v.Targets(c.Targets);
         v.Presentation(c.Presentation);
         v.Check(c.Presentation.SeasonNames.Count == c.Time.SeasonsPerYear, "presentation.seasonNames needs one name per season (time.seasonsPerYear)");
@@ -186,6 +187,40 @@ public sealed class ConfigValidator
         _section = "traits";
         Probability(c.Traits.InheritanceWeight);
         Probability(c.Traits.MutationSpread);
+    }
+
+    private void Ties(GameConfig c)
+    {
+        _section = "ties";
+        var t = c.Ties;
+        Check(t.SampleHours.Count > 0, "ties.sampleHours needs at least one hour");
+        Check(t.SampleHours.Select(h => h / Math.Max(1, c.Time.HoursPerTick)).Distinct().Count() == t.SampleHours.Count, "ties.sampleHours must fall in different ticks");
+        foreach (var sampleHour in t.SampleHours)
+        {
+            Check(sampleHour >= 0 && sampleHour < c.Time.HoursPerDay, $"ties.sampleHours: {sampleHour} must be an hour of the day");
+        }
+
+        Positive(t.CompanionsPerSample);
+        Positive(t.MaxAcquaintances);
+        NonNegative(t.ChildMaxFriends);
+        NonNegative(t.ChildMaxGrudges);
+        Check(t.AdultMaxFriends >= t.ChildMaxFriends && t.AdultMaxGrudges >= t.ChildMaxGrudges, "ties: adults must be allowed at least as many friends and grudges as children");
+        Positive(t.AlikeFriendYears);
+        Check(t.FriendYears >= t.AlikeFriendYears, "ties.friendYears must be ≥ ties.alikeFriendYears (alike people become friends faster)");
+        Probability(t.AlikeMaxDifference);
+        Positive(t.FadeYears);
+        Percent(t.ChatterHappiness);
+
+        _section = "ties.mourning";
+        var m = t.Mourning;
+        Positive(m.TempleVisitHours);
+        Percent(m.Light.HappinessLoss);
+        Percent(m.Close.HappinessLoss);
+        Probability(m.Light.WorkLoss);
+        Probability(m.Close.WorkLoss);
+        Positive(m.Light.Years);
+        Positive(m.Close.Years);
+        Check(m.Close.HappinessLoss >= m.Light.HappinessLoss && m.Close.WorkLoss >= m.Light.WorkLoss, "ties.mourning.close must weigh at least as much as light (it caps them together)");
     }
 
     private void Death(GameConfig c)
@@ -422,6 +457,10 @@ public sealed class ConfigValidator
         Check(t.SpiralMinMinutes > 0 && t.SpiralMaxMinutes >= t.SpiralMinMinutes, "targets spiral window must be positive and min ≤ max");
         Check(t.SecondHouseMaxMinutes > 0 && t.SecondHouseMaxMinutes < t.SpiralMinMinutes, "targets.secondHouseMaxMinutes must be positive and before the spiral window");
         Check(t.CollapseMinMinutes > 0 && t.CollapseMaxMinutes >= t.CollapseMinMinutes, "targets collapse window must be positive and min ≤ max");
+        Check(t.SocialMedianFriendsMin >= 0 && t.SocialMedianFriendsMax >= t.SocialMedianFriendsMin, "targets.socialMedianFriendsMin must be ≥ 0 and ≤ socialMedianFriendsMax");
+        Check(t.SocialLonersMin >= 0 && t.SocialLonersMax >= t.SocialLonersMin && t.SocialLonersMax <= 1, "targets.socialLonersMin ≤ socialLonersMax, both in [0, 1]");
+        Check(t.SocialHubsMin >= 0 && t.SocialHubsMax >= t.SocialHubsMin && t.SocialHubsMax <= 1, "targets.socialHubsMin ≤ socialHubsMax, both in [0, 1]");
+        Positive(t.TieSystemMaxMsPerDay);
     }
 
     private void Presentation(PresentationConfig p)

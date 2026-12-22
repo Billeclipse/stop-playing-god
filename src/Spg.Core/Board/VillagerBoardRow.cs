@@ -16,6 +16,8 @@ namespace Spg.Core.Board;
 /// <param name="LastLawBrokenTick">When they last broke one (null if never).</param>
 /// <param name="BrokeRecently">Broke a law within the window Smite uses (<see cref="Laws.RecentBreak"/>).</param>
 /// <param name="HomeId">House they live in (null if homeless).</param>
+/// <param name="Friends">How many friends they have.</param>
+/// <param name="Grudges">How many people they hold a grudge against.</param>
 public readonly record struct VillagerBoardRow(
     int Id,
     string FullName,
@@ -26,4 +28,6 @@ public readonly record struct VillagerBoardRow(
     IReadOnlyList<LawId> LawKinds,
     long? LastLawBrokenTick,
     bool BrokeRecently,
-    int? HomeId);
+    int? HomeId,
+    int Friends,
+    int Grudges);

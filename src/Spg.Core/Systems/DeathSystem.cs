@@ -51,19 +51,34 @@ public sealed class DeathSystem : ISimulationSystem
     public static void ResolvePendingDeaths(SimContext ctx)
     {
         var dead = ctx.State.Villagers.Where(v => v.PendingDeath is not null).ToList();
+        if (dead.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var v in dead)
+        {
+            ctx.RemoveVillager(v);
+        }
+
         foreach (var v in dead)
         {
             var cause = v.PendingDeath!.Value;
-            ctx.RemoveVillager(v);
-            if (ctx.FindVillager(v.PartnerId) is { } partner)
-            {
-                partner.PartnerId = null;
-            }
-
             var stats = ctx.State.Stats;
             stats.Deaths++;
             stats.DeathsByCause[cause] = stats.DeathsByCause.GetValueOrDefault(cause) + 1;
             ctx.Publish(new VillagerDied(ctx.Tick, v.Id, v.FullName, ctx.YearsOld(v), cause));
+        }
+
+        // The living still have their partners and ties to the dead here: that is who mourns.
+        MourningSystem.OnDeaths(ctx, dead);
+        TieSystem.RemoveDead(ctx, dead);
+        foreach (var v in dead)
+        {
+            if (ctx.FindVillager(v.PartnerId) is { } partner)
+            {
+                partner.PartnerId = null;
+            }
         }
     }
 }

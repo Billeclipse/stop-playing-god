@@ -81,6 +81,22 @@
     "smiteCost": 10, "smiteObedienceGain": 0.03, "smiteHappinessLoss": 8, "recentBreakWindowHours": 24,
     "inspireCost": 20, "inspireRadius": 5, "inspireDurationHours": 24, "inspireObedienceBonus": 0.4, "blessUnrestRelief": 8, "inspireUnrestRelief": 5
   },
+  // Friendships, chatter and mourning (docs/design-v0.3.md §B4–B5). Durations are in game years (a year is 3 days);
+  // happiness is in points on the 0–100 scale.
+  "ties": {
+    // 9 is the worship hour, 22 finds them asleep at home. A short acquaintance list keeps friends possible in a big town.
+    "sampleHours": [9, 14, 17, 22], "companionsPerSample": 2, "maxAcquaintances": 4,
+    "adultMaxFriends": 4, "adultMaxGrudges": 2, "childMaxFriends": 2, "childMaxGrudges": 0,
+    // Together at every sampled hour: friends after friendYears; 0.66 = two days = 8 months when alike.
+    "friendYears": 1, "alikeFriendYears": 0.66, "alikeMaxDifference": 0.25, "fadeYears": 3,
+    "chatterHappiness": 2,
+    // close = partner or child (and the cap for several losses together), light = parent or friend.
+    "mourning": {
+      "close": { "happinessLoss": 15, "workLoss": 0.12, "years": 1 },
+      "light": { "happinessLoss": 7.5, "workLoss": 0.06, "years": 0.5 },
+      "templeVisitHours": 6
+    }
+  },
   "targets": {
     // Growth: more than 100 people before the spiral window opens (8 min × 5.8 years a minute ≈ 47 years).
     "growthPopulation": 100, "growthWithinYears": 45,
@@ -93,7 +109,11 @@
     // first, pressureLatencySeconds a card. A model until played: these say "busy, not hopeless".
     "pressureLatencySeconds": 5, "pressureFromMinute": 3,
     "pressureNormalMissMin": 0.10, "pressureNormalMissMax": 0.25, "pressureBusiestMinuteMissMin": 0.30,
-    "pressureFastMissMin": 0.35, "pressureOpenShareMin": 0.70
+    "pressureFastMissMin": 0.35, "pressureOpenShareMin": 0.70,
+    // Ties (docs/design-v0.3.md §B4, --report social): grown-ups of all seeds pooled at year 30; hubs have adultMaxFriends.
+    "socialMedianFriendsMin": 2, "socialMedianFriendsMax": 3,
+    "socialLonersMin": 0.10, "socialLonersMax": 0.25, "socialHubsMin": 0.10, "socialHubsMax": 0.35,
+    "tieSystemMaxMsPerDay": 1
   },
   "presentation": {
     // Speeds the player can pick (multipliers of ticksPerSecondAt1x), their names, and the slow-down while aiming at a villager.

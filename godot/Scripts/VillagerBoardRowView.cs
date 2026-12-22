@@ -19,6 +19,7 @@ public sealed partial class VillagerBoardRowView : Control
     public const float Height = 24;
     private const int FontSize = Ui.ProseSize;
     private const float BarWidth = 44;
+    private const float TiesColumn = 30;
     private const float LawColumn = 64;
     private const float Baseline = 17;
 
@@ -82,7 +83,7 @@ public sealed partial class VillagerBoardRowView : Control
     public string ShownName => _shownName;
 
     /// <summary>Room for the name at the current width.</summary>
-    public float NameRoom => Size.X - 16 - 30 - BarWidth - LawColumn;
+    public float NameRoom => Size.X - 16 - 30 - TiesColumn - BarWidth - LawColumn;
 
     public override void _Notification(int what)
     {
@@ -129,7 +130,7 @@ public sealed partial class VillagerBoardRowView : Control
             ? "has never broken a law"
             : $"broke laws {_row.LawsBroken}× ({string.Join(", ", _row.LawKinds.Distinct().Select(law => _laws.Get(law).Name))})" +
               (_row.BrokeRecently ? " – recently" : string.Empty);
-        return $"{_row.FullName}, {Counted.Of(_row.AgeYears, "year", "years")} ({_row.Stage})\nHappiness {_row.Happiness:0} · {laws}\nClick to select (then {KeyBindings.Name(KeyBindings.Smite)} to smite).";
+        return $"{_row.FullName}, {Counted.Of(_row.AgeYears, "year", "years")} ({_row.Stage})\nHappiness {_row.Happiness:0} · {Counted.Of(_row.Friends, "friend", "friends")}, {Counted.Of(_row.Grudges, "grudge", "grudges")}\n{laws}\nClick to select (then {KeyBindings.Name(KeyBindings.Smite)} to smite).";
     }
 
     public override void _Draw()
@@ -156,8 +157,16 @@ public sealed partial class VillagerBoardRowView : Control
         var ageX = 16 + nameWidth;
         DrawString(font, new Vector2(ageX, Baseline), $"{_row.AgeYears:0}y", HorizontalAlignment.Left, -1, FontSize, _selected ? new Color(0.2f, 0.15f, 0.1f) : Palette.TextDim);
 
+        // Ties: friends in green, grudges in red (the colours of the lines on the map).
+        var tiesX = ageX + 30;
+        DrawString(font, new Vector2(tiesX, Baseline), _row.Friends.ToString(), HorizontalAlignment.Left, -1, FontSize, Palette.TieFriend);
+        if (_row.Grudges > 0)
+        {
+            DrawString(font, new Vector2(tiesX + 13, Baseline), _row.Grudges.ToString(), HorizontalAlignment.Left, -1, FontSize, Palette.TieGrudge);
+        }
+
         // Happiness bar.
-        var barX = ageX + 30;
+        var barX = tiesX + TiesColumn;
         var bar = new Rect2(barX, 8, BarWidth, 8);
         DrawRect(bar.Grow(1), new Color(0, 0, 0, 0.6f));
         DrawRect(new Rect2(bar.Position, new Vector2(BarWidth * (float)Math.Clamp(_row.Happiness / 100, 0, 1), bar.Size.Y)), HappinessColour(_row.Happiness, _happyAtLeast, _unhappyBelow));

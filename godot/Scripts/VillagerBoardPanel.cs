@@ -15,7 +15,7 @@ namespace StopPlayingGod;
 /// </summary>
 public sealed partial class VillagerBoardPanel : Control
 {
-    public const float OpenWidth = 300;
+    public const float OpenWidth = 330;
     public const float TabWidth = 34;
     private const float Margin = 10;
     private const float Pad = 10;
@@ -77,7 +77,7 @@ public sealed partial class VillagerBoardPanel : Control
             {
                 Text = sorts[i].Label, TooltipText = sorts[i].Tip, ToggleMode = true, ButtonGroup = group,
                 FocusMode = FocusModeEnum.None, ButtonPressed = i == 0,
-                Position = new Vector2(Pad + (i * 92), TitleHeight), Size = new Vector2(88, SortHeight - 4),
+                Position = new Vector2(Pad + (i * 102), TitleHeight), Size = new Vector2(98, SortHeight - 4),
             };
             button.Pressed += () => SetSort(sort);
             _sortButtons[i] = button;

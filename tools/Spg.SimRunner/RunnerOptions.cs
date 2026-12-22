@@ -17,7 +17,8 @@ public sealed record RunnerOptions
 
     /// <summary>
     /// "table" (yearly table, default), "spiral" (multi-seed spiral timing), "minutes" (chaos per real minute),
-    /// "verdict" (scripted play styles), "pressure" (missed demand cards at each speed), "collapse" (how long a lost town takes to end by itself)
+    /// "verdict" (scripted play styles), "pressure" (missed demand cards at each speed), "collapse" (how long a lost town takes to end by itself),
+    /// "social" (friends per grown-up at year 30, and what the TieSystem costs)
     /// or "playtest" (summarise playtest logs written by the game, <c>--file</c> or <c>--dir</c>).
     /// </summary>
     public string Report { get; init; } = "table";
@@ -73,5 +74,5 @@ public sealed record RunnerOptions
         return options;
     }
 
-    public const string Usage = "Usage: Spg.SimRunner [--seed 42] [--years 40] [--laws none|all|Law1,Law2] [--strategy none|smite|meddle] [--no-reset] [--report table|spiral|minutes|verdict|pressure|collapse|playtest] [--seeds 10] [--minutes 25] [--latency 5] [--playtest-log folder] [--file log.json | --dir folder] [--config balance.json]";
+    public const string Usage = "Usage: Spg.SimRunner [--seed 42] [--years 40] [--laws none|all|Law1,Law2] [--strategy none|smite|meddle] [--no-reset] [--report table|spiral|minutes|verdict|pressure|collapse|social|playtest] [--seeds 10] [--minutes 25] [--latency 5] [--playtest-log folder] [--file log.json | --dir folder] [--config balance.json]";
 }
