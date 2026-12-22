@@ -2223,3 +2223,26 @@ ALL PLAYERS ON TARGET
 - **Alternatives:** shipping after I2 (I3 in v0.35); Justice and Plea as their own cards (7 new kinds on a 3-slot
   rail); two-hop gossip (harder to read and balance); injuries from fights (a new Core model); a separate social
   card cadence (changes the pressure the playtest measures).
+
+### D108. Part B corrected against the code before I1
+- **Decision:** the step 0 check of D107 against the code found 16 contradictions. `docs/design-v0.3.md` Part B is
+  corrected; where this entry and D107 differ, this one holds. Design only – no code in this commit.
+  - **Chosen by the project owner:**
+    - Hubs: 10–35 % of adults have 4 friends, pooled over 20 seeds. It replaces "the top 10 % hold ≥ 30 % of ties",
+      which a cap of 4 makes impossible (ceiling ≈ 28 %).
+    - Theft grudges go to witnesses, much more likely if they or a friend are hungry, and only while No Stealing is on.
+      Food is shared, so a theft has no single victim.
+    - Punishing a falsely accused villager is Conscience Wrong and a smite of an innocent for Mercy; pardoning them is
+      Right. No new criterion: the existing innocent tag is used.
+    - Upbringing moves traits 30 % toward those who raised the child, at adulthood. Traits are already inherited at
+      birth (weight 0.6); a 50/50 re-roll would erase faith gained in childhood.
+  - **Corrections that keep the intent:** durations in years in config (a year is 3 days); companions sampled at a few
+    hours a day into a capped acquaintance list; mourning in points (−15 / −7.5) on the 0–100 happiness scale; defiance
+    moves to at most one friend per day; the town-wide backstop from chaos 90; families are close kin by id; an
+    orphan's default is today's rehousing, plus a guardian field; riots stay town-wide but record their origin; the
+    Prophet example names a real law, and the card replaces design-v0.2 §2.3 #6; Right % counts only cards that have a
+    Right answer; "…" comes from the Kenney Emotes pack already in use and prophets reuse "!"; p99 ≤ 7 ms at 1280×720
+    and ≤ 10 ms at 1920×1080.
+- **Reason:** I1–I3 would otherwise chase targets that can't be met or invent these rules one session at a time.
+- **Alternatives:** a cap of 6 friends (more ripple and spiral risk); household food stores so thefts have victims (a new
+  economy rule); a false charge judged by Conscience only; birth inheritance only (the Orphan card would change nothing).
