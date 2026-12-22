@@ -2185,3 +2185,41 @@ ALL PLAYERS ON TARGET
 - **Alternatives:** copy Godot's `LICENSE.txt`/`COPYRIGHT.txt` from the source tree on GitHub (a download, and it can
   differ from the binary); CI builds (no external services, plan §0); tar.gz for Linux (the owner asked for zips; the
   zip keeps the executable bit anyway).
+
+### D107. v0.3-preview = Part B "a living town", settled in a design interview
+- **Decision:** `docs/design-v0.3.md` Part B (rewritten) and section C. Design only – no code in this commit.
+  - **Scope:** I1 (ties, friendship, mourning) + I2 (witnesses and gossip, grudges and feuds, false accusations,
+    Confession and Feud cards) + I3 (influence, charity, upbringing, ringleaders, prophets, single-villager
+    Bless / Inspire, Orphan / Ringleader / Prophet cards). Each phase ends at a keep-or-cut gate (D87 spiral and verdict
+    targets, the phase's report targets, visible on the map); what fails moves to v0.35 without holding the release.
+  - **Ties:** adults ≤ 4 friends and ≤ 2 grudges, children ≤ 2 friends and no grudges; a friendship in ~1 game-year
+    (~8 months with alike traits), fading in ~3 years without contact. `--report social` at year 30: median 2–3
+    friends, 10–25 % loners, the top 10 % hold ≥ 30 % of ties.
+  - **Ripple:** gossip goes one hop at half strength; resentment (faith −0.15, obedience −0.10, ~2 years) for those
+    who loved a violent-death victim, fear (obedience +0.05, ~1 year) for strangers who saw it; smiting a hub must
+    lower town faith ≥ 3× more than smiting a loner. Mourning is light: −0.15 happiness and −12 % work for ~1 year for
+    a partner or child, half for ~6 months for a parent or friend, stacking capped at the partner amount.
+  - **Grudges:** from a witnessed theft, a fight, or punishment on someone's accusation; fights need greed ≥ 0.6 and
+    high chaos and cause no injuries or deaths (Core has no injury model); ≥ 2 crossed grudges between two families
+    make a feud. False accusations come into v0.3 (≈ 25 % of grudge-born trials).
+  - **Cards:** Justice and Plea (D89) are folded into Trial as an accuser and a plea line. New kinds: Confession,
+    Feud, Orphan, Ringleader, Prophet, with the options and Conscience tags in §B6; Make peace and Inspire count as
+    miracles for Restraint. Same cadence and total count as v0.2, new kinds picked by weight when their trigger
+    exists: 30–50 % social cards after year 20, every new kind in ≥ 15 of 20 seeds.
+  - **I3 numbers:** influence closes ⅓ of the trait gap in 5 years; charity prevents ≤ 20 % of thefts; upbringing is
+    50 % parents' average + 50 % random; ringleaders (obedience ≤ 0.3, ≥ 3 friends) replace the town-wide
+    `DefianceSpread`, which stays as a high-chaos backstop; prophets (faith ≥ 0.85, ≥ 3 friends) make true or false
+    claims about the god's laws. If the spiral or collapse fails, influence and charity are tuned down first.
+  - **Acceptance:** a fact-checker scripted player gets Right on ≥ 70 % of its answers, always-harsh on ≤ 30 %;
+    < 1 ms per game day at 500 villagers for the new systems; p99 frame ≤ 7 ms at 400+ villagers; deterministic,
+    save/load round-trip with ties and card state; an independent QA pass before the `v0.3-preview` tag.
+- **Reason:** the project owner's answers in a grill-me-design interview (2026-12-21), after v0.2.1-preview and the
+  Showcase. The aim is a town of people whose reactions give the god facts worth checking (D84), without touching the
+  hidden Verdict.
+- **Moved to v0.4:** the town's own scripture compared with the Verdict (with codex/revelations; shown mid-run it
+  would give the Verdict away) and a council of elders that passes laws when the god is silent (changes the law
+  system and what silence means for Restraint). **Open:** visible courtship, peacemakers, a "Redeem" trial option,
+  the 5 s vs ~12 s card countdowns (the playtest after v0.3 decides).
+- **Alternatives:** shipping after I2 (I3 in v0.35); Justice and Plea as their own cards (7 new kinds on a 3-slot
+  rail); two-hop gossip (harder to read and balance); injuries from fights (a new Core model); a separate social
+  card cadence (changes the pressure the playtest measures).

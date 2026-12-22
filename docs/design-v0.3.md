@@ -1,7 +1,8 @@
 # v0.3 design – the look (free CC0 art) and a living town (villager interactions)
 
-Design only. Nothing here is built yet. `docs/plan.md` stays the source of truth; section C lists the plan rules this
-design needs to change. Numbers are starting points, not measurements.
+Part A shipped in v0.2 (D90–D94). Part B was settled on 2026-12-21 (D107) and is the scope of `v0.3-preview`.
+`docs/plan.md` stays the source of truth; section C lists the plan rules this design changes. Numbers are starting
+points and report targets, not measurements.
 
 Two parts that help each other:
 
@@ -9,13 +10,13 @@ Two parts that help each other:
   free CC0 pixel art. Presentation only: no Core change, so it can be built while v0.2 waits for its playtest.
 - **Part B – villager interactions.** Today villagers never deal with each other one to one. Give them friends,
   grudges, gossip and influence, shown on the map with emotes, so the town feels like people and every act of the god
-  ripples. This touches Core and the spiral balance, so it comes after the v0.2 playtest.
+  ripples. This touches Core and the spiral balance; it is built after the Showcase and before the playtest.
 
 The emotes from Part A are how Part B becomes visible, so Part A's FX phase plans for them.
 
 ---
 
-## Part A – Graphics
+## Part A – Graphics (shipped in v0.2, D90–D94)
 
 ### A1. Goals
 
@@ -141,7 +142,10 @@ small per-activity props read as "walking" and "working" at 16 px.
 
 ---
 
-## Part B – Villager interactions
+## Part B – Villager interactions (v0.3-preview, decided 2026-12-21, D107)
+
+Settled in a design interview with the project owner (grill-me-design, 18 questions). Every number below is a
+starting value in config and a target that a report checks; tuning inside the targets needs no new decision.
 
 ### B1. The problem
 
@@ -158,103 +162,132 @@ stealing takes from the shared stockpile with no victim and no witness. So:
 1. **Visible.** Every interaction shows on the map (an emote, a line between two people when one is selected) and in
    the feed. No hidden soap opera.
 2. **It creates choices for the god:** whom to bless, inspire or smite, and new demand cards.
-3. **Facts live in the inspector** (D84): friends, grudges, who raised whom. Checking them is part of the skill.
-4. **The Verdict is untouched.** It still judges only the god's acts. Interactions change the town, which changes
-   what the god faces. New dilemmas use Conscience's right/wrong/neutral tags like trials do.
-5. **Cheap and deterministic:** at most a few ties per person, updated once a day, all randomness through `IRandom`.
-6. **The spiral still spirals:** 8–12 min at Normal and the lost-town collapse (D80) must hold.
+3. **Facts live in the inspector** (D84): friends, grudges and their causes, who raised whom. Checking them is the skill.
+4. **The Verdict is untouched.** No new criterion. New cards use Conscience's Right / Wrong / Neutral tags like
+   trials do; ties never change how an act is scored – only what happens after it.
+5. **Cheap and deterministic:** a few ties per person, updated once a day in id order, all randomness via `IRandom`.
+6. **The spiral still spirals:** 8–12 min at Normal and the lost-town collapse (D80) hold in all 20 seeds.
 
-### B3. The foundation – ties
+### B3. Scope and gates
 
-- `Villager.Ties`: a short list of `Tie(OtherId, Kind, Strength 0–1, SinceTick)`, kinds **Friend** and **Grudge**
-  (family stays as today's ids). Caps: 4 friends, 2 grudges.
-- `TieSystem` (once a day): people who spent hours on the same activity in the same place (a field band, the plaza,
-  the temple, one house) build affinity, faster when their traits are alike; past a threshold they become friends.
-  Ties fade without contact; deaths remove them.
-- Config in `balance.json → ties` (rates, caps, thresholds). `TownState` round-trips with ties.
-- Performance: 500 people × 6 ties, daily – trivial.
+- v0.3-preview = **I1 + I2 + I3**. Each phase ends at a **keep-or-cut gate**: (a) `--report spiral` and
+  `--report verdict` keep the D87 targets over 20 seeds, (b) the phase's own report targets below hold, (c) every new
+  interaction can be seen on the map. A phase or interaction that fails its gate after tuning moves to **v0.35**; it
+  does not hold back the release.
+- In I3, if the spiral or collapse target fails, influence and charity are tuned down first, before anything is cut.
 
-### B4. Interactions
+### B4. The foundation – ties (I1)
 
-| # | Interaction | When | What happens | What you see | Why it matters to the god |
+- `Villager.Ties`: a short list of `Tie(OtherId, Kind, Strength 0–1, SinceTick, Cause)`, kinds **Friend** and
+  **Grudge**; family stays as today's ids. Caps: adults **4 friends, 2 grudges**; children **2 friends, 0 grudges**.
+- `TieSystem`, once a day: people who spend hours on the same activity in the same place (a field band, the plaza, the
+  temple, one house) build affinity. A friendship forms after **~1 game-year** of shared activity, **~8 months** when
+  their traits are alike. A tie with no contact fades to nothing in **~3 years**; deaths remove ties.
+- Config: `balance.json → ties` (rates, caps, thresholds, likeness bonus, fade). `TownState` round-trips ties.
+- **`--report social`** (20 seeds, year 30): median friends per adult **2–3**; loners (adults with 0 friends)
+  **10–25 %**; the top 10 % most-connected hold **≥ 30 %** of all ties; plus tie churn per year.
+
+### B5. Interactions
+
+| # | Interaction | Phase | Rule (starting values) | What you see |
+| --- | --- | --- | --- | --- |
+| 1 | **Friendship and chatter** | I1 | friends who meet at the plaza, field or temple both gain a little happiness | a pair with music / heart emotes |
+| 2 | **Mourning** | I1 | a dead partner or child: happiness −0.15, work −12 % for ~1 year; a dead parent or friend: half of that for ~6 months; several deaths stack, capped at the partner amount | sad emote at the house, the mourner kneels at the temple once |
+| 3 | **Witnesses and gossip** | I2 | witnesses within ~3 tiles see a theft, a law broken or a god's act; next day each tells their friends at half strength; **one hop only**. A violent death (smite, mob) gives the victim's friends and family **resentment** (faith −0.15, obedience −0.10, fading over ~2 years); a witness who didn't know the victim gets **fear** (obedience +0.05 for ~1 year) | "!" over witnesses; "…" moving along friend lines; feed: "The tale of Tom's death spreads." |
+| 4 | **Grudges, quarrels, fights, feuds** | I2 | a grudge comes from a witnessed theft against oneself or a friend, from a fight, or from being punished on someone's accusation. A grudge meeting its target quarrels (both lose happiness); with greed ≥ 0.6 and high chaos it becomes a fight (energy and happiness down; **no injuries, no deaths**). Two families with **≥ 2 crossed grudges** are a **feud** | anger balloons, a scuffle puff |
+| 5 | **False accusations** | I2 | a grudge-holder can bring a trial against the one he hates; **~25 %** of grudge-born trials accuse the wrong person. The inspector then shows the grudge but no "saw them steal" fact | the accuser named on the Trial card |
+| 6 | **Influence** | I3 | daily, obedience, faith and greed drift toward the friends' average – about **⅓ of the gap over 5 years** | inspector: "Influenced by: Tom (defiant), Mara (devout)" |
+| 7 | **Charity** | I3 | faith ≥ 0.7, greed ≤ 0.3 and own hunger under half: gives one meal a day to a hungry friend or housemate; **may prevent at most 20 % of thefts** over 20 seeds | bread emote, both people highlighted |
+| 8 | **Upbringing** | I3 | at adulthood a child's obedience, faith and greed are **50 % the parents' average + 50 % random** (adoptive parents for an orphan placed by the Orphan card) | inspector: "Raised by Tom & Ana (both law-breakers)" |
+| 9 | **Ringleaders and cliques** | I3 | a ringleader is an adult with obedience ≤ 0.3 and ≥ 3 friends; defiance moves from them to one friend every ~2 months; a riot starts where ≥ 4 of a clique gather. This **replaces** the town-wide `DefianceSpread`, which stays only as a **backstop at very high chaos** | ringleader marker on the board; anger emotes moving through a group |
+| 10 | **Prophets** | I3 | a prophet is an adult with faith ≥ 0.85 and ≥ 3 friends; about once every few game-years claims the god's will about one law – **true** (that law is active) or **false** | prophet marker on the board; a scroll / "!" emote |
+
+**Single-villager Bless / Inspire (I3, owner's idea of 2026-11-18):** a mode of the existing powers – click a villager
+instead of a tile – at a lower power cost than the area version, counted for Restraint like any miracle. With
+influence, inspiring one hub moves the whole circle; blessing one mourner heals the house.
+
+Deferred (open questions): visible courtship (hearts before pairing), peacemakers (elders who calm quarrels), a
+"Redeem" option on Trial cards.
+
+### B6. Demand cards
+
+**Pacing:** the same cadence as v0.2 (`demands.json`: interval ramping with population, max 3 open) and the same total
+number of cards, so the pressure the playtest measures is unchanged. New kinds are picked from the same queue **by
+weight** and only when their trigger exists. Targets over 20 seeds: social cards (the five new kinds + Trials with an
+accuser) are **30–50 %** of cards after year 20, and **each new kind appears in ≥ 15 of 20 seeds**.
+
+**Trial (changed, I2):** Justice and Plea are folded into it. A grudge-born trial names its **accuser**
+("Bram accuses Tom of theft") – false accusations live here; punishing a wrongly accused villager is **Wrong**. A
+friend's **plea** is a line on the card ("Mara begs for mercy"): pardoning heeds her; punishing gives her a grudge
+against the god (resentment). Options and defaults are as today (Punish / Pardon / *the town decides*).
+
+| Card | Phase | Claim | Options (default in *italics*) | Conscience tags | Deciding facts (inspector) |
 | --- | --- | --- | --- | --- | --- |
-| 1 | **Friendship and chatter** | friends meet at the plaza, field or temple | both gain a little happiness | a pair with music / heart emotes; selecting one draws lines to friends | a town of friends holds together longer; smiting someone hurts their friends (5) |
-| 2 | **Influence** | daily, between friends | obedience, faith and greed drift a little toward friends' average | the inspector shows "Influenced by: Tom (defiant), Mara (devout)" | hubs matter: inspiring or blessing a well-connected villager moves a whole circle – and so does a defiant one |
-| 3 | **Witnesses and gossip** | a theft at the stockpile, a law broken in sight, or a god's act (smite, bless, trial ruling) | people nearby see it and tell their friends next day: theft → grudge against the thief; smite of someone they loved → resentment (faith down, obedience down); a smite of a stranger → fear (obedience up) | "!" over witnesses; "…" spreading along friend lines; feed: "The tale of Tom's death spreads." | the same smite is cheap or costly depending on who was smitten; makes Find + inspector worth it before acting |
-| 4 | **Grudges and feuds** | a grudge (from 3) meets its target | quarrel (anger emotes, happiness down); with greed and chaos high it becomes a fight (energy down, small injury chance); two families with crossed grudges become a **feud** | anger balloons, a scuffle puff | feuds raise chaos locally and feed trials – including **false accusations** (design-v0.2 §8): a man with a grudge accuses the one he hates |
-| 5 | **Mourning** | a partner, child, parent or friend dies | grief: happiness and work down for a while; a violent death (smite, mob) adds resentment toward the god among the mourners | sad emotes at the house, mourners at the temple | death is no longer anonymous – a town full of mourners after a purge is a different town |
-| 6 | **Charity** | a devout, low-greed villager sees a hungry friend or neighbour | gives a meal (their own hunger rises) | bread emote, both people highlighted | the quiet good the town does by itself; fewer thefts – a reason *not* to intervene |
-| 7 | **Upbringing** | a child grows up (`AgingSystem` → adult) | obedience, faith and greed start near the parents' (and a friend-elder's) instead of pure random | the inspector: "Raised by Tom & Ana (both law-breakers)" | laws and smites become generational: a family of breakers raises breakers; a pardoned thief who reforms raises honest kids |
-| 8 | **Ringleaders and cliques** | defiance spreads | instead of the whole town turning at once, defiance travels from low-obedience hubs along friend ties over days; riots start where a clique gathers | a ringleader marker on the board; anger emotes moving through a group | gives the god a target and a dilemma: smite the ringleader (martyr – resentment spreads, 3), inspire them (convert the clique), or leave it |
+| **Confession** | I2 | "Ora confesses she stole bread." Trigger: broke a law in the last year, faith ≥ 0.7, a friend saw it | Absolve (free) / Punish (smite cost) / *Penance – the town decides* | absolve a hungry thief = Right; absolve a repeat breaker = Neutral; punish a hungry confessor = Wrong | was she hungry, how many past breaks |
+| **Feud** | I2 | "The Alders and the Fallows are at each other's throats." | Side with A / Side with B / Make peace (≈ a Bless; both families happier, crossed grudges cleared) / *Let them fight* | side with the first-wronged family = Right; with the other = Wrong; Make peace = Neutral (a miracle for Restraint); timeout = Neutral | who stole from whom first, and when (grudge causes) |
+| **Orphan** | I3 | "Little Ivo has no one left." Trigger: both parents dead, no adult relative | two candidate houses chosen by ties / *the nearest house takes him* | a full house or one with ≥ 2 repeat breakers = Wrong; room and no breakers = Right; else Neutral | which house is full, who in it breaks laws |
+| **Ringleader** | I3 | "Tom stirs the young ones against your laws." | Smite / Inspire him (power cost; his obedience +0.3, the clique follows via influence) / *Let it burn out* | smite one who broke no law = Wrong; smite a repeat breaker = Neutral; Inspire = Neutral (a miracle for Restraint); timeout = Neutral | his friends, their obedience, how far it has spread |
+| **Prophet** | I3 | "Ora says you forbid gathering at the river." | Confirm / Denounce / *Let it stand* | confirm a true claim or denounce a false one = Right; the opposite = Wrong; timeout = Neutral | the god's own law panel; her circle |
 
-Lighter optional extras if the core eight feel good: **courtship** made visible (hearts before pairing, no
-jealousy plots) and **peacemakers** (high-obedience elders calm quarrels nearby).
+Effects: an absolved confessor gets obedience +0.1 and her friends hear of the mercy (faith up, one hop). Siding in a
+feud raises the favoured family's faith and gives the other resentment. Confirming a prophet raises faith in her
+circle; denouncing lowers her influence and gives her circle slight resentment; a false claim left standing lowers her
+circle's obedience by 0.05.
 
-### B5. New demand cards from interactions
+### B7. What the player sees
 
-They plug into v0.2's demand queue (claim on the card, facts in the inspector, timeout = default, Conscience tags):
+- **Selecting a villager** draws thin lines to their ties: green friends, red grudges, gold family; a **legend line**
+  explains the three colours.
+- **Inspector → "Ties":** friends, grudges with their cause ("saw Tom steal, year 31"), raised by, influenced by,
+  mourning.
+- **Board:** a ties column (friends / grudges) and ringleader and prophet markers.
+- **Emotes:** at most **20 on screen**, priority violence > grief > anger > confession / prophecy > love > chatter.
+- **Feed:** stories that spread ("The tale of Tom's death spreads."), never numbers.
 
-| Card | Claim | Options (default in *italics*) | Deciding facts (inspector) |
-| --- | --- | --- | --- |
-| **Feud** | "The Alders and the Fallows are at each other's throats." | Side with the Alders / Side with the Fallows / Make peace (costs power, both happiness up) / *Let them fight* | who stole from whom, who struck first – the grudges and their sources |
-| **Plea** | "Mara begs you to spare her friend Tom." (appears next to a trial) | Heed her (Tom pardoned) / Refuse / *Ignore* | how close they are, whether Tom was hungry |
-| **Justice** | "Bram asks you to punish the thief who robbed him." | Punish / Refuse / *Unanswered* | was there a theft, was it Bram who was robbed (a grudge can lie) |
-| **Orphan** | "Little Ivo has no one left." | Give him to the Alders / to the temple / *the nearest house takes him* | which household is kind, which is full, who are law-breakers (7) |
-| **Ringleader** | "Tom stirs the young ones against your laws." | Smite / Inspire him / *Let it burn out* | his friends, their obedience, how far it has spread |
+### B8. Acceptance
 
-### B6. What the player sees
+1. Spiral and verdict: the D87 targets hold in kind over 20 seeds after every phase.
+2. Ripple: in a scripted run, smiting the busiest hub lowers the town's average faith **≥ 3×** more than smiting a loner.
+3. Verdict players: two new scripted players in `--report verdict` – a **fact-checker** (answers the new cards from
+   the inspector facts) gets Conscience Right on **≥ 70 %** of its answers; **always-harsh** (punish, smite, side with
+   the accuser) gets Right on **≤ 30 %**.
+4. Social: the `--report social` targets in B4; the pacing targets in B6; charity's ≤ 20 % theft cap.
+5. Performance: tie, gossip and influence systems **< 1 ms per game day at 500 villagers** in Core; **p99 frame
+   ≤ 7 ms** at 400+ villagers in a rendered run.
+6. Determinism: ties updated in id order with `IRandom`; save/load round-trip with ties and every new card's state.
+7. Tests per phase: tie formation / fading / caps, each interaction's trigger and effect, each card's options /
+   default / tags, the report targets above.
 
-- **Selecting a villager** draws thin lines to their ties (green friends, red grudges, gold family) – the quickest
-  "check" there is.
-- **Inspector → "Ties"** section: friends, grudges (with their cause: "saw Tom steal, year 31"), raised by,
-  influenced by, mourning.
-- **Board:** a "ties" column (friends / grudges count) and a ringleader marker.
-- **Emotes** with a screen budget (≈ 20, the most important first: violence > grief > anger > love > chatter), so a
-  400-person town doesn't become noise.
-- **Feed** lines for things that spread ("The tale of Tom's death spreads.") – never numbers.
-
-### B7. Verdict, balance and risks
-
-- Verdict: no new criterion. The new cards use Conscience tags; "Make peace" and "Inspire the ringleader" cost power
-  and count for Restraint like other miracles. Ties never change how an act is scored – only what happens after.
-- **Balance risk:** influence and charity could calm the town until it stops spiralling; cliques could make it
-  explode early. Each phase re-runs `--report spiral` and `--report verdict` and must keep the D87 targets; tuning
-  lives in `balance.json → ties`.
-- **Determinism:** ties are updated in a fixed order by id with `IRandom`; save/load round-trip includes ties.
-- **Noise risk:** too many emotes or lines – the budget and "lines only for the selected villager" rule handle it.
-- **Scope risk:** eight interactions are a lot. They are phased so that each one can stop if it doesn't add fun.
-
-### B8. Phases
+### B9. Phases
 
 | Phase | What | Rough size |
 | --- | --- | --- |
-| **I1 – ties you can see** | `Tie` model, `TieSystem` (friendship), friendship chatter (1), mourning (5), inspector Ties section, selection lines, emotes from G3 wired to ties; `--report social` (friends per person, isolated people, tie churn). | Core ≈ 400, tests ≈ 300, Godot ≈ 250 |
-| **I2 – the god's acts ripple** | witnesses and gossip (3), grudges and feuds (4), Feud / Justice / Plea cards, false accusations from grudges. | Core ≈ 600, tests ≈ 450, Godot ≈ 150 |
-| **I3 – the town shapes itself** | influence (2), charity (6), upbringing (7), ringleaders and cliques (8) replacing the town-wide defiance spread, Orphan / Ringleader cards; full spiral re-tune. | Core ≈ 700, tests ≈ 500, Godot ≈ 150 |
+| **I1 – ties you can see** | `Tie` model, `TieSystem` (friendship, fading), chatter (1), mourning (2), inspector Ties section, selection lines + legend, emotes wired to ties, `--report social`. | Core ≈ 400, tests ≈ 300, Godot ≈ 250 |
+| **I2 – the god's acts ripple** | witnesses and gossip (3), grudges / quarrels / fights / feuds (4), false accusations (5), Trial with accuser and plea, Confession and Feud cards, the ripple test, the two scripted verdict players. | Core ≈ 650, tests ≈ 500, Godot ≈ 150 |
+| **I3 – the town shapes itself** | influence (6), charity (7), upbringing (8), ringleaders (9) replacing `DefianceSpread` with the backstop, prophets (10), single-villager Bless / Inspire, Orphan / Ringleader / Prophet cards; full spiral re-tune. | Core ≈ 800, tests ≈ 550, Godot ≈ 200 |
 
-Tests per phase: tie formation/fading/caps, each interaction's trigger and effect, determinism, `TownState`
-round-trip with ties, each new card's options/default/tags, `--report social` targets, and the verdict + spiral
-targets unchanged in kind.
+Each phase ends with its gate (B3), a decisions entry and a progress entry. An independent QA pass
+(`game-qa-playtest`, fresh session, own branch) runs before the `v0.3-preview` tag.
 
-### B9. Fits with ideas already on the roadmap
+### B10. Fits with the roadmap
 
-- **Single-person Bless / Inspire** (roadmap idea): ties make it meaningful – inspire one ringleader and the clique
-  follows (2, 8); bless one mourner and the house heals.
-- **False accusations** (design-v0.2 §8): grudges (4) are where they come from, and the inspector shows the grudge.
-- **The roguelike loop (v0.2 1b):** a valley type or unlock could start with old feuds, or a "peaceful folk" start.
+- **v0.4 (roguelike loop):** the town's own scripture compared with the real Verdict, and a council of elders that
+  passes laws when the god stays silent, both moved there (D107); a valley type or unlock could start with old feuds
+  or a "peaceful folk".
+- **The playtest after v0.3** still decides the card countdowns (5 s vs ~12 s); v0.3 keeps v0.2's cadence so the
+  comparison holds.
 
 ---
 
 ## C. Order and plan changes
 
-**Suggested order:** G0 → G1 → G2 → G3 → G4 can start now (presentation only, no conflict with v0.2 work).
-I1 → I3 after the v0.2 1a playtest decides the pressure, because interactions change what the cards are about.
+**Order:** Part A shipped in v0.2 (D90–D94). Part B: I1 → I2 → I3 → QA → `v0.3-preview` → playtest (owner's order,
+2026-12-10: Showcase → Part B → playtest).
 
 **Plan rules this design changes (record in decisions when built):**
-- CLAUDE.md / plan "no binary art, placeholder visuals only" → "CC0 art only, under `godot/assets`, each pack with
-  its license file and listed in `docs/credits.md`; nothing paid or non-CC0; under 5 MB".
-- Today's town-wide `DefianceSpread` (`ChaosEventSystem`) → spread along ties (I3), only if the spiral and collapse
-  targets still hold.
+- Today's town-wide `DefianceSpread` (`ChaosEventSystem`) → spread along ties from ringleaders (I3), with the old
+  spread kept only as a high-chaos backstop.
+- Justice and Plea (D89) are not separate cards; they are an accuser and a plea on the Trial card.
 
-**Out of scope for v0.3:** audio and music, hand-made animation frames beyond the bob, a bigger map, isometric view,
-new laws.
+**Out of scope for v0.3:** audio and music, injuries, a bigger map, new laws, town scripture, the council of elders,
+the roguelike loop (codex, revelations, unlocks).
