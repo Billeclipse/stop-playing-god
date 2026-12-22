@@ -142,7 +142,7 @@ small per-activity props read as "walking" and "working" at 16 px.
 
 ---
 
-## Part B – Villager interactions (v0.3-preview, decided 2026-12-21, D107; corrected 2026-12-22, D108)
+## Part B – Villager interactions (v0.3-preview, decided 2026-12-21, D107; corrected 2026-12-22, D108, and 2026-12-23, D111)
 
 Settled in a design interview with the project owner (grill-me-design, 18 questions). Every number below is a
 starting value in config and a target that a report checks; tuning inside the targets needs no new decision.
@@ -159,7 +159,7 @@ stealing takes from the shared stockpile with no victim and no witness. So:
 
 ### B2. Principles
 
-1. **Visible.** Every interaction shows on the map (an emote, a line between two people when one is selected) and in
+1. **Visible.** Every interaction shows on the map (an emote, a line or mark for the selected villager's ties) and in
    the feed. No hidden soap opera.
 2. **It creates choices for the god:** whom to bless, inspire or smite, and new demand cards.
 3. **Facts live in the inspector** (D84): friends, grudges and their causes, who raised whom. Checking them is the skill.
@@ -200,7 +200,7 @@ run 0–1; happiness runs 0–100.
 | 1 | **Friendship and chatter** | I1 | friends who meet at the plaza, field or temple both gain a little happiness | a pair with music / heart emotes |
 | 2 | **Mourning** | I1 | a dead partner or child: a one-off −15 happiness points, and work −12 % for ~1 year; a dead parent or friend: −7.5 points and −6 % for ~6 months; several deaths stack, capped at the partner amount | sad emote at the house, the mourner kneels at the temple once |
 | 3 | **Witnesses and gossip** | I2 | witnesses within ~3 tiles see a theft, a law broken or a god's act; next day each tells their friends at half strength; **one hop only**. A violent death (smite, mob) gives the victim's friends and family **resentment** (faith −0.15, obedience −0.10, fading over ~2 years); a witness who didn't know the victim gets **fear** (obedience +0.05 for ~1 year) | "!" over witnesses; "…" moving along friend lines; feed: "The tale of Tom's death spreads." |
-| 4 | **Grudges, quarrels, fights, feuds** | I2 | a grudge comes from **witnessing a theft from the shared stockpile** (a chance, much higher if the witness or a friend of theirs is hungry; only while No Stealing is on, since without the law there is no crime), from a fight, or from being punished on someone's accusation. A grudge meeting its target quarrels (both lose happiness); with greed ≥ 0.6 and high chaos it becomes a fight (energy and happiness down; **no injuries, no deaths**). Two families with **≥ 2 crossed grudges** are a **feud**. A family is close kin by id (partner, parents, children, siblings), never a shared surname; two people who are kin to each other can't feud | anger balloons, a scuffle puff |
+| 4 | **Grudges, quarrels, fights, feuds** | I2 | a grudge comes from **witnessing a theft from the shared stockpile**: an **honest** witness (greed ≤ 0.3, not kin of the thief) takes one by chance, more likely if the thief is a repeat offender or if the witness or a friend of theirs is hungry; only while No Stealing is on, since without the law there is no crime. It also comes from a fight, or from being punished on someone's accusation. A grudge meeting its target quarrels (both lose happiness); with greed ≥ 0.6 and high chaos it becomes a fight (energy and happiness down; **no injuries, no deaths**). Two families with **≥ 2 crossed grudges** are a **feud**. A family is close kin by id (partner, parents, children, siblings), never a shared surname; two people who are kin to each other can't feud | anger balloons, a scuffle puff |
 | 5 | **False accusations** | I2 | a grudge-holder can bring a trial against the one he hates; **~25 %** of grudge-born trials accuse someone who did not do it, so the trial needs no real break and carries its accuser and whether the charge is false. The inspector then shows the grudge but no "saw them steal" fact | the accuser named on the Trial card |
 | 6 | **Influence** | I3 | daily, obedience, faith and greed drift toward the friends' average – about **⅓ of the gap over 5 years** | inspector: "Influenced by: Tom (defiant), Mara (devout)" |
 | 7 | **Charity** | I3 | faith ≥ 0.7, greed ≤ 0.3 and own hunger under half: gives one meal a day to a hungry friend or housemate; **may prevent at most 20 % of thefts** over 20 seeds | bread emote, both people highlighted |
@@ -246,8 +246,9 @@ circle's obedience by 0.05.
 
 ### B7. What the player sees
 
-- **Selecting a villager** draws thin lines to their ties: green friends, red grudges, gold family; a **legend line**
-  explains the three colours.
+- **Selecting a villager** draws thin lines to their friends (green) and grudges (red). Close family gets a short gold
+  bar under their feet, or on their house if they are indoors – as lines, a dozen relatives buried the friends (D111).
+  A **legend line** explains the three.
 - **Inspector → "Ties":** friends, grudges with their cause ("saw Tom steal, year 31"), raised by, influenced by,
   mourning.
 - **Board:** a ties column (friends / grudges) and ringleader and prophet markers.
@@ -257,13 +258,16 @@ circle's obedience by 0.05.
 ### B8. Acceptance
 
 1. Spiral and verdict: the D87 targets hold in kind over 20 seeds after every phase.
-2. Ripple: in a scripted run, smiting the busiest hub lowers the town's average faith **≥ 3×** more than smiting a loner.
+2. Ripple: smiting the **most connected** grown-up costs the town **≥ 3×** the faith of smiting the **least connected**
+   one (connected = friends + close family), median over 20 seeds at year 30 and at year 45. The average hub against the
+   average loner is printed for information only: friendless people still have 3–10 close relatives who mourn them.
 3. Verdict players: two new scripted players in `--report verdict` – a **fact-checker** (answers the new cards from
    the inspector facts) gets Conscience Right on **≥ 70 %** and **always-harsh** (punish, smite, side with the
    accuser) on **≤ 30 %** of the cards that **have a Right answer** (many trials and every Ringleader card have none).
    The report also prints what share of cards has one.
 4. Social: the `--report social` targets in B4; the pacing targets in B6; charity's ≤ 20 % theft cap.
-5. Performance: tie, gossip and influence systems **< 1 ms per game day at 500 villagers** in Core; **p99 frame
+5. Performance: **all v0.3 systems together ≤ 2 ms per game day at 500 villagers** in the calm town, including what
+   `DeathSystem` spends on mourners and ties; **p99 frame
    ≤ 7 ms at 1280×720 and ≤ 10 ms at 1920×1080** at 400+ villagers, 1×, rendered (v0.2: 4.2 and 6.9 ms, D94).
 6. Determinism: ties updated in id order with `IRandom`; save/load round-trip with ties and every new card's state.
 7. Tests per phase: tie formation / fading / caps, each interaction's trigger and effect, each card's options /

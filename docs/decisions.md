@@ -2296,3 +2296,24 @@ ALL PLAYERS ON TARGET
     follows Core's `DeathMourned`, which replaces the old "household and bystanders" guess. Only a house that lost a
     partner or child is marked: one death in a big family otherwise marked nearly every roof.
 - **Alternatives:** a feed line per mourning (the feed already reports deaths); a line to family only on request.
+
+### D111. Part B corrected against the I1 towns before I2 (project owner, 2026-12-23)
+- **Decision:** four corrections by the project owner. Where this entry and D107–D110 differ, this one holds. Docs only –
+  no code in this commit.
+  - **Theft grudges go to honest witnesses:** greed ≤ 0.3 and not kin of the thief, by chance; more likely if the thief
+    is a repeat offender, or if the witness or a friend is hungry. Only while No Stealing is on. Replaces D108's "mostly
+    hungry witnesses".
+  - **Ripple target:** smiting the most connected grown-up costs ≥ 3× the town faith of smiting the least connected
+    (connected = friends + close family), median over 20 seeds at year 30 and at year 45. Average hub against average
+    loner is printed for information only.
+  - **Time budget:** 2 ms per game day at 500 villagers in the calm town for all v0.3 systems together, now including
+    what `DeathSystem` spends on mourners and ties. Replaces 1 ms for `TieSystem` + `MourningSystem` (D109). The
+    frame-time limits don't change.
+  - **Tie lines:** only friends (green) and grudges (red) get a line. Close family gets a short gold bar under their
+    feet, or on their house if indoors. Replaces D110's gold lines.
+- **Reason:** measured over 20 I1 towns with all laws, only 6–17 % of thefts have a hungry witness, but each has 1–9
+  honest ones and 68–86 % are by repeat thieves. Friendless people still have 3–10 close relatives who mourn them, so an
+  average loner is not a small loss. D109's 1 ms left out `DeathSystem` (up to 0.2 ms) and left I2 and I3 almost
+  nothing. As lines, a dozen relatives buried the friends.
+- **Alternatives:** keeping hungry witnesses (hardly any grudges); raising the cap on friends to reach 3× for the average
+  hub (more spiral risk).
