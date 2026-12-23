@@ -9,4 +9,11 @@ public sealed record Verdict(
     string Title,
     double Score,
     IReadOnlyList<string> Reasons,
-    IReadOnlyList<CriterionResult> Criteria);
+    IReadOnlyList<CriterionResult> Criteria)
+{
+    /// <summary>What weighed most against the god; for an Ambiguous run, what kept it from being a Win.</summary>
+    public string Against { get; init; } = string.Empty;
+
+    /// <summary>What spoke for them.</summary>
+    public string For { get; init; } = string.Empty;
+}

@@ -15,6 +15,9 @@ public sealed class BurstEffects(FxKit kit)
     private const float FlashHours = 1.5f;
     private const float BlessHours = 10;
     private const float InspireHours = 10;
+    private const float DecreeHours = 5;
+    private const float DecreeHaloScale = 14;
+    private const float DecreeParticlesPerHour = 80;
 
     private readonly FxBurst[] _bursts = new FxBurst[MaxBursts];
     private SpriteSet _bolt = null!;
@@ -65,6 +68,19 @@ public sealed class BurstEffects(FxKit kit)
         }
     }
 
+    /// <summary>A small burst of golden sparkles over someone.</summary>
+    public void Sparkle(Vector2 at)
+    {
+        var t = kit.Map.TileSize;
+        for (var i = 0; i < 9; i++)
+        {
+            kit.Pool.Spawn(at + new Vector2(kit.Rand(-0.6f, 0.6f), kit.Rand(-1.5f, -0.9f)) * t, new Vector2(kit.Rand(-0.1f, 0.1f), 0.2f) * t, kit.Rand(2.5f, 5f), FxLook.Sparkle);
+        }
+    }
+
+    /// <summary>A short burst over the whole town: motes rise when a law is decreed, sparkles fall when one is lifted.</summary>
+    public void Decree(Vector2 centre, float radius, bool enabled) => Add(enabled ? FxBurstKind.Decreed : FxBurstKind.Repealed, centre, radius, DecreeHours);
+
     public void Bless(Vector2 centre, float radius) => Add(FxBurstKind.Bless, centre, radius, BlessHours);
 
     public void Inspire(Vector2 centre, float radius) => Add(FxBurstKind.Inspire, centre, radius, InspireHours);
@@ -90,18 +106,18 @@ public sealed class BurstEffects(FxKit kit)
             }
 
             active++;
-            if (b.Kind == FxBurstKind.Bless)
+            if (b.Kind is FxBurstKind.Bless or FxBurstKind.Repealed)
             {
-                for (var n = kit.Count(9, dt); n > 0; n--)
+                for (var n = kit.Count(b.Kind == FxBurstKind.Bless ? 9 : DecreeParticlesPerHour, dt); n > 0; n--)
                 {
                     kit.Pool.Spawn(InArea(b) - new Vector2(0, 1.3f * t), new Vector2(kit.Rand(-0.05f, 0.05f), 0.45f) * t, kit.Rand(2.5f, 3.5f), FxLook.Sparkle);
                 }
             }
-            else if (b.Kind == FxBurstKind.Inspire)
+            else if (b.Kind is FxBurstKind.Inspire or FxBurstKind.Decreed)
             {
-                for (var n = kit.Count(7, dt); n > 0; n--)
+                for (var n = kit.Count(b.Kind == FxBurstKind.Inspire ? 7 : DecreeParticlesPerHour, dt); n > 0; n--)
                 {
-                    kit.Pool.Spawn(InArea(b), new Vector2(0, -0.7f) * t, kit.Rand(2.5f, 3.5f), FxLook.Mote);
+                    kit.Pool.Spawn(InArea(b), new Vector2(0, -0.7f) * t, kit.Rand(2.5f, 3.5f), b.Kind == FxBurstKind.Inspire ? FxLook.Mote : FxLook.Sparkle);
                 }
             }
         }
@@ -138,6 +154,12 @@ public sealed class BurstEffects(FxKit kit)
                     _bolt.Draw(canvas, b.At - new Vector2(_bolt.Size.X / 2, _bolt.Size.Y) * scale, scale, Colors.White);
                 }
 
+                break;
+            case FxBurstKind.Decreed or FxBurstKind.Repealed:
+                // A light that spreads over the town when a law is given, and draws back when it is taken away.
+                var part = Mathf.Clamp(age / b.Hours, 0, 1);
+                var spread = b.Kind == FxBurstKind.Decreed ? part : 1 - part;
+                kit.DrawCentred(canvas, _halo, b.At, Mathf.Lerp(2, DecreeHaloScale, spread), _flash with { A = 0.55f * (1 - part) });
                 break;
             case FxBurstKind.Inspire:
                 var a = Mathf.Sin(Mathf.Pi * Mathf.Clamp(age / b.Hours, 0, 1));

@@ -66,7 +66,7 @@ public sealed class BalanceTests
             Assert.True(lowestAfterLost >= config.Chaos.LostLevel, $"seed {seed}: chaos fell back to {lowestAfterLost:F0} after the town was lost");
 
             var gone = (sim.State.Tick - sim.State.FirstLostTick!.Value) / ticksPerMinute;
-            Assert.True(gone >= targets.CollapseMinMinutes - 0.5 && gone <= targets.CollapseMaxMinutes + 0.5, $"seed {seed}: gone {gone:F1} min after it was lost");
+            Assert.True(gone >= targets.CollapseMinMinutes - 0.8 && gone <= targets.CollapseMaxMinutes + 0.8, $"seed {seed}: gone {gone:F1} min after it was lost");
             minutes.Add(gone);
 
             var verdict = sim.Verdict!;

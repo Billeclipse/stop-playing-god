@@ -18,6 +18,7 @@
 | v0.3 G4 – the UI in pixel art | ✅ done (D94) |
 | v0.3 I1 – ties you can see | ✅ done (D109, D110) |
 | v0.3 I2 – the god's acts ripple | ✅ done (D111–D114) |
+| v0.3 F1 – the feel pass | ✅ built (D115–D121), awaiting playtest |
 | v0.2.1-preview – QA fixes (B01–B11) | ✅ done (D97–D106), release waits for the owner's OK |
 
 ## M1 – Scaffold
@@ -1254,6 +1255,80 @@ was written first and failed on the old code.
 - **Close to a limit:** the time budget (1.81–1.85 of 2 ms) leaves I3 about 0.15 ms. Two of the 40 towns under all laws did
   not spiral within 70 years, one of 20 before.
 - **Next:** I3 (needs its own brief).
+
+## v0.3 F1 – the feel pass (2026-12-23)
+A friend's 14 minutes with the game: people "very fast and rough even at 3/4x", "in the void" zoomed out, Welcome "feels
+like nothing happened", Rest Day looks like they "are suffocating", an "underwhelming" Ambiguous Verdict. This phase changes
+how the game looks and feels, not its rules (D115–D121).
+
+- **Clock:** 35 % slower (4.55 ticks a second at 1×). Spiral 14.5 minutes without laws and 16.9 with all (was 9.4 / 10.9),
+  collapse 3.6 (was 2.3), all 20/20 seeds on target. The first card comes after 3.2 minutes (was 2.1), with all laws 3.5
+  (was 2.3).
+- **Walking:** about 3 tiles a second, easing in and out; trips are skipped, not sped up.
+- **No void:** meadow, forest and river to the edge of every view from 720p to 3440×1440.
+- **Newcomers** wait by the road, walk in, or walk off; raiders run in from there.
+- **Laws:** a burst on decree and repeal, music and hearts on Rest Days and at worship, one line under each active law, at
+  most 5 "!" at once.
+- **The ending:** the empty valley, the lines one by one, then the outcome with its own look; at most 10.3 s, skippable.
+- **Fixed on the way:** cards stayed too wide after a 21:9 window shrank; "zZz" hung over the houses of an emptied town.
+
+### What each answer shows on the map
+Within one second at 1×, wherever the person is; at home they are shown at the door for 8 game hours.
+
+| Card or power | Answer | What you see |
+| --- | --- | --- |
+| Prayer (house) | Grant | heart and sparkles over who prayed; builders' dust at the new house (new) |
+| Prayer (food) | Grant | heart and sparkles over who prayed (new) |
+| Prayer (repeal) | Grant | heart and sparkles over who prayed, the repeal light over the town (new) |
+| Prayer | no answer | sad balloon over who prayed, the same for a need and a whim (new) |
+| Trial | Punish | the smite: bolt, red flash, shake; witnesses "!" |
+| Trial | Pardon | heart and sparkles over the accused (new) |
+| Trial | the town, calm | sad balloon over the accused (new) |
+| Trial | the town, a mob | dust where the accused stands, anger over up to 5 around them (new) |
+| Strangers | Welcome | hearts and sparkles over each at the road, then they walk in (new) |
+| Strangers | Turn away | sad balloons, they walk back into the forest (new) |
+| Strangers | the town | either of these, or both when half are let in (new) |
+| Strangers, later | raid | angry raiders run in from the road, dust at the stockpile, run off (new) |
+| Confession | Absolve | heart and sparkles over who confessed (new) |
+| Confession | Punish | the smite |
+| Confession | Penance | sad balloon (new) |
+| Feud | side with one | heart and sparkles over the favoured, anger over the other (new) |
+| Feud | Peace | heart and sparkles over both (new) |
+| Feud | they fight | anger over both at once (new); dust when they meet |
+| Bless | – | golden sparkles falling over the area |
+| Smite | – | bolt, red flash, shake; witnesses "!" |
+| Inspire | – | a green beam and rising motes |
+| Law | decree / repeal | a light spreading / drawing back over the town, sparkles rising / falling (new) |
+| THE RESET | – | everyone is gone, two seconds of empty valley (new), then the Verdict |
+
+### Gate
+| Check | Target | Before | After |
+| --- | --- | --- | --- |
+| `TownState`, 20 seeds × no laws / all laws, untouched and played, 90 years | identical | – | 80 of 80 identical |
+| Walking time above 5 tiles/s at 1×, years 20 / 45 | < 1 % | 52.6 / 59.8 % | 0 / 0 % |
+| … at 3/4×, years 20 / 45 | – | 40.6 / 47.0 % | 0 / 0 % |
+| Top speed at 1× | ≤ 5 tiles/s | 48.7 | 4.7 |
+| p99, 411–475 people, one selected, 720p, median of 3 | ≤ 7 ms | 4.75 | 4.96 |
+| p99, 1080p | ≤ 10 ms | 6.94 | 4.96 |
+| p99, farthest zoom, 720p / 1080p | ≤ 7 / ≤ 10 ms | – | 5.67 / 5.70 |
+| SmokeTest | 10 in a row | – | 10 of 10 |
+| Spiral, collapse | on target | 9.4 / 2.3 min | 14.5 / 3.6 min, 20/20 seeds |
+| Verdict, ripple, cards reports; social | unchanged | – | identical; social differs only in its ms timings |
+| Cards missed at Slow / Normal / Fast | 0 % | 0 / 0 / 0 % | 0 / 0 / 0 % |
+| Cards missed at Fastest | may fall | 64 % | 19 % |
+| A card open at Normal | ≥ 70 % of the time | 73 % | **68 %, off target** |
+
+The pressure report was off target before (D87); the 70 % line is newly missed: a slower clock with the same cards gives a
+quieter town. The target was not loosened.
+
+### Still rough
+- At night many people are still in the fields or on the way: a day is 5.3 seconds, a walk across town 5 to 7.
+- They walk straight across plots and past houses; there is no path-finding.
+- In a town of 200 or more the plaza is a dense crowd, and "zZz", counts and balloons overlap there.
+- Raiders need about 5 seconds to reach the stockpile, while the feed reports the raid at once.
+- Strangers stand quite still while they wait, and up to 6 of them in a small clearing overlap.
+- At the farthest zoom the house counts and prayer marks are bigger than the houses they belong to.
+- A freshly decreed Rest Day says "Happier." before anyone is.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

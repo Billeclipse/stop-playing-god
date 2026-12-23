@@ -78,7 +78,7 @@ public sealed partial class LongRun : Node
         var sim = _main.Sim;
         if (_waitingForVerdict)
         {
-            if (_main.IsShowingVerdict)
+            if (_main.Verdict.Complete)
             {
                 GD.Print($"[long] world {_world} judged: {_main.Verdict.Current?.Title}");
                 _waitingForVerdict = false;

@@ -16,6 +16,12 @@ public sealed partial class EmoteLayer : Node2D
 {
     public const int PoolSize = 160;
 
+    /// <summary>At most this many "!" on screen: a law half the town breaks must not cover it in red (F1).</summary>
+    public const int MaxAlerts = 5;
+
+    /// <summary>Boost of a balloon that shows what the god just did: drawn before anything else, and never hushed.</summary>
+    public const int Answer = 100;
+
     private readonly Emote[] _pool = new Emote[PoolSize];
     private readonly Dictionary<EmoteKind, SpriteSet> _sprites = new();
     /// <summary>How many of the best candidates are looked at for the budget (some are skipped for overlapping).</summary>
@@ -96,8 +102,8 @@ public sealed partial class EmoteLayer : Node2D
         QueueRedraw();
     }
 
-    /// <summary>A balloon over villager <paramref name="villagerId"/> for <paramref name="hours"/> game hours (the kind's span if null).</summary>
-    public void Trigger(EmoteKind kind, int villagerId, float? hours = null) => Add(kind, villagerId, onHouse: false, hours);
+    /// <summary>A balloon over villager <paramref name="villagerId"/> for <paramref name="hours"/> game hours (the kind's span if null); <paramref name="boost"/> ranks it above its kind.</summary>
+    public void Trigger(EmoteKind kind, int villagerId, float? hours = null, int boost = 0) => Add(kind, villagerId, onHouse: false, hours, boost: boost);
 
     /// <summary>A balloon that travels from one villager's head to another's while it lasts (a tale being told).</summary>
     public void TriggerBetween(EmoteKind kind, int fromId, int toId) => Add(kind, toId, onHouse: false, hours: null, fromId);
@@ -123,7 +129,7 @@ public sealed partial class EmoteLayer : Node2D
 
     /// <summary>
     /// Ends expired balloons and picks this frame's: anchored (drawn) and on screen, best first, none overlapping a
-    /// better one, at most <see cref="Budget"/>.
+    /// better one, at most <see cref="Budget"/> and at most <see cref="MaxAlerts"/> "!".
     /// </summary>
     public void Refresh()
     {
@@ -146,7 +152,7 @@ public sealed partial class EmoteLayer : Node2D
             }
 
             active++;
-            if (Hushed && EmoteKinds.IsLight(e.Kind))
+            if (Hushed && EmoteKinds.IsLight(e.Kind) && e.Priority < Answer)
             {
                 continue;
             }
@@ -185,10 +191,10 @@ public sealed partial class EmoteLayer : Node2D
         }
     }
 
-    private void Add(EmoteKind kind, int target, bool onHouse, float? hours, int? from = null)
+    private void Add(EmoteKind kind, int target, bool onHouse, float? hours, int? from = null, int boost = 0)
     {
         var now = _clock?.Now ?? 0;
-        var priority = EmoteKinds.Priority(kind);
+        var priority = EmoteKinds.Priority(kind) + boost;
         var slot = Find(target, onHouse);
         if (slot >= 0 && _pool[slot].Priority > priority)
         {
@@ -282,11 +288,13 @@ public sealed partial class EmoteLayer : Node2D
     private void Pick()
     {
         ShownCount = 0;
+        var alerts = 0;
         var near = _map.TileSize * 0.9f;
         for (var c = 0; c < _candidateCount && ShownCount < _shown.Length; c++)
         {
             var at = _candidateAt[c];
-            var free = true;
+            var alert = _pool[_candidates[c]].Kind == EmoteKind.Alert;
+            var free = !alert || alerts < MaxAlerts;
             for (var k = 0; k < ShownCount && free; k++)
             {
                 free = Mathf.Abs(_shownAt[k].X - at.X) >= near || Mathf.Abs(_shownAt[k].Y - at.Y) >= near;
@@ -294,6 +302,7 @@ public sealed partial class EmoteLayer : Node2D
 
             if (free)
             {
+                alerts += alert ? 1 : 0;
                 _shown[ShownCount] = _candidates[c];
                 _shownAt[ShownCount++] = at;
             }

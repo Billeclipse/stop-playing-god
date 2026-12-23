@@ -82,6 +82,9 @@ public sealed partial class TerrainLayer : Node2D
     /// </summary>
     public TileMapLayer Decor => _decor;
 
+    /// <summary>True if the world has ground at this tile (elsewhere is the black background).</summary>
+    public bool HasGround(Vector2I tile) => _ground.GetCellSourceId(tile) >= 0;
+
     public int CellCount => _ground.GetUsedCells().Count + _crops.GetUsedCells().Count + _decor.GetUsedCells().Count;
 
     private void BuildGround()
@@ -93,10 +96,9 @@ public sealed partial class TerrainLayer : Node2D
         var mid = Cells(SpriteKeys.SoilMid);
         var bottom = Cells(SpriteKeys.SoilBottom);
         var plaza = SpriteKeys.Plaza.Select(Single).ToArray();
-        var b = TerrainPlan.Border;
-        for (var y = -b; y < _plan.Height + b; y++)
+        for (var y = -TerrainPlan.BorderY; y < _plan.Height + TerrainPlan.BorderY; y++)
         {
-            for (var x = -b; x < _plan.Width + b; x++)
+            for (var x = -TerrainPlan.BorderX; x < _plan.Width + TerrainPlan.BorderX; x++)
             {
                 var hash = _plan.Hash(x, y);
                 Cell cell;
@@ -142,10 +144,9 @@ public sealed partial class TerrainLayer : Node2D
         var bush = Single(SpriteKeys.Bush);
         var mushroom = Single(SpriteKeys.Mushroom);
         var sprout = Single(SpriteKeys.Sprout);
-        var b = TerrainPlan.Border;
-        for (var y = -b; y < _plan.Height + b; y++)
+        for (var y = -TerrainPlan.BorderY; y < _plan.Height + TerrainPlan.BorderY; y++)
         {
-            for (var x = -b; x < _plan.Width + b; x++)
+            for (var x = -TerrainPlan.BorderX; x < _plan.Width + TerrainPlan.BorderX; x++)
             {
                 if (_plan.IsBusy(x, y))
                 {

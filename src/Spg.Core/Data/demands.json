@@ -5,7 +5,7 @@
   "maxOpen": 3, "queueYears": 1,
   // Cadence (one for all kinds): from firstAfterYears and minPopulation people a demand is due every intervalYears,
   // which shrinks on a log scale from intervalYearsAtMin (at rampMinPopulation people) to intervalYearsAtMax (at
-  // rampMaxPopulation) – 2.5 years ≈ 26 s at Normal, 1 year ≈ 10 s – times (1 ± intervalJitter). The kind is picked by
+  // rampMaxPopulation) – 2.5 years ≈ 40 s at Normal, 1 year ≈ 16 s – times (1 ± intervalJitter). The kind is picked by
   // weight among the kinds somebody could raise; if nobody can, look again after retryDays.
   "firstAfterYears": 8, "minPopulation": 8,
   "intervalYearsAtMin": 2.5, "intervalYearsAtMax": 1, "rampMinPopulation": 8, "rampMaxPopulation": 150,

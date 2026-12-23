@@ -20,6 +20,9 @@ public sealed record LawDefinitionConfig
     /// <summary>Toggle tooltip. <c>{placeholders}</c> are filled by the law's rule (see <c>LawTooltip</c>).</summary>
     public required string Tooltip { get; init; }
 
+    /// <summary>What it does for the town, in a word or two; the side panel shows it under the active law beside who broke it.</summary>
+    public required string Benefit { get; init; }
+
     /// <summary>How the Verdict names this law in its reasons ("…for breaking the {crime} law").</summary>
     public required string VerdictPhrase { get; init; }
 

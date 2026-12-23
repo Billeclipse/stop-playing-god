@@ -34,7 +34,7 @@ public static class PressureReport
         var p = config.Presentation;
         Console.WriteLine($"Pressure report | seeds {options.Seed}..{options.Seed + options.Seeds - 1} | {latency:0.#} s per card | " +
                           $"1x = {t.TicksPerSecondAt1x} ticks/s | maxOpen {config.Demands.MaxOpen}");
-        Console.WriteLine("Speed   | Demands | per min | Missed | Busiest min | Open ≥1 | Open 0/1/2/3 (from minute " + $"{t.PressureFromMinute:0}) | Missed by kind");
+        Console.WriteLine("Speed   | Demands | per min | Missed | Busiest min | Open ≥1 | Open 0/1/2/3 (from minute " + $"{t.PressureFromMinute:0.#}) | Missed by kind");
         var onTarget = true;
         var logs = new SyntheticLogs(config, options.PlaytestLogDir);
         for (var i = 0; i < p.Speeds.Count; i++)

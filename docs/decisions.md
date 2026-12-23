@@ -2382,3 +2382,78 @@ ALL PLAYERS ON TARGET
     subject dies is dropped, not missed (seed 2: 27 of 31 missed, 1 dropped). Over seeds 42–61 the share missed at 4× is
     64 % before and after.
 - **Alternatives:** a taller rail (hides more map); more balloons on screen (G3's budget).
+
+### D115. v0.3 F1: a slower clock (2026-12-23)
+- **Decision:** `ticksPerSecondAt1x` 7 → 4.55. Targets in real minutes are scaled by the same 1.54: spiral 8–12 → 12–19,
+  collapse 2–3 → 3–4.7, second house 2.5 → 3.9, the pressure window starts at minute 4.6 instead of 3. Nothing in game
+  years changes; every saved `TownState` is identical.
+- `PlaytestAnalyzer.LoadFromMinute` stays 3: it also reads logs made with the old clock.
+- **Reason:** the owner wants a run of about 15 minutes at 1×, and people moved "very fast and rough even at 3/4x".
+- **Tests changed, not only added** (all of them measure real minutes, so the same ticks now take longer):
+  - `PacingTests`: 12 → 17 minutes measured, opening 3 → 5 minutes, windows 3–5 / 6–8 / 9–11 → 4–7 / 9–12 / 13–17, the
+    second-house search 10 → 15 minutes, the food test 18 → 28 minutes with at least 8 → 12 samples.
+  - `BalanceTests`: tolerance around the collapse window ±0.5 → ±0.8 minutes.
+  - `PlaytestEndToEndTests`: a 5 s answer takes whole ticks, so 5.0 → 5.05 s (23 ticks at 4.55 a second; it was 35 at 7).
+- **Alternatives:** slower only at 3/4× (the friend's complaint, but not the 15-minute run); slowing the walkers alone
+  (they would never arrive).
+
+### D116. v0.3 F1: people walk, and skip trips (2026-12-23)
+- **Decision:** `Gait` walks everyone at 3 tiles a second at 1× (±12 % per person), easing in and out. Who is needed
+  somewhere hurries at 4.4, still below 5. A trip once begun is finished; then people stay 10–20 game hours and go where
+  Core has them by now, with up to 3 hours before they set out. What they are seen doing belongs to the trip they made.
+  - An open card's subject follows Core at once. Thieves, up to 6 witnesses, those who quarrel or fight, and rioters are
+    *called*: they hurry to where Core has them, and the "!", the anger or the dust shows when they get there.
+  - People go in and out in front of the door. A newborn starts at its door, newcomers on the road.
+  - Worship lasts one game hour, too short to walk to, so on screen those within 9 tiles go and stay 6 hours.
+  - Fast-forward in the test scenes (more ticks a frame than anyone can walk) still puts people where Core has them.
+- **Reason:** Core moves people several times a day; a day is 5.3 seconds. Squeezing every trip in was the rough part.
+- **Tests changed:** the SmokeTest's witness and quarrel checks sync the villagers first (balloons now wait for the
+  person), and count all witnesses (at most 6), not only those drawn before the call. The lost-town check puts everyone
+    on show first: it needs three people outdoors and failed once in 20 runs when most of the eight were asleep.
+- **Alternatives:** fewer moves in Core (changes the rules); path-finding around houses (not asked; people still cut
+  corners across plots).
+
+### D117. v0.3 F1: no void (2026-12-23)
+- **Decision:** a 3-tile meadow around the valley, then forest 66 tiles to each side and 28 above and below, and the road
+  runs out of the valley on the left. The farthest zoom shows at most 2.3 valley heights and never more than the drawn
+  countryside; a window that grows pulls the zoom along. 21:9 at 3440×1440 has ground everywhere.
+- **Bug found by the new check:** after a 21:9 window shrank, the cards kept their old width (the size was set before the
+  smaller minimum). Fixed in `DemandRail.Layout`; the SmokeTest's 21:9 step followed by its card check is the regression test.
+- **Alternatives:** a green background colour (looks unfinished); a bigger valley (plots and layout are rules).
+
+### D118. v0.3 F1: visitors on the road (2026-12-23)
+- **Decision:** `Visitors` are view-only walkers. As many as the open strangers card says wait in a clearing by the road on
+  the left. Core's newcomers start from their places with sparkles and hearts, wanderers from the forest road, and the rest
+  walk off sad. Raiders run to the stockpile, raise dust and run away: as many as were last turned away, or 4.
+- They can't be selected, smitten or counted: Core knows no such people.
+- **Alternatives:** real villagers for waiting strangers (changes `TownState`).
+
+### D119. v0.3 F1: every answer shows, laws have a good side (2026-12-23)
+- **Decision:**
+  - `AnswerEffects` puts a balloon and sparkles where an answer lands, with priority over all others and even in a riot.
+    The person stands still and is drawn, even at home, for 8 game hours. The same answer looks the same whether it was
+    right or not. The full list is in the progress entry.
+  - A decree spreads a light and rising sparkles over the town for 5 hours; at a repeal it draws back and they fall.
+  - On a Rest Day and at worship up to 2 people an hour show music or a heart for 3 hours, below grief and law breaks in priority.
+  - At most 5 "!" at once: card subjects, then thefts, then witnesses, then ordinary breaks. The red outline of ordinary
+    breaks has the same limit.
+  - The line under an active law is its measured `benefit` plus who broke it: living people, each once, in the last 72
+    ticks (`LawBreakTally`, fed by events, not part of `TownState`).
+- **Benefits, measured** (each law alone against none, 20 seeds, year 40): food a head 4.4 → 5.4 (Limit of Children),
+  thefts a head and year 0.24 → 0.09 (No Stealing), happiness 72 → 88 (Rest Day), faith 0.46 → 0.95 (Worship).
+- **Alternatives:** live numbers for the good side (there is no "without the law" to compare with in a running town).
+
+### D120. v0.3 F1: the ending (2026-12-23)
+- **Decision:** 2 s of empty valley, a white fade of 1.2 s, the lines 0.75 s apart, then outcome and title: a Win fades
+  in with a heart, a Lose hits and shakes with an anger mark, an Ambiguous wavers between both colours with "…". At most
+  10.3 s; a click or key skips to the end. The playtest questions wait for the whole Verdict.
+  - Two closing lines name the criterion with the largest negative and positive contribution, in words from
+    `verdict.json`. For an Ambiguous run the first says what kept it from being a Win. A criterion that forced a Lose is
+    always the one named. Outcome, score, title and reasons are untouched.
+  - All balloons go when a run ends: "zZz" hung over houses in which nobody was left.
+- **Alternatives:** numbers or bars per criterion (the brief forbids them: the judgment stays hidden).
+
+### D121. v0.3 F1: icon and version on screen (2026-12-23)
+- **Decision:** version 0.3.0 with the short commit hash under the game's name in the side panel. The README's
+  "v0.2.1 preview" stays: it names the public download, which is still that build.
+- **Reason:** a friend was handed the wrong build and nothing on screen said so.

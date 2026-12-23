@@ -82,7 +82,7 @@ public sealed class Crowds
                 }
 
                 arrived++;
-                if (arrived > Cap && w.Id != selectedId)
+                if (arrived > Cap && w.Id != selectedId && w.Spotlight <= 0)
                 {
                     w.Hidden = true;
                     hidden++;

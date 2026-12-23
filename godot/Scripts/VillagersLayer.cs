@@ -17,17 +17,15 @@ namespace StopPlayingGod;
 /// </summary>
 public sealed partial class VillagersLayer : Node2D
 {
-    /// <summary>Walking speed at 1x, in tiles per real second (scaled by the game speed).</summary>
-    private const float WalkTilesPerSecond = 3f;
-
-    /// <summary>Long trips (to the fields) still arrive within this many in-game hours.</summary>
-    private const float ArriveWithinHours = 4f;
-
     /// <summary>Game hours the red law-break outline blinks (the "!" balloon lasts as long).</summary>
     public const float LawFlashHours = 12;
 
     /// <summary>Game hours the people a riot caught jostle (and stay angry).</summary>
     public const float RiotHours = 16;
+
+    /// <summary>People this near the temple walk to the daily worship on screen, and stay there this many game hours.</summary>
+    private const float WorshipTiles = 9;
+    private const float WorshipHours = 6;
 
     /// <summary>Rows above the valley and below it that people can stand on (in front of the bottom buildings).</summary>
     private const int RowMargin = 2;
@@ -41,6 +39,8 @@ public sealed partial class VillagersLayer : Node2D
     private readonly HashSet<int> _praying = new();
     private readonly HashSet<TilePos> _covered = new();
     private readonly List<int> _gone = new();
+    private readonly Dictionary<int, Vector2> _arrivals = new();
+    private readonly List<(int Id, float Hours, Action? Then)> _calls = new();
     private readonly List<VillagerRow> _rows = new();
     private readonly Comparison<Walker> _byY = (a, b) => a.Position.Y.CompareTo(b.Position.Y);
     private readonly Func<Walker, bool> _visible;
@@ -62,8 +62,11 @@ public sealed partial class VillagersLayer : Node2D
     /// <summary>Current game speed multiplier (0 = paused); walking and animation follow it.</summary>
     public float TimeScale { get; set; } = 1;
 
-    /// <summary>In-game hours per real second at 1x (to convert "arrive within N hours" into seconds).</summary>
-    public float HoursPerSecondAt1x { get; set; } = 2;
+    /// <summary>True while the town is fast-forwarded faster than anyone can walk (tests): people stand where Core has them.</summary>
+    public bool AtOnce { get; set; }
+
+    /// <summary>Strangers and raiders on the road.</summary>
+    public Visitors Visitors { get; } = new();
 
     public Crowds Crowds => _crowds;
 
@@ -82,12 +85,15 @@ public sealed partial class VillagersLayer : Node2D
     public bool IsPraying(int id) => _praying.Contains(id);
 
     /// <summary>A new world: drops every walker; rows go into <paramref name="sorted"/> (made once, then reused).</summary>
-    public void Reset(TileMapping map, VillagerArt art, Node2D sorted, int valleyHeight, GameClock clock)
+    public void Reset(TileMapping map, VillagerArt art, Node2D sorted, int valleyHeight, int roadY, GameClock clock)
     {
         _map = map;
         _art = art;
         _clock = clock;
         _crowds = new Crowds(art.CrowdCap);
+        Visitors.Reset(map, roadY);
+        _arrivals.Clear();
+        _calls.Clear();
         _walkers.Clear();
         _drawOrder.Clear();
         _byId.Clear();
@@ -145,23 +151,50 @@ public sealed partial class VillagersLayer : Node2D
             var spot = _covered.Contains(v.Tile) ? new TilePos(v.Tile.X, v.Tile.Y + 1) : v.Tile;
             var jitter = _map.Jitter(v.Id);
             var target = _map.Centre(spot) + new Vector2(jitter.X, (jitter.Y * 0.8f) + (_map.TileSize * 0.15f));
+            var inside = v.Activity is Activity.Sleep or Activity.Reproduce && v.HomeId is { } home && sim.Context.FindHouse(home)?.Tile == v.Tile;
+            if (inside && !_praying.Contains(v.Id))
+            {
+                target = Door(v.Tile);
+            }
+
             if (!_walkers.TryGetValue(v.Id, out var w))
             {
                 w = new Walker
                 {
-                    Id = v.Id, Position = target, Target = target, Sex = v.Sex,
+                    Id = v.Id, Sex = v.Sex,
                     Hair = VillagerArt.HairFor(v.Id), Clothes = VillagerArt.ClothesFor(v.Id),
                 };
+                // Babies start at their door, newcomers on the road; a new world's founders are simply there.
+                var from = _arrivals.Remove(v.Id, out var road) ? road
+                    : v.Stage == LifeStage.Child && sim.Context.FindHouse(v.HomeId) is { } house ? Door(house.Tile) : target;
+                Gait.Place(w, from, v.Activity);
                 _walkers[v.Id] = w;
                 _drawOrder.Add(w);
             }
 
-            w.Target = target;
             w.HomeId = v.HomeId;
-            w.Activity = v.Activity;
             w.Stage = v.Stage;
+            w.IsSubject = _praying.Contains(v.Id);
+            if (AtOnce)
+            {
+                Gait.Place(w, target, v.Activity);
+            }
+            else
+            {
+                // Worship lasts an hour, too short to walk to: those near enough go, and stay a while.
+                if (v.Activity == Activity.Worship && w.WantedActivity != Activity.Worship && w.Position.DistanceTo(target) < WorshipTiles * _map.TileSize)
+                {
+                    Call(v.Id, WorshipHours);
+                }
+
+                Gait.Want(w, target, v.Activity);
+            }
+
             _byId.Add(w);
         }
+
+        Visitors.Sync(sim, AtOnce);
+        SendCalled();
 
         if (_walkers.Count != _alive.Count)
         {
@@ -187,14 +220,64 @@ public sealed partial class VillagersLayer : Node2D
 
     }
 
+    /// <summary>In front of the door: whoever goes in or out does it here.</summary>
+    private Vector2 Door(TilePos plot) => new((plot.X + 0.5f) * _map.TileSize, ((plot.Y + 1) * _map.TileSize) + 2);
+
+    /// <summary>Someone settles (Core's <c>VillagerArrived</c>): they will walk in from the road instead of standing in town at once.</summary>
+    public void Arrive(int id, bool invited) => _arrivals[id] = Visitors.Arrive(invited);
+
+    /// <summary>
+    /// Something happens to this villager this hour, where Core has them: they hurry there, stay <paramref name="hours"/>, and
+    /// <paramref name="then"/> shows once they are there – so a thief's "!" is never seen over someone still in the fields.
+    /// </summary>
+    public void Call(int id, float hours, Action? then = null) => _calls.Add((id, hours, then));
+
+    /// <summary>An answer about this villager shows now: they stop, and are drawn even at home, for <paramref name="hours"/>.</summary>
+    public void Spotlight(int id, float hours)
+    {
+        if (_walkers.TryGetValue(id, out var w))
+        {
+            w.Spotlight = hours;
+        }
+    }
+
+    /// <summary>Calls wait for the end of the hour: only then does Core say where it happened.</summary>
+    private void SendCalled()
+    {
+        foreach (var (id, hours, then) in _calls)
+        {
+            if (!_walkers.TryGetValue(id, out var w))
+            {
+                continue;
+            }
+
+            w.Target = w.Wanted;
+            if (w.Position.DistanceTo(w.Target) < _map.TileSize)
+            {
+                then?.Invoke();
+            }
+            else
+            {
+                w.WhenThere += then;
+            }
+
+            w.Activity = w.WantedActivity;
+            w.Stay = Math.Max(w.Stay, hours);
+            w.Called = true;
+        }
+
+        _calls.Clear();
+    }
+
     public Vector2? PositionOf(int id) => _walkers.TryGetValue(id, out var w) ? w.Position : null;
 
     /// <summary>The walker for <paramref name="id"/> (the SmokeTest reads spots and the hidden flag).</summary>
     public Walker? WalkerOf(int? id) => id is { } i && _walkers.TryGetValue(i, out var w) ? w : null;
 
-    public void FlashLawBroken(int id)
+    /// <summary>The red outline of a broken law; ordinary breaks share <see cref="EmoteLayer.MaxAlerts"/> of them.</summary>
+    public void FlashLawBroken(int id, bool always = true)
     {
-        if (_walkers.TryGetValue(id, out var w))
+        if (_walkers.TryGetValue(id, out var w) && (always || _drawOrder.Count(o => o.LawFlash > 0) < EmoteLayer.MaxAlerts))
         {
             w.LawFlash = LawFlashHours;
         }
@@ -215,9 +298,10 @@ public sealed partial class VillagersLayer : Node2D
         var r2 = radius * radius;
         foreach (var w in _drawOrder)
         {
-            if (w.Position.DistanceSquaredTo(centre) <= r2)
+            if (w.Position.DistanceSquaredTo(centre) <= r2 || w.Wanted.DistanceSquaredTo(centre) <= r2)
             {
                 w.Riot = RiotHours;
+                Call(w.Id, RiotHours);
             }
         }
     }
@@ -303,7 +387,7 @@ public sealed partial class VillagersLayer : Node2D
     /// <summary>The top of a drawn villager's head (where balloons and the marker go); false if they are not drawn.</summary>
     public bool TryHead(int id, out Vector2 head)
     {
-        if (_walkers.TryGetValue(id, out var w) && IsDrawn(w))
+        if ((_walkers.TryGetValue(id, out var w) && IsDrawn(w)) || (id < 0 && (w = Visitors.Find(id)) is not null))
         {
             head = w.Position - new Vector2(0, Height(w) - (w.Activity is Activity.Worship or Activity.Mourn && !w.Moving ? 3 * _map.ArtScale : 0));
             return true;
@@ -319,25 +403,18 @@ public sealed partial class VillagersLayer : Node2D
         var scaled = d * TimeScale;
         var hours = _clock?.Delta ?? 0;
         _time += scaled;
-        var baseSpeed = WalkTilesPerSecond * _map.TileSize * TimeScale;
-        var catchUpSeconds = ArriveWithinHours / Mathf.Max(0.01f, HoursPerSecondAt1x * TimeScale);
-
+        Visitors.Step(scaled, hours);
         foreach (var w in _drawOrder)
         {
-            var toTarget = w.Target - w.Position;
-            var distance = toTarget.Length();
-            // Still on the way while paused: walking (no prop, not counted by the crowd cap), just frozen mid-step.
-            w.Moving = distance > 0.5f;
-            if (w.Moving && TimeScale > 0)
+            w.Spotlight = Mathf.Max(0, w.Spotlight - hours);
+            if (w.Spotlight <= 0 || w.Called)
             {
-                var speed = Mathf.Max(baseSpeed, distance / catchUpSeconds);
-                var step = Mathf.Min(distance, speed * d);
-                w.Position += toTarget / distance * step;
-                w.WalkPhase += scaled * 12;
-                if (Mathf.Abs(toTarget.X) > 0.5f)
-                {
-                    w.Facing = toTarget.X > 0 ? 1 : -1;
-                }
+                Gait.Step(w, scaled, hours, _map.TileSize);
+            }
+            else
+            {
+                w.Moving = false;
+                w.Speed = 0;
             }
 
             // Sleeping (or courting) at home and arrived: they are inside the house.
@@ -424,6 +501,11 @@ public sealed partial class VillagersLayer : Node2D
             _rows[index].Add(w);
         }
 
+        foreach (var w in Visitors.All)
+        {
+            _rows[Math.Clamp((int)Mathf.Floor(w.Position.Y / size) - _rowMin, 0, _rows.Count - 1)].Add(w);
+        }
+
         foreach (var row in _rows)
         {
             row.Sort(_byY);
@@ -431,8 +513,8 @@ public sealed partial class VillagersLayer : Node2D
         }
     }
 
-    /// <summary>Would be drawn if the crowd cap allowed it: outdoors, or praying, or selected.</summary>
-    private bool IsVisible(Walker w) => !w.Indoors || w.Id == _selectedId || _praying.Contains(w.Id);
+    /// <summary>Would be drawn if the crowd cap allowed it: outdoors, or praying, or selected, or just answered.</summary>
+    private bool IsVisible(Walker w) => !w.Indoors || w.Spotlight > 0 || w.Id == _selectedId || _praying.Contains(w.Id);
 
     /// <summary>Drawn this frame: visible and not hidden by the crowd cap.</summary>
     public bool IsDrawn(Walker w) => IsVisible(w) && !w.Hidden;

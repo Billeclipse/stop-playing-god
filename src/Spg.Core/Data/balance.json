@@ -1,6 +1,6 @@
 {
   // All balance numbers. Rates are per in-game hour unless the name says otherwise.
-  // Calendar: 1x = 2 hours per real second (a day ≈ 12 s); a year is 3 days, so a generation passes in a few minutes.
+  // Calendar: 1x = targets.ticksPerSecondAt1x hours per real second (a day ≈ 5.3 s); a year is 3 days, so a generation passes in a few minutes.
   "time": { "hoursPerTick": 1, "hoursPerDay": 24, "daysPerYear": 3, "seasonsPerYear": 4, "nightStartHour": 22, "nightEndHour": 6 },
   "start": { "ageYears": 16, "food": 60, "hunger": 20, "energy": 80, "happiness": 70 },
   "layout": { "width": 28, "height": 22, "fieldBandWidth": 3, "houseSpacing": 3, "centreRadius": 3, "gatheringSpread": 1 },
@@ -39,18 +39,19 @@
   "laws": {
     // Break chance per opportunity = base + weights x (1-obedience, 1-faith, greed, 1-happiness/100, crowding above comfort)
     // One entry per law, in a fixed order (the order matters for determinism). The id must match an ILawRule;
+    // "benefit" is measured: each law alone, 20 seeds, year 40 against no laws (docs/progress.md, F1).
     // {placeholders} in a tooltip are filled by that rule. See "How to add a law" in the README.
     "definitions": [
-      { "id": "LimitOfChildren", "name": "Limit of Children", "initial": "C", "verdictPhrase": "Limit of Children", "charge": "having too many children",
+      { "id": "LimitOfChildren", "name": "Limit of Children", "initial": "C", "verdictPhrase": "Limit of Children", "charge": "having too many children", "benefit": "More food.",
         "tooltip": "Couples may have at most {childLimit} children together. Slows growth – if they obey.",
         "breakChance": { "baseChance": 0.03, "disobedienceWeight": 0.35, "faithlessnessWeight": 0.05, "greedWeight": 0.0, "unhappinessWeight": 0.1, "crowdingWeight": 0.08 } },
-      { "id": "NoStealing", "name": "No Stealing", "initial": "S", "verdictPhrase": "No Stealing", "charge": "theft",
+      { "id": "NoStealing", "name": "No Stealing", "initial": "S", "verdictPhrase": "No Stealing", "charge": "theft", "benefit": "Less theft.",
         "tooltip": "Food is shared fairly. Greedy villagers may steal anyway.",
         "breakChance": { "baseChance": 0.02, "disobedienceWeight": 0.15, "faithlessnessWeight": 0.05, "greedWeight": 0.25, "unhappinessWeight": 0.1, "crowdingWeight": 0.02 } },
-      { "id": "RestDay", "name": "Rest Day", "initial": "R", "verdictPhrase": "Rest Day", "charge": "working on the Rest Day",
+      { "id": "RestDay", "name": "Rest Day", "initial": "R", "verdictPhrase": "Rest Day", "charge": "working on the Rest Day", "benefit": "Happier.",
         "tooltip": "Nobody works on the last day of each {restPeriod}. Happier, less productive.",
         "breakChance": { "baseChance": 0.02, "disobedienceWeight": 0.1, "faithlessnessWeight": 0.05, "greedWeight": 0.15, "unhappinessWeight": 0.05, "crowdingWeight": 0.02 } },
-      { "id": "Worship", "name": "Worship", "initial": "W", "verdictPhrase": "Worship", "charge": "skipping worship",
+      { "id": "Worship", "name": "Worship", "initial": "W", "verdictPhrase": "Worship", "charge": "skipping worship", "benefit": "More faith.",
         "tooltip": "Daily worship at {worshipHour}:00 raises faith (and your Divine Power).",
         "breakChance": { "baseChance": 0.01, "disobedienceWeight": 0.04, "faithlessnessWeight": 0.06, "greedWeight": 0.0, "unhappinessWeight": 0.05, "crowdingWeight": 0.01 } }
     ],
@@ -72,7 +73,7 @@
     "defiance": { "minChaos": 80, "dailyChance": 0.5, "durationHours": 24, "breakChanceMultiplier": 2 },
     // A lost town ends by itself if the god does not end it: no births, no newcomers, chaos stays at lostLevel, and
     // each day since it was lost multiplies the death chance of riots and fires by deathGrowthPerDay (capped at 1).
-    // 1.12: a riot's 1 % is certain death for every grown-up after ~41 days – gone 2–3 real minutes after the fall.
+    // 1.12: a riot's 1 % is certain death for every grown-up after ~41 days – gone 3–4.7 real minutes after the fall.
     "collapse": { "deathGrowthPerDay": 1.12 }
   },
   "divinePower": {
@@ -112,16 +113,16 @@
     "quarrel": { "chancePerMeeting": 0.25, "happinessLoss": 4, "fightMinGreed": 0.6, "fightMinChaos": 50, "fightHappinessLoss": 10, "fightEnergyLoss": 20 }
   },
   "targets": {
-    // Growth: more than 100 people before the spiral window opens (8 min × 5.8 years a minute ≈ 47 years).
+    // Growth: more than 100 people before the spiral window opens (12 min × 3.8 years a minute ≈ 46 years).
     "growthPopulation": 100, "growthWithinYears": 45,
     // Spiral goal: a typical run passes spiralChaos within [spiralMinMinutes, spiralMaxMinutes] real minutes at 1x;
-    // the founders' second house stands within secondHouseMaxMinutes. 1x = 7 hours a second (a year ≈ 10 s).
-    "ticksPerSecondAt1x": 7, "spiralChaos": 75, "spiralMinMinutes": 8, "spiralMaxMinutes": 12, "secondHouseMaxMinutes": 2.5,
+    // the founders' second house stands within secondHouseMaxMinutes. 1x = 4.55 hours a second (a year ≈ 16 s, D115).
+    "ticksPerSecondAt1x": 4.55, "spiralChaos": 75, "spiralMinMinutes": 12, "spiralMaxMinutes": 19, "secondHouseMaxMinutes": 3.9,
     // A town left alone after it was lost has died out collapseMinMinutes–collapseMaxMinutes later (median of seeds).
-    "collapseMinMinutes": 2, "collapseMaxMinutes": 3,
+    "collapseMinMinutes": 3, "collapseMaxMinutes": 4.7,
     // Pressure (docs/design-v0.2.md §7, --report pressure): a human model who handles one card at a time, most urgent
     // first, pressureLatencySeconds a card. A model until played: these say "busy, not hopeless".
-    "pressureLatencySeconds": 5, "pressureFromMinute": 3,
+    "pressureLatencySeconds": 5, "pressureFromMinute": 4.6,
     "pressureNormalMissMin": 0.10, "pressureNormalMissMax": 0.25, "pressureBusiestMinuteMissMin": 0.30,
     "pressureFastMissMin": 0.35, "pressureOpenShareMin": 0.70,
     // Ties (docs/design-v0.3.md §B4, --report social): grown-ups of all seeds pooled at year 30; hubs have adultMaxFriends.

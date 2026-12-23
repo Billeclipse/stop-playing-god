@@ -127,6 +127,7 @@ A law is one entry in the config plus one rule class. Everything else (toggle, t
    order in which laws are checked each tick, so append new laws at the end to keep old seeds unchanged.
    ```jsonc
    { "id": "Curfew", "name": "Curfew", "initial": "U", "verdictPhrase": "Curfew",
+     "charge": "being out after dark", "benefit": "Quiet nights.",
      "tooltip": "Nobody is out after {curfewHour}:00.",
      "breakChance": { "baseChance": 0.02, "disobedienceWeight": 0.2, "faithlessnessWeight": 0.05,
                       "greedWeight": 0.0, "unhappinessWeight": 0.1, "crowdingWeight": 0.02 } }
@@ -148,9 +149,9 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
 - Two people become a town. Shape it with **laws** (right panel, free) and **divine powers** (cost Divine Power,
   which regenerates from your villagers' faith).
 - **Time:** Space pause · **1/2/3/4** = Slow / Normal / Fast / Fastest (0.75x / 1x / 2x / 4x; at Normal a day lasts
-  ~3.5 s and a year ~10 s). With the cursor on a villager, time runs a little slower so you can click them.
+  ~5.3 s and a year ~16 s). With the cursor on a villager, time runs a little slower so you can click them.
 - **Camera:** mouse wheel zoom · right-drag (or middle-drag) / WASD / arrows pan · **C** re-centre. The view pulls
-  back by itself as the town grows.
+  back by itself as the town grows, and never past the woods around the valley.
 - **Powers:** click a villager to select · **B** bless · **X** smite the selected villager · **I** inspire · Esc deselect.
 - **Pause is for looking, not answering:** while paused you can look at everything (map, board, inspector, cards,
   Find), but no power, law or answer is applied – only THE RESET.
@@ -166,7 +167,7 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
     set a **Penance**.
   - **Feuds** – two families with grudges against each other. Side with either, make **Peace** (the price of a Bless),
     or say nothing and they fight it out.
-  - **Strangers** – 3–6 people ask to settle. **Welcome**, **Turn away** (they may come back as raiders), or **Let
+  - **Strangers** – 3–6 people wait by the road and ask to settle. **Welcome**, **Turn away** (they may come back as raiders), or **Let
     them decide**.
   - A card shows only the claim. The facts that make an answer right or wrong are one click away: **Find** selects
     who it is about (a light stands over them) and the inspector shows their home ("7 in a house for 5"), law breaks
@@ -176,6 +177,7 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
 - **Ties:** people who spend time together become friends, and drift apart when they don't. Select a villager to see
   lines to their friends (green) and grudges (red); close family gets a short gold bar. The inspector names them.
   Friends who meet cheer each other up. A death costs family and friends happiness and some of their work for a while.
+- **Laws:** under each active law stands what it gives and who broke it ("Happier. 3 of 98 broke it this year.").
 - **What you do gets around:** people nearby see a theft, a smite or a pardon ("!") and tell their friends the next
   morning ("…"). The friends and family of someone you strike down resent it, strangers who saw it obey out of fear.
   Seeing a theft can leave an honest villager with a grudge, and grudges lead to quarrels, fights and feuds.
@@ -189,9 +191,9 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
   with room (families together, grown-ups from 11 on their own; a child never ends up alone in an empty house).
   Builders are called when someone can't be fitted in and more join as the shortage grows – they keep up until the
   valley runs out of land. Free plots are drawn faintly on the map; once they are gone, people only crowd in.
-- Chaos rises from the first minutes and always wins in the end – typically past 75 within 8–12 minutes at 1x.
-  When you've had enough, click **THE RESET** twice. Only then are you judged – or when a lost town you would not
-  end has torn itself apart: nobody is born there any more, the riots get deadlier by the day, and two or three
+- Chaos rises from the first minutes and always wins in the end – typically past 75 within 12–19 minutes at 1x.
+  When you've had enough, click **THE RESET** twice. Only then are you judged (a click or key skips to the end of it) – or when a lost town you would not
+  end has torn itself apart: nobody is born there any more, the riots get deadlier by the day, and three to five
   minutes later nobody is left.
 - Finished runs are saved as JSON under `user://runs/`; launch with `--no-archive` to save none or
   `--archive-dir <path>` to save them elsewhere. The test scenes (SmokeTest, LongRun, Screenshot, Perf) never save
@@ -261,7 +263,7 @@ Frame-time probe (D92; a real window, vsync off; fast-forwards seed 42 to `--peo
 frame time per speed, the population range and whether the town went lost; run one speed per process so each
 window starts at `--people` – D93):
 ```bash
-godot --path godot res://Tests/Perf.tscn -- --people 400 --size 1280x720 --seconds 60 --speeds 1,4
+godot --path godot res://Tests/Perf.tscn -- --people 400 --size 1280x720 --seconds 60 --speeds 1,4 [--far]
 ```
 
 v0.3 art spike (G0, D90; needs a display; since G1 re-renders only the 11 Tiny shots into `docs/screenshots/v0.3-spike/`):

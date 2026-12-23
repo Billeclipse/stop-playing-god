@@ -97,11 +97,39 @@ public sealed class VerdictEvaluatorTests
         Assert.Equal(VerdictOutcome.Lose, evaluator.Evaluate(new JudgmentFixture().Build()).Outcome);
     }
 
+    [Fact]
+    public void ClosingLines_NameTheHeaviestCriterionOnEachSide_WithoutNumbers()
+    {
+        var what = JudgmentFixture.Config.Closing.What;
+        var ambiguous = Close(("mercy", -0.3), ("fairness", -0.1), ("wellbeing", 0.2), ("listening", 0.4));
+        Assert.Equal(VerdictOutcome.Ambiguous, ambiguous.Outcome);
+        Assert.Contains("kept this from being a Win", ambiguous.Against, StringComparison.Ordinal);
+        Assert.Contains(what["mercy"].Against, ambiguous.Against, StringComparison.Ordinal);
+        Assert.Contains(what["listening"].For, ambiguous.For, StringComparison.Ordinal);
+
+        var win = Close(("mercy", -0.1), ("wellbeing", 0.9));
+        Assert.Equal(VerdictOutcome.Win, win.Outcome);
+        Assert.Contains("weighed most against you", win.Against, StringComparison.Ordinal);
+        Assert.DoesNotMatch("[0-9]", ambiguous.Against + ambiguous.For + win.Against + win.For);
+    }
+
+    [Fact]
+    public void ClosingLines_SayWhenThereIsNothingOnASide()
+    {
+        var closing = JudgmentFixture.Config.Closing;
+        Assert.Equal(closing.NothingAgainstText, Close(("wellbeing", 0.9)).Against);
+        Assert.Equal(closing.TooLittleText, Close(("wellbeing", 0.1)).Against);
+        Assert.Equal(closing.NothingForText, Close(("wellbeing", -0.9)).For);
+    }
+
+    private static Verdict Close(params (string Id, double Score)[] criteria) =>
+        new VerdictEvaluator(JudgmentFixture.Config, criteria.Select(c => new ConstantCriterion(c.Score, c.Id)).ToList()).Evaluate(new JudgmentFixture().Build());
+
     private static CriterionResult Criterion(Verdict v, string id) => v.Criteria.Single(c => c.CriterionId == id);
 
-    private sealed class ConstantCriterion(double score) : IVerdictCriterion
+    private sealed class ConstantCriterion(double score, string id = "constant") : IVerdictCriterion
     {
-        public string Id => "constant";
+        public string Id => id;
 
         public CriterionResult Evaluate(IRunRecord run) => new(Id, score, 1, ["constant"]);
     }

@@ -33,6 +33,12 @@ public sealed partial class SmokeTest : Node
 
     private Main _main = null!;
     private Phase _phase = Phase.Growing;
+    /// <summary>720p, 1080p, 1440p and two 21:9 screens.</summary>
+    private static readonly Vector2I[] VoidSizes = [new(1280, 720), new(1920, 1080), new(2560, 1440), new(2560, 1080), new(3440, 1440)];
+
+    private int _voidSize;
+    private readonly List<int> _verdictSteps = new();
+    private int _skipFrames;
     private int _frame;
     private int _keyStep;
     private double _expectedSpeed = double.NaN;
@@ -71,6 +77,7 @@ public sealed partial class SmokeTest : Node
         WaitingForGrant,
         CheckingMap720,
         CheckingMap1080,
+        CheckingVoid,
         CheckingMapBack,
         CheckingCrowds,
         CheckingCrowdInspector,
@@ -353,6 +360,23 @@ public sealed partial class SmokeTest : Node
 
                 CheckMap(sim, 1.5f, new Vector2I(1470, 804));
                 CheckRail(sim);
+                GoFar(0);
+                _phase = Phase.CheckingVoid;
+                break;
+
+            case Phase.CheckingVoid:
+                if (_frame < _prayerFrame + 3)
+                {
+                    return;
+                }
+
+                CheckNoVoid();
+                if (++_voidSize < VoidSizes.Length)
+                {
+                    GoFar(_voidSize);
+                    return;
+                }
+
                 GetWindow().Size = new Vector2I(1280, 720);
                 _prayerFrame = _frame;
                 _phase = Phase.CheckingMapBack;
@@ -436,6 +460,8 @@ public sealed partial class SmokeTest : Node
                 }
 
                 CheckTies(sim);
+                CheckGait();
+                CheckAnswers(sim);
                 StartFxFreeze(sim);
                 _prayerFrame = _frame;
                 _phase = Phase.CheckingFxFreeze;
@@ -626,17 +652,27 @@ public sealed partial class SmokeTest : Node
 
                 Hover(new Vector2(4, 4));
 
+                CheckLawLinesFit(sim);
+                _main.FxTimeScale = 0.02f; // the ending in about a dozen frames
+
                 // Still paused: THE RESET is the one command that works while time stands still.
                 _main.UseReset();
                 _phase = Phase.WaitingForVerdict;
                 break;
 
             case Phase.WaitingForVerdict:
-                if (!_main.IsShowingVerdict)
+                if (!_main.Verdict.Complete)
                 {
+                    if (sim.State.RunEnded && _main.Emotes.Active > 0)
+                    {
+                        throw new InvalidOperationException($"{_main.Emotes.Active} balloons over an empty valley");
+                    }
+
+                    _verdictSteps.Add(_main.Verdict.Showing ? _main.Verdict.LinesShown : -1);
                     return;
                 }
 
+                CheckEnding();
                 var verdict = _main.Verdict.Current ?? throw new InvalidOperationException("Verdict screen has no verdict");
                 if (sim.State.Population != 0 || !sim.State.RunEnded)
                 {
@@ -710,11 +746,19 @@ public sealed partial class SmokeTest : Node
                 break;
 
             case Phase.WaitingForUnrecordedVerdict:
-                if (!_main.IsShowingVerdict)
+                if (!_main.Verdict.Complete)
                 {
+                    // A key skips the pause on the empty valley, the fade and every line.
+                    Press(KeyBindings.Recentre);
+                    if (++_skipFrames > 2)
+                    {
+                        throw new InvalidOperationException("a key press did not skip to the end of the Verdict");
+                    }
+
                     return;
                 }
 
+                Print("a key press skips straight to the whole Verdict");
                 var files = DirAccess.GetFilesAt(PlaytestFolder);
                 if (files.Length != 2 || _main.Playtest.EndPanel.Showing)
                 {
@@ -796,6 +840,45 @@ public sealed partial class SmokeTest : Node
     /// of a house's four tiles finds that house (and the tile beside it does not), and a click on a villager selects
     /// them. Screen points come from the camera's own centre and zoom, not from Main's conversion, so a wrong conversion fails.
     /// </summary>
+    private void GoFar(int size)
+    {
+        // Zoomed out before the window grows: the view must follow the new size by itself.
+        _main.Camera.LookAt(_main.Town.Valley.End * 2, 0);
+        GetWindow().Size = VoidSizes[size];
+        _prayerFrame = _frame;
+    }
+
+    /// <summary>At every zoom the wheel offers, panned as far as it goes each way, the map ends on ground, never on black (F1).</summary>
+    private void CheckNoVoid()
+    {
+        var camera = _main.Camera;
+        CheckGround("after the window grew");
+        var levels = camera.ZoomLevels().ToArray();
+        foreach (var zoom in levels.Append(0))
+        {
+            foreach (var way in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
+            {
+                camera.LookAt(way * 100_000, zoom);
+                CheckGround($"at zoom {zoom:0.###} panned to {way}");
+            }
+        }
+
+        var valleys = _main.VisibleWorld().Size.Y / _main.Town.Valley.Size.Y;
+        Print($"no void at {VoidSizes[_voidSize]}: {levels.Length} wheel zooms, farthest {levels[0]:0.###} ({valleys:0.0} valley heights at the limit)");
+    }
+
+    private void CheckGround(string when)
+    {
+        var view = _main.VisibleWorld();
+        foreach (var corner in new[] { view.Position, view.End, new Vector2(view.Position.X, view.End.Y), new Vector2(view.End.X, view.Position.Y) })
+        {
+            if (!_main.Town.Terrain.HasGround((Vector2I)(corner / Main.TileSize).Floor()))
+            {
+                throw new InvalidOperationException($"{VoidSizes[_voidSize]} {when}: the view {view} shows the void at {corner}");
+            }
+        }
+    }
+
     private void CheckMap(Spg.Core.Simulation sim, float scale, Vector2I size)
     {
         var map = _main.MapRect;
@@ -1387,10 +1470,12 @@ public sealed partial class SmokeTest : Node
         emotes.Refresh();
         var shown = Enumerable.Range(0, emotes.ShownCount).Select(emotes.Shown).ToList();
         var shownIds = shown.Select(e => e.Target).ToHashSet();
-        var droppedBest = Enumerable.Range(0, GridAnchors.Count).Where(i => !shownIds.Contains(GridAnchors.FirstId + i))
+        var alerts = shown.Count(e => e.Kind == EmoteKind.Alert);
+        // "!" beyond EmoteLayer.MaxAlerts are dropped however important (F1).
+        var droppedBest = Enumerable.Range(0, GridAnchors.Count).Where(i => !shownIds.Contains(GridAnchors.FirstId + i) && EmoteKinds.All[i % EmoteKinds.All.Count] != EmoteKind.Alert)
             .Select(i => EmoteKinds.Priority(EmoteKinds.All[i % EmoteKinds.All.Count])).DefaultIfEmpty(0).Max();
         var keptWorst = shown.Select(e => e.Priority).DefaultIfEmpty(0).Min();
-        if (emotes.ShownCount != emotes.Budget || droppedBest > keptWorst)
+        if (emotes.ShownCount != emotes.Budget || droppedBest > keptWorst || alerts > EmoteLayer.MaxAlerts)
         {
             throw new InvalidOperationException($"{GridAnchors.Count} triggers: {emotes.ShownCount} shown (budget {emotes.Budget}), worst kept priority {keptWorst}, best dropped {droppedBest}");
         }
@@ -1442,6 +1527,77 @@ public sealed partial class SmokeTest : Node
         }
     }
 
+    /// <summary>People walk at about 3 tiles a second, never above 5 even in a hurry, ease in and out, and finish a trip before the next (F1).</summary>
+    private void CheckGait()
+    {
+        const float frame = 1 / 60f;
+        var tile = Main.TileSize;
+        var tops = new List<float>();
+        for (var id = 1; id <= 40; id++)
+        {
+            var w = new Walker { Id = id, Sex = Sex.Female, Hair = 0, Clothes = 0 };
+            Gait.Place(w, Vector2.Zero, Activity.Idle);
+            w.Called = id % 2 == 0;
+            w.Stay = w.Called ? 5 : 0;
+            w.Target = w.Wanted = new Vector2(12 * tile, 0);
+            var (top, first, last) = (0f, -1f, 0f);
+            for (var i = 0; i < 600 && w.Position != w.Target; i++)
+            {
+                var from = w.Position;
+                Gait.Step(w, frame, 0, tile);
+                last = from.DistanceTo(w.Position) / tile / frame;
+                first = first < 0 ? last : first;
+                top = Math.Max(top, last);
+                Gait.Want(w, i == 60 ? new Vector2(0, 9 * tile) : w.Wanted, Activity.Idle); // Core has them elsewhere already
+            }
+
+            if (w.Position != new Vector2(12 * tile, 0) || top > 5 || first > top / 2 || last > top / 2)
+            {
+                throw new InvalidOperationException($"walker {id}: ended at {w.Position / tile} tiles, top {top:0.0}, first {first:0.0}, last {last:0.0} tiles/s");
+            }
+
+            tops.Add(top);
+        }
+
+        Print($"40 walkers over 12 tiles: top speeds {tops.Min():0.0}–{tops.Max():0.0} tiles/s, easing in and out, each trip finished before the next");
+    }
+
+    /// <summary>Strangers stand by the road while their card is open, those let in come from there, the rest walk off; an answer puts a heart over its subject (F1).</summary>
+    private void CheckAnswers(Spg.Core.Simulation sim)
+    {
+        var visitors = _main.Villagers.Visitors;
+        var demands = sim.State.Demands;
+        var gate = new Strangers { Id = demands.TakeId(), Count = 5 };
+        demands.Add(gate);
+        _main.Villagers.Sync(sim);
+        var waiting = visitors.Waiting(gate.Id);
+        var outside = visitors.All.Where(w => w.Card == gate.Id).All(w => w.Position.X < 0 && w.Target.X < 0);
+        var from = visitors.Arrive(invited: true);
+        demands.Remove(gate);
+        _main.Villagers.Sync(sim);
+        var leaving = visitors.All.Count(w => w.Card == gate.Id && w.Leaving);
+        if (waiting != 5 || !outside || from.X >= 0 || leaving != 4)
+        {
+            throw new InvalidOperationException($"5 strangers: {waiting} wait, outside the valley {outside}, one let in starts at {from}, {leaving} walk off");
+        }
+
+        var subject = _tied!.Id;
+        var confession = new Confession { Id = demands.TakeId(), ConfessorId = subject };
+        demands.Add(confession);
+        sim.Context.Publish(new Spg.Core.Events.DemandRaised(sim.State.Tick, confession.Id, confession.KindId, subject, string.Empty, string.Empty));
+        demands.Remove(confession);
+        _main.Emotes.Clear();
+        sim.Context.Publish(new Spg.Core.Events.DemandAnswered(sim.State.Tick, confession.Id, confession.KindId, Confession.AbsolveOption, DemandJudgment.Neutral, string.Empty));
+        _main.Answers.AfterTicks();
+        if (_main.Emotes.KindOf(subject) != EmoteKind.Heart || !_main.Villagers.IsDrawn(subject))
+        {
+            throw new InvalidOperationException($"an absolved confessor shows {_main.Emotes.KindOf(subject)?.ToString() ?? "nothing"} (drawn: {_main.Villagers.IsDrawn(subject)})");
+        }
+
+        _main.Emotes.Clear();
+        Print("5 strangers wait by the road while their card is open; one is let in from there, 4 walk off; an absolved confessor shows a heart at once");
+    }
+
     /// <summary>"!" over witnesses (never a crowd of them), "…" from teller to listener, anger over both who quarrel.</summary>
     private void CheckStoryBalloons(Spg.Core.Simulation sim, List<Villager> others)
     {
@@ -1450,19 +1606,20 @@ public sealed partial class SmokeTest : Node
         var tick = sim.State.Tick;
         emotes.Clear();
         sim.Context.Publish(new Spg.Core.Events.ActWitnessed(tick, -1, sim.State.Villagers.Select(p => p.Id).ToList()));
+        _main.Villagers.Sync(sim); // they are called to the scene at the end of the hour
         var witnesses = sim.State.Villagers.Count(p => emotes.KindOf(p.Id) == EmoteKind.Alert);
-        var drawn = sim.State.Villagers.Count(p => _main.Villagers.IsDrawn(p.Id));
         emotes.Clear();
         sim.Context.Publish(new Spg.Core.Events.TaleSpread(tick, TaleKind.Death, -1, "Old Smoke", [new Telling(a, b)]));
         var told = emotes.KindOf(b) == EmoteKind.Gossip;
         emotes.Clear();
         sim.Context.Publish(new Spg.Core.Events.Quarrelled(tick, a, b, Fight: true));
+        _main.Villagers.Sync(sim);
         var angry = emotes.KindOf(a) == EmoteKind.Anger && emotes.KindOf(b) == EmoteKind.Anger;
         emotes.Clear();
         sim.Context.Publish(new Spg.Core.Events.DeathMourned(tick, -1, "Old Smoke", [_tied!.Id, a]));
-        if (witnesses != Math.Min(drawn, EmoteTriggers.WitnessesShown) || !told || !angry)
+        if (witnesses != Math.Min(sim.State.Population, EmoteTriggers.WitnessesShown) || !told || !angry)
         {
-            throw new InvalidOperationException($"{witnesses} of {drawn} drawn witnesses show \"!\", gossip shows \"…\": {told}, a fight shows anger: {angry}");
+            throw new InvalidOperationException($"{witnesses} of {sim.State.Population} witnesses show \"!\", gossip shows \"…\": {told}, a fight shows anger: {angry}");
         }
 
         Print($"{witnesses} witness(es) with \"!\", \"…\" on its way to a friend, anger over two who fight");
@@ -1785,6 +1942,44 @@ public sealed partial class SmokeTest : Node
         Print($"top bar with its longest texts (town lost, five-digit food, good harvest): {width:0} px of 1280");
     }
 
+    /// <summary>The dim line under an active law stays one line, even in a town of hundreds (F1).</summary>
+    private void CheckLawLinesFit(Spg.Core.Simulation sim)
+    {
+        var (widest, room) = (0f, 0f);
+        foreach (var law in sim.Config.Laws.Definitions)
+        {
+            var label = _main.Hud.LawLineOf(law.Id);
+            if (label.Visible != sim.State.IsLawActive(law.Id))
+            {
+                throw new InvalidOperationException($"the line under {law.Name} is shown: {label.Visible}, the law is active: {!label.Visible}");
+            }
+
+            room = label.GetParentControl().Size.X;
+            widest = Math.Max(widest, label.GetThemeFont("font").GetStringSize(Hud.LawLine(law.Benefit, 888, 888), HorizontalAlignment.Left, -1, label.GetThemeFontSize("font_size")).X);
+        }
+
+        if (widest > room)
+        {
+            throw new InvalidOperationException($"the line under a law needs {widest:0} px of {room:0}");
+        }
+
+        Print($"the lines under the laws fit: {widest:0} px of {room:0}");
+    }
+
+    /// <summary>The valley first, then the lines one by one, and under 12 seconds even with the longest Verdict (F1).</summary>
+    private void CheckEnding()
+    {
+        var screen = _main.Verdict;
+        var longest = VerdictScreen.TotalSeconds(_main.Sim.Config.Verdict!.MaxReasons + 2, Main.VerdictFadeSeconds);
+        var grows = _verdictSteps.Zip(_verdictSteps.Skip(1)).All(p => p.Second >= p.First);
+        if (longest >= 12 || !_verdictSteps.Contains(-1) || !_verdictSteps.Contains(0) || !grows || screen.LinesShown != screen.LineCount || screen.Current!.Against.Length == 0 || screen.Current.For.Length == 0)
+        {
+            throw new InvalidOperationException($"the ending: up to {longest:0.0} s, lines shown per frame {string.Join(" ", _verdictSteps)}, at the end {screen.LinesShown} of {screen.LineCount}");
+        }
+
+        Print($"the ending: the empty valley, then {screen.LineCount} lines one by one, then the outcome – at most {longest:0.0} s; \"{screen.Current.Against}\" \"{screen.Current.For}\"");
+    }
+
     /// <summary>Every Verdict title in verdict.json fits the title line in KenPixel at its size.</summary>
     private void CheckVerdictTitlesFit(Spg.Core.Simulation sim)
     {
@@ -1806,6 +2001,11 @@ public sealed partial class SmokeTest : Node
     {
         var emotes = _main.Emotes;
         var villagers = _main.Villagers;
+        foreach (var w in villagers.All)
+        {
+            villagers.Spotlight(w.Id, 1); // in a town of eight nearly everyone may be asleep indoors at this hour
+        }
+
         var drawn = villagers.All.Where(w => villagers.IsDrawn(w) && emotes.View.HasPoint(w.Position)).Take(3).ToList();
         if (!emotes.Hushed || drawn.Count < 3)
         {

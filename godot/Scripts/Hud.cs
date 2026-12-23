@@ -17,6 +17,10 @@ namespace StopPlayingGod;
 public sealed partial class Hud : CanvasLayer
 {
     private readonly Dictionary<LawId, CheckButton> _lawButtons = new();
+    private readonly Dictionary<LawId, Label> _lawLines = new();
+    private LawBreakTally? _tally;
+    private Simulation? _tallySim;
+    private long _tallyTick;
     private readonly Dictionary<double, Button> _speedButtons = new();
     private Legend _legend = null!;
     private bool _legendExpandedLast = true;
@@ -157,6 +161,40 @@ public sealed partial class Hud : CanvasLayer
         Board.SetBottomInset(DemandRail.Height + _legend.CustomMinimumSize.Y + 20);
     }
 
+    /// <summary>Under each active law what it gives and who broke it this year (F1): the red "!"s alone made laws look all bad.</summary>
+    private void ShowLawLines(Simulation sim)
+    {
+        if (_tallySim != sim)
+        {
+            _tallySim = sim;
+            _tally = new LawBreakTally(sim.Context);
+            _tallyTick = -1;
+        }
+
+        if (_tallyTick == sim.State.Tick)
+        {
+            return;
+        }
+
+        _tallyTick = sim.State.Tick;
+        foreach (var definition in Config.Laws.Definitions)
+        {
+            var line = _lawLines[definition.Id];
+            line.Visible = sim.State.IsLawActive(definition.Id);
+            if (line.Visible)
+            {
+                SetText(line, LawLine(definition.Benefit, _tally!.ThisYear(definition.Id), sim.State.Population));
+            }
+        }
+    }
+
+    /// <summary>"Happier. 3 of 98 broke it this year."</summary>
+    public static string LawLine(string benefit, int broke, int people) =>
+        broke == 0 ? $"{benefit} Nobody broke it this year." : $"{benefit} {Number(broke)} of {Number(people)} broke it this year.";
+
+    /// <summary>The line under an active law (shown only then).</summary>
+    public Label LawLineOf(LawId law) => _lawLines[law];
+
     public void ToggleBoard() => Board.Expanded = !Board.Expanded;
 
     public void ToggleLegend() => _legend.Expanded = !_legend.Expanded;
@@ -226,6 +264,8 @@ public sealed partial class Hud : CanvasLayer
 
             SetDisabled(button, held || s.RunEnded);
         }
+
+        ShowLawLines(sim);
 
         var dp = sim.Config.DivinePower;
         SetDisabled(_bless, s.DivinePower < dp.BlessCost || s.RunEnded || held);
@@ -482,7 +522,14 @@ public sealed partial class Hud : CanvasLayer
             var check = new CheckButton { Text = definition.Name, TooltipText = LawTooltip.For(Config, law), FocusMode = Control.FocusModeEnum.None };
             check.Toggled += on => LawToggled?.Invoke(law, on);
             _lawButtons[law] = check;
-            col.AddChild(check);
+            var line = Ui.Label(colour: Palette.TextDim);
+            line.Visible = false;
+            _lawLines[law] = line;
+            var row = new VBoxContainer();
+            row.AddThemeConstantOverride("separation", 0);
+            row.AddChild(check);
+            row.AddChild(line);
+            col.AddChild(row);
         }
 
         col.AddChild(new HSeparator());

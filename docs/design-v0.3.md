@@ -166,7 +166,7 @@ stealing takes from the shared stockpile with no victim and no witness. So:
 4. **The Verdict is untouched.** No new criterion. New cards use Conscience's Right / Wrong / Neutral tags like
    trials do; ties never change how an act is scored – only what happens after it.
 5. **Cheap and deterministic:** a few ties per person, updated once a day in id order, all randomness via `IRandom`.
-6. **The spiral still spirals:** 8–12 min at Normal and the lost-town collapse (D80) hold in all 20 seeds.
+6. **The spiral still spirals:** 12–19 min at Normal (8–12 before the slower clock, D115) and the lost-town collapse (D80) hold in all 20 seeds.
 
 **Units.** A game year is 3 days (72 ticks, about 10 real seconds at 1×), so a day is about 4 months. Durations below are
 in game years or months; config stores them in **years** and code converts them to hours. Faith, obedience and greed

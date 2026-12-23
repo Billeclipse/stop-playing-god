@@ -37,6 +37,7 @@ public sealed partial class Main : Node2D
     private EmoteLayer _emotes = null!;
     private TieLines _tieLines = null!;
     private EmoteTriggers _emoteTriggers = new();
+    private AnswerEffects _answers = new();
     private LostLook _lostLook = null!;
     private readonly GameClock _clock = new();
     private VillagersLayer _villagers = null!;
@@ -137,6 +138,8 @@ public sealed partial class Main : Node2D
 
     public TownView Town => _town;
 
+    public AnswerEffects Answers => _answers;
+
     /// <summary>Physical pixels per logical pixel of the window (1.5 at 1920×1080): the map renders at physical pixels.</summary>
     public float MapPixelScale { get; private set; } = 1;
 
@@ -165,7 +168,10 @@ public sealed partial class Main : Node2D
     /// <summary>The house under the mouse changed (null = none). Raised on change only.</summary>
     public event Action<int?>? HoveredHouseChanged;
 
-    /// <summary>The Verdict screen is now on screen.</summary>
+    /// <summary>Seconds the screen takes to turn white before the Verdict.</summary>
+    public const float VerdictFadeSeconds = 1.2f;
+
+    /// <summary>The whole Verdict is now on screen.</summary>
     public event Action? VerdictShown;
 
     /// <summary>In-game hours per real second at 1× actually used.</summary>
@@ -270,7 +276,7 @@ public sealed partial class Main : Node2D
         AddChild(_hover);
         _fx = new ScreenFx { Name = "ScreenFx" };
         AddChild(_fx);
-        _verdict = new VerdictScreen { Name = "VerdictScreen" };
+        _verdict = new VerdictScreen { Name = "VerdictScreen", Catalog = Catalog };
         AddChild(_verdict);
         Playtest = new PlaytestTap { Name = "PlaytestTap", Host = this };
         AddChild(Playtest);
@@ -285,6 +291,8 @@ public sealed partial class Main : Node2D
         _hud.SubjectFound += id => SelectVillager(id, Spg.Playtest.PlaytestNames.ByFind);
         _hud.AnswerRequested += (id, option) => Issue(new AnswerDemandCommand(id, option));
         _verdict.NewWorldRequested += () => BeginNewWorld();
+        _verdict.ValleyOver += () => _fx.WhiteFade(_verdict.Open, VerdictFadeSeconds * FxTimeScale);
+        _verdict.Completed += () => VerdictShown?.Invoke();
 
         FitMapViewport();
         StartNewRun(FixedSeed == 0 ? null : FixedSeed);
@@ -310,23 +318,25 @@ public sealed partial class Main : Node2D
         _map = new TileMapping(TileSize, Catalog.TilePixels);
         _clock.Restart(Sim.State.Tick);
         _town.Bind(Sim, _map, actualSeed, Catalog, _sorted);
-        _villagers.Reset(_map, _villagerArt, _sorted, Sim.Layout.Height, _clock);
+        _villagers.Reset(_map, _villagerArt, _sorted, Sim.Layout.Height, Sim.Layout.Centre.Y, _clock);
         _worldFx.Bind(Catalog, _map, _clock, _town.Buildings, _villagers, _fxGlow);
         _emotes.Bind(Catalog, _map, _clock, _villagers, new MapEmoteAnchors(_villagers, _town.Buildings));
         _tieLines.Bind(Sim, _villagers, _map);
         _lostLook.Show(false);
         _badges.Bind(_town.Buildings, _villagers.Crowds);
-        _villagers.HoursPerSecondAt1x = (float)HoursPerSecondAt1x;
         _villagers.Sync(Sim);
         _hud.Feed.Clear();
         _hud.Board.Clear();
         _hud.Feed.Add($"A new world (seed {actualSeed}). Two people, one house.", Palette.Ambiguous);
         _verdict.HideVerdict();
         _tickAccumulator = 0;
-        _camera.Configure(_town.Valley, _map.ArtScale, TileSize);
+        _camera.Configure(_town.Valley, _town.Valley.GrowIndividual(TerrainPlan.BorderX * TileSize, TerrainPlan.BorderY * TileSize, TerrainPlan.BorderX * TileSize, TerrainPlan.BorderY * TileSize),
+            _map.ArtScale, (TerrainPlan.Meadow + 1) * TileSize);
         SubscribeVisuals();
         _emoteTriggers = new EmoteTriggers();
-        _emoteTriggers.Bind(Session, _emotes, _villagers);
+        _emoteTriggers.Bind(Session, _emotes, _villagers, _worldFx);
+        _answers = new AnswerEffects();
+        _answers.Bind(Session, _emotes, _villagers, _worldFx, _map);
         _hoveredHouse = null;
         GD.Print($"New world, seed {actualSeed}");
         RunStarted?.Invoke(Session);
@@ -410,11 +420,13 @@ public sealed partial class Main : Node2D
         _tieLines.Modulate = _emotes.Modulate;
         _emotes.Hushed = _emoteTriggers.Hushed; // no music or hearts over a lost town or a riot (D94)
         _worldFx.Night = Mathf.Clamp((1 - tint.Luminance) * 2, 0, 1);
+        _villagers.AtOnce = TurboTicksPerFrame > 0;
         if (ticks > 0)
         {
             _villagers.Sync(sim);
             _town.Sync();
             _emoteTriggers.AfterTicks();
+            _answers.AfterTicks();
         }
 
         _villagers.TimeScale = (float)EffectiveSpeed;
@@ -616,7 +628,8 @@ public sealed partial class Main : Node2D
     }
 
     /// <summary>The part of the world the map shows right now (world pixels).</summary>
-    private Rect2 VisibleWorld()
+    /// <summary>The part of the world the map shows now.</summary>
+    public Rect2 VisibleWorld()
     {
         var inverse = _mapViewport.GetCanvasTransform().AffineInverse();
         var from = inverse * Vector2.Zero;
@@ -680,7 +693,6 @@ public sealed partial class Main : Node2D
         var feed = _hud.Feed;
         string Name(int id) => Sim.Context.FindVillager(id)?.FullName ?? "someone";
 
-        s.On<LawBroken>(e => _villagers.FlashLawBroken(e.VillagerId));
         s.On<VillagerSmitten>(e =>
         {
             _camera.Shake(10, 0.4f * FxTimeScale);
@@ -725,11 +737,6 @@ public sealed partial class Main : Node2D
         });
         s.On<Quarrelled>(e =>
         {
-            if (e.Fight && _villagers.PositionOf(e.HolderId) is { } a && _villagers.PositionOf(e.TargetId) is { } b)
-            {
-                _worldFx.Scuffle((a + b) / 2);
-            }
-
             if (Sim.State.Population <= (e.Fight ? KnownFeudsTown : SmallTown))
             {
                 feed.Add(e.Fight ? $"{Name(e.HolderId)} and {Name(e.TargetId)} came to blows." : $"{Name(e.HolderId)} quarrelled with {Name(e.TargetId)}.", Palette.TextDim);
@@ -811,6 +818,7 @@ public sealed partial class Main : Node2D
         s.On<TownLost>(_ => feed.Add($"The town is lost. {Hud.NoLongerHeard} End it with THE RESET – or watch it tear itself apart.", Palette.Warning));
         s.On<RunEnded>(e =>
         {
+            _emotes.Clear(); // nobody sleeps, sings or mourns in the empty valley
             if (e.Reason == RunEndReason.Extinction)
             {
                 feed.Add("Nobody is left.", Palette.Warning);
@@ -821,11 +829,7 @@ public sealed partial class Main : Node2D
             var path = ArchiveFolder is null ? null : RunArchive.Save(e.Summary, ArchiveFolder);
             LastArchivePath = path;
             GD.Print($"Run ended: {e.Verdict.Outcome} – {e.Verdict.Title}" + (path is null ? string.Empty : $" (saved {path})"));
-            _fx.WhiteFade(() =>
-            {
-                _verdict.ShowVerdict(e.Verdict, e.Summary);
-                VerdictShown?.Invoke();
-            }, 1.2f * FxTimeScale);
+            _verdict.Begin(e.Verdict, e.Summary, FxTimeScale);
         });
     }
 }

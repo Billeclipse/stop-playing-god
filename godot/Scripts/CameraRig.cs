@@ -7,14 +7,21 @@ namespace StopPlayingGod;
 /// is physical pixels per world unit, and the art zoom (screen pixels per source art pixel) is
 /// <c>Zoom × world units per art pixel</c>. Default view: the largest integer art zoom of at least 2× that shows the
 /// whole valley, else the zoom that fits it (fit ×1.52 at 1280×720, a crisp 2× at 1920×1080); it follows window
-/// resizes until the player steers. The mouse wheel steps through integer art zooms 1×–4× plus the fit level, around the
-/// cursor; right/middle-drag and WASD/arrows pan; C returns to the default view. Panning is clamped to the valley.
+/// resizes until the player steers. The mouse wheel steps through integer art zooms up to 4× plus the fit level, around the
+/// cursor; right/middle-drag and WASD/arrows pan; C returns to the default view. Panning is clamped to the valley and its
+/// meadow, and the farthest zoom to <see cref="FarthestValleys"/> valley heights and to the drawn countryside (F1).
 /// Also does screen shake via <see cref="Camera2D.Offset"/>.
 /// </summary>
 public sealed partial class CameraRig : Camera2D
 {
     /// <summary>The furthest the wheel pulls back: art at 1× (world units per art pixel 2 → zoom 0.5).</summary>
     public const float MinZoom = 0.5f;
+
+    /// <summary>
+    /// The farthest zoom shows at most this many valley heights (or widths): beyond that the town is a speck in the
+    /// woods. 1× art at 1280×720 and 1920×1080, 2× at 2560×1440.
+    /// </summary>
+    public const float FarthestValleys = 2.3f;
 
     /// <summary>Integer art zooms the wheel steps through (plus the fit level).</summary>
     public const int MaxArtZoom = 4;
@@ -23,8 +30,12 @@ public sealed partial class CameraRig : Camera2D
     private const float PanSpeed = 700;
     private const float Epsilon = 0.001f;
 
+    /// <summary>World pixels kept back from the countryside's edge: a screen shake must not show it either.</summary>
+    private const float EdgeSpare = 64;
+
     private readonly float[] _levels = new float[MaxArtZoom + 1];
     private Rect2 _valley = new(0, 0, 896, 704);
+    private Rect2 _countryside = new(-2112, -896, 5120, 2496);
     private float _worldPerArtPixel = 2;
     private float _margin = 32;
     private bool _auto = true;
@@ -54,9 +65,10 @@ public sealed partial class CameraRig : Camera2D
     /// <summary>True while the camera is gliding to (and holding on) a point the player picked from a list.</summary>
     public bool Focused => Time.GetTicksMsec() / 1000.0 < _focusUntil;
 
-    /// <summary>Sets the valley (world pixels, with a margin the view may show beyond it) for a new world and snaps to the default view.</summary>
-    public void Configure(Rect2 valley, float worldPerArtPixel, float margin)
+    /// <summary>Sets the valley (world pixels, with a margin the view may show beyond it) and all the drawn <paramref name="countryside"/> for a new world and snaps to the default view.</summary>
+    public void Configure(Rect2 valley, Rect2 countryside, float worldPerArtPixel, float margin)
     {
+        _countryside = countryside;
         _valley = valley;
         _margin = margin;
         _worldPerArtPixel = worldPerArtPixel;
@@ -92,13 +104,24 @@ public sealed partial class CameraRig : Camera2D
         return integer >= 2 ? integer / _worldPerArtPixel : fit;
     }
 
-    /// <summary>The wheel's zoom levels, smallest first: art 1×–4× and the fit level (unless it equals one of them).</summary>
+    /// <summary>The farthest the view may pull back: useful (<see cref="FarthestValleys"/>) and never past the countryside.</summary>
+    public float FarthestZoom()
+    {
+        var view = GetViewportRect().Size;
+        return Mathf.Max(FitZoom() / FarthestValleys, Mathf.Max(view.X / (_countryside.Size.X - EdgeSpare), view.Y / (_countryside.Size.Y - EdgeSpare)));
+    }
+
+    /// <summary>The wheel's zoom levels, smallest first: integer art zooms from the farthest to 4× and the fit level (unless it equals one of them).</summary>
     public ReadOnlySpan<float> ZoomLevels()
     {
+        var farthest = FarthestZoom();
         var count = 0;
         for (var k = 1; k <= MaxArtZoom; k++)
         {
-            _levels[count++] = k / _worldPerArtPixel;
+            if ((k / _worldPerArtPixel) + Epsilon >= farthest || k == MaxArtZoom)
+            {
+                _levels[count++] = k / _worldPerArtPixel;
+            }
         }
 
         var fit = FitZoom();
@@ -206,6 +229,11 @@ public sealed partial class CameraRig : Camera2D
             // Follows window resizes: the default zoom is recomputed from the viewport each frame (no allocation).
             SetZoom(DefaultZoom());
         }
+        else
+        {
+            SetZoom(Zoom.X); // a bigger window may not show past the countryside at the old zoom
+            Position = Clamp(Position);
+        }
 
         if (_auto || Focused)
         {
@@ -233,7 +261,10 @@ public sealed partial class CameraRig : Camera2D
     {
         var bounds = _valley.Grow(_margin);
         var half = GetViewportRect().Size / Zoom.X / 2;
-        return new Vector2(ClampAxis(centre.X, bounds.Position.X, bounds.End.X, half.X), ClampAxis(centre.Y, bounds.Position.Y, bounds.End.Y, half.Y));
+        var land = _countryside.Grow(-EdgeSpare / 2);
+        return new Vector2(
+            ClampAxis(ClampAxis(centre.X, bounds.Position.X, bounds.End.X, half.X), land.Position.X, land.End.X, half.X),
+            ClampAxis(ClampAxis(centre.Y, bounds.Position.Y, bounds.End.Y, half.Y), land.Position.Y, land.End.Y, half.Y));
     }
 
     private static float ClampAxis(float value, float min, float max, float half) =>
@@ -241,6 +272,7 @@ public sealed partial class CameraRig : Camera2D
 
     private void SetZoom(float zoom)
     {
+        zoom = Mathf.Max(zoom, FarthestZoom());
         if (Mathf.Abs(Zoom.X - zoom) > Epsilon / 10)
         {
             Zoom = new Vector2(zoom, zoom);

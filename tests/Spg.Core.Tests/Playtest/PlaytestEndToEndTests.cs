@@ -27,8 +27,11 @@ public sealed class PlaytestEndToEndTests
 
         var raised = run.Raised.Values.Sum();
         Assert.Equal(raised, summary.Shown.Sum(kv => kv.Value));
-        Assert.Equal(5.0, summary.Timing.Unpaused!.Median, 6);
-        Assert.Equal(5.0, summary.Timing.Wall!.Median, 6);
+        // The model waits whole ticks: 5 s are 22.75 ticks at 4.55 a second, so it answers after 23 (5.05 s); the log keeps hundredths.
+        var ticksPerSecond = TestConfig.Default.Targets.TicksPerSecondAt1x;
+        var waited = Math.Round(5 * ticksPerSecond) / ticksPerSecond;
+        Assert.Equal(waited, summary.Timing.Unpaused!.Median, tolerance: 0.01);
+        Assert.Equal(waited, summary.Timing.Wall!.Median, tolerance: 0.01);
         Assert.Equal(run.Missed.Values.Sum() / (double)raised, summary.Prediction!.RealMissShare, 9);
         Assert.Equal("Normal", summary.Prediction.SpeedName);
         Assert.NotNull(summary.End);

@@ -2,7 +2,7 @@ namespace Spg.Core.Config;
 
 /// <summary>
 /// Balance goals the tests and SimRunner check against (e.g. "an untouched town passes 100 people within 45 years",
-/// "chaos passes 75 within 8–12 real minutes at 1x", "a second house within 2.5 minutes", "a lost town is gone 2–3
+/// "chaos passes 75 within 12–19 real minutes at 1x", "a second house within 3.9 minutes", "a lost town is gone 3–4.7
 /// minutes later"). Keeping them in config means a re-balance updates goal and
 /// numbers together.
 /// </summary>

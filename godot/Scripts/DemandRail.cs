@@ -286,8 +286,8 @@ public sealed partial class DemandRail : Control
         {
             var root = _cards[i].Root;
             root.Position = new Vector2(Gap + (i * (width + Gap)), Gap);
-            root.Size = new Vector2(width, Height - (2 * Gap));
-            root.CustomMinimumSize = root.Size;
+            root.CustomMinimumSize = new Vector2(width, Height - (2 * Gap)); // first: the old, wider minimum would keep the card wide
+            root.Size = root.CustomMinimumSize;
         }
     }
 

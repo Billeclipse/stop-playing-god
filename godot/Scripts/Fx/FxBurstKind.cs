@@ -7,4 +7,10 @@ public enum FxBurstKind
     Smite,
     Bless,
     Inspire,
+
+    /// <summary>A law was decreed.</summary>
+    Decreed,
+
+    /// <summary>A law was lifted.</summary>
+    Repealed,
 }

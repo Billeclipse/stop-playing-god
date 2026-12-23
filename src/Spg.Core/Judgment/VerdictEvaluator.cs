@@ -45,10 +45,27 @@ public sealed class VerdictEvaluator
         {
             // The criterion that decided the Lose names it and speaks first.
             var title = _config.Titles.FirstOrDefault(t => t.Outcome == outcome && t.Criterion == forcing.CriterionId)?.Title ?? _config.LoseTitle;
-            return new Verdict(outcome, title, score, PickReasons(results, forcing), results);
+            return new Verdict(outcome, title, score, PickReasons(results, forcing), results) { Against = Against(outcome, results, forcing), For = For(results) };
         }
 
-        return new Verdict(outcome, PickTitle(outcome, results), score, PickReasons(results, null), results);
+        return new Verdict(outcome, PickTitle(outcome, results), score, PickReasons(results, null), results) { Against = Against(outcome, results, null), For = For(results) };
+    }
+
+    private string Against(VerdictOutcome outcome, List<CriterionResult> results, CriterionResult? forcing)
+    {
+        var closing = _config.Closing;
+        var ambiguous = outcome == VerdictOutcome.Ambiguous;
+        var worst = forcing ?? results.Where(r => r.Contribution < 0 && closing.What.ContainsKey(r.CriterionId)).MinBy(r => r.Contribution);
+        return worst is null || !closing.What.TryGetValue(worst.CriterionId, out var phrase)
+            ? ambiguous ? closing.TooLittleText : closing.NothingAgainstText
+            : ReasonText.Format(ambiguous ? closing.KeptFromWinText : closing.AgainstText, ("what", phrase.Against));
+    }
+
+    private string For(List<CriterionResult> results)
+    {
+        var closing = _config.Closing;
+        var best = results.Where(r => r.Contribution > 0 && closing.What.ContainsKey(r.CriterionId)).MaxBy(r => r.Contribution);
+        return best is null ? closing.NothingForText : ReasonText.Format(closing.ForText, ("what", closing.What[best.CriterionId].For));
     }
 
     private string PickTitle(VerdictOutcome outcome, List<CriterionResult> results)

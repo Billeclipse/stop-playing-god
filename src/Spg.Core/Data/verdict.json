@@ -94,6 +94,24 @@
       "strangers.turnAway.wrong": "You closed the gate on an open valley {count} {count|time|times}."
     }
   },
+  "closing": {
+    // The last two lines: the criterion that weighed most against the god and the one that spoke loudest for them. No numbers.
+    "againstText": "What weighed most against you: {what}.",
+    "keptFromWinText": "What kept this from being a Win: {what}.",
+    "forText": "What spoke for you: {what}.",
+    "nothingAgainstText": "Nothing weighed against you.",
+    "tooLittleText": "What kept this from being a Win: nothing spoke against you, but too little spoke for you.",
+    "nothingForText": "Nothing spoke for you.",
+    "what": {
+      "restraint": { "against": "how often you reached into their lives", "for": "how rarely you reached into their lives" },
+      "mercy": { "against": "the people you struck down", "for": "the hand you held back" },
+      "fairness": { "against": "laws they could not rely on", "for": "laws they could rely on" },
+      "wellbeing": { "against": "how unhappy your people were", "for": "how content your people were" },
+      "timing": { "against": "how it ended", "for": "the moment you chose to end it" },
+      "listening": { "against": "how you answered their prayers", "for": "how you answered their prayers" },
+      "conscience": { "against": "how you ruled when they asked you to judge", "for": "how you ruled when they asked you to judge" }
+    }
+  },
   "titles": [
     { "outcome": "Win", "criterion": "restraint", "title": "The Benevolent Absent God" },
     { "outcome": "Win", "criterion": "mercy", "title": "The Gentle Hand" },

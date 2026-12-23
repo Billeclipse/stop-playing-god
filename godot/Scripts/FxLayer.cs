@@ -16,6 +16,9 @@ public sealed partial class FxLayer : Node2D
 {
     public const int PoolSize = 1024;
 
+    /// <summary>How far from the plaza a decree's burst reaches.</summary>
+    private const float DecreeTiles = 9;
+
     /// <summary>Game hours a burned-down house keeps smoking as a ruin.</summary>
     public const float SmoulderHours = FireEffects.SmoulderHours;
 
@@ -111,6 +114,20 @@ public sealed partial class FxLayer : Node2D
     public void Scuffle(Vector2 at)
     {
         _bursts.Scuffle(at);
+        Redraw();
+    }
+
+    /// <summary>A small burst of sparkles over someone who was just answered.</summary>
+    public void Sparkle(Vector2 at)
+    {
+        _bursts.Sparkle(at);
+        Redraw();
+    }
+
+    /// <summary>A short burst over the town: a law was decreed or lifted.</summary>
+    public void Decree(Vector2 centre, bool enabled)
+    {
+        _bursts.Decree(centre, DecreeTiles * _kit.Map.TileSize, enabled);
         Redraw();
     }
 

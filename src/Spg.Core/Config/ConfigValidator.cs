@@ -269,7 +269,7 @@ public sealed class ConfigValidator
             var rule = definition.BreakChance;
             Check(!string.IsNullOrWhiteSpace(name), "laws.definitions: every law needs an id");
             Check(LawRegistry.Find(definition.Id) is not null, $"laws.{name} has no rule in LawRegistry");
-            Check(!string.IsNullOrWhiteSpace(definition.Name) && !string.IsNullOrWhiteSpace(definition.Initial) && !string.IsNullOrWhiteSpace(definition.VerdictPhrase) && !string.IsNullOrWhiteSpace(definition.Charge),
+            Check(!string.IsNullOrWhiteSpace(definition.Name) && !string.IsNullOrWhiteSpace(definition.Initial) && !string.IsNullOrWhiteSpace(definition.VerdictPhrase) && !string.IsNullOrWhiteSpace(definition.Charge) && !string.IsNullOrWhiteSpace(definition.Benefit),
                 $"laws.{name} needs a name, an initial, a verdictPhrase and a charge");
             Check(rule.BaseChance is >= 0 and <= 1, $"laws.{name}.baseChance must be in [0, 1]");
             Check(rule.DisobedienceWeight >= 0 && rule.FaithlessnessWeight >= 0 && rule.GreedWeight >= 0 && rule.UnhappinessWeight >= 0 && rule.CrowdingWeight >= 0,
@@ -572,6 +572,11 @@ public sealed class ConfigValidator
         Check(!string.IsNullOrWhiteSpace(v.Listening.RequestKind), "verdict.listening.requestKind must not be empty");
         Positive(v.Conscience.MinChoices);
         Check(!string.IsNullOrWhiteSpace(v.Conscience.ChoiceKind), "verdict.conscience.choiceKind must not be empty");
+        foreach (var criterion in v.Titles.Select(t => t.Criterion).Distinct())
+        {
+            Check(v.Closing.What.TryGetValue(criterion, out var phrase) && !string.IsNullOrWhiteSpace(phrase.Against) && !string.IsNullOrWhiteSpace(phrase.For),
+                $"verdict.closing.what.{criterion} needs both phrases");
+        }
     }
 
     private void Check(bool ok, string message)

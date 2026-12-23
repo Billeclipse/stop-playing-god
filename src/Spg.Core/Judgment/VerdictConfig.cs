@@ -24,6 +24,9 @@ public sealed record VerdictConfig
 
     public required ChoicesConfig Conscience { get; init; }
 
+    /// <summary>What weighed most against the god, and for them.</summary>
+    public required ClosingConfig Closing { get; init; }
+
     public required IReadOnlyList<TitleRule> Titles { get; init; }
 
     public required string WinTitle { get; init; }

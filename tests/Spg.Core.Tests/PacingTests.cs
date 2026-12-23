@@ -7,7 +7,7 @@ namespace Spg.Core.Tests;
 /// <summary>
 /// Pacing goals (playtest round 4, D70): something happens from the first minutes at 1x – the founders' house fills
 /// up and the second house stands within <c>targets.secondHouseMaxMinutes</c> – and chaos climbs as the valley fills
-/// toward the 8–12 minute spiral. Measured on real runs over fixed seeds; "chaos during minute N" is the mean of one
+/// toward the 12–19 minute spiral (at 4.55 ticks a second, D115). Measured on real runs over fixed seeds; "chaos during minute N" is the mean of one
 /// sample per in-game day within that real minute.
 /// </summary>
 public sealed class PacingTests
@@ -19,7 +19,7 @@ public sealed class PacingTests
     [InlineData(true)]
     public void Chaos_IsFeltInTheFirstMinutes_AndClimbsAsTheValleyFills(bool allLaws)
     {
-        var perSeed = Seeds.Select(seed => ChaosPerMinute(seed, allLaws, minutes: 12)).ToList();
+        var perSeed = Seeds.Select(seed => ChaosPerMinute(seed, allLaws, minutes: 17)).ToList();
         double MedianOfMinutes(int from, int to) => Median(perSeed.Select(m => m.Skip(from - 1).Take(to - from + 1).Average()));
 
         // The founders' crowded house is felt early in an untouched town (Rest Day and Worship cheer them up).
@@ -27,14 +27,14 @@ public sealed class PacingTests
         // without ties (D109).
         if (!allLaws)
         {
-            var opening = Enumerable.Range(1, 30).Average(seed => ChaosPerMinute(seed, allLaws, minutes: 3).Max());
-            Assert.True(opening > 6, $"mean peak chaos in minutes 1–3 was {opening:F1}");
+            var opening = Enumerable.Range(1, 30).Average(seed => ChaosPerMinute(seed, allLaws, minutes: 5).Max());
+            Assert.True(opening > 6, $"mean peak chaos in minutes 1–5 was {opening:F1}");
         }
 
-        var early = MedianOfMinutes(3, 5);
-        var middle = MedianOfMinutes(6, 8);
-        var late = MedianOfMinutes(9, 11);
-        Assert.True(early < middle && middle < late, $"3-5: {early:F1}, 6-8: {middle:F1}, 9-11: {late:F1}");
+        var early = MedianOfMinutes(4, 7);
+        var middle = MedianOfMinutes(9, 12);
+        var late = MedianOfMinutes(13, 17);
+        Assert.True(early < middle && middle < late, $"4-7: {early:F1}, 9-12: {middle:F1}, 13-17: {late:F1}");
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class PacingTests
         var minutes = Seeds.Select(seed =>
         {
             var sim = new Simulation(config, seed);
-            while (sim.State.Houses.Count < 2 && sim.State.Tick < ticksPerMinute * 10)
+            while (sim.State.Houses.Count < 2 && sim.State.Tick < ticksPerMinute * 15)
             {
                 sim.Tick();
             }
@@ -64,13 +64,13 @@ public sealed class PacingTests
         var sim = new Simulation(TestConfig.Default, 3);
         var ticksPerMinute = (long)(TestConfig.Default.Targets.TicksPerSecondAt1x * 60);
         var perCapita = new List<double>();
-        for (var minute = 0; minute < 18 && !sim.State.IsLost; minute++)
+        for (var minute = 0; minute < 28 && !sim.State.IsLost; minute++)
         {
             sim.Run(ticksPerMinute);
             perCapita.Add(sim.State.Food / Math.Max(1, sim.State.Population));
         }
 
-        Assert.True(perCapita.Count >= 8, $"the town was lost after {perCapita.Count} minutes");
+        Assert.True(perCapita.Count >= 12, $"the town was lost after {perCapita.Count} minutes");
 
         Assert.True(perCapita.Max() < 25, $"food per villager peaked at {perCapita.Max():F1}");
         Assert.Contains(perCapita, f => f < 4);

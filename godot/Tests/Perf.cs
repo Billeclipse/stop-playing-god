@@ -12,7 +12,7 @@ namespace StopPlayingGod.Tests;
 /// <c>--people</c>; a town that is already lost then is reported). Uses only Main's public knobs that existed
 /// before G2 plus G4's <c>ArchiveFolder</c> (drop that one line to measure an older branch for a baseline). Since G3
 /// the 3 s warm-up runs paused.
-/// Usage: godot --path godot res://Tests/Perf.tscn -- [--people 400] [--size 1280x720] [--seconds 60] [--speeds 1,4] [--select] [--laws]
+/// Usage: godot --path godot res://Tests/Perf.tscn -- [--people 400] [--size 1280x720] [--seconds 60] [--speeds 1,4] [--select] [--far] [--laws]
 /// (<c>--select</c> keeps a villager selected, so their tie lines are drawn in every frame; <c>--laws</c> decrees every law as the
 /// window starts, so thefts, gossip and grudges are in it; a town under all laws from the start stays below 400).
 /// </summary>
@@ -26,6 +26,7 @@ public sealed partial class Perf : Node
     private double _seconds = 60;
     private double[] _speeds = [1, 4];
     private bool _select;
+    private bool _far;
     private bool _laws;
     private Main _main = null!;
     private int _speedIndex = -1;
@@ -48,6 +49,7 @@ public sealed partial class Perf : Node
                 case "--seconds": _seconds = double.Parse(args[++i], CultureInfo.InvariantCulture); break;
                 case "--speeds": _speeds = args[++i].Split(',').Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray(); break;
                 case "--select": _select = true; break;
+                case "--far": _far = true; break;
                 case "--laws": _laws = true; break;
                 case "--size":
                     var wh = args[++i].Split('x');
@@ -83,6 +85,11 @@ public sealed partial class Perf : Node
             }
 
             _main.TurboTicksPerFrame = 0;
+            if (_far)
+            {
+                _main.Camera.LookAt(_main.Town.Valley.GetCenter(), 0); // as far as the wheel goes
+            }
+
             var sim = _main.Sim;
             foreach (var law in _laws ? _main.Sim.Config.Laws.Definitions : [])
             {
