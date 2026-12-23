@@ -4,7 +4,7 @@ using Spg.Core.Model;
 namespace Spg.Core.Laws;
 
 /// <summary>
-/// How many people broke each law within the last year – the plain fact the side panel shows under an active law. Counts
+/// How many people broke each law within the last year – the plain fact behind the side panel's "62 of 74 kept it this year". Counts
 /// what the event bus reports and is no part of <see cref="TownState"/>: it changes no rule and no save.
 /// </summary>
 public sealed class LawBreakTally

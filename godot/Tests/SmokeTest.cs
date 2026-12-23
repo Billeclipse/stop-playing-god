@@ -1403,7 +1403,9 @@ public sealed partial class SmokeTest : Node
         var cfg = sim.Config.Demands;
         var who = sim.State.Villagers.OrderByDescending(v => v.FullName.Length).First();
         var law = sim.Config.Laws.Definitions.OrderByDescending(d => d.Charge.Length).First();
-        string Fill(string template) => ReasonText.Format(template, ("name", who.FullName), ("act", law.Charge));
+        var names = sim.Config.Names; // the longest name there can be, not only the longest in this town
+        var name = $"{names.Female.Concat(names.Male).MaxBy(n => n.Length)} {names.Family.MaxBy(n => n.Length)}";
+        string Fill(string template) => ReasonText.Format(template, ("name", name), ("act", law.Charge));
         string Longest(IEnumerable<string> lines) => Fill(lines.OrderByDescending(l => l.Length).First());
         var tick = sim.State.Tick;
         sim.State.Demands.Open.AddRange(
@@ -2103,6 +2105,13 @@ public sealed partial class SmokeTest : Node
     /// <summary>The dim line under an active law stays one line, even in a town of hundreds (F1).</summary>
     private void CheckLawLinesFit(Spg.Core.Simulation sim)
     {
+        // Said from the good side, from the same facts (D134).
+        var (some, none) = (Hud.LawLine("Less theft.", 12, 74), Hud.LawLine("Less theft.", 0, 74));
+        if (some != "Less theft. 62 of 74 kept it this year." || none != "Less theft. Everyone kept it this year.")
+        {
+            throw new InvalidOperationException($"a law line must say who kept the law: \"{some}\", \"{none}\"");
+        }
+
         var (widest, room) = (0f, 0f);
         foreach (var law in sim.Config.Laws.Definitions)
         {
@@ -2113,7 +2122,10 @@ public sealed partial class SmokeTest : Node
             }
 
             room = label.GetParentControl().Size.X;
-            widest = Math.Max(widest, label.GetThemeFont("font").GetStringSize(Hud.LawLine(law.Benefit, 888, 888), HorizontalAlignment.Left, -1, label.GetThemeFontSize("font_size")).X);
+            foreach (var line in new[] { Hud.LawLine(law.Benefit, 0, 888), Hud.LawLine(law.Benefit, 111, 999) }) // "888 of 999"
+            {
+                widest = Math.Max(widest, label.GetThemeFont("font").GetStringSize(line, HorizontalAlignment.Left, -1, label.GetThemeFontSize("font_size")).X);
+            }
         }
 
         if (widest > room)

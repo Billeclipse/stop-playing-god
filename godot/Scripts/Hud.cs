@@ -180,7 +180,7 @@ public sealed partial class Hud : CanvasLayer
         Board.SetBottomInset(DemandRail.Height + _legend.CustomMinimumSize.Y + 20);
     }
 
-    /// <summary>Under each active law what it gives and who broke it this year (F1): the red "!"s alone made laws look all bad.</summary>
+    /// <summary>Under each active law what it gives and who kept it this year (F1, D134): the red "!"s alone made laws look all bad.</summary>
     private void ShowLawLines(Simulation sim)
     {
         if (_tallySim != sim)
@@ -207,9 +207,9 @@ public sealed partial class Hud : CanvasLayer
         }
     }
 
-    /// <summary>"Happier. 3 of 98 broke it this year."</summary>
+    /// <summary>"Less theft. 62 of 74 kept it this year.": who keeps a law says more than who breaks it (D134).</summary>
     public static string LawLine(string benefit, int broke, int people) =>
-        broke == 0 ? $"{benefit} Nobody broke it this year." : $"{benefit} {Number(broke)} of {Number(people)} broke it this year.";
+        broke == 0 ? $"{benefit} Everyone kept it this year." : $"{benefit} {Number(people - broke)} of {Number(people)} kept it this year.";
 
     /// <summary>The line under an active law (shown only then).</summary>
     public Label LawLineOf(LawId law) => _lawLines[law];
@@ -670,7 +670,7 @@ public sealed partial class Hud : CanvasLayer
             || DemandFacts.OpenAbout<Ringleader>(ctx, v) is not null || repeal;
         var praying = petition is not null && !repeal;
         return $"{v.FullName}{(judged ? laws : string.Empty)}{(repeal ? needs : string.Empty)}{(praying ? household : string.Empty)}{DescribeCase(sim, v)}\n" +
-               $"{v.Sex}, {Counted.Of(sim.Context.YearsOld(v), "year", "years")} ({v.Stage}{(v.Id == sim.State.ProphetId ? ", the prophet" : Roles.IsRingleader(ctx, v) ? ", a ringleader" : string.Empty)}) – {v.Activity}{(repeal ? string.Empty : needs)}\n" +
+               $"{v.Sex}, {Counted.Of(Math.Floor(sim.Context.YearsOld(v)), "year", "years")} ({v.Stage}{(v.Id == sim.State.ProphetId ? ", the prophet" : Roles.IsRingleader(ctx, v) ? ", a ringleader" : string.Empty)}) – {v.Activity}{(repeal ? string.Empty : needs)}\n" +
                $"Obedience {t.Obedience:0.00}  Faith {t.Faith:0.00}\nFertility {t.Fertility:0.00}  Greed {t.Greed:0.00}\n" +
                $"Partner: {partner?.FullName ?? "none"}\n" +
                $"Children: {v.ChildrenCount} ({v.ChildrenWithPartner} with partner)" +

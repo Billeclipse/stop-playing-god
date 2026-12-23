@@ -102,7 +102,7 @@ public sealed class StrangersKind : IDemandKind
         for (var i = 0; i < count; i++)
         {
             var sex = ctx.Random.Chance(0.5) ? Sex.Female : Sex.Male;
-            var ageHours = ctx.Clock.YearsToHours(ctx.Random.Range(cfg.MinAgeYears, cfg.MaxAgeYears));
+            var ageHours = ctx.Ages.HoursLived(ctx.Random.Range(cfg.MinAgeYears, cfg.MaxAgeYears));
             var home = HouseChoice.ForNewcomer(ctx.State, HouseChoice.Occupancy(ctx.State));
             var gate = new TilePos(ctx.Random.Chance(0.5) ? 0 : ctx.Layout.Width - 1, ctx.Random.NextInt(ctx.Layout.Height));
             var stranger = ctx.Factory.CreateFounder(ctx.State, sex, ageHours, home?.Id ?? 0, gate);

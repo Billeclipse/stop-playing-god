@@ -2570,3 +2570,31 @@ ALL PLAYERS ON TARGET
   at v0.2.1 until the release). `VersionTests` also checks the Windows export preset's file and product version.
 - **Reason:** the preset was the one place a version could go stale unnoticed.
 - **Alternatives:** checking the preset in `tools/release.sh` only (found too late, after the tag).
+
+### D133. v0.3: people come of age at 18 (2026-12-24)
+- **Decision (the owner's):** nobody under 18 is an adult, has a partner or has children: not in the rules, the config or on screen.
+  Childhood passes faster than the calendar: the first `aging.childhoodCalendarYears` (11) take someone from 0 to 18, after that
+  one year is one year. `AgeScale` holds both directions; an age is only ever read through `SimContext.YearsOld`.
+- **Config:** every age moved to match: adult 11 → 18, elder 44 → 51, start 16 → 23, newcomers 14–22 → 21–29, moving out 11 → 18,
+  pairing 40 → 47, fertile 36 → 43, oldest 68 → 75, child work 6 → 9.8 (9.82 exactly; ages move in hours, so 9.8 starts at the
+  same hour). Strangers have no ages of their own in `demands.json`: they use the newcomers' (`immigration`).
+- **Refused at load:** an adult age under 18, and a starting or newcomer age under the adult age.
+- **On screen:** completed years. Rounding would show a child of 17.6 as "18 years (Child)".
+- **Nothing else moved:** `Villager.AgeHours` is still the time lived, so the towns are the same to the last event (progress).
+- **Reason:** at 11 the game showed parents of 11. It was the same in v0.2.1.
+- **Alternatives:** 18 calendar years to grow up (the spiral takes 21–23 minutes, window 12–19, and simple tuning breaks something
+  else); only relabelling the ages shown (the rules and the config would still say 11).
+- **Tests changed:** `RehousingSystemTests` uses grown children of 22 and 23 (were 15 and 16); `TestWorld` creates people by age.
+
+### D134. v0.3: a law line says who keeps the law (2026-12-24)
+- **Decision (the owner's):** "Less theft. 62 of 74 kept it this year." and "Everyone kept it this year.", for all four laws. Same
+  count as before (`LawBreakTally`), said from the other side. No rule changes.
+- **Reason:** No Stealing cuts thefts from about 20 to 7 per 100 people a year and 94 % keep it, but counting only who broke it read
+  as if nobody listens.
+- **Alternatives:** a percentage (hides how small a town is); both numbers (does not fit on one line).
+
+### D135. v0.3: the prophet card says who speaks (2026-12-24)
+- **Decision (the owner's):** "The prophet {name} says you forbid {act}." (or allow), answered with "I said so", "I never did" or
+  "Say nothing". Option ids, judgments and effects stay.
+- **Reason:** the owner had to ask what the card was. A name alone does not say prophet, and "Confirm" does not say what.
+- **Tests:** the smoke test fills the ringleader's and the prophet's card with the longest name the pools can make, not the longest in town.

@@ -180,7 +180,7 @@ public static class SocialReport
             while (sim.State.Population < people)
             {
                 var home = ctx.Random.NextInt(sim.State.Houses.Count);
-                ctx.AddVillager(ctx.Factory.CreateFounder(sim.State, i % 2 == 0 ? Sex.Female : Sex.Male, ctx.Clock.YearsToHours(config.Start.AgeYears), sim.State.Houses[home].Id, ctx.Layout.Plaza));
+                ctx.AddVillager(ctx.Factory.CreateFounder(sim.State, i % 2 == 0 ? Sex.Female : Sex.Male, ctx.Ages.HoursLived(config.Start.AgeYears), sim.State.Houses[home].Id, ctx.Layout.Plaza));
             }
 
             if (calm)

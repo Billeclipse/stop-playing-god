@@ -64,7 +64,7 @@ public sealed class InfluenceTests
         father.LawsBroken = 2;
         Villager Child(int? motherId, int? fatherId) => _w.AddVillager(ageYears: 5, setup: v =>
         {
-            v.AgeHours = _w.Ctx.Clock.YearsToHours(_w.Config.Aging.AdultAgeYears);
+            v.AgeHours = _w.Ctx.Ages.HoursLived(_w.Config.Aging.AdultAgeYears);
             (v.MotherId, v.FatherId) = (motherId, fatherId);
         });
         var both = Child(mother.Id, father.Id);

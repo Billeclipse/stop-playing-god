@@ -111,7 +111,8 @@ public sealed class ConfigValidator
     private void Aging(AgingConfig a)
     {
         _section = "aging";
-        Positive(a.AdultAgeYears);
+        Positive(a.ChildhoodCalendarYears);
+        Check(a.AdultAgeYears >= 18, "aging.adultAgeYears must be at least 18 (nobody younger may be an adult, have a partner or have children)");
         Check(a.ElderAgeYears > a.AdultAgeYears, "aging.elderAgeYears must be above aging.adultAgeYears");
     }
 

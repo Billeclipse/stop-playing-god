@@ -148,9 +148,9 @@
     // Confirm a true claim or denounce a false one: right; the opposite: wrong; let it stand: neutral. No law changes.
     "weight": 0.35, "openYears": 2.5, "cooldownYears": 4, "trueChance": 0.5,
     "confirmedFaith": 0.05, "denouncedStrain": 0.35, "denouncedResentment": 0.3, "falseStandingObedienceLoss": 0.05,
-    "forbidsTitle": "{name} says you forbid {act}.", "allowsTitle": "{name} says you allow {act}.",
+    "forbidsTitle": "The prophet {name} says you forbid {act}.", "allowsTitle": "The prophet {name} says you allow {act}.",
     "speech": ["I heard the voice at the temple.", "So it was told to me.", "Hear what our god wants."],
-    "confirmLabel": "Confirm", "denounceLabel": "Denounce", "standLabel": "Let it stand",
+    "confirmLabel": "I said so", "denounceLabel": "I never did", "standLabel": "Say nothing",
     "confirmedText": "You spoke through {name}. The faithful rejoice.",
     "denouncedText": "You denounced {name}. Fewer listen now.",
     "standText": "The words of {name} stand."

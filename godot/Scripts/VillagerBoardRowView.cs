@@ -155,7 +155,7 @@ public sealed partial class VillagerBoardRowView : Control
             ? "has never broken a law"
             : $"broke laws {_row.LawsBroken}× ({string.Join(", ", _row.LawKinds.Distinct().Select(law => _laws.Get(law).Name))})" +
               (_row.BrokeRecently ? " – recently" : string.Empty);
-        return $"{_row.FullName}, {Counted.Of(_row.AgeYears, "year", "years")} ({_row.Stage}){(_row.IsProphet ? "\nP: the prophet, who speaks in your name" : string.Empty)}{(_row.IsRingleader ? "\nR: a ringleader, who turns friends against your laws" : string.Empty)}\nHappiness {_row.Happiness:0} · {Counted.Of(_row.Friends, "friend", "friends")}, {Counted.Of(_row.Grudges, "grudge", "grudges")}\n{laws}\nClick to select (then {KeyBindings.Name(KeyBindings.Smite)} to smite).";
+        return $"{_row.FullName}, {Counted.Of(Math.Floor(_row.AgeYears), "year", "years")} ({_row.Stage}){(_row.IsProphet ? "\nP: the prophet, who speaks in your name" : string.Empty)}{(_row.IsRingleader ? "\nR: a ringleader, who turns friends against your laws" : string.Empty)}\nHappiness {_row.Happiness:0} · {Counted.Of(_row.Friends, "friend", "friends")}, {Counted.Of(_row.Grudges, "grudge", "grudges")}\n{laws}\nClick to select (then {KeyBindings.Name(KeyBindings.Smite)} to smite).";
     }
 
     public override void _Draw()
@@ -184,7 +184,7 @@ public sealed partial class VillagerBoardRowView : Control
             DrawString(font, new Vector2(ageX - RoleRoom + 1, Baseline), role, HorizontalAlignment.Left, -1, FontSize, _selected ? Colors.Black : _row.IsProphet ? Palette.Ambiguous : Palette.Warning);
         }
 
-        DrawString(font, new Vector2(ageX, Baseline), $"{_row.AgeYears:0}y", HorizontalAlignment.Left, -1, FontSize, _selected ? new Color(0.2f, 0.15f, 0.1f) : Palette.TextDim);
+        DrawString(font, new Vector2(ageX, Baseline), $"{Math.Floor(_row.AgeYears):0}y", HorizontalAlignment.Left, -1, FontSize, _selected ? new Color(0.2f, 0.15f, 0.1f) : Palette.TextDim);
 
         // Ties: friends in green, grudges in red (the colours of the lines on the map).
         var tiesX = ageX + 30;

@@ -22,7 +22,7 @@ public sealed partial class Legend : Control
 
     private static readonly string[] Labels =
     [
-        "Child · adult · elder", "House (lit = someone home)", "House count (white ok, amber/red over)", "Temple",
+        "Child · adult (from 18) · elder", "Children grow up faster than the calendar", "House (lit = someone home)", "House count (white ok, amber/red over)", "Temple",
         "Stockpile (crates = food)", "Plaza", "Building site", "Free plot (room for a house)", "Fields (crops follow the season)", "Broke a law", "+N more here (click again: next)", "Friend · grudge · family (gold bar)",
     ];
 
@@ -129,26 +129,27 @@ public sealed partial class Legend : Control
                 Person(SpriteKeys.Man + ".0", at + new Vector2(0, 8), 1);
                 Person(SpriteKeys.ElderWoman + ".0", at + new Vector2(11, 8), 1);
                 break;
-            case 1: House(at, Colors.White, lit: true); break;
-            case 2:
+            case 1: Person(SpriteKeys.Man + ".0", at + new Vector2(0, 8), _catalog.People.ChildScale); break;
+            case 2: House(at, Colors.White, lit: true); break;
+            case 3:
                 House(at, _catalog.Tint(SpriteKeys.CrowdedTint), lit: false);
                 MiniBadge(at + new Vector2(7, -9), "7", MapBadges.HouseColour(7, 5));
                 break;
-            case 3: Sprite(SpriteKeys.Temple, at, Colors.White, IconBox * 1.6f); break;
-            case 4: Sprite(SpriteKeys.Stockpile + ".4", at, Colors.White, IconBox * 1.6f); break;
-            case 5:
+            case 4: Sprite(SpriteKeys.Temple, at, Colors.White, IconBox * 1.6f); break;
+            case 5: Sprite(SpriteKeys.Stockpile + ".4", at, Colors.White, IconBox * 1.6f); break;
+            case 6:
                 Sprite(SpriteKeys.Plaza[4], at, Colors.White, 16);
                 Sprite(SpriteKeys.Well, at, Colors.White, 16);
                 break;
-            case 6: Sprite(SpriteKeys.HouseSite[1], at, Colors.White, IconBox); break;
-            case 7: DrawRect(new Rect2(at + new Vector2(-8, -10), new Vector2(16, 16)), Palette.FreePlot with { A = 0.5f }, filled: false, width: 1); break;
-            case 8:
+            case 7: Sprite(SpriteKeys.HouseSite[1], at, Colors.White, IconBox); break;
+            case 8: DrawRect(new Rect2(at + new Vector2(-8, -10), new Vector2(16, 16)), Palette.FreePlot with { A = 0.5f }, filled: false, width: 1); break;
+            case 9:
                 Sprite(SpriteKeys.SoilMid + ".0", at, Colors.White, 16);
                 Sprite(SpriteKeys.CropBySeason[1] + ".0", at, Colors.White, 16);
                 break;
-            case 9: Sprite(SpriteKeys.EmoteAlert, at, Colors.White, 16); break;
-            case 10: MiniBadge(at, "+N", Colors.White); break;
-            case 11:
+            case 10: Sprite(SpriteKeys.EmoteAlert, at, Colors.White, 16); break;
+            case 11: MiniBadge(at, "+N", Colors.White); break;
+            case 12:
                 TieLine(at + new Vector2(-14, -2), Palette.TieFriend);
                 TieLine(at + new Vector2(-4, -2), Palette.TieGrudge);
                 DrawRect(new Rect2(at.X + 5, at.Y - 4, 11, 6), Palette.TieMarkEdge);

@@ -4,7 +4,7 @@ using Spg.Core.Tests.Support;
 
 namespace Spg.Core.Tests.Laws;
 
-/// <summary>The side panel's "3 of 98 broke it this year" must be the truth: living people, each once, within a year.</summary>
+/// <summary>The side panel's "62 of 74 kept it this year" must be the truth: living people, each once, within a year.</summary>
 public sealed class LawBreakTallyTests
 {
     [Fact]

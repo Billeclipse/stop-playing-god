@@ -23,6 +23,7 @@ public sealed class SimContext
         Random = random;
         Events = events;
         Clock = new GameClock(config.Time);
+        Ages = new AgeScale(config.Aging, Clock);
         Layout = new TownLayout(config.Layout);
         Factory = new VillagerFactory(config, random);
         RebuildIndex();
@@ -37,6 +38,8 @@ public sealed class SimContext
     public IEventBus Events { get; }
 
     public GameClock Clock { get; }
+
+    public AgeScale Ages { get; }
 
     public TownLayout Layout { get; }
 
@@ -119,7 +122,8 @@ public sealed class SimContext
     public IEnumerable<Villager> VillagersNear(TilePos centre, int radius) =>
         State.Villagers.Where(v => Math.Max(Math.Abs(v.Tile.X - centre.X), Math.Abs(v.Tile.Y - centre.Y)) <= radius);
 
-    public double YearsOld(Villager villager) => Clock.HoursToYears(villager.AgeHours);
+    /// <summary>The one place an age in years comes from: not the calendar years lived, children grow up faster (D133).</summary>
+    public double YearsOld(Villager villager) => Ages.YearsOld(villager.AgeHours);
 
     private void RebuildIndex()
     {

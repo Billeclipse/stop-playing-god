@@ -12,7 +12,6 @@ public static class TownSetup
     {
         var state = new TownState { Seed = seed, Food = config.Start.Food };
         var layout = new TownLayout(config.Layout);
-        var clock = new Time.GameClock(config.Time);
         var factory = new VillagerFactory(config, random);
 
         var house = new House
@@ -24,7 +23,7 @@ public static class TownSetup
         };
         state.Houses.Add(house);
 
-        var age = clock.YearsToHours(config.Start.AgeYears);
+        var age = new Time.AgeScale(config.Aging, new Time.GameClock(config.Time)).HoursLived(config.Start.AgeYears);
         var firstWoman = factory.CreateFounder(state, Sex.Female, age, house.Id, house.Tile);
         var firstMan = factory.CreateFounder(state, Sex.Male, age, house.Id, house.Tile);
         firstWoman.PartnerId = firstMan.Id;

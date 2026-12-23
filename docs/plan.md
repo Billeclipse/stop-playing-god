@@ -96,7 +96,7 @@ The title is the hint: the more you "play god", the harsher the judgment may be.
 ### 4.1 Villagers
 - Start of every run: **2 adults** ("the First Two"), 1 house, a small food stockpile.
 - Each villager has: id, name (generated from a list), age, sex, `Needs` (hunger, energy, happiness: 0–100), `Traits` (obedience, faith, fertility, greed: 0–1, randomly rolled, partly inherited from parents), current activity, home id.
-- Life cycle: child → adult → elder → death (old age, starvation, smiting). Ages advance with ticks.
+- Life cycle: child → adult → elder → death (old age, starvation, smiting). Ages advance with ticks; children grow up faster than the calendar and come of age at 18, never younger (D133).
 - Simple utility AI picks an activity each tick: eat, sleep, work (gather food / build house), socialise, reproduce. No pathfinding needed in Core – positions are abstract tiles; Godot animates movement between them.
 - **Reproduction** makes the population curve explode: adult couples with a home and food have a chance each day to have a child. Tune it so an untouched town goes from 2 to ~200+ people in roughly 30–40 in-game years (verify with SimRunner).
 

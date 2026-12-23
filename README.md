@@ -171,7 +171,7 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
   - **Feuds** – two families with grudges against each other. Side with either, make **Peace** (the price of a Bless),
     or say nothing and they fight it out.
   - **Ringleaders** – someone turns their friends against your laws. **Smite**, **Inspire** them, or **Let it burn**.
-  - **The prophet** – says you forbid, or allow, something. **Confirm**, **Denounce**, or **Let it stand**. No answer
+  - **The prophet** – says you forbid, or allow, something. **I said so**, **I never did**, or **Say nothing**. No answer
     changes a law.
   - **Strangers** – 3–6 people wait by the road and ask to settle. **Welcome**, **Turn away** (they may come back as raiders), or **Let
     them decide**.
@@ -183,7 +183,9 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
 - **Ties:** people who spend time together become friends, and drift apart when they don't. Select a villager to see
   lines to their friends (green) and grudges (red); close family gets a short gold bar. The inspector names them.
   Friends who meet cheer each other up. A death costs family and friends happiness and some of their work for a while.
-- **Laws:** under each active law stands what it gives and who broke it ("Happier. 3 of 98 broke it this year.").
+- **Ages:** people come of age at 18. Children grow up faster than the calendar: 11 years on the calendar take them there, and
+  after that one year is one year.
+- **Laws:** under each active law stands what it gives and who kept it ("Less theft. 62 of 74 kept it this year.").
 - **What you do gets around:** people nearby see a theft, a smite or a pardon ("!") and tell their friends the next
   morning ("…"). The friends and family of someone you strike down resent it, strangers who saw it obey out of fear.
   Seeing a theft can leave an honest villager with a grudge, and grudges lead to quarrels, fights and feuds.
@@ -198,7 +200,7 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
   smite, bless or inspire as usual.
 - Food is tight and dips every lean season; crowding, hunger and your laws weigh on happiness.
 - A house has room for 5; more than that is crowded. Every morning households move out of overfull houses into ones
-  with room (families together, grown-ups from 11 on their own; a child never ends up alone in an empty house).
+  with room (families together, grown-ups on their own; a child never ends up alone in an empty house).
   Builders are called when someone can't be fitted in and more join as the shortage grows – they keep up until the
   valley runs out of land. Free plots are drawn faintly on the map; once they are gone, people only crowd in.
 - Chaos rises from the first minutes and always wins in the end – typically past 75 within 12–19 minutes at 1x.

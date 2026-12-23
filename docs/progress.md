@@ -21,6 +21,7 @@
 | v0.3 F1 – the feel pass | ✅ built (D115–D121), awaiting playtest |
 | v0.3 I3 – the town shapes itself | ✅ done (D122–D128) |
 | v0.3 – QA fixes (B01–B06, N01, N02) | ✅ done (D129–D131) |
+| v0.3 – ages, law lines, the prophet card | ✅ done (D133–D135) |
 | v0.2.1-preview – QA fixes (B01–B11) | ✅ done (D97–D106), released 2026-12-13 |
 | v0.3.0-preview – release | prepared (D132), waits for the owner's OK |
 
@@ -1428,6 +1429,30 @@ every saved field except the new facts of a trial and the spelling of surnames.
 **Fixed right after, not from these fixes:** now and then a Godot run logged "Handle is not initialized" (3 of 100 smoke tests).
 `MapBadges._Draw` looked up its font on every draw, which loads the theme each time, and Godot's C# glue sometimes tripped over
 it. The font is now kept in a field, as in the other views: 0 of 200 smoke tests.
+
+## v0.3 – ages, law lines, the prophet card (D133–D135)
+- **Ages:** people come of age at 18 (was 11); children grow up faster than the calendar. New tests: the curve, what the validator
+  refuses, and six towns of 60 years checked every hour for anyone under 18 who is an adult, has a partner or child, stands trial,
+  or is a ringleader or a prophet. All seen failing on the old behaviour first, as were the law line and the card.
+- **Towns unchanged:** seeds 1300–1319, without laws and with all laws, up to 100 years: every event and the whole saved state once
+  a day are identical to `e18543c`. Left out: the age in `VillagerDied`, which is an age shown, and the prophet card's new words.
+- **Law lines** say who keeps a law; the longest needs 261 of 276 px at 1280×720.
+- **The prophet card** says it is the prophet and what each answer means; the longest name and act fit the card (321×132 px).
+- **Legend:** one more row ("Children grow up faster than the calendar"). With legend and villager board both open at 1280×720 the
+  board shows two rows instead of three.
+- **Screenshots:** the four in [docs/screenshots/v0.3-i3/](screenshots/v0.3-i3/) are retaken: two showed an adult of 14, the board one of 16,
+  the prophet's the old words. No other picture shows an adult under 18, but those from before today show ages on the old scale (an
+  adult there is 7 years older now).
+
+Reports on seeds 1100–1119, `e18543c` → now: identical in every number but the timings.
+
+| Report | Result |
+| --- | --- |
+| Spiral | median 14.6 min without laws (13.8–16.3), 16.1 with all (14.6–18.2), 20/20 in the window each |
+| Verdict | every player and fact-checker on target; always-harsh 23 % |
+| Collapse | median 3.7 min (3.3–4.4), 20/20 |
+| Social | on target without laws and with all; charity prevents 0.8 % / 3.7 % of thefts |
+| Cards, `--years 100` | all laws: social cards 41 % of 700, every kind in ≥ 17 of 20 towns, 53 % of claims true |
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

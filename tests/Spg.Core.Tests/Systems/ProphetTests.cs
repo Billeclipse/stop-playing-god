@@ -105,8 +105,10 @@ public sealed class ProphetTests
         {
             Assert.Equal(_w.State.IsLawActive(c.Law), c.LawWasOn);
             Assert.Equal(c.IsTrue, c.Forbids == _w.State.IsLawActive(c.Law));
-            Assert.Contains(c.Forbids ? "you forbid " : "you allow ", c.Title, StringComparison.Ordinal);
-            Assert.Contains(_w.Config.Laws.Get(c.Law).Charge, c.Title, StringComparison.Ordinal);
+            Assert.Equal($"The prophet {_prophet.FullName} says you {(c.Forbids ? "forbid" : "allow")} {_w.Config.Laws.Get(c.Law).Charge}.", c.Title);
+            Assert.Equal(
+                [(Prophecy.ConfirmOption, "I said so"), (Prophecy.DenounceOption, "I never did"), (Prophecy.StandOption, "Say nothing")],
+                c.Options.Select(o => (o.Id, o.Label)));
         });
         Assert.Equal(4, claims.Select(c => c.Law).Distinct().Count());
     }

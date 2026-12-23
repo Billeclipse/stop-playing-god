@@ -43,7 +43,7 @@ public sealed class TestWorld
             Name = $"V{State.NextVillagerId}",
             FamilyName = "Test",
             Sex = sex,
-            AgeHours = Ctx.Clock.YearsToHours(ageYears),
+            AgeHours = Ctx.Ages.HoursLived(ageYears),
             Stage = ageYears >= Config.Aging.ElderAgeYears ? LifeStage.Elder : ageYears >= Config.Aging.AdultAgeYears ? LifeStage.Adult : LifeStage.Child,
             HomeId = homeId,
             Needs = new Needs { Hunger = 20, Energy = 80, Happiness = 60 },
