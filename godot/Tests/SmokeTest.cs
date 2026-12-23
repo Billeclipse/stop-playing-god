@@ -62,6 +62,7 @@ public sealed partial class SmokeTest : Node
     private ulong _hoverStartMs;
     private bool _tooltipFlipped;
     private bool _lostSet;
+    private CardFacts? _cardFacts;
     private string[] _archivesBefore = [];
 
     private enum Phase
@@ -88,6 +89,7 @@ public sealed partial class SmokeTest : Node
         WaitingForDay,
         CheckingLost,
         CheckingPause,
+        CheckingCardFacts,
         CheckingLongDemands,
         CheckingTooltip,
         CheckingLargeWindow,
@@ -550,6 +552,17 @@ public sealed partial class SmokeTest : Node
 
                 CheckPauseIsForLooking(sim);
                 Press(KeyBindings.MarkTooMuch); // a marker works while paused
+                _cardFacts = new CardFacts(_main);
+                _phase = Phase.CheckingCardFacts;
+                break;
+
+            case Phase.CheckingCardFacts:
+                if (!_cardFacts!.Step())
+                {
+                    return;
+                }
+
+                Print(_cardFacts.Summary);
                 ShowLongestSocialDemands(sim);
                 _prayerFrame = _frame;
                 _phase = Phase.CheckingLongDemands;
@@ -1377,6 +1390,13 @@ public sealed partial class SmokeTest : Node
         if (!text.Contains("Accuser: ", StringComparison.Ordinal))
         {
             throw new InvalidOperationException($"the inspector does not name the accuser:\n{text}");
+        }
+
+        // What decides the open trial comes before anything else: with every law on, only the first lines show without scrolling.
+        var laws = text.IndexOf("Laws broken: ", StringComparison.Ordinal);
+        if (laws < 0 || laws > text.IndexOf("Accuser: ", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"the breaks of the accused are not right under the name:\n{text}");
         }
 
         Print($"the new cards show all their text; the inspector names the accuser{(related ? string.Empty : " and the feud's first grudge")}");

@@ -39,6 +39,7 @@ public sealed partial class Hud : CanvasLayer
     private Label _clock = null!;
     private double _speedShown = double.NaN;
     private Label _inspector = null!;
+    private ScrollContainer _sideScroll = null!;
     private Button _bless = null!;
     private Button _smite = null!;
     private Button _inspire = null!;
@@ -101,6 +102,22 @@ public sealed partial class Hud : CanvasLayer
 
     /// <summary>What the inspector shows right now (the smoke test reads it).</summary>
     public string InspectorText => _inspector.Text;
+
+    /// <summary>
+    /// True if the inspector says <paramref name="fact"/> and all of it is above the fold: readable with the side panel
+    /// scrolled to its top, even below the line about a crowd (the smoke test checks the cards' deciding facts with it).
+    /// </summary>
+    public bool InspectorShows(string fact)
+    {
+        var at = _inspector.Text.IndexOf(fact, StringComparison.Ordinal);
+        if (at < 0)
+        {
+            return false;
+        }
+
+        var bottom = _inspector.GlobalPosition.Y + _sideScroll.ScrollVertical + _inspector.GetCharacterBounds(at + fact.TrimEnd().Length - 1).End.Y;
+        return bottom + (CrowdPosition is null ? _inspector.GetLineHeight() : 0) <= _sideScroll.GetGlobalRect().End.Y;
+    }
 
     /// <summary>The villager board (collapsed to a tab until opened).</summary>
     public VillagerBoardPanel Board { get; private set; } = null!;
@@ -507,7 +524,7 @@ public sealed partial class Hud : CanvasLayer
         panel.OffsetLeft = -SidePanelWidth;
         panel.OffsetTop = TopBarHeight + 4;
         panel.ClipContents = true;
-        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        var scroll = _sideScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         panel.AddChild(scroll);
         var col = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         col.AddThemeConstantOverride("separation", 6);
@@ -623,13 +640,22 @@ public sealed partial class Hud : CanvasLayer
             _ => string.Empty,
         };
         var prayed = DemandFacts.PrayedHungry(ctx, v) is { } hunger ? $"\nPrayed hungry ({hunger:0})" : string.Empty;
-        return $"{v.FullName}{DescribeCase(sim, v)}\n" + // right under the name: a card's Find must not lead to facts below the fold
-               $"{v.Sex}, {Counted.Of(sim.Context.YearsOld(v), "year", "years")} ({v.Stage}) – {v.Activity}\n" +
-               $"Hunger {n.Hunger:0}  Energy {n.Energy:0}  Happiness {n.Happiness:0}\n" +
+
+        // While a card about them is open, what decides it stands right under the name, before who accuses them: with every
+        // law on, only the inspector's first lines are above the fold (the law lines, F1).
+        var laws = $"\nLaws broken: {broken}{lastBreak}";
+        var household = $"\nHome: {home}{prayed}";
+        var needs = $"\nHunger {n.Hunger:0}  Energy {n.Energy:0}  Happiness {n.Happiness:0}";
+        var petition = DemandFacts.OpenAbout<Petition>(ctx, v);
+        var repeal = petition?.Kind == PetitionKind.Repeal;
+        var judged = DemandFacts.OpenAbout<Trial>(ctx, v) is not null || DemandFacts.OpenAbout<Confession>(ctx, v) is not null || repeal;
+        var praying = petition is not null && !repeal;
+        return $"{v.FullName}{(judged ? laws : string.Empty)}{(repeal ? needs : string.Empty)}{(praying ? household : string.Empty)}{DescribeCase(sim, v)}\n" +
+               $"{v.Sex}, {Counted.Of(sim.Context.YearsOld(v), "year", "years")} ({v.Stage}) – {v.Activity}{(repeal ? string.Empty : needs)}\n" +
                $"Obedience {t.Obedience:0.00}  Faith {t.Faith:0.00}\nFertility {t.Fertility:0.00}  Greed {t.Greed:0.00}\n" +
                $"Partner: {partner?.FullName ?? "none"}\n" +
-               $"Children: {v.ChildrenCount} ({v.ChildrenWithPartner} with partner)\n" +
-               $"Home: {home}\nLaws broken: {broken}{lastBreak}{prayed}\n" +
+               $"Children: {v.ChildrenCount} ({v.ChildrenWithPartner} with partner)" +
+               $"{(praying ? string.Empty : household)}{(judged ? string.Empty : laws)}\n" +
                DescribeTies(sim, v);
     }
 
@@ -649,7 +675,7 @@ public sealed partial class Hud : CanvasLayer
 
         if (DemandFacts.FeudOf(sim.Context, v) is { } feud)
         {
-            text += $"\n— Feud: {feud.AName} and {feud.BName} —" + string.Concat(feud.Grudges.Take(FeudLines).Select((g, i) =>
+            text += $"\nFeud: {feud.AName} and {feud.BName}" + string.Concat(feud.Grudges.Take(FeudLines).Select((g, i) =>
                 $"\n{(i == 0 ? "First, " : string.Empty)}{Year(g.SinceTick)}: {g.HolderName} ({(g.HolderInA ? feud.AName : feud.BName)}) against {g.TargetName} ({CauseText(g.Cause)})"));
         }
 
