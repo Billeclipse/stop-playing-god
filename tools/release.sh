@@ -5,7 +5,7 @@
 # exported assemblies whose informational version does not carry the tag's commit. Each zip holds the game, README.txt,
 # LICENSE.txt, CREDITS.txt and the engine and runtime notices (QA B09).
 #
-# Usage: GODOT=/path/to/Godot_v4.7.2-stable_mono_win64_console.exe tools/release.sh v0.2.1-preview [out-dir]
+# Usage: GODOT=/path/to/Godot_v4.7.2-stable_mono_win64_console.exe tools/release.sh v0.3.0-preview [out-dir]
 # Needs: Godot 4.7.2 .NET with its export templates, the .NET 8 SDK, python (zip), git. Writes only into the repo's
 # ignored scratch/ (the worktree) and into out-dir (default C:/dev/spg-media/release-v<version>, must not hold the zips).
 set -euo pipefail

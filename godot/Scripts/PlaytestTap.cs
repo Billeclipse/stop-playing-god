@@ -23,6 +23,9 @@ public sealed partial class PlaytestTap : Node
 {
     public const string DefaultFolder = "user://playtests";
 
+    /// <summary>"0.3.0+aab2be8" – which build this is; the log's header and the side panel's version line both say it.</summary>
+    public static readonly string Build = PlaytestFiles.BuildName(CoreInfo.Version, typeof(Simulation).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
+
 
     private readonly Dictionary<int, Demand> _demands = new();
     private PlaytestEndPanel _panel = null!;
@@ -186,7 +189,7 @@ public sealed partial class PlaytestTap : Node
         var window = GetWindow().Size;
         return new PlaytestHeader
         {
-            Build = PlaytestFiles.BuildName(CoreInfo.Version, typeof(Simulation).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion),
+            Build = Build,
             Seed = session.Seed,
             StartSpeed = Host.Speed,
             WindowWidth = window.X,

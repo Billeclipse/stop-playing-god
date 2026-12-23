@@ -169,6 +169,13 @@ public sealed partial class SmokeTest : Node
                 }
 
                 Print("REC shows in the top bar while the playtest log records");
+                var version = _main.Hud.VersionLabel;
+                if (!version.IsVisibleInTree() || !System.Text.RegularExpressions.Regex.IsMatch(version.Text, $"^v{System.Text.RegularExpressions.Regex.Escape(Spg.Core.CoreInfo.Version)} · [0-9a-f]{{7}}$"))
+                {
+                    throw new InvalidOperationException($"the side panel does not say which build this is: \"{version.Text}\"");
+                }
+
+                Print($"the side panel names the build: {version.Text}");
                 Print($"after {Years} years: population {sim.State.Population}, food {sim.State.Food:0}, power {sim.State.DivinePower:0}, chaos {sim.State.Chaos:0}");
                 _keyStep = 0;
                 _phase = Phase.CheckingKeys;

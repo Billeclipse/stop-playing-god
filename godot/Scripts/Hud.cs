@@ -112,6 +112,9 @@ public sealed partial class Hud : CanvasLayer
     /// <summary>The title and REC row at the head of the side panel (moved out of the top bar to make room, D94).</summary>
     public Control TitleRow { get; private set; } = null!;
 
+    /// <summary>"v0.3.0 · aab2be8": a tester must be able to say which build they played.</summary>
+    public Label VersionLabel { get; private set; } = null!;
+
     /// <summary>The power and law buttons and THE RESET (the smoke test checks that disabled ones look disabled).</summary>
     /// <summary>The Bless button (tests hover it to check the tooltip window, B01/B08).</summary>
     public Button BlessButton => _bless;
@@ -126,6 +129,7 @@ public sealed partial class Hud : CanvasLayer
 
     public const float SidePanelWidth = 300;
     public const float TopBarHeight = 44;
+    private const int VersionSize = 11;
 
     public override void _Ready()
     {
@@ -518,9 +522,11 @@ public sealed partial class Hud : CanvasLayer
         return panel;
     }
 
-    /// <summary>The game's name in KenPixel and the REC mark of the playtest log (D88).</summary>
+    /// <summary>The game's name in KenPixel, the REC mark of the playtest log (D88) and, small and dim below, which build this is.</summary>
     private Control BuildTitleRow()
     {
+        var head = new VBoxContainer();
+        head.AddThemeConstantOverride("separation", 0);
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 10);
         row.AddChild(Ui.Pixel(CoreInfo.GameName, Palette.Ambiguous));
@@ -531,7 +537,10 @@ public sealed partial class Hud : CanvasLayer
                            "On only because the game was started with --playtest-log. See docs/playtest-1a.md.";
         _rec.Visible = false;
         row.AddChild(_rec);
-        return row;
+        head.AddChild(row);
+        VersionLabel = Ui.Label("v" + PlaytestTap.Build.Replace("+", " · "), VersionSize, Palette.TextDim);
+        head.AddChild(VersionLabel);
+        return head;
     }
 
     private void OnResetPressed()

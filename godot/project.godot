@@ -11,9 +11,15 @@ config_version=5
 [application]
 
 config/name="STOP PLAYING GOD!"
-config/version="0.2.1"
+config/version="0.3.0"
 run/main_scene="res://Scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
+config/icon="res://icon.png"
+config/windows_native_icon="res://icon.ico"
+boot_splash/bg_color=Color(0.2, 0.149, 0.098, 1)
+boot_splash/image="res://icon.png"
+boot_splash/stretch_mode=0
+boot_splash/use_filter=false
 
 [display]
 

@@ -23,6 +23,9 @@ Two tiles the family lacks are drawn in code, not taken from any pack (`godot/Sc
 river's water and a lit window that fits Tiny Town's house wall. Which file and tile each game thing uses is listed
 in `godot/art/catalog.json` (the sprite catalog, D91).
 
+The app icon and boot splash (`godot/icon.png`, `godot/icon.ico`: the halo over a lightning-bolt exclamation mark) were
+drawn for this game after its logo; they come from no pack and are part of the game (MIT, like the code).
+
 Since G4 the game uses every pack above: the Tiny family for the world and its people, the Emotes Pack for balloons
 (G3), and the Pixel UI pack for every panel, card, button, toggle and bar through one theme,
 `godot/art/ui_theme.tres` (D94). The UI files are the pack's own pixels – "9-Slice/Ancient" brown, tan and grey,

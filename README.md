@@ -246,7 +246,7 @@ version, checks that the exported assemblies' informational version carries the 
 licence files) and the engine and runtime notices: `GODOT-LICENSE.txt` and `GODOT-COPYRIGHT.txt`, written by
 `res://Tests/Notices.tscn` from the engine itself, and the .NET runtime pack's `THIRD-PARTY-NOTICES.TXT`:
 ```bash
-GODOT="/c/Program Files/Godot/Godot_v4.7.2-stable_mono_win64_console.exe" tools/release.sh v0.2.1-preview
+GODOT="/c/Program Files/Godot/Godot_v4.7.2-stable_mono_win64_console.exe" tools/release.sh v0.3.0-preview
 ```
 
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):

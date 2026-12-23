@@ -13,5 +13,5 @@ public static class CoreInfo
     /// The game's version (one for the whole game since v0.2.1): the assemblies' version in Directory.Build.props and the
     /// Godot project's <c>application/config/version</c> must match it (VersionTests). The playtest log stamps it.
     /// </summary>
-    public const string Version = "0.2.1";
+    public const string Version = "0.3.0";
 }
