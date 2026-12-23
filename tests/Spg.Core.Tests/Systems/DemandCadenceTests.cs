@@ -63,7 +63,7 @@ public sealed class DemandCadenceTests
         }
 
         Assert.Equal(sim.Config.Demands.MaxOpen, most);
-        Assert.Equal([Petition.KindName, Strangers.KindName, Trial.KindName], kinds.Order(StringComparer.Ordinal));
+        Assert.Equal([Confession.KindName, Feud.KindName, Petition.KindName, Strangers.KindName, Trial.KindName], kinds.Order(StringComparer.Ordinal));
     }
 
     [Fact]

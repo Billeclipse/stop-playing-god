@@ -40,7 +40,7 @@ More detail in [How to play](#how-to-play) below.
 - **Godot 4.7 .NET**, **C# / .NET 8**, **xUnit**
 - Pure C# simulation core (`src/Spg.Core`, no Godot) with a thin Godot view (`godot/`)
 - Seeded and deterministic
-- Headless balancing tool (`tools/Spg.SimRunner`): spiral, pacing, Verdict, pressure and social reports over many seeds
+- Headless balancing tool (`tools/Spg.SimRunner`): spiral, pacing, Verdict, pressure, social, ripple and card reports over many seeds
 - 472 tests; an independent QA pass and a re-check before release
 
 ## How it was built
@@ -77,7 +77,7 @@ dotnet test StopPlayingGod.sln
 dotnet run --project tools/Spg.SimRunner -- --seed 42 --years 40
 dotnet run --project tools/Spg.SimRunner -- --seed 42 --years 50 --laws all   # or --laws RestDay,Worship
 ```
-All balance numbers live in `src/Spg.Core/Data/balance.json`, the demands (prayers, trials, strangers, the cadence)
+All balance numbers live in `src/Spg.Core/Data/balance.json`, the demands (prayers, trials, strangers, confessions, feuds, the cadence)
 in `demands.json` and the Verdict in `verdict.json`; try a tuned balance copy with `--config my.json`.
 
 Spiral timing report (when does chaos pass 75, in real minutes at 1x, over many seeds):
@@ -109,6 +109,12 @@ dotnet run --project tools/Spg.SimRunner -- --report pressure --seed 1 --seeds 2
 Social report (friends per grown-up, loners, hubs and tie churn at year 30, and what the ties cost per game day):
 ```bash
 dotnet run -c Release --project tools/Spg.SimRunner -- --report social --seeds 20
+```
+Ripple report (what smiting the most connected grown-up costs the town in faith against the least connected) and card
+report (the mix of demand cards, and how many accusations are false):
+```bash
+dotnet run -c Release --project tools/Spg.SimRunner -- --report ripple --seeds 20 [--laws all]
+dotnet run -c Release --project tools/Spg.SimRunner -- --report cards --seeds 20 --years 70 --laws all
 ```
 `--playtest-log` (pressure report) also writes each of the latency player's runs as a playtest log, in the format the game writes
 (see "Playtest log" below).
@@ -154,16 +160,25 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
   - **Prayers** – a house, food, or a law lifted. **Grant** answers (a house costs 30 power, food the price of a
     Bless, a repeal is free); letting it run out refuses, and so does smiting the one who prays.
   - **Trials** – someone broke an active law again within a year. **Punish** (a Smite), **Pardon**, or **Let them
-    judge** (a calm town shames them; a restless one sends a mob).
+    judge** (a calm town shames them; a restless one sends a mob). Someone with a grudge may bring the case ("Bram
+    accuses Tom of theft") – and may be lying – and a friend may beg for mercy.
+  - **Confessions** – a believer whose theft a friend saw owns up. **Absolve**, **Punish** (a Smite), or let the town
+    set a **Penance**.
+  - **Feuds** – two families with grudges against each other. Side with either, make **Peace** (the price of a Bless),
+    or say nothing and they fight it out.
   - **Strangers** – 3–6 people ask to settle. **Welcome**, **Turn away** (they may come back as raiders), or **Let
     them decide**.
   - A card shows only the claim. The facts that make an answer right or wrong are one click away: **Find** selects
     who it is about (a light stands over them) and the inspector shows their home ("7 in a house for 5"), law breaks
-    this year, whether the last break was made hungry, or how hungry they prayed; plots left and food a head are on
+    this year, whether the last break was made hungry, how hungry they prayed, who accuses them and why, or which family
+    was wronged first; plots left and food a head are on
     the top bar. Checking takes time while the countdown runs. The game never says which answer was right.
 - **Ties:** people who spend time together become friends, and drift apart when they don't. Select a villager to see
-  lines to their friends (green), grudges (red, none yet) and close family (gold); the inspector names them. Friends who meet
-  cheer each other up. A death costs family and friends happiness and some of their work for a while.
+  lines to their friends (green) and grudges (red); close family gets a short gold bar. The inspector names them.
+  Friends who meet cheer each other up. A death costs family and friends happiness and some of their work for a while.
+- **What you do gets around:** people nearby see a theft, a smite or a pardon ("!") and tell their friends the next
+  morning ("…"). The friends and family of someone you strike down resent it, strangers who saw it obey out of fear.
+  Seeing a theft can leave an honest villager with a grudge, and grudges lead to quarrels, fights and feuds.
 - Hover anything for a tooltip; **L** (or the legend's header) collapses/expands the legend.
 - **V** (or the tab at the top left) opens the **villager board**: everyone in town, sorted by laws broken (most
   recent first), unhappiness or age, with the town's mood at the top. A red dot means they broke a law recently (the
@@ -236,7 +251,7 @@ GODOT="/c/Program Files/Godot/Godot_v4.7.2-stable_mono_win64_console.exe" tools/
 
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
 ```bash
-godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild | --plaza | --lawbreak] [--smite | --bless | --riot | --lost | --emotes | --cards | --ties | --mourning] [--tooltip]
+godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--card trial|confession|feud] [--balloons Alert|Gossip] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild | --plaza | --lawbreak] [--smite | --bless | --riot | --lost | --emotes | --cards | --ties | --mourning] [--tooltip]
 ```
 The G3 shots: `--years 30 --hour 12 --smite --zoom 3`, `--years 30 --hour 11 --bless --zoom 3`, `--fire --zoom 3`,
 `--years 58 --riot --zoom 3`, `--years 60 --lost`, `--years 30 --emotes --zoom 3`. Screenshots record no playtest

@@ -19,7 +19,7 @@ public sealed partial class DemandRail : Control
 
     public const int Slots = 3;
 
-    /// <summary>The most option buttons a card has (trials and strangers offer three).</summary>
+    /// <summary>The most option buttons a card has (all kinds but prayers offer three).</summary>
     public const int MaxOptions = 3;
 
     private const float Gap = 4;
@@ -135,7 +135,13 @@ public sealed partial class DemandRail : Control
             }
         }
 
+        // The panel grows with its content, so its own rectangle proves nothing: the row must fit the slot.
         var root = card.Root.GetGlobalRect();
+        if (root.Size.X > SlotWidth + 0.5f)
+        {
+            return false;
+        }
+
         foreach (var button in card.Options.Append(card.Find))
         {
             if (button.Visible && !root.Encloses(button.GetGlobalRect()))
@@ -271,9 +277,11 @@ public sealed partial class DemandRail : Control
         return index >= 0 ? index : throw new InvalidOperationException($"slot {slot} has no '{optionId}' button");
     }
 
+    private float SlotWidth => (Size.X - (Gap * (Slots + 1))) / Slots;
+
     private void Layout()
     {
-        var width = (Size.X - (Gap * (Slots + 1))) / Slots;
+        var width = SlotWidth;
         for (var i = 0; i < Slots; i++)
         {
             var root = _cards[i].Root;
@@ -324,13 +332,13 @@ public sealed partial class DemandRail : Control
             buttons.AddThemeConstantOverride("separation", 4);
             for (var j = 0; j < MaxOptions; j++)
             {
-                Options[j] = new Button { FocusMode = FocusModeEnum.None, Visible = false };
+                Options[j] = new Button { FocusMode = FocusModeEnum.None, Visible = false, ThemeTypeVariation = UiTheme.CardButton };
                 buttons.AddChild(Options[j]);
             }
 
             var spacer = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
             buttons.AddChild(spacer);
-            Find = new Button { Text = "Find", FocusMode = FocusModeEnum.None, TooltipText = "Show who this is about – the inspector holds the facts." };
+            Find = new Button { Text = "Find", FocusMode = FocusModeEnum.None, ThemeTypeVariation = UiTheme.CardButton, TooltipText = "Show who this is about – the inspector holds the facts." };
             buttons.AddChild(Find);
             _content.AddChild(buttons);
         }
@@ -364,7 +372,7 @@ public sealed partial class DemandRail : Control
             DemandId = demand.Id;
             SubjectId = demand.SubjectId ?? -1;
             Title.Text = demand.Title;
-            Speech.Text = $"“{demand.Speech}”";
+            Speech.Text = demand is Trial { Plea: { Length: > 0 } plea } ? plea : $"“{demand.Speech}”";
             Wait.MaxValue = Math.Max(1, demand.ExpiresTick - demand.RaisedTick);
             var j = 0;
             foreach (var option in demand.Options)
@@ -376,7 +384,8 @@ public sealed partial class DemandRail : Control
 
                 OptionIds[j] = option.Id;
                 OptionCosts[j] = option.Cost;
-                OptionTooltips[j] = option.IsDefault ? "What the town will do anyway if you say nothing." : string.Empty;
+                OptionTooltips[j] = option.IsDefault ? "What the town will do anyway if you say nothing."
+                    : demand is Feud ? "If you say nothing, they fight it out." : string.Empty;
                 Options[j].Text = option.Cost > 0 ? $"{option.Label} ({option.Cost:0})" : option.Label;
                 Options[j].Visible = true;
                 j++;

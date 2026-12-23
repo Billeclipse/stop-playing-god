@@ -107,6 +107,13 @@ public sealed partial class FxLayer : Node2D
         Redraw();
     }
 
+    /// <summary>A puff of dust where two people fight.</summary>
+    public void Scuffle(Vector2 at)
+    {
+        _bursts.Scuffle(at);
+        Redraw();
+    }
+
     /// <summary>Golden sparkles falling over the blessed area for a while.</summary>
     public void Bless(Vector2 centre, float radius)
     {

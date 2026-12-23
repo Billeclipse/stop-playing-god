@@ -47,6 +47,7 @@ public sealed partial class SmokeTest : Node
     private (int K, int N) _crowdLast;
     private int _grantedPrayer;
     private readonly List<Demand> _longDemands = new();
+    private bool _socialCardsChecked;
     private Spg.Core.Model.TilePos _firePlot;
     private long _fireTick;
     private double _frozenPrint;
@@ -256,7 +257,8 @@ public sealed partial class SmokeTest : Node
                     return;
                 }
 
-                _main.TurboTicksPerFrame = 1;
+                // At normal speed: with a game hour per frame people run two tiles between the light being placed and the check.
+                _main.TurboTicksPerFrame = 0;
                 _prayerFrame = _frame;
                 _phase = Phase.CheckingPrayer;
                 break;
@@ -287,6 +289,7 @@ public sealed partial class SmokeTest : Node
                 CheckFindAndLight(sim, prayers[0], slot);
                 _grantedPrayer = prayers[0].Id;
                 rail.PressOption(slot, Petition.GrantOption);
+                _main.TurboTicksPerFrame = 1;
                 _phase = Phase.WaitingForGrant;
                 break;
 
@@ -514,7 +517,7 @@ public sealed partial class SmokeTest : Node
 
                 CheckPauseIsForLooking(sim);
                 Press(KeyBindings.MarkTooMuch); // a marker works while paused
-                ShowLongestDemands(sim);
+                ShowLongestSocialDemands(sim);
                 _prayerFrame = _frame;
                 _phase = Phase.CheckingLongDemands;
                 break;
@@ -527,6 +530,15 @@ public sealed partial class SmokeTest : Node
                 }
 
                 CheckRail(sim);
+                if (!_socialCardsChecked)
+                {
+                    _socialCardsChecked = true;
+                    CheckFeudInspector(sim);
+                    ShowLongestDemands(sim);
+                    _prayerFrame = _frame;
+                    return;
+                }
+
                 CheckMarker();
                 var inspector = _main.Hud.InspectorText;
                 if (!inspector.Contains("Home: ", StringComparison.Ordinal) || (!inspector.Contains("this year", StringComparison.Ordinal) && !inspector.Contains("Laws broken: never", StringComparison.Ordinal)))
@@ -1094,7 +1106,7 @@ public sealed partial class SmokeTest : Node
 
             if (!rail.CardShowsAllText(slot))
             {
-                throw new InvalidOperationException($"card {slot} cuts off its text or buttons: \"{demand.Title}\" / \"{demand.Speech}\"");
+                throw new InvalidOperationException($"card {slot} cuts off its text or buttons ({rect.Size.X:0} px wide): \"{demand.Title}\" / \"{demand.Speech}\"");
             }
 
             foreach (var option in demand.Options.Where(o => o.Choosable))
@@ -1196,6 +1208,88 @@ public sealed partial class SmokeTest : Node
         var who = sim.State.Villagers[0];
         _main.SelectVillager(who.Id);
         Print($"paused: {sim.State.Demands.Count} card(s) and every power held, a forced Bless refused by Core (\"{Spg.Core.Simulation.TimeStandsStill}\")");
+    }
+
+    /// <summary>
+    /// The three cards v0.3 I2 adds or changes, at their longest: a trial with an accuser and a plea, a confession and a
+    /// feud between the two longest names in town. Same rules as <see cref="ShowLongestDemands"/>, which replaces them.
+    /// </summary>
+    private void ShowLongestSocialDemands(Spg.Core.Simulation sim)
+    {
+        sim.State.Demands.Open.Clear();
+        var cfg = sim.Config.Demands;
+        var law = sim.Config.Laws.Definitions.OrderByDescending(d => d.Charge.Length).First();
+        var people = sim.State.Villagers.OrderByDescending(v => v.FullName.Length).ToList();
+        var a = people[0];
+        var b = people.Skip(1).FirstOrDefault(p => !Spg.Core.World.FamilyRules.AreKin(a, p)) ?? people[1];
+        var surname = sim.State.Villagers.Select(v => v.FamilyName).OrderByDescending(n => n.Length).First();
+        string Fill(string template) => ReasonText.Format(template, ("name", a.FullName), ("accuser", b.FullName), ("charge", law.Charge), ("pleader", b.FullName),
+            ("surname", surname), ("law", law.Name));
+        string Longest(IEnumerable<string> lines) => Fill(lines.OrderByDescending(l => Fill(l).Length).First());
+        var tick = sim.State.Tick;
+        var family = ReasonText.Format(cfg.Feud.KinName, ("name", a.FullName));
+        sim.State.Demands.Open.AddRange(
+        [
+            new Trial
+            {
+                Id = 9010, CulpritId = a.Id, AccuserId = b.Id, PleaderId = b.Id, Law = law.Id, RaisedTick = tick, ExpiresTick = tick + 100,
+                Title = Fill(cfg.Trial.AccusedTitle), Speech = Longest(cfg.Trial.Speech), Plea = Fill(cfg.Trial.PleaText),
+                Options =
+                [
+                    new DemandOption(Trial.PunishOption, cfg.Trial.PunishLabel, sim.Config.DivinePower.SmiteCost, IsDefault: false, Choosable: true),
+                    new DemandOption(Trial.PardonOption, cfg.Trial.PardonLabel, 0, IsDefault: false, Choosable: true),
+                    new DemandOption(Trial.TownOption, cfg.Trial.TownLabel, 0, IsDefault: true, Choosable: true),
+                ],
+            },
+            new Confession
+            {
+                Id = 9011, ConfessorId = b.Id, RaisedTick = tick, ExpiresTick = tick + 100,
+                Title = Fill(cfg.Confession.Title), Speech = Longest(cfg.Confession.Speech),
+                Options =
+                [
+                    new DemandOption(Confession.AbsolveOption, cfg.Confession.AbsolveLabel, 0, IsDefault: false, Choosable: true),
+                    new DemandOption(Confession.PunishOption, cfg.Confession.PunishLabel, sim.Config.DivinePower.SmiteCost, IsDefault: false, Choosable: true),
+                    new DemandOption(Confession.PenanceOption, cfg.Confession.PenanceLabel, 0, IsDefault: true, Choosable: true),
+                ],
+            },
+            new Feud
+            {
+                Id = 9012, AId = a.Id, BId = b.Id, AName = family, BName = family, RaisedTick = tick, ExpiresTick = tick + 100,
+                Grudges = [new CrossedGrudge(b.Id, b.FullName, a.Id, a.FullName, 0, TieCause.WitnessedTheft, HolderInA: false)],
+                Title = ReasonText.Format(cfg.Feud.Title, ("a", family), ("b", family)), Speech = Longest(cfg.Feud.Speech),
+                Options =
+                [
+                    new DemandOption(Feud.SideAOption, Fill(cfg.Feud.SideLabel), 0, IsDefault: false, Choosable: true),
+                    new DemandOption(Feud.SideBOption, Fill(cfg.Feud.SideLabel), 0, IsDefault: false, Choosable: true),
+                    new DemandOption(Feud.PeaceOption, cfg.Feud.PeaceLabel, sim.Config.DivinePower.BlessCost, IsDefault: false, Choosable: true),
+                    new DemandOption(Feud.FightOption, string.Empty, 0, IsDefault: true, Choosable: false),
+                ],
+            },
+        ]);
+        _main.SelectVillager(a.Id);
+    }
+
+    /// <summary>The feud card's deciding fact – whose grudge is the oldest – is in the inspector of the villager Find leads to.</summary>
+    private void CheckFeudInspector(Spg.Core.Simulation sim)
+    {
+        var feud = sim.State.Demands.All<Feud>().Single();
+        var first = feud.Grudges[0];
+        var expected = $"First, year 0: {first.HolderName} ({feud.BName}) against {first.TargetName} (saw them steal)";
+        var text = _main.Hud.InspectorText;
+
+        // In a town this small the two may be close kin, and then they belong to neither family.
+        var related = Spg.Core.World.FamilyRules.AreKin(sim.Context.FindVillager(feud.AId)!, sim.Context.FindVillager(feud.BId)!);
+        if (!related && !text.Contains(expected, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"the inspector lacks \"{expected}\":\n{text}");
+        }
+
+        if (!text.Contains("Accuser: ", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"the inspector does not name the accuser:\n{text}");
+        }
+
+        Print($"the new cards show all their text; the inspector names the accuser{(related ? string.Empty : " and the feud's first grudge")}");
     }
 
     /// <summary>
@@ -1334,10 +1428,37 @@ public sealed partial class SmokeTest : Node
         sim.Context.Publish(new Spg.Core.Events.FriendsChatted(sim.State.Tick, others[0].Id, others[1].Id));
         var chatting = _main.Emotes.KindOf(others[0].Id) == EmoteKind.Music && _main.Emotes.KindOf(others[1].Id) == EmoteKind.Music;
         sim.Context.Publish(new Spg.Core.Events.DeathMourned(sim.State.Tick, -1, "Old Smoke", [v.Id, others[0].Id]));
+        CheckStoryBalloons(sim, others);
         if (!chatting || _main.Emotes.KindOf(v.Id) != EmoteKind.Sad || _main.Emotes.KindOf(others[0].Id) != EmoteKind.Sad || !_main.Emotes.HasHouseEmote(v.HomeId!.Value))
         {
             throw new InvalidOperationException($"chatter shows music over both friends: {chatting}; mourners show {_main.Emotes.KindOf(v.Id)} and {_main.Emotes.KindOf(others[0].Id)}, their house {_main.Emotes.HasHouseEmote(v.HomeId!.Value)}");
         }
+    }
+
+    /// <summary>"!" over witnesses (never a crowd of them), "…" from teller to listener, anger over both who quarrel.</summary>
+    private void CheckStoryBalloons(Spg.Core.Simulation sim, List<Villager> others)
+    {
+        var emotes = _main.Emotes;
+        var (a, b) = (others[0].Id, others[1].Id);
+        var tick = sim.State.Tick;
+        emotes.Clear();
+        sim.Context.Publish(new Spg.Core.Events.ActWitnessed(tick, -1, sim.State.Villagers.Select(p => p.Id).ToList()));
+        var witnesses = sim.State.Villagers.Count(p => emotes.KindOf(p.Id) == EmoteKind.Alert);
+        var drawn = sim.State.Villagers.Count(p => _main.Villagers.IsDrawn(p.Id));
+        emotes.Clear();
+        sim.Context.Publish(new Spg.Core.Events.TaleSpread(tick, TaleKind.Death, -1, "Old Smoke", [new Telling(a, b)]));
+        var told = emotes.KindOf(b) == EmoteKind.Gossip;
+        emotes.Clear();
+        sim.Context.Publish(new Spg.Core.Events.Quarrelled(tick, a, b, Fight: true));
+        var angry = emotes.KindOf(a) == EmoteKind.Anger && emotes.KindOf(b) == EmoteKind.Anger;
+        emotes.Clear();
+        sim.Context.Publish(new Spg.Core.Events.DeathMourned(tick, -1, "Old Smoke", [_tied!.Id, a]));
+        if (witnesses != Math.Min(drawn, EmoteTriggers.WitnessesShown) || !told || !angry)
+        {
+            throw new InvalidOperationException($"{witnesses} of {drawn} drawn witnesses show \"!\", gossip shows \"…\": {told}, a fight shows anger: {angry}");
+        }
+
+        Print($"{witnesses} witness(es) with \"!\", \"…\" on its way to a friend, anger over two who fight");
     }
 
     /// <summary>The selected villager's lines (one per friend and grudge), the marks of close relatives and the inspector's Ties section.</summary>

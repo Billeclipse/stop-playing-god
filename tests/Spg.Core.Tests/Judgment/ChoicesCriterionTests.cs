@@ -30,7 +30,7 @@ public sealed class ChoicesCriterionTests
         Assert.Equal(1, best.Score, 6);
         Assert.Equal(C.Weight, best.Weight);
         Assert.Equal("You weighed 5 of 5 cases well.", best.Reasons[0]);
-        Assert.Equal("You pardoned the hungry 5 times.", best.Reasons[1]);
+        Assert.Equal("You spared the hungry or the innocent 5 times.", best.Reasons[1]);
 
         var worst = Judge(Many(4, "trial.town", C.WrongTag, silent: true));
         Assert.Equal(-1, worst.Score, 6);

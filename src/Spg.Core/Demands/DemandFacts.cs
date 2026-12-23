@@ -1,4 +1,5 @@
 using Spg.Core.Model;
+using Spg.Core.World;
 
 namespace Spg.Core.Demands;
 
@@ -28,13 +29,19 @@ public static class DemandFacts
 
     /// <summary>
     /// Law breaks "this year". For a villager on trial this is the count when they were accused plus any break since,
-    /// so it can only grow during the countdown; for anyone else it is the breaks in the last year.
+    /// so it can only grow during the countdown; for someone confessing it is the count when they confessed; for anyone
+    /// else it is the breaks in the last year.
     /// </summary>
     public static int BreaksThisYear(SimContext ctx, Villager villager)
     {
-        if (ctx.State.Demands.Find<Trial>(OpenTrialId(ctx, villager)) is { } trial)
+        if (OpenAbout<Trial>(ctx, villager) is { } trial)
         {
             return TrialBreaks(trial, villager);
+        }
+
+        if (OpenAbout<Confession>(ctx, villager) is { } confession)
+        {
+            return confession.BreaksAtRaise;
         }
 
         var since = ctx.Tick - ctx.Clock.TicksPerYear;
@@ -59,9 +66,13 @@ public static class DemandFacts
         return count;
     }
 
-    /// <summary>Whether the villager's last break was made hungry; null if they never broke a law.</summary>
+    /// <summary>
+    /// Whether the villager's last break was made hungry – for someone confessing, the theft they confess; null if they
+    /// never broke a law.
+    /// </summary>
     public static bool? LastBreakMadeHungry(SimContext ctx, Villager villager) =>
-        villager.LastBreakHunger is { } hunger ? hunger >= ctx.Config.Demands.Trial.MadeHungryMinHunger : null;
+        OpenAbout<Confession>(ctx, villager) is { } confession ? confession.MadeHungry
+        : villager.LastBreakHunger is { } hunger ? hunger >= ctx.Config.Demands.Trial.MadeHungryMinHunger : null;
 
     /// <summary>The petitioner's hunger when they prayed for food, if they have a food prayer open.</summary>
     public static double? PrayedHungry(SimContext ctx, Villager villager)
@@ -95,16 +106,32 @@ public static class DemandFacts
     /// <summary>Food in the stockpile for each villager.</summary>
     public static double FoodPerHead(TownState state) => state.Villagers.Count == 0 ? 0 : state.Food / state.Villagers.Count;
 
-    private static int OpenTrialId(SimContext ctx, Villager villager)
+    /// <summary>The open feud this villager's family is part of, if any.</summary>
+    public static Feud? FeudOf(SimContext ctx, Villager villager)
     {
         foreach (var demand in ctx.State.Demands.Open)
         {
-            if (demand is Trial t && t.CulpritId == villager.Id)
+            if (demand is Feud f && ctx.FindVillager(f.AId) is { } a && ctx.FindVillager(f.BId) is { } b && FeudRules.SideOf(villager, a, b) != 0)
             {
-                return t.Id;
+                return f;
             }
         }
 
-        return -1;
+        return null;
+    }
+
+    /// <summary>The open demand of kind <typeparamref name="T"/> about this villager, if any.</summary>
+    public static T? OpenAbout<T>(SimContext ctx, Villager villager)
+        where T : Demand
+    {
+        foreach (var demand in ctx.State.Demands.Open)
+        {
+            if (demand is T found && found.SubjectId == villager.Id)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 }

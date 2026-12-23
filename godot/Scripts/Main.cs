@@ -17,6 +17,13 @@ namespace StopPlayingGod;
 public sealed partial class Main : Node2D
 {
     private const int MaxTicksPerFrame = 64;
+
+    /// <summary>Up to this many people the feed also tells who gossips and quarrels, as it tells every death.</summary>
+    private const int SmallTown = 40;
+
+    /// <summary>Up to this many people it still names who fights and which families are at odds; later that is daily life.</summary>
+    private const int KnownFeudsTown = 120;
+
     public const float TileSize = 32;
 
     private readonly GameConfig _config = ConfigLoader.LoadDefault();
@@ -658,6 +665,15 @@ public sealed partial class Main : Node2D
         _town.HouseBurned(plot, tick);
     }
 
+    /// <summary>What people are talking about.</summary>
+    private static string TaleText(TaleSpread e) => e.Kind switch
+    {
+        TaleKind.Theft => $"People whisper that {e.SubjectName} steals.",
+        TaleKind.Death => $"Word of how {e.SubjectName} died goes round.",
+        TaleKind.Pardon => $"People talk of how {e.SubjectName} was let off.",
+        _ => $"{e.SubjectName} tells friends of your mercy.",
+    };
+
     private void SubscribeVisuals()
     {
         var s = Session;
@@ -679,7 +695,10 @@ public sealed partial class Main : Node2D
         s.On<BlessingGiven>(e =>
         {
             _worldFx.Bless(_map.Centre(e.Centre), _config.DivinePower.BlessRadius * TileSize);
-            feed.Add($"You blessed the land: +{e.Food:0} food, {e.VillagersTouched} rejoiced.", Palette.Good);
+            if (e.Food > 0) // peace between two families is a blessing without bread, and its card has its own line
+            {
+                feed.Add($"You blessed the land: +{e.Food:0} food, {e.VillagersTouched} rejoiced.", Palette.Good);
+            }
         });
         s.On<InspirationGiven>(e =>
         {
@@ -696,7 +715,35 @@ public sealed partial class Main : Node2D
         s.On<PetitionGranted>(e => feed.Add(e.Outcome, Palette.Good));
         s.On<PetitionLapsed>(e => feed.Add(e.Outcome, Palette.TextDim));
 
-        // Trials and strangers: the claim when they come, what was done when they close. Never right or wrong.
+        // The town's own stories, never numbers. Everyday ones only while the town is small enough to know the names.
+        s.On<TaleSpread>(e =>
+        {
+            if (e.Kind != TaleKind.Theft || Sim.State.Population <= SmallTown)
+            {
+                feed.Add(TaleText(e), Palette.TextDim);
+            }
+        });
+        s.On<Quarrelled>(e =>
+        {
+            if (e.Fight && _villagers.PositionOf(e.HolderId) is { } a && _villagers.PositionOf(e.TargetId) is { } b)
+            {
+                _worldFx.Scuffle((a + b) / 2);
+            }
+
+            if (Sim.State.Population <= (e.Fight ? KnownFeudsTown : SmallTown))
+            {
+                feed.Add(e.Fight ? $"{Name(e.HolderId)} and {Name(e.TargetId)} came to blows." : $"{Name(e.HolderId)} quarrelled with {Name(e.TargetId)}.", Palette.TextDim);
+            }
+        });
+        s.On<FeudBegan>(e =>
+        {
+            if (Sim.State.Population <= KnownFeudsTown)
+            {
+                feed.Add($"Bad blood between {e.AName} and {e.BName}.", Palette.Warning);
+            }
+        });
+
+        // Trials, strangers, confessions and feuds: the claim when they come, what was done when they close. Never right or wrong.
         s.On<DemandRaised>(e =>
         {
             if (e.Kind != Petition.KindName)
@@ -735,7 +782,7 @@ public sealed partial class Main : Node2D
         });
         s.On<VillagerDied>(e =>
         {
-            if (e.Cause is DeathCause.Starvation or DeathCause.OldAge && Sim.State.Population <= 40)
+            if (e.Cause is DeathCause.Starvation or DeathCause.OldAge && Sim.State.Population <= SmallTown)
             {
                 feed.Add($"{e.Name} died ({e.Cause}).");
             }

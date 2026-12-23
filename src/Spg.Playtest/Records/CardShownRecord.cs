@@ -5,7 +5,7 @@ public sealed record CardShownRecord : PlaytestRecord
 {
     public required int DemandId { get; init; }
 
-    /// <summary>"prayer", "trial" or "strangers" (<see cref="PlaytestNames"/>).</summary>
+    /// <summary>The card's kind, e.g. "prayer" or "trial" (<see cref="PlaytestNames"/>).</summary>
     public required string Kind { get; init; }
 
     /// <summary>A prayer's sub-kind ("House", "Food", "Repeal"); null for other kinds.</summary>

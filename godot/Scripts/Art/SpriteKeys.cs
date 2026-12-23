@@ -47,7 +47,7 @@ public static class SpriteKeys
     public const string Glow = "fx.glow";
     public const string SelectionMarker = "marker.selected";
 
-    /// <summary>Emote balloons (Emotes Pack, pixel style 1; the food balloon is an empty one with Tiny Farm's loaf).</summary>
+    /// <summary>Emote balloons (Emotes Pack, pixel style 1; the food balloon is an empty one with Tiny Farm's loaf, the gossip one with generated dots).</summary>
     public const string EmoteAlert = "emote.alert";
     public const string EmoteSad = "emote.sad";
     public const string EmoteAnger = "emote.anger";
@@ -56,6 +56,7 @@ public static class SpriteKeys
     public const string EmoteMusic = "emote.music";
     public const string EmoteSleep = "emote.sleep";
     public const string EmoteQuestion = "emote.question";
+    public const string EmoteGossip = "emote.gossip";
 
     /// <summary>Tint keys (colours multiplied onto sprites).</summary>
     public const string RoofTint = "house.roof";
@@ -74,7 +75,7 @@ public static class SpriteKeys
 
     /// <summary>Every emote balloon (the SmokeTest checks each loads).</summary>
     public static readonly IReadOnlyList<string> Emotes =
-        [EmoteAlert, EmoteSad, EmoteAnger, EmoteFood, EmoteHeart, EmoteMusic, EmoteSleep, EmoteQuestion];
+        [EmoteAlert, EmoteSad, EmoteAnger, EmoteFood, EmoteHeart, EmoteMusic, EmoteSleep, EmoteQuestion, EmoteGossip];
 
     /// <summary>Every effect sprite that is a single key (families are in <see cref="Families"/>).</summary>
     public static readonly IReadOnlyList<string> Effects = [Dust, Bolt, Beam, Ember, Glow, SelectionMarker];

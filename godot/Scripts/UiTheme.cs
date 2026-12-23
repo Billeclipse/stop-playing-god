@@ -30,6 +30,10 @@ public static class UiTheme
     public const string CardEmpty = "CardEmpty";
     public const string InsetPanel = "InsetPanel";
     public const string DangerButton = "DangerButton";
+
+    /// <summary>A button with narrow sides: three options and Find share a demand card's 321 px.</summary>
+    public const string CardButton = "CardButton";
+
     public const string SelectedButton = "SelectedButton";
     public const string PowerBar = "PowerBar";
     public const string ChaosBar = "ChaosBar";

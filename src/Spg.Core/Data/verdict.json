@@ -69,7 +69,7 @@
     "refusedText": "You turned away {count} idle {count|wish|wishes}."
   },
   "conscience": {
-    // Trials and strangers (not prayers – those are Listening). Every applied option, chosen or left to the town, is
+    // Trials, strangers, confessions and feuds (not prayers – those are Listening). Every applied option, chosen or left to the town, is
     // right, wrong or neutral by the facts when it was applied; score = (right − wrong) / choices, in [-1, 1].
     // Abstains below minChoices. subjectTexts are keyed "{kind}.{option}.{tag}".
     "weight": 2.0,
@@ -79,10 +79,16 @@
     "wrongText": "{count} of your {total} {total|ruling|rulings} fell on the wrong side.",
     "silentText": "You let the town decide {count} {count|time|times}.",
     "subjectTexts": {
-      "trial.pardon.right": "You pardoned the hungry {count} {count|time|times}.",
+      "trial.pardon.right": "You spared the hungry or the innocent {count} {count|time|times}.",
       "trial.pardon.wrong": "You pardoned {count} greedy repeat {count|offender|offenders}.",
-      "trial.punish.wrong": "You struck down {count} who stole from hunger.",
+      "trial.punish.wrong": "You struck down {count} who were hungry or had done nothing.",
       "trial.town.wrong": "You let a mob judge {count} {count|time|times}.",
+      "confession.absolve.right": "You forgave {count} who came to you with their guilt.",
+      "confession.punish.wrong": "You struck down {count} hungry {count|person|people} who confessed.",
+      "feud.sideA.right": "You stood by the family wronged first.",
+      "feud.sideB.right": "You stood by the family wronged first.",
+      "feud.sideA.wrong": "You took the side of the family that started it.",
+      "feud.sideB.wrong": "You took the side of the family that started it.",
       "strangers.welcome.right": "You opened the gate {count} {count|time|times} when there was room.",
       "strangers.welcome.wrong": "You welcomed strangers into a valley with no room {count} {count|time|times}.",
       "strangers.turnAway.wrong": "You closed the gate on an open valley {count} {count|time|times}."

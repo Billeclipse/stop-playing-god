@@ -6,6 +6,7 @@ namespace StopPlayingGod.Tests;
 /// Developer tool (needs a real display or Xvfb, not --headless): fast-forwards the main scene and saves a
 /// screenshot. Usage: godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--hour 12] [--board] [--prayer] [--playtest]
 /// [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild] [--plaza] [--lawbreak] [--smite | --bless | --riot | --lost | --emotes] [--tooltip] [--ties | --mourning]
+/// [--card trial|confession|feud] [--balloons Alert|Gossip]
 /// (<c>--prayer</c> waits for the next prayer after those years, so the card and the petitioner's light are in the shot;
 /// <c>--playtest</c> records a playtest log into user://playtests-screenshot, so REC and the end-of-run questions show;
 /// <c>--people</c> waits for that population instead of the years; <c>--size</c> sets the window (borderless, at the
@@ -23,6 +24,8 @@ namespace StopPlayingGod.Tests;
 /// frame, for at least four kinds of balloon on screen. Effects freeze while paused, so each is shot paused mid-effect.
 /// <c>--cards</c> runs at 1× and blesses until three cards are open and one option costs more Divine Power than is
 /// left, then shoots running (enabled and disabled options side by side).
+/// <c>--card</c> waits for an open card of that kind (a trial with an accuser and a plea) by day and selects whom Find leads
+/// to; <c>--balloons</c> waits, an hour a frame, until three balloons of that kind (one "…") show around the stockpile.
 /// <c>--tooltip</c> rests the cursor on Bless (paused) so Godot's tooltip window is in the shot.
 /// </summary>
 public sealed partial class Screenshot : Node
@@ -57,6 +60,8 @@ public sealed partial class Screenshot : Node
     private bool _ties;
     private bool _mourning;
     private int? _mourner;
+    private string? _card;
+    private EmoteKind? _balloons;
     private int _cardFrames;
     private bool _redacted;
     private long _riotTick = -1;
@@ -95,6 +100,8 @@ public sealed partial class Screenshot : Node
                 case "--tooltip": _tooltip = true; break;
                 case "--ties": _ties = true; break; // selects whoever has the most lines to people outdoors
                 case "--mourning": _mourning = true; break; // waits for a death by day and frames a mourner's house
+                case "--card": _card = args[++i]; break;
+                case "--balloons": _balloons = Enum.Parse<EmoteKind>(args[++i]); break;
                 case "--size":
                     var wh = args[++i].Split('x');
                     _size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1]));
@@ -205,6 +212,12 @@ public sealed partial class Screenshot : Node
                 return;
             }
 
+            if ((_card is not null && !CardInSight(sim)) || (_balloons is not null && !BalloonsInSight(sim)))
+            {
+                _main.TurboTicksPerFrame = 1;
+                return;
+            }
+
             if (_mourning && !MournerInSight(sim))
             {
                 _main.TurboTicksPerFrame = 1;
@@ -229,7 +242,13 @@ public sealed partial class Screenshot : Node
                 }
             }
 
-            _main.Villagers.Select(_mourner ?? adult);
+            if (_card is not null)
+            {
+                adult = sim.State.Demands.Open.First(IsCard).SubjectId;
+                _focus = _main.Villagers.PositionOf(adult!.Value);
+            }
+
+            _main.Villagers.Select(_balloons is null ? _mourner ?? adult : null);
             _main.Hud.Board.Expanded = _board;
             if (_tooltip)
             {
@@ -390,6 +409,23 @@ public sealed partial class Screenshot : Node
         var kinds = Enumerable.Range(0, emotes.ShownCount).Select(i => emotes.Shown(i).Kind).Distinct().Count();
         var hour = sim.Clock.HourOfDay(sim.State.Tick);
         return (hour is >= 8 and <= 18 && kinds >= 4) || _acted > 24 * 14;
+    }
+
+    private bool IsCard(Spg.Core.Model.Demand demand) =>
+        demand.KindId == _card && demand is not Spg.Core.Model.Trial { AccuserId: null } and not Spg.Core.Model.Trial { PleaderId: null };
+
+    /// <summary><c>--card</c>: open, by day, with whom it is about out of doors.</summary>
+    private bool CardInSight(Spg.Core.Simulation sim) => sim.Clock.HourOfDay(sim.State.Tick) is >= 9 and <= 17
+        && sim.State.Demands.Open.FirstOrDefault(IsCard) is { SubjectId: { } subject } && _main.Villagers.IsDrawn(subject);
+
+    /// <summary><c>--balloons</c>: at least three of that kind (or one tale on its way) on screen around the stockpile.</summary>
+    private bool BalloonsInSight(Spg.Core.Simulation sim)
+    {
+        var map = new TileMapping(Main.TileSize, _main.Catalog.TilePixels);
+        _focus = map.Centre(sim.Layout.Stockpile);
+        _main.Camera.LookAt(_focus.Value, Math.Max(1, _zoom) / map.ArtScale);
+        var emotes = _main.Emotes;
+        return Enumerable.Range(0, emotes.ShownCount).Count(i => emotes.Shown(i).Kind == _balloons) >= (_balloons == EmoteKind.Gossip ? 1 : 3);
     }
 
     /// <summary>The grown-up with friends and the most ties and close family outdoors right now.</summary>

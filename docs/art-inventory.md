@@ -80,7 +80,7 @@ produce icon (TF 44 tomato, TF 8 carrot) or `cash` ($) for greed / theft. Also u
 `emote.heart`, `emote.music`, `emote.sleep` (sleeps), `emote.question`, and `emote.food`, the empty balloon with
 Tiny Farm's loaf (TF 125, the bowl stand-in from G2) at half scale inside – it reads at 2× and above. Nothing in the
 Tiny family or the Emotes Pack is a lightning bolt, flame, smoke puff, sparkle, light beam, torch or selection
-marker, so those 16 tiles are generated pixel maps in the Tiny palette (`GeneratedArt` sheet `fx`, from
+marker, so those tiles (16, and since I2 a 17th: the three dots of `emote.gossip`, drawn on the empty balloon) are generated pixel maps in the Tiny palette (`GeneratedArt` sheet `fx`, from
 `godot/Scripts/Art/FxPixels.cs`), not drawn vectors. Still missing: crows for the lost town.
 
 ## Font note

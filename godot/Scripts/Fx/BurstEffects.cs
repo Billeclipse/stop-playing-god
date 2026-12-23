@@ -45,17 +45,23 @@ public sealed class BurstEffects(FxKit kit)
     public void Smite(Vector2 target)
     {
         Add(FxBurstKind.Smite, target, 0, SmiteHours);
+        Scuffle(target);
+        var t = kit.Map.TileSize;
+        for (var i = 0; i < 6; i++)
+        {
+            kit.Pool.Spawn(target, new Vector2(kit.Rand(-0.8f, 0.8f), kit.Rand(-1.6f, -0.8f)) * t, kit.Rand(1.2f, 2f), FxLook.Ember);
+        }
+    }
+
+    /// <summary>A puff of dust: two people came to blows.</summary>
+    public void Scuffle(Vector2 at)
+    {
         var t = kit.Map.TileSize;
         for (var i = 0; i < 8; i++)
         {
             var side = i % 2 == 0 ? -1 : 1;
-            kit.Pool.Spawn(target + new Vector2(side * kit.Rand(0, 0.3f) * t, kit.Rand(-0.1f, 0.1f) * t),
+            kit.Pool.Spawn(at + new Vector2(side * kit.Rand(0, 0.3f) * t, kit.Rand(-0.1f, 0.1f) * t),
                 new Vector2(side * kit.Rand(0.4f, 1.2f) * t, kit.Rand(-0.35f, -0.05f) * t), kit.Rand(3.5f, 5.5f), FxLook.Dust);
-        }
-
-        for (var i = 0; i < 6; i++)
-        {
-            kit.Pool.Spawn(target, new Vector2(kit.Rand(-0.8f, 0.8f), kit.Rand(-1.6f, -0.8f)) * t, kit.Rand(1.2f, 2f), FxLook.Ember);
         }
     }
 

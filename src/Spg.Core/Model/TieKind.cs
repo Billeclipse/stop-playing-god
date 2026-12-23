@@ -5,6 +5,6 @@ public enum TieKind
 {
     Friend,
 
-    /// <summary>Modelled and capped since I1; the systems that create grudges come with I2.</summary>
+    /// <summary>One-sided: the other may not even know.</summary>
     Grudge,
 }

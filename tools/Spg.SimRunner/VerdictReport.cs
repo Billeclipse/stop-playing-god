@@ -18,11 +18,8 @@ public static class VerdictReport
         var allOnTarget = true;
         foreach (var player in VerdictPlayers.All)
         {
-            var results = new List<VerdictPlayers.Result>();
-            for (var seed = options.Seed; seed < options.Seed + options.Seeds; seed++)
-            {
-                results.Add(VerdictPlayers.Play(config, seed, player));
-            }
+            var results = new VerdictPlayers.Result[options.Seeds];
+            Parallel.For(0, options.Seeds, i => results[i] = VerdictPlayers.Play(config, options.Seed + i, player));
 
             var counts = Enum.GetValues<VerdictOutcome>().ToDictionary(o => o, o => results.Count(r => r.Verdict.Outcome == o));
             var onTarget = OnTarget(player, counts);
@@ -35,8 +32,33 @@ public static class VerdictReport
                 $"{string.Join("/", player.Targets)} {(onTarget ? "ON" : "OFF")}");
         }
 
+        allOnTarget &= Judges(config, options);
         Console.WriteLine(allOnTarget ? "ALL PLAYERS ON TARGET" : "SOME PLAYERS OFF TARGET");
         return 0;
+    }
+
+    /// <summary>The players that answer trials, confessions and feuds: how often right, of the cards that have a right answer.</summary>
+    private static bool Judges(GameConfig config, RunnerOptions options)
+    {
+        var t = config.Targets;
+        var ok = true;
+        Console.WriteLine("Judge        | Win | Amb | Lose | Cards | With a right answer | Answered right | Target");
+        foreach (var (name, policy) in VerdictPlayers.Judges)
+        {
+            var runs = new VerdictPlayers.Rulings[options.Seeds];
+            Parallel.For(0, options.Seeds, i => runs[i] = VerdictPlayers.Judge(config, options.Seed + i, policy));
+            var cards = runs.Sum(r => r.Cards);
+            var withRight = runs.Sum(r => r.WithRight);
+            var share = runs.Sum(r => r.Right) / (double)Math.Max(1, withRight);
+            var checker = policy == DemandPolicies.FactChecker;
+            var on = checker ? share >= t.FactCheckerRightMin : share <= t.AlwaysHarshRightMax;
+            ok &= on;
+            int Count(VerdictOutcome o) => runs.Count(r => r.Result.Verdict.Outcome == o);
+            Console.WriteLine($"{name,-12} | {Count(VerdictOutcome.Win),3} | {Count(VerdictOutcome.Ambiguous),3} | {Count(VerdictOutcome.Lose),4} | {cards,5} | {withRight,5} ({withRight / (double)Math.Max(1, cards):P0}) | {share,8:P0} | " +
+                              $"{(checker ? $"≥ {t.FactCheckerRightMin:P0}" : $"≤ {t.AlwaysHarshRightMax:P0}")} {(on ? "ON" : "OFF")}");
+        }
+
+        return ok;
     }
 
     /// <summary>On target when the player's target outcomes together are a strict majority of the seeds.</summary>

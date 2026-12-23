@@ -92,6 +92,12 @@ public sealed class TownState
     /// <summary>When strangers last came to the gate.</summary>
     public long? LastStrangersTick { get; set; }
 
+    /// <summary>When two families last brought a feud before the god.</summary>
+    public long? LastFeudTick { get; set; }
+
+    /// <summary>What people saw since the last telling; told to their friends the next morning.</summary>
+    public List<Tale> Tales { get; set; } = new();
+
     /// <summary>Consequences waiting to come back (a pardoned thief, raiders), in the order they were scheduled.</summary>
     public List<ScheduledEcho> Echoes { get; set; } = new();
 

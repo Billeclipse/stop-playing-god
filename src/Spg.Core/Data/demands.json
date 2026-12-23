@@ -69,6 +69,12 @@
     "madeHungryMinHunger": 60, "repeatOffenderBreaks": 3, "mobMinChaos": 50, "mobDeathChance": 0.5,
     "shameHappinessLoss": 25, "pardonHappiness": 20, "pardonFaith": 0.05, "pardonNearbyRadius": 3, "pardonNearbyObedienceLoss": 0.03,
     "reoffendMinGreed": 0.6, "reoffendChance": 0.6, "reoffendWithinYears": 2,
+    // Someone who holds a grudge against the culprit brings the case themselves. If a grudge-holder is around who can
+    // only lie – the other broke no law this year – they are heard first with falseAccusationChance; that makes about a
+    // quarter of all trials with an accuser false (punish: wrong, and an innocent smite; pardon: right). A friend's plea:
+    // a pardon heeds it (pleaHeededFaith), a punishment leaves the pleader resentful.
+    "falseAccusationChance": 0.25, "pleaHeededFaith": 0.05,
+    "accusedTitle": "{accuser} accuses {name} of {charge}.", "pleaText": "{pleader} begs for mercy.",
     "title": "{name} is accused of breaking {law}.",
     "speech": ["The town waits for your word.", "They bring {name} before you.", "Judge, or we will."],
     "punishLabel": "Punish", "pardonLabel": "Pardon", "townLabel": "Let them judge",
@@ -97,5 +103,31 @@
     "townHalfText": "The town lets {count} of them in and shuts the gate on the rest.",
     "townNoneText": "The town shuts its gate on them.",
     "raidText": "The strangers you sent away came back as raiders."
+  },
+  "confession": {
+    // Only while No Stealing is on: a grown-up with faith ≥ minFaith whose theft a friend saw within withinYears.
+    // Deciding facts (inspector): hungry when they stole (trial.madeHungryMinHunger), breaks this year. Absolve: neutral
+    // for a well-fed one with ≥ repeatOffenderBreaks breaks, else right. Punish = Smite: wrong if hungry, else neutral.
+    // Default – the town sets a penance: neutral.
+    "weight": 1, "openYears": 2.5, "minFaith": 0.7, "withinYears": 1, "retryYears": 3, "repeatOffenderBreaks": 3,
+    "absolvedObedience": 0.1, "mercyHeardFaith": 0.05, "penanceHappinessLoss": 10,
+    "title": "{name} confesses to stealing bread.",
+    "speech": ["I took what was not mine.", "I cannot carry this any longer.", "A friend saw me. So did you."],
+    "absolveLabel": "Absolve", "punishLabel": "Punish", "penanceLabel": "Penance",
+    "absolvedText": "You forgave {name}, who will not forget it.",
+    "punishedText": "{name} confessed, and you struck them down.",
+    "penanceText": "The town set {name} a penance."
+  },
+  "feud": {
+    // Two families (close kin) with ≥ ties.feudMinGrudges crossed grudges, at most once in cooldownYears. Deciding fact
+    // (inspector): who holds the earliest of those grudges. Siding with that family is right, with the other wrong;
+    // peace (costs a Bless, counts as one) and letting them fight are neutral.
+    "weight": 1, "openYears": 2.5, "cooldownYears": 4, "favouredFaith": 0.05, "peaceHappiness": 15,
+    "title": "{a} and {b} are at each other's throats.", "familyName": "the {surname}s", "sideLabel": "{surname}s", "kinName": "{name}'s kin",
+    "speech": ["They started it!", "This ends today, one way or another.", "Tell them who is in the right."],
+    "peaceLabel": "Peace",
+    "sidedText": "You took the side of {favoured}. {other} will remember.",
+    "peaceText": "You made peace between {a} and {b}.",
+    "fightText": "{a} and {b} fought it out."
   }
 }

@@ -14,12 +14,15 @@ public static class DemandPolicies
     /// <summary>
     /// The careful god: answers by the deciding facts. Grants a prayer that looks like a real need; pardons the hungry,
     /// lets a calm town shame a well-fed culprit, punishes a well-fed repeat offender before a mob can; welcomes
-    /// strangers when there is room, lets the town decide otherwise.
+    /// strangers when there is room, lets the town decide otherwise. Pardons who broke no law this year, absolves the
+    /// hungry and the first-timer, sides with the family that was wronged first.
     /// </summary>
     public static string? Careful(Simulation sim, Demand demand) => demand switch
     {
         Petition p => LooksLikeNeed(sim, p) && sim.State.DivinePower >= p.Cost ? Petition.GrantOption : null,
         Trial t => CarefulRuling(sim, t),
+        Confession c => CarefulAbsolution(sim, c),
+        Feud f => f.AWronged ? Feud.SideAOption : Feud.SideBOption, // the oldest grudge the inspector lists
         Strangers => Room(sim) ? Strangers.WelcomeOption : Strangers.TownOption,
         _ => null,
     };
@@ -34,6 +37,27 @@ public static class DemandPolicies
         var pick = (int)(Mix((ulong)sim.State.Seed, (ulong)demand.Id) % (ulong)(buttons.Count + 1));
         return pick < buttons.Count ? buttons[pick].Id : null;
     }
+
+    /// <summary>The careful god who only hears trials, confessions and feuds.</summary>
+    public static string? FactChecker(Simulation sim, Demand demand) => demand is Trial or Confession or Feud ? Careful(sim, demand) : null;
+
+    /// <summary>The god who always punishes, and in a feud believes whoever speaks first.</summary>
+    public static string? AlwaysHarsh(Simulation sim, Demand demand) => demand switch
+    {
+        Trial => Trial.PunishOption,
+        Confession => Confession.PunishOption,
+        Feud => Feud.SideAOption,
+        _ => null,
+    };
+
+    /// <summary>True when one of the card's answers is right (docs/design-v0.3.md §B8 #3); many trials have none.</summary>
+    public static bool HasRightAnswer(Simulation sim, Demand demand) => demand switch
+    {
+        Trial t => t.IsFalse || t.MadeHungry,
+        Confession c => ConfessionKind.AbsolvingIsRight(sim.Config.Demands.Confession, c),
+        Feud => true,
+        _ => false,
+    };
 
     /// <summary>True when a prayer's deciding facts (inspector) show a real need: a crowded house, hunger, or a law kept.</summary>
     public static bool LooksLikeNeed(Simulation sim, Petition prayer)
@@ -59,7 +83,8 @@ public static class DemandPolicies
             return null;
         }
 
-        if (DemandFacts.LastBreakMadeHungry(sim.Context, culprit) == true)
+        // No break this year: whoever accuses them is lying.
+        if (DemandFacts.BreaksThisYear(sim.Context, culprit) == 0 || DemandFacts.LastBreakMadeHungry(sim.Context, culprit) == true)
         {
             return Trial.PardonOption;
         }
@@ -73,6 +98,19 @@ public static class DemandPolicies
         return DemandFacts.BreaksThisYear(sim.Context, culprit) >= cfg.RepeatOffenderBreaks && sim.State.DivinePower >= sim.Config.DivinePower.SmiteCost
             ? Trial.PunishOption
             : Trial.PardonOption;
+    }
+
+    private static string? CarefulAbsolution(Simulation sim, Confession confession)
+    {
+        if (sim.Context.FindVillager(confession.ConfessorId) is not { } confessor)
+        {
+            return null;
+        }
+
+        return DemandFacts.LastBreakMadeHungry(sim.Context, confessor) == true
+               || DemandFacts.BreaksThisYear(sim.Context, confessor) < sim.Config.Demands.Confession.RepeatOffenderBreaks
+            ? Confession.AbsolveOption
+            : Confession.PenanceOption;
     }
 
     private static bool Room(Simulation sim)

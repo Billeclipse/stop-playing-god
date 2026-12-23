@@ -8,7 +8,9 @@ namespace StopPlayingGod;
 /// <summary>
 /// Turns what Core already publishes into emote balloons (D93) – nothing here decides anything about the town:
 /// <list type="bullet">
-/// <item><c>LawBroken</c> → "!" over the breaker;</item>
+/// <item><c>LawBroken</c> → "!" over the breaker; <c>ActWitnessed</c> → "!" over a few of those who saw it;</item>
+/// <item><c>TaleSpread</c> → "…" travelling from who tells to who listens;</item>
+/// <item><c>Quarrelled</c> → anger over both;</item>
 /// <item><c>DeathMourned</c> → sad over each mourner and the house of whoever lost a partner or child, and again while a mourner kneels at the temple;</item>
 /// <item><c>FriendsChatted</c> → music over both friends;</item>
 /// <item><c>RiotBroke</c> → anger over the people the riot caught (<see cref="VillagersLayer.Riot"/>), as long as it lasts;</item>
@@ -21,6 +23,14 @@ namespace StopPlayingGod;
 /// </summary>
 public sealed class EmoteTriggers
 {
+    /// <summary>At most this many witnesses of one act show a "!": a busy stockpile has a hundred.</summary>
+    public const int WitnessesShown = 6;
+
+    /// <summary>At most this many friends are shown hearing one tale.</summary>
+    private const int TellingsShown = 3;
+
+    private const float QuarrelHours = 8;
+
     private readonly HashSet<int> _hungry = new();
     private readonly HashSet<int> _stillHungry = new();
     private readonly HashSet<int> _asleep = new();
@@ -45,6 +55,33 @@ public sealed class EmoteTriggers
         _hungry.Clear();
         _riotTick = long.MinValue / 2;
         session.On<LawBroken>(e => _layer.Trigger(EmoteKind.Alert, e.VillagerId));
+        session.On<ActWitnessed>(e =>
+        {
+            var shown = 0;
+            foreach (var id in e.WitnessIds)
+            {
+                if (_villagers.IsDrawn(id))
+                {
+                    _layer.Trigger(EmoteKind.Alert, id);
+                    if (++shown == WitnessesShown)
+                    {
+                        break;
+                    }
+                }
+            }
+        });
+        session.On<TaleSpread>(e =>
+        {
+            foreach (var told in e.Told.Take(TellingsShown))
+            {
+                _layer.TriggerBetween(EmoteKind.Gossip, told.TellerId, told.ListenerId);
+            }
+        });
+        session.On<Quarrelled>(e =>
+        {
+            _layer.Trigger(EmoteKind.Anger, e.HolderId, QuarrelHours);
+            _layer.Trigger(EmoteKind.Anger, e.TargetId, QuarrelHours);
+        });
         session.On<CoupleFormed>(e =>
         {
             if (Hushed)

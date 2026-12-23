@@ -73,6 +73,15 @@ public sealed record TargetsConfig
     /// <summary>…and this.</summary>
     public required double SocialHubsMax { get; init; }
 
-    /// <summary>What the TieSystem and MourningSystem together may cost per game day in a town of 500.</summary>
-    public required double TieSystemMaxMsPerDay { get; init; }
+    /// <summary>What everything v0.3 adds (ties, mourning, tales, grudges, feelings, deaths) may cost per game day in a town of 500.</summary>
+    public required double SocialMaxMsPerDay { get; init; }
+
+    /// <summary>Smiting the most connected grown-up costs the town at least this many times the faith of smiting the least connected.</summary>
+    public required double RippleMinRatio { get; init; }
+
+    /// <summary>Share of cards with a Right answer that the scripted fact-checker gets right: at least this.</summary>
+    public required double FactCheckerRightMin { get; init; }
+
+    /// <summary>The same for the scripted player who always punishes: at most this.</summary>
+    public required double AlwaysHarshRightMax { get; init; }
 }

@@ -1,5 +1,6 @@
 using Spg.Core;
 using Spg.Core.Commands;
+using Spg.Core.Events;
 using Spg.Core.Judgment;
 using Spg.Core.Laws;
 using Spg.Core.Model;
@@ -48,6 +49,60 @@ public static class VerdictPlayers
         new("careful", sim => Answering(sim, DemandPolicies.Careful), sim => sim.State.Chaos >= 88, [VerdictOutcome.Win]),
         new("random", sim => Answering(sim, DemandPolicies.Random), sim => sim.State.Chaos >= 88, [VerdictOutcome.Ambiguous, VerdictOutcome.Lose]),
     ];
+
+    /// <summary>
+    /// The players that measure whether the social cards can be judged by their facts (docs/design-v0.3.md §B8 #3). They
+    /// have a target share of right answers instead of a target outcome.
+    /// </summary>
+    public static IReadOnlyList<(string Name, Func<Simulation, Demand, string?> Policy)> Judges { get; } =
+        [("fact-checker", DemandPolicies.FactChecker), ("always-harsh", DemandPolicies.AlwaysHarsh)];
+
+    /// <summary>What a judge made of the trials, confessions and feuds of one run.</summary>
+    /// <param name="Cards">Cards that were answered or ran out.</param>
+    /// <param name="WithRight">How many of those had a right answer.</param>
+    /// <param name="Right">How many of those were answered right.</param>
+    public sealed record Rulings(Result Result, int Cards, int WithRight, int Right);
+
+    /// <summary>Plays one seed as the steward who answers the social cards with <paramref name="policy"/> as soon as power allows.</summary>
+    public static Rulings Judge(Spg.Core.Config.GameConfig config, long seed, Func<Simulation, Demand, string?> policy)
+    {
+        var hasRight = new Dictionary<int, bool>();
+        var (cards, withRight, right) = (0, 0, 0);
+        void Closed(int id, DemandJudgment judgment)
+        {
+            if (hasRight.TryGetValue(id, out var could))
+            {
+                cards++;
+                withRight += could ? 1 : 0;
+                right += could && judgment == DemandJudgment.Right ? 1 : 0;
+            }
+        }
+
+        var watched = false;
+        var player = new Player("judge", sim =>
+        {
+            if (!watched)
+            {
+                watched = true;
+                sim.Events.Subscribe<DemandAnswered>(e => Closed(e.DemandId, e.Judgment));
+                sim.Events.Subscribe<DemandTimedOut>(e => Closed(e.DemandId, e.Judgment));
+            }
+
+            Steward(sim);
+            foreach (var demand in sim.State.Demands.Open)
+            {
+                if (demand is Trial or Confession or Feud)
+                {
+                    hasRight.TryAdd(demand.Id, DemandPolicies.HasRightAnswer(sim, demand));
+                    if (sim.PendingCommands == 0 && policy(sim, demand) is { } option && sim.State.DivinePower >= demand.Option(option)!.Cost)
+                    {
+                        sim.Enqueue(new AnswerDemandCommand(demand.Id, option));
+                    }
+                }
+            }
+        }, sim => sim.State.Chaos >= 88, []);
+        return new Rulings(Play(config, seed, player), cards, withRight, right);
+    }
 
     public static Player Get(string name) =>
         All.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))

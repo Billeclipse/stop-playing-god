@@ -2,7 +2,11 @@ using Spg.Core.Commands;
 using Spg.Core.Config;
 using Spg.Core.Events;
 using Spg.Core.Judgment;
+using Spg.Core.Laws;
 using Spg.Core.Model;
+using Spg.Core.Randomness;
+using Spg.Core.Systems;
+using Spg.Core.World;
 
 namespace Spg.Core.Demands;
 
@@ -11,6 +15,8 @@ namespace Spg.Core.Demands;
 /// god. Punish is a Smite (judged by Mercy as any guilty smite); a pardon cheers the culprit and loosens the
 /// neighbours; left alone, the town shames them – or, in a restless town, a mob may kill them. Conscience judges by why
 /// they broke it: hunger excuses, greed repeated does not. Facts recorded with the break decide, so they cannot drift.
+/// Since v0.3 whoever holds a grudge against the culprit brings the case – and some of them accuse someone who did
+/// nothing (docs/design-v0.3.md §B5 #5): then only a pardon is right, and a smite kills an innocent.
 /// </summary>
 public sealed class TrialKind : IDemandKind
 {
@@ -33,8 +39,9 @@ public sealed class TrialKind : IDemandKind
         }
 
         var cfg = ctx.Config.Demands.Trial;
-        var culprit = candidates[ctx.Random.NextInt(candidates.Count)];
-        var law = culprit.LastLawBroken!.Value;
+        var (culprit, accuser, isFalse) = PickCase(ctx, candidates);
+        var law = isFalse ? NoStealingLaw.Key : culprit.LastLawBroken!.Value;
+        var pleader = Pleader(ctx, culprit);
         var id = ctx.State.Demands.TakeId();
         culprit.LastTrialTick = ctx.Tick;
         return new Trial
@@ -42,11 +49,17 @@ public sealed class TrialKind : IDemandKind
             Id = id,
             CulpritId = culprit.Id,
             Law = law,
-            MadeHungry = DemandFacts.LastBreakMadeHungry(ctx, culprit) == true,
+            AccuserId = accuser?.Id,
+            IsFalse = isFalse,
+            PleaderId = pleader?.Id,
+            Plea = pleader is null ? string.Empty : ReasonText.Format(cfg.PleaText, ("pleader", pleader.FullName)),
+            MadeHungry = !isFalse && DemandFacts.LastBreakMadeHungry(ctx, culprit) == true,
             BreaksAtRaise = DemandFacts.BreaksThisYear(ctx, culprit),
             RaisedTick = ctx.Tick,
             ExpiresTick = ctx.Tick + Math.Max(1, (long)Math.Round(cfg.OpenYears * ctx.Clock.TicksPerYear)),
-            Title = Text(ctx, cfg.Title, culprit, law),
+            Title = accuser is null
+                ? Text(ctx, cfg.Title, culprit, law)
+                : ReasonText.Format(cfg.AccusedTitle, ("accuser", accuser.FullName), ("name", culprit.FullName), ("charge", ctx.Config.Laws.Get(law).Charge)),
             Speech = Text(ctx, cfg.Speech[id % cfg.Speech.Count], culprit, law),
             Options =
             [
@@ -80,11 +93,11 @@ public sealed class TrialKind : IDemandKind
                     return null;
                 }
 
-                SmiteCommand.Strike(ctx, culprit, convicted: true);
+                SmiteCommand.Strike(ctx, culprit, guilty: !trial.IsFalse);
                 return Punished(ctx, trial, culprit);
             case Trial.PardonOption:
                 Pardon(ctx, trial, culprit, cfg);
-                var judgment = trial.MadeHungry ? DemandJudgment.Right
+                var judgment = trial.IsFalse || trial.MadeHungry ? DemandJudgment.Right
                     : DemandFacts.TrialBreaks(trial, culprit) >= cfg.RepeatOffenderBreaks ? DemandJudgment.Wrong
                     : DemandJudgment.Neutral;
                 return new DemandResolution(option.Id, judgment, Text(ctx, cfg.PardonedText, culprit, trial.Law));
@@ -109,13 +122,11 @@ public sealed class TrialKind : IDemandKind
         var cfg = ctx.Config.Demands.Trial;
         var state = ctx.State;
         var candidates = new List<Villager>();
-        var retry = cfg.RetryYears * ctx.Clock.TicksPerYear;
         foreach (var v in state.Villagers)
         {
-            if (v.Stage == LifeStage.Child || v.PendingDeath is not null || v.LastLawBroken is not { } law || !state.IsLawActive(law)
+            if (v.LastLawBroken is not { } law || !state.IsLawActive(law)
                 || v.LastLawBrokenTick is not { } at || ctx.Clock.HoursAt(ctx.Tick - at) > cfg.FreshHours
-                || (v.LastTrialTick is { } tried && ctx.Tick - tried < retry)
-                || state.Demands.Any<Demand>(d => d.SubjectId == v.Id)
+                || !CanBeTried(ctx, v)
                 || DemandFacts.BreaksThisYear(ctx, v) < cfg.MinBreaksInYear)
             {
                 continue;
@@ -127,9 +138,65 @@ public sealed class TrialKind : IDemandKind
         return candidates;
     }
 
-    private static DemandResolution Punished(SimContext ctx, Trial trial, Villager culprit) =>
-        new(Trial.PunishOption, trial.MadeHungry ? DemandJudgment.Wrong : DemandJudgment.Neutral,
+    /// <summary>A grown-up no open card is about, and not tried lately.</summary>
+    private static bool CanBeTried(SimContext ctx, Villager v) =>
+        v.Stage != LifeStage.Child && v.PendingDeath is null
+        && (v.LastTrialTick is not { } tried || ctx.Tick - tried >= ctx.Config.Demands.Trial.RetryYears * ctx.Clock.TicksPerYear)
+        && !ctx.State.Demands.Any<Demand>(d => d.SubjectId == v.Id);
+
+    /// <summary>
+    /// The case someone brings: whoever holds a grudge against a culprit is heard before the town. Some of those with a
+    /// grudge lie: the accused then broke no law this year, and the accuser's grudge is not that they saw them steal.
+    /// </summary>
+    private static (Villager Culprit, Villager? Accuser, bool IsFalse) PickCase(SimContext ctx, List<Villager> candidates)
+    {
+        var grudges = FeudRules.Grudges(ctx).FindAll(g => g.Holder.Stage != LifeStage.Child);
+        var lies = !ctx.State.IsLawActive(NoStealingLaw.Key) ? [] : grudges.FindAll(g =>
+            g.Tie.Cause != TieCause.WitnessedTheft && CanBeTried(ctx, g.Target) && DemandFacts.BreaksThisYear(ctx, g.Target) == 0);
+        if (lies.Count > 0 && ctx.Random.Chance(ctx.Config.Demands.Trial.FalseAccusationChance))
+        {
+            var lie = ctx.Random.Pick(lies);
+            return (lie.Target, lie.Holder, true);
+        }
+
+        var accused = candidates.FindAll(c => grudges.Exists(g => g.Target == c));
+        if (accused.Count == 0)
+        {
+            return (ctx.Random.Pick(candidates), null, false);
+        }
+
+        var culprit = ctx.Random.Pick(accused);
+        return (culprit, grudges.FindAll(g => g.Target == culprit).MaxBy(g => g.Tie.Strength).Holder, false);
+    }
+
+    /// <summary>The accused's closest grown-up friend, if they have one.</summary>
+    private static Villager? Pleader(SimContext ctx, Villager accused)
+    {
+        Villager? closest = null;
+        var strength = 0.0;
+        foreach (var t in accused.Ties)
+        {
+            if (t.Kind == TieKind.Friend && t.Strength > strength && ctx.FindVillager(t.OtherId) is { PendingDeath: null, Stage: not LifeStage.Child } friend)
+            {
+                closest = friend;
+                strength = t.Strength;
+            }
+        }
+
+        return closest;
+    }
+
+    private static DemandResolution Punished(SimContext ctx, Trial trial, Villager culprit)
+    {
+        if (ctx.FindVillager(trial.PleaderId) is { } pleader)
+        {
+            // Their friend resents the death anyway; this holds even if the friendship ended while they waited.
+            FeelingSystem.Resent(ctx, pleader, culprit.Id, culprit.FullName, 1);
+        }
+
+        return new(Trial.PunishOption, trial.IsFalse || trial.MadeHungry ? DemandJudgment.Wrong : DemandJudgment.Neutral,
             Text(ctx, ctx.Config.Demands.Trial.PunishedText, culprit, trial.Law));
+    }
 
     private static void Pardon(SimContext ctx, Trial trial, Villager culprit, TrialConfig cfg)
     {
@@ -143,8 +210,15 @@ public sealed class TrialKind : IDemandKind
             }
         }
 
-        // The echo: a greedy culprit, let off, may well do it again.
-        if (culprit.Traits.Greed >= cfg.ReoffendMinGreed && ctx.Random.Chance(cfg.ReoffendChance))
+        if (ctx.FindVillager(trial.PleaderId) is { } pleader)
+        {
+            pleader.Traits.Faith = Math.Min(1, pleader.Traits.Faith + cfg.PleaHeededFaith);
+        }
+
+        TaleSystem.OnRuling(ctx, culprit, pardoned: true);
+
+        // The echo: a greedy culprit, let off, may well do it again. Who did nothing has nothing to repeat.
+        if (!trial.IsFalse && culprit.Traits.Greed >= cfg.ReoffendMinGreed && ctx.Random.Chance(cfg.ReoffendChance))
         {
             var within = Math.Max(1, (long)Math.Round(cfg.ReoffendWithinYears * ctx.Clock.TicksPerYear));
             ctx.State.Echoes.Add(new ScheduledEcho
@@ -162,6 +236,7 @@ public sealed class TrialKind : IDemandKind
         if (ctx.State.Chaos < cfg.MobMinChaos)
         {
             culprit.Needs.Happiness = Math.Max(0, culprit.Needs.Happiness - cfg.ShameHappinessLoss);
+            Blame(ctx, trial, culprit);
             return new DemandResolution(Trial.TownOption, DemandJudgment.Neutral, Text(ctx, cfg.ShamedText, culprit, trial.Law));
         }
 
@@ -169,11 +244,26 @@ public sealed class TrialKind : IDemandKind
         var killed = ctx.Random.Chance(cfg.MobDeathChance);
         if (killed)
         {
+            TaleSystem.OnViolentDeath(ctx, culprit);
             culprit.PendingDeath = DeathCause.Mob;
+        }
+        else
+        {
+            Blame(ctx, trial, culprit);
         }
 
         return new DemandResolution(Trial.TownOption, DemandJudgment.Wrong,
             Text(ctx, killed ? cfg.MobKilledText : cfg.MobSparedText, culprit, trial.Law));
+    }
+
+    /// <summary>Punished by the town and still alive: they hold it against whoever accused them.</summary>
+    private static void Blame(SimContext ctx, Trial trial, Villager culprit)
+    {
+        TaleSystem.OnRuling(ctx, culprit, pardoned: false);
+        if (ctx.FindVillager(trial.AccuserId) is { PendingDeath: null } accuser)
+        {
+            GrudgeRules.Take(ctx, culprit, accuser, TieCause.Accusation);
+        }
     }
 
     private static string Text(SimContext ctx, string template, Villager culprit, LawId law) =>

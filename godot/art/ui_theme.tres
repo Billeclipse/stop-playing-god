@@ -224,6 +224,75 @@ axis_stretch_horizontal = 1
 axis_stretch_vertical = 1
 modulate_color = Color(0.62, 0.62, 0.64, 0.85)
 
+[sub_resource type="StyleBoxTexture" id="card_button"]
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 6.0
+texture = ExtResource("t_button")
+texture_margin_left = 6.0
+texture_margin_top = 6.0
+texture_margin_right = 6.0
+texture_margin_bottom = 10.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+modulate_color = Color(0.86, 0.86, 0.86, 1)
+
+[sub_resource type="StyleBoxTexture" id="card_button_hover"]
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 6.0
+texture = ExtResource("t_button")
+texture_margin_left = 6.0
+texture_margin_top = 6.0
+texture_margin_right = 6.0
+texture_margin_bottom = 10.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="card_button_pressed"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+texture = ExtResource("t_button_pressed")
+texture_margin_left = 6.0
+texture_margin_top = 6.0
+texture_margin_right = 6.0
+texture_margin_bottom = 6.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+modulate_color = Color(0.74, 0.74, 0.74, 1)
+
+[sub_resource type="StyleBoxTexture" id="card_button_hover_pressed"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+texture = ExtResource("t_button_pressed")
+texture_margin_left = 6.0
+texture_margin_top = 6.0
+texture_margin_right = 6.0
+texture_margin_bottom = 6.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+modulate_color = Color(0.86, 0.86, 0.86, 1)
+
+[sub_resource type="StyleBoxTexture" id="card_button_disabled"]
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 6.0
+texture = ExtResource("t_button_disabled")
+texture_margin_left = 6.0
+texture_margin_top = 6.0
+texture_margin_right = 6.0
+texture_margin_bottom = 10.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+modulate_color = Color(0.62, 0.62, 0.64, 0.85)
+
 [sub_resource type="StyleBoxTexture" id="selected"]
 content_margin_left = 8.0
 content_margin_top = 4.0
@@ -442,6 +511,12 @@ TopBar/base_type = &"PanelContainer"
 TopBar/styles/panel = SubResource("top_bar")
 VerdictPanel/base_type = &"PanelContainer"
 VerdictPanel/styles/panel = SubResource("verdict_panel")
+CardButton/base_type = &"Button"
+CardButton/styles/disabled = SubResource("card_button_disabled")
+CardButton/styles/hover = SubResource("card_button_hover")
+CardButton/styles/hover_pressed = SubResource("card_button_hover_pressed")
+CardButton/styles/normal = SubResource("card_button")
+CardButton/styles/pressed = SubResource("card_button_pressed")
 CardPanel/base_type = &"PanelContainer"
 CardPanel/styles/panel = SubResource("card")
 CardEmpty/base_type = &"PanelContainer"

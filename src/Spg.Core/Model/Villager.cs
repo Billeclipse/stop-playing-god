@@ -87,6 +87,15 @@ public sealed class Villager
     /// <summary>The deaths this villager is mourning right now.</summary>
     public List<Grief> Griefs { get; set; } = new();
 
+    /// <summary>Resentment and fear that are still wearing off.</summary>
+    public List<Feeling> Feelings { get; set; } = new();
+
+    /// <summary>Their latest theft that a friend saw – what they may confess.</summary>
+    public SeenTheft? SeenTheft { get; set; }
+
+    /// <summary>When this villager last confessed.</summary>
+    public long? LastConfessionTick { get; set; }
+
     /// <summary>A mourner who has not been to the temple yet.</summary>
     public bool TempleVisitDue { get; set; }
 

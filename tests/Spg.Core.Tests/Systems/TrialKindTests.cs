@@ -9,7 +9,7 @@ using Spg.Core.Tests.Support;
 
 namespace Spg.Core.Tests.Systems;
 
-/// <summary>Trials (design-v0.2 §2.3 #2): who is accused, what each ruling does, and how Conscience sees it.</summary>
+/// <summary>Trials (design-v0.2 §2.3 #2, design-v0.3 §B6): who is accused, what each ruling does, and how Conscience sees it.</summary>
 public sealed class TrialKindTests
 {
     /// <summary>Only trials, from the first tick.</summary>
@@ -224,6 +224,144 @@ public sealed class TrialKindTests
         var answered = Assert.Single(w.EventsOf<DemandAnswered>());
         Assert.Equal((trial.Id, Trial.PunishOption, DemandJudgment.Wrong), (answered.DemandId, answered.OptionId, answered.Judgment));
         Assert.Empty(w.State.Demands.Open);
+    }
+
+    private static Tie Grudge(Villager target, TieCause cause = TieCause.Fight) => new(target.Id, TieKind.Grudge, 1, 0, cause);
+
+    /// <summary>A trial with an accuser who lies: the culprit of <see cref="Town"/> is free to go, <c>Innocent</c> stands accused.</summary>
+    private static (TestWorld World, Trial Trial, Villager Innocent, Villager Accuser) FalseTrial(double innocentGreed = 0.5)
+    {
+        var (w, _) = Town(); // FixedRandom(0): the lie is heard, and the mob does its worst
+        var innocent = w.AddVillager(setup: v => v.Traits.Greed = innocentGreed);
+        var accuser = w.AddVillager(setup: v => v.Ties.Add(Grudge(innocent)));
+        var trial = Raise(w);
+        Assert.Equal((innocent.Id, (int?)accuser.Id, true, NoStealingLaw.Key), (trial.CulpritId, trial.AccuserId, trial.IsFalse, trial.Law));
+        return (w, trial, innocent, accuser);
+    }
+
+    [Fact]
+    public void AGrudgeHolder_BringsTheRealCulpritToTrial_AndIsNamed()
+    {
+        var (w, culprit) = Town(random: 0.99);
+        var other = w.AddVillager();
+        LawComplianceSystem.RecordBreak(w.Ctx, other, NoStealingLaw.Key);
+        LawComplianceSystem.RecordBreak(w.Ctx, other, NoStealingLaw.Key);
+        var accuser = w.AddVillager(setup: v => v.Ties.Add(Grudge(culprit, TieCause.WitnessedTheft)));
+        var trial = Raise(w);
+        Assert.Equal((culprit.Id, (int?)accuser.Id, false), (trial.CulpritId, trial.AccuserId, trial.IsFalse));
+        Assert.Equal($"{accuser.FullName} accuses {culprit.FullName} of theft.", trial.Title);
+    }
+
+    [Fact]
+    public void WithoutAGrudge_TheTownAccuses_AndNobodyIsNamed()
+    {
+        var (w, _) = Town();
+        var trial = Raise(w);
+        Assert.Null(trial.AccuserId);
+        Assert.False(trial.IsFalse);
+    }
+
+    [Fact]
+    public void AFalseAccusation_HasNoBreakToShow_AndNeverComesFromWhoSawThemSteal()
+    {
+        var (w, trial, innocent, _) = FalseTrial();
+        Assert.Equal((0, false), (trial.BreaksAtRaise, trial.MadeHungry));
+        Assert.Equal(0, DemandFacts.BreaksThisYear(w.Ctx, innocent));
+
+        var (honest, culprit) = Town();
+        var bystander = honest.AddVillager();
+        honest.AddVillager(setup: v => v.Ties.Add(Grudge(bystander, TieCause.WitnessedTheft)));
+        Assert.Equal(culprit.Id, Raise(honest).CulpritId);
+    }
+
+    [Fact]
+    public void Liars_AreHeardAtTheConfiguredRate()
+    {
+        var lies = 0;
+        const int trials = 2000;
+        for (var seed = 0; seed < trials; seed++)
+        {
+            var w = new TestWorld(OnlyTrials(), new Randomness.SeededRandom(seed));
+            w.State.Tick = w.Ctx.Clock.TicksPerYear * 3;
+            w.State.ActiveLaws.Add(NoStealingLaw.Key);
+            var culprit = w.AddVillager();
+            LawComplianceSystem.RecordBreak(w.Ctx, culprit, NoStealingLaw.Key);
+            LawComplianceSystem.RecordBreak(w.Ctx, culprit, NoStealingLaw.Key);
+            var innocent = w.AddVillager();
+            w.AddVillager(setup: v => v.Ties.AddRange([Grudge(culprit, TieCause.WitnessedTheft), Grudge(innocent)]));
+            lies += Assert.IsType<Trial>(new TrialKind().Raise(w.Ctx)).IsFalse ? 1 : 0;
+        }
+
+        Assert.InRange(lies / (double)trials, TestConfig.Default.Demands.Trial.FalseAccusationChance - 0.04, TestConfig.Default.Demands.Trial.FalseAccusationChance + 0.04);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)] // a plain Smite while the trial is open is the same ruling
+    public void StrikingDownTheFalselyAccused_IsWrong_AndAnInnocentSmite(bool byCard)
+    {
+        var (w, trial, innocent, _) = FalseTrial();
+        LawComplianceSystem.RecordBreak(w.Ctx, innocent, RestDayLaw.Key); // a slip while they wait does not make the charge true
+        w.State.DivinePower = 50;
+        ICommand act = byCard ? new AnswerDemandCommand(trial.Id, Trial.PunishOption) : new SmiteCommand(innocent.Id);
+        Assert.True(act.Apply(w.Ctx));
+        Assert.Equal((Trial.PunishOption, DemandJudgment.Wrong), (w.EventsOf<DemandAnswered>().Single().OptionId, w.EventsOf<DemandAnswered>().Single().Judgment));
+        Assert.False(w.EventsOf<VillagerSmitten>().Single().BrokeLawRecently);
+    }
+
+    [Fact]
+    public void PardoningTheFalselyAccused_IsRight_AndHasNoEcho()
+    {
+        var (w, trial, _, _) = FalseTrial(innocentGreed: 0.95);
+        Assert.Equal(DemandJudgment.Right, Answer(w, trial, Trial.PardonOption).Judgment);
+        Assert.Empty(w.State.Echoes);
+    }
+
+    [Fact]
+    public void WhoeverTheTownPunishes_HoldsItAgainstTheirAccuser()
+    {
+        var (w, trial, innocent, accuser) = FalseTrial();
+        w.State.Chaos = 10;
+        w.State.Tick = trial.ExpiresTick;
+        w.Run(new DemandSystem());
+        Assert.Contains(innocent.Ties, t => t.OtherId == accuser.Id && t.Kind == TieKind.Grudge && t.Cause == TieCause.Accusation);
+    }
+
+    [Fact]
+    public void TheClosestFriend_Pleads_APardonHeedsThem_APunishmentIsResentedOnce()
+    {
+        foreach (var option in new[] { Trial.PardonOption, Trial.PunishOption })
+        {
+            var (w, culprit) = Town();
+            var pleader = w.AddVillager();
+            foreach (var (friend, strength) in new[] { (w.AddVillager(), 0.4), (pleader, 0.9) })
+            {
+                culprit.Ties.Add(new Tie(friend.Id, TieKind.Friend, strength, 0, TieCause.Plaza));
+                friend.Ties.Add(new Tie(culprit.Id, TieKind.Friend, strength, 0, TieCause.Plaza));
+            }
+
+            var trial = Raise(w);
+            Assert.Equal(pleader.Id, trial.PleaderId);
+            Assert.Equal($"{pleader.FullName} begs for mercy.", trial.Plea);
+            w.State.DivinePower = 50;
+            Answer(w, trial, option);
+            Assert.Equal(option == Trial.PardonOption ? 0.5 + w.Config.Demands.Trial.PleaHeededFaith : 0.5 - w.Config.Ties.Resentment.FaithLoss, pleader.Traits.Faith, 9);
+            Assert.Equal(option == Trial.PardonOption ? 0 : 1, pleader.Feelings.Count);
+        }
+    }
+
+    [Fact]
+    public void APardon_IsTalkedAbout_TheNextDay()
+    {
+        var (w, culprit) = Town();
+        var neighbour = w.State.Villagers.Single(v => v != culprit);
+        var friend = w.AddVillager(setup: v => v.Tile = new TilePos(40, 0));
+        neighbour.Ties.Add(new Tie(friend.Id, TieKind.Friend, 1, 0, TieCause.Plaza));
+        Answer(w, Raise(w), Trial.PardonOption);
+        Assert.Equal(0.5, friend.Traits.Obedience, 9);
+        w.State.Tick += w.Ctx.Clock.TicksPerDay + w.Config.Ties.SampleHours[0];
+        w.Run(new TaleSystem());
+        Assert.Equal(0.5 - (w.Config.Demands.Trial.PardonNearbyObedienceLoss * w.Config.Ties.HearsayShare), friend.Traits.Obedience, 9);
     }
 
     [Fact]

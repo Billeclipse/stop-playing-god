@@ -19,11 +19,12 @@ public static class PressureReport
     /// <summary>What one run under the latency player came to.</summary>
     /// <param name="Raised">Demands raised, by kind.</param>
     /// <param name="Missed">Demands that timed out before the player reached them, by kind.</param>
+    /// <param name="Dropped">Demands that went away unjudged because the people they were about died.</param>
     /// <param name="BusiestMinuteMissShare">Missed share among the demands raised in the real minute with the most demands.</param>
     /// <param name="OpenShareFromMinute">Share of time from <see cref="TargetsConfig.PressureFromMinute"/> with at least one card open.</param>
     /// <param name="OpenTime">Share of time from that minute with 0, 1, 2, 3… cards open.</param>
     /// <param name="Minutes">Real minutes the run lasted at this speed.</param>
-    public sealed record Run(Dictionary<string, int> Raised, Dictionary<string, int> Missed, double BusiestMinuteMissShare,
+    public sealed record Run(Dictionary<string, int> Raised, Dictionary<string, int> Missed, int Dropped, double BusiestMinuteMissShare,
         double OpenShareFromMinute, double[] OpenTime, double Minutes);
 
     public static int Report(GameConfig config, RunnerOptions options)
@@ -126,6 +127,9 @@ public static class PressureReport
             missedByRaiseMinute[minute] = missedByRaiseMinute.GetValueOrDefault(minute) + 1;
         });
 
+        var dropped = 0;
+        sim.Events.Subscribe<DemandDropped>(_ => dropped++);
+
         var openTicks = new long[config.Demands.MaxOpen + 1];
         int? reading = null;
         long readyAt = 0;
@@ -186,6 +190,6 @@ public static class PressureReport
         var shares = openTicks.Select(n => counted == 0 ? 0 : n / (double)counted).ToArray();
         var busiest = raisedInMinute.Count == 0 ? -1 : raisedInMinute.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).First().Key;
         var busiestShare = busiest < 0 ? 0 : missedByRaiseMinute.GetValueOrDefault(busiest) / (double)raisedInMinute[busiest];
-        return new Run(raised, missed, busiestShare, 1 - shares[0], shares, sim.State.Tick / ticksPerMinute);
+        return new Run(raised, missed, dropped, busiestShare, 1 - shares[0], shares, sim.State.Tick / ticksPerMinute);
     }
 }

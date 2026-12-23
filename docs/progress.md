@@ -17,6 +17,7 @@
 | v0.3 G3 – effects and emotes | ✅ done (D93) |
 | v0.3 G4 – the UI in pixel art | ✅ done (D94) |
 | v0.3 I1 – ties you can see | ✅ done (D109, D110) |
+| v0.3 I2 – the god's acts ripple | ✅ done (D111–D114) |
 | v0.2.1-preview – QA fixes (B01–B11) | ✅ done (D97–D106), release waits for the owner's OK |
 
 ## M1 – Scaffold
@@ -1206,6 +1207,53 @@ was written first and failed on the old code.
   6.96 ms, right at the limit. Those selected runs were made before the faster lookups (D109).
 - `DeathSystem` spends up to 0.2 ms more per game day on mourning and ending ties, outside the 0.60 ms.
 - **Next:** I2, the god's acts ripple (needs its own brief).
+
+## v0.3 I2 – the god's acts ripple (2026-12-23)
+- **Core:** `TaleSystem` (who saw it, and what they tell their friends the next morning), `FeelingSystem` (resentment and
+  fear, given back exactly), `QuarrelSystem`, `GrudgeRules` and `FeudRules`. Trials can have an accuser, who may lie, and a
+  friend's plea. Two new cards: `ConfessionKind` and `FeudKind`. Numbers are in `balance.json` → `ties` and `demands.json`.
+- **View:** "!" over witnesses, "…" from friend to friend, anger and a scuffle puff, feed lines, the new cards, and their
+  facts at the top of the inspector. Find is no longer cut off on cards with three options.
+- **SimRunner:** `--report ripple`, `--report cards`, two judges in `--report verdict`, grudges and feuds in
+  `--report social`. **Tools:** `Screenshot -- --card <kind> | --balloons <kind>`, `Perf -- --laws`.
+- **Gate** (20 seeds each; before = I1 on 42..61; tuned on 42..61 and 200..259, confirmed on 100..119, never tuned on):
+
+| Check | Target | Before (I1) | After, 42..61 | After, 100..119 |
+| --- | --- | --- | --- | --- |
+| Spiral, no laws | 8–12 min | 9.4 min (20/20) | 9.4 min (20/20) | 9.7 min (20/20) |
+| Spiral, all laws | 8–12 min | 10.8 min (19/20) | 10.9 min (18/20) | 10.7 min (20/20) |
+| Collapse | same in kind | 2.3 min (20/20) | 2.3 min (20/20) | 2.4 min (20/20) |
+| Verdict players | all on target | all | all | all |
+| Fact-checker, answered right | ≥ 70 % | – | 100 % | 100 % |
+| Always-harsh, answered right | ≤ 30 % | – | 8 % | 9 % |
+| Cards with a right answer | report only | – | 45–46 % | 44–46 % |
+| Ripple, no laws, year 30 / 45 | ≥ 3× | – | 13.8× / 4.4× | 11.0× / 5.8× |
+| Ripple, all laws, year 30 / 45 | ≥ 3× | – | 22.7× / 7.5× | over 3× (loner costs 0) / 7.0× |
+| Average hub / loner, no laws, year 30 / 45 | report only | – | 5.0 / 1.7 | 3.7 / 1.5 |
+| Pressure, missed at ¾×/1×/2×/4× | same (off target since D87) | 0/0/0/64 % | 0/0/0/64 % | 0/0/0/63 % |
+| Cards per run in the pressure report | same | 30.2–31.2 | 30.5–31.8 | 30.8–32.1 |
+| Median friends, no laws / all laws | 2–3 | 2 / 2 | 2 / 2 | 2 / 2 |
+| Loners, no laws / all laws | 10–25 % | 16 / 13 % | 16 / 12 % | 15 / 12 % |
+| Hubs, no laws / all laws | 10–35 % | 16 / 19 % | 16 / 19 % | 17 / 20 % |
+| All v0.3 systems per game day at 500, all laws | ≤ 2 ms | – | 1.85 ms | 1.81 ms |
+| False share of accusations | ~25 % | – | 32 % of 84 | 20 % of 121 |
+
+| Frame time p99, median of three 60 s runs, 440+ people, one selected | Target | Before (I1) | After, no laws | After, all laws |
+| --- | --- | --- | --- | --- |
+| 1280×720 | ≤ 7 ms | 4.66 ms | 4.50 ms | 4.83 ms |
+| 1920×1080 | ≤ 10 ms | 4.72 ms | 4.79 ms | 4.93 ms |
+
+- One 1920×1080 run with all laws was slower throughout (7.20 ms, average 6.90 ms at a steady 145 fps); the other two were
+  4.62 and 4.93 ms.
+- **False accusations** vary a lot between sets of 20 seeds. Over 846 accusations on four sets the share is 24 %.
+- **Card mix**, all laws, 70 years (42..61 / 100..119): prayers 43 / 41 %, strangers 11 / 11 %, trials 14 / 12 %, accused trials
+  12 / 17 %, confessions 14 / 14 %, feuds 7 / 6 %. Social cards are 32 / 37 % of all. Seeds with one: accused trial 19 / 20,
+  confession 20 / 20, feud 19 / 18.
+- **Grudges** with all laws at years 30 / 45 / 60 (100..119): 0.05 / 0.12 / 0.17 per grown-up, 0.2 / 1.1 / 6.1 feuds in a
+  town, 0.6 / 6.7 / 7.4 quarrels and 0 / 0.1 / 9.9 fights a year. Without No Stealing there are practically none.
+- **Close to a limit:** the time budget (1.81–1.85 of 2 ms) leaves I3 about 0.15 ms. Two of the 40 towns under all laws did
+  not spiral within 70 years, one of 20 before.
+- **Next:** I3 (needs its own brief).
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

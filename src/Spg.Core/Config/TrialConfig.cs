@@ -52,6 +52,18 @@ public sealed record TrialConfig
     /// <summary>The re-offence falls at a random moment within this many years of the pardon.</summary>
     public required double ReoffendWithinYears { get; init; }
 
+    /// <summary>Chance that a grudge-holder who can only lie, if there is one, is heard before the real cases.</summary>
+    public required double FalseAccusationChance { get; init; }
+
+    /// <summary>Faith the pleader gains when the accused is pardoned.</summary>
+    public required double PleaHeededFaith { get; init; }
+
+    /// <summary>Card claim when someone brought the case out of a grudge (<c>{accuser}</c>, <c>{name}</c>, <c>{charge}</c>).</summary>
+    public required string AccusedTitle { get; init; }
+
+    /// <summary>The plea line on the card (<c>{pleader}</c>).</summary>
+    public required string PleaText { get; init; }
+
     /// <summary>Card claim (<c>{name}</c>, <c>{law}</c>).</summary>
     public required string Title { get; init; }
 

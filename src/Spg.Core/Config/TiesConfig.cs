@@ -1,7 +1,7 @@
 namespace Spg.Core.Config;
 
 /// <summary>
-/// Friendships, chatter and mourning (docs/design-v0.3.md §B4, §B5). Durations are in game years – a year is only a few
+/// Friendships, chatter, mourning, gossip and grudges (docs/design-v0.3.md §B4, §B5). Durations are in game years – a year is only a few
 /// days long – and the systems convert them.
 /// </summary>
 public sealed record TiesConfig
@@ -32,8 +32,28 @@ public sealed record TiesConfig
     /// <summary>Alike = obedience, faith and greed differ by at most this much on average.</summary>
     public required double AlikeMaxDifference { get; init; }
 
-    /// <summary>Years without contact after which a full-strength tie is gone.</summary>
+    /// <summary>Years without contact after which a full-strength friendship is gone.</summary>
     public required double FadeYears { get; init; }
+
+    /// <summary>Years after which a grudge is gone if the other gives no new offence.</summary>
+    public required double GrudgeFadeYears { get; init; }
+
+    /// <summary>Tiles within which people see a theft, a violent death or a ruling, and within which a grudge meets its target.</summary>
+    public required int WitnessRange { get; init; }
+
+    /// <summary>What a tale does to a friend who hears it, as a share of what it did to who saw it.</summary>
+    public required double HearsayShare { get; init; }
+
+    /// <summary>Crossed grudges between two families that make a feud.</summary>
+    public required int FeudMinGrudges { get; init; }
+
+    public required TheftGrudgeConfig Theft { get; init; }
+
+    public required ResentmentConfig Resentment { get; init; }
+
+    public required FearConfig Fear { get; init; }
+
+    public required QuarrelConfig Quarrel { get; init; }
 
     /// <summary>Happiness both friends gain when they meet at the plaza, the fields or the temple.</summary>
     public required double ChatterHappiness { get; init; }

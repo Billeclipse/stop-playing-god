@@ -11,6 +11,12 @@ public enum TieCause
     Temple,
     Home,
     WitnessedTheft,
+
+    /// <summary>A friend who saw it told them.</summary>
+    HeardOfTheft,
+
     Fight,
+
+    /// <summary>The other brought them to trial, and the town punished them.</summary>
     Accusation,
 }

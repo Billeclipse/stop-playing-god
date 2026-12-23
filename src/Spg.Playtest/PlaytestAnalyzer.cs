@@ -27,7 +27,7 @@ public static class PlaytestAnalyzer
     public const string CheckedNotAnswered = "checked, not answered";
     public const string HoveredNotMeasurable = "hovered (check not measurable)";
 
-    private static readonly string[] KindOrder = [PlaytestNames.Prayer, PlaytestNames.Trial, PlaytestNames.Strangers];
+    private static readonly string[] KindOrder = [PlaytestNames.Prayer, PlaytestNames.Trial, PlaytestNames.Strangers, PlaytestNames.Confession, PlaytestNames.Feud];
 
     /// <summary>Analyses several runs (e.g. a folder of logs), keeping their order.</summary>
     public static PlaytestSummary Analyze(IEnumerable<(string Source, PlaytestLog Log)> logs) =>

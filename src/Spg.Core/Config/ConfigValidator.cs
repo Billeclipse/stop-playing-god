@@ -210,6 +210,30 @@ public sealed class ConfigValidator
         Probability(t.AlikeMaxDifference);
         Positive(t.FadeYears);
         Percent(t.ChatterHappiness);
+        Positive(t.GrudgeFadeYears);
+        NonNegative(t.WitnessRange);
+        Probability(t.HearsayShare);
+        Check(t.FeudMinGrudges >= 2, "ties.feudMinGrudges must be at least 2 (one grudge is not a feud)");
+
+        Probability(t.Theft.HonestMaxGreed);
+        Probability(t.Theft.Chance);
+        Check(t.Theft.RepeatFactor >= 1 && t.Theft.HungryFactor >= 1, "ties.theft: repeatFactor and hungryFactor must be ≥ 1");
+        Positive(t.Theft.RepeatBreaks);
+        Probability(t.Theft.FriendStrain);
+
+        Probability(t.Resentment.FaithLoss);
+        Probability(t.Resentment.ObedienceLoss);
+        Positive(t.Resentment.Years);
+
+        Probability(t.Fear.ObedienceGain);
+        Positive(t.Fear.Years);
+
+        Probability(t.Quarrel.ChancePerMeeting);
+        Percent(t.Quarrel.HappinessLoss);
+        Probability(t.Quarrel.FightMinGreed);
+        Percent(t.Quarrel.FightMinChaos);
+        Percent(t.Quarrel.FightHappinessLoss);
+        Percent(t.Quarrel.FightEnergyLoss);
 
         _section = "ties.mourning";
         var m = t.Mourning;
@@ -245,8 +269,8 @@ public sealed class ConfigValidator
             var rule = definition.BreakChance;
             Check(!string.IsNullOrWhiteSpace(name), "laws.definitions: every law needs an id");
             Check(LawRegistry.Find(definition.Id) is not null, $"laws.{name} has no rule in LawRegistry");
-            Check(!string.IsNullOrWhiteSpace(definition.Name) && !string.IsNullOrWhiteSpace(definition.Initial) && !string.IsNullOrWhiteSpace(definition.VerdictPhrase),
-                $"laws.{name} needs a name, an initial and a verdictPhrase");
+            Check(!string.IsNullOrWhiteSpace(definition.Name) && !string.IsNullOrWhiteSpace(definition.Initial) && !string.IsNullOrWhiteSpace(definition.VerdictPhrase) && !string.IsNullOrWhiteSpace(definition.Charge),
+                $"laws.{name} needs a name, an initial, a verdictPhrase and a charge");
             Check(rule.BaseChance is >= 0 and <= 1, $"laws.{name}.baseChance must be in [0, 1]");
             Check(rule.DisobedienceWeight >= 0 && rule.FaithlessnessWeight >= 0 && rule.GreedWeight >= 0 && rule.UnhappinessWeight >= 0 && rule.CrowdingWeight >= 0,
                 $"laws.{name} weights must be ≥ 0");
@@ -354,11 +378,14 @@ public sealed class ConfigValidator
         Positive(d.RetryDays);
         NonNegative(d.QueueYears);
         Check(!string.IsNullOrWhiteSpace(d.SilentText), "demands.silentText must not be empty");
-        Check(d.Prayer.Weight >= 0 && d.Trial.Weight >= 0 && d.Strangers.Weight >= 0 && d.Prayer.Weight + d.Trial.Weight + d.Strangers.Weight > 0,
+        double[] weights = [d.Prayer.Weight, d.Trial.Weight, d.Strangers.Weight, d.Confession.Weight, d.Feud.Weight];
+        Check(weights.All(w => w >= 0) && weights.Sum() > 0,
             "demands: kind weights must be ≥ 0 and at least one above 0");
         Petitions(d.Prayer);
         Trial(d.Trial);
         Strangers(d.Strangers);
+        Confession(d.Confession);
+        Feud(d.Feud);
     }
 
     private void Trial(TrialConfig t)
@@ -380,7 +407,9 @@ public sealed class ConfigValidator
         Probability(t.ReoffendMinGreed);
         Probability(t.ReoffendChance);
         Positive(t.ReoffendWithinYears);
-        Texts("demands.trial", t.Speech, t.Title, t.PunishLabel, t.PardonLabel, t.TownLabel, t.PunishedText, t.PardonedText,
+        Probability(t.FalseAccusationChance);
+        Probability(t.PleaHeededFaith);
+        Texts("demands.trial", t.Speech, t.Title, t.AccusedTitle, t.PleaText, t.PunishLabel, t.PardonLabel, t.TownLabel, t.PunishedText, t.PardonedText,
             t.ShamedText, t.MobSparedText, t.MobKilledText, t.ReoffendText);
     }
 
@@ -400,6 +429,30 @@ public sealed class ConfigValidator
         Probability(s.RaidRiotChance);
         Texts("demands.strangers", s.Speech, s.Title, s.WelcomeLabel, s.TurnAwayLabel, s.TownLabel, s.WelcomedText, s.TurnedAwayText,
             s.TownHalfText, s.TownNoneText, s.RaidText);
+    }
+
+    private void Confession(ConfessionConfig c)
+    {
+        _section = "demands.confession";
+        Positive(c.OpenYears);
+        Probability(c.MinFaith);
+        Positive(c.WithinYears);
+        NonNegative(c.RetryYears);
+        Check(c.RepeatOffenderBreaks >= 1, "demands.confession.repeatOffenderBreaks must be at least 1");
+        Probability(c.AbsolvedObedience);
+        Probability(c.MercyHeardFaith);
+        Percent(c.PenanceHappinessLoss);
+        Texts("demands.confession", c.Speech, c.Title, c.AbsolveLabel, c.PunishLabel, c.PenanceLabel, c.AbsolvedText, c.PunishedText, c.PenanceText);
+    }
+
+    private void Feud(FeudConfig f)
+    {
+        _section = "demands.feud";
+        Positive(f.OpenYears);
+        NonNegative(f.CooldownYears);
+        Probability(f.FavouredFaith);
+        Percent(f.PeaceHappiness);
+        Texts("demands.feud", f.Speech, f.Title, f.FamilyName, f.SideLabel, f.KinName, f.PeaceLabel, f.SidedText, f.PeaceText, f.FightText);
     }
 
     /// <summary>A kind needs at least one speech line and no empty title, label or feed line.</summary>
@@ -460,7 +513,10 @@ public sealed class ConfigValidator
         Check(t.SocialMedianFriendsMin >= 0 && t.SocialMedianFriendsMax >= t.SocialMedianFriendsMin, "targets.socialMedianFriendsMin must be ≥ 0 and ≤ socialMedianFriendsMax");
         Check(t.SocialLonersMin >= 0 && t.SocialLonersMax >= t.SocialLonersMin && t.SocialLonersMax <= 1, "targets.socialLonersMin ≤ socialLonersMax, both in [0, 1]");
         Check(t.SocialHubsMin >= 0 && t.SocialHubsMax >= t.SocialHubsMin && t.SocialHubsMax <= 1, "targets.socialHubsMin ≤ socialHubsMax, both in [0, 1]");
-        Positive(t.TieSystemMaxMsPerDay);
+        Positive(t.SocialMaxMsPerDay);
+        Positive(t.RippleMinRatio);
+        Probability(t.FactCheckerRightMin);
+        Probability(t.AlwaysHarshRightMax);
     }
 
     private void Presentation(PresentationConfig p)

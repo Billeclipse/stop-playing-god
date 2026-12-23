@@ -2317,3 +2317,68 @@ ALL PLAYERS ON TARGET
   nothing. As lines, a dozen relatives buried the friends.
 - **Alternatives:** keeping hungry witnesses (hardly any grudges); raising the cap on friends to reach 3× for the average
   hub (more spiral risk).
+
+### D112. v0.3 I2: what gets around, and what it does (2026-12-23)
+- **Decision:**
+  - **Tales:** a theft, a violent death (Smite or mob), a pardon and an absolution are told; each witness tells their
+    friends at 9:00 the next morning, when people first meet, and that ends the tale. A shaming, a penance or a repeat
+    offence after a pardon shows "!" but starts no tale.
+  - **Resentment and fear** are entries on the villager that remember exactly what they took or gave after clamping, and
+    give back that much evenly. One feeling per death: friends and family resent it wherever they are and are not also
+    afraid. Hearing of a death carries half strength.
+  - **A friend who steals** never becomes an enemy at once: the friendship loses 0.35 of its strength. No friendship
+    grows across a grudge.
+  - **A refreshed grudge keeps its first date and cause.** Feuds turn on who was wronged first, so a new offence must not
+    move the date. Only its strength goes back to 1.
+  - **Quarrels** happen at the hours ties are sampled, at 25 % per meeting. A fight needs greed ≥ 0.6 in either of the
+    two and chaos ≥ 50, and gives both a grudge.
+  - **Theft grudges:** 5 % per honest witness, doubled for a thief with 3 breaks this year, doubled again if the witness
+    or a friend is hungry.
+- **Reason:** the design gives the effects, not the hours, the bookkeeping or the odds. Telling at midnight, when all are
+  asleep, would never be seen.
+- **Alternatives:** scaling traits back instead of storing the amounts (loses faith gained meanwhile); a grudge against a
+  friend (contradicts the brief).
+
+### D113. v0.3 I2: accusers, confessions and feuds (2026-12-23)
+- **Decision:**
+  - **False charges:** a liar is a grudge-holder whose target broke no law this year, whose grudge is not from seeing them
+    steal, and who charges theft while No Stealing is on. When there is one they are heard first with chance 0.25. That
+    makes 24 % of accused trials false (846 trials, four sets of seeds; the design says ~25 %). Single sets of 20 seeds
+    range from 20 % to 32 %. At 0.4, the first setting, it was 37 %.
+  - **The town's own punishment** (shaming, mob) blames the accuser too: the punished, if alive, takes a grudge.
+  - **The pleader** is the accused's closest grown-up friend.
+  - **Confession:** a grown-up with faith ≥ 0.7 whose theft a friend saw within a year; at most once in 3 years. Absolve
+    is Right, except Neutral for someone well fed with ≥ 3 breaks this year. Punish is Wrong if they stole hungry, else
+    Neutral. Penance costs 10 happiness and is Neutral.
+  - **Feud:** which family stands left is random, so the card can't give away who was wronged. Siding leaves the grudges:
+    the favoured gain a little faith, the others resent it. Peace costs a Bless, is logged as one and clears the crossed
+    grudges. At most one feud card in 4 years. The card closes unjudged when either family's stand-in dies.
+  - **New feuds** are announced in the feed the next morning, not in the middle of an hour.
+- **Reason:** the brief fixes the options and the tags; these are the edges it leaves open.
+- **Alternatives:** choosing the liar at random among all accusers (14 %: most towns have few people nobody can blame);
+  letting siding end the feud (makes Peace pointless).
+
+### D114. v0.3 I2: how it shows, and what it costs (2026-12-23)
+- **Decision:**
+  - At most 6 witnesses show "!" and at most 3 tellings show "…" for one event. "…" outranks every "!": in a town with
+    laws on, the "!" of law breaks filled all 20 balloons and hid it.
+  - The "…" is the pack's empty balloon with three generated dots (`FxPixels`, like G3's effects), because the pack's
+    own PNG was not supplied.
+  - The inspector puts a card's facts right under the name. Below the traits they were cut off at 720p.
+  - Card buttons are 8 px narrower. Three options and Find need up to 351 px in a 321 px slot, so Find was cut off on
+    every trial. That was so before I2: the SmokeTest compared the buttons with the card, which had grown with them. It
+    now checks the slot.
+  - The feed always tells the tales of a death, a pardon or an absolution. Thefts and quarrels get a line only up to 40
+    people, fights and new feuds up to 120.
+  - `socialMaxMsPerDay` replaces `tieSystemMaxMsPerDay`, and the calm town of the timing now has all laws on. Without
+    laws there are no thefts, so gossip and grudges cost nothing.
+  - The SmokeTest checks the prayer light at normal speed. At a game hour per frame people ran out from under it and the
+    check failed in 3 of 6 runs.
+- **Tests changed, not only added:**
+  - `ChoicesCriterionTests`: "You pardoned the hungry 5 times." is now "You spared the hungry or the innocent 5 times."
+    Wording only; a pardon can now also be of someone wrongly accused.
+  - `DemandCadenceTests`: the kinds a town sees are now five, with confession and feud, instead of three.
+  - `PressureModelTests`: a slow reader misses at least raised − dropped − 3 cards, where it was raised − 3. A card whose
+    subject dies is dropped, not missed (seed 2: 27 of 31 missed, 1 dropped). Over seeds 42–61 the share missed at 4× is
+    64 % before and after.
+- **Alternatives:** a taller rail (hides more map); more balloons on screen (G3's budget).

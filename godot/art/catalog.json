@@ -1,7 +1,7 @@
 {
   "_comment": "Game concept -> picture (design-v0.3 A7, D91). The ONLY place that maps a key to texture regions; SpriteCatalog.cs reads it. Sheets are Kenney packed tilemaps (16 px tiles, no spacing, index = row * columns + column, see docs/art-inventory.md). 'generated:*' sheets are drawn in code (GeneratedArt.cs) because the Tiny family has no such tile. A sprite is either one tile {sheet, tile} or a composite {size, pieces[{sheet, tile, x, y}]} in source pixels. Numbered keys (x.0, x.1 ...) are variants. Tints are multiplied onto the sprite (Modulate).",
   "_comment_fx": "Effects (D93): the Tiny family has no fire, smoke, lightning, sparkles, torches or marker (D90), so they are generated tiles (FxPixels.cs) in the family's palette. fx.bolt is drawn bottom-centred on the struck villager.",
-  "_comment_emotes": "Emote balloons (Emotes Pack, pixel style 1, one 16 px file per emote). The pack has no food balloon: an empty balloon with Tiny Farm's loaf at half size inside (D90, D93).",
+  "_comment_emotes": "Emote balloons (Emotes Pack, pixel style 1, one 16 px file per emote). The pack has no food balloon: an empty balloon with Tiny Farm's loaf at half size inside (D90, D93). The gossip balloon is the empty one with three generated dots (v0.3 I2).",
   "tilePixels": 16,
   "sheets": {
     "town": "res://assets/tiny-town/tilemap_packed.png",
@@ -200,6 +200,10 @@
     "emote.music": { "sheet": "emote.music", "tile": 0 },
     "emote.question": { "sheet": "emote.question", "tile": 0 },
     "emote.sleep": { "sheet": "emote.sleep", "tile": 0 },
+    "emote.gossip": {
+      "size": [16, 16],
+      "pieces": [ { "sheet": "emote.empty", "tile": 0, "x": 0, "y": 0 }, { "sheet": "fx", "tile": 16, "x": 0, "y": 0 } ]
+    },
     "emote.food": {
       "size": [16, 16],
       "pieces": [ { "sheet": "emote.empty", "tile": 0, "x": 0, "y": 0 }, { "sheet": "farm", "tile": 125, "x": 4, "y": 2, "scale": 0.5 } ]

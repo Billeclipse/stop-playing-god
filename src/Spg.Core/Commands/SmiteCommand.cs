@@ -30,13 +30,15 @@ public sealed record SmiteCommand(int VillagerId) : ICommand
 
     /// <summary>
     /// The smite itself, once paid for: the target dies this tick, the others obey a little more and are a little
-    /// sadder, and every open demand about the target is settled. Also what a trial's Punish does – then the target is
-    /// <paramref name="convicted"/>: the Verdict counts it as a guilty smite however long the trial waited.
+    /// sadder, those who loved the target resent it, and every open demand about the target is settled. Also what a card's
+    /// Punish does – then <paramref name="guilty"/> says what the case was: the Verdict counts it so however long it
+    /// waited. Someone falsely accused is innocent by a plain Smite too, while the trial is open.
     /// </summary>
-    internal static void Strike(SimContext ctx, Villager target, bool convicted = false)
+    internal static void Strike(SimContext ctx, Villager target, bool? guilty = null)
     {
         var cfg = ctx.Config.DivinePower;
-        var recent = convicted || Laws.RecentBreak.Of(target, ctx.Clock, cfg, ctx.Tick);
+        var recent = guilty ?? (!ctx.State.Demands.Any<Trial>(t => t.CulpritId == target.Id && t.IsFalse)
+            && Laws.RecentBreak.Of(target, ctx.Clock, cfg, ctx.Tick));
         target.PendingDeath = DeathCause.Smitten;
 
         foreach (var v in ctx.State.Villagers)
@@ -50,6 +52,7 @@ public sealed record SmiteCommand(int VillagerId) : ICommand
             v.Needs.Happiness = Math.Max(0, v.Needs.Happiness - cfg.SmiteHappinessLoss);
         }
 
+        Systems.TaleSystem.OnViolentDeath(ctx, target);
         ctx.Publish(new VillagerSmitten(ctx.Tick, target.Id, target.FullName, target.LawsBroken, target.LastLawBroken, target.LawsBrokenKinds.ToArray(), recent));
 
         // Striking down someone who prays answers them with a no; striking down the accused is a ruling.

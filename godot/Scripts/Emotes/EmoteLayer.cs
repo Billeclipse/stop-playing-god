@@ -99,6 +99,9 @@ public sealed partial class EmoteLayer : Node2D
     /// <summary>A balloon over villager <paramref name="villagerId"/> for <paramref name="hours"/> game hours (the kind's span if null).</summary>
     public void Trigger(EmoteKind kind, int villagerId, float? hours = null) => Add(kind, villagerId, onHouse: false, hours);
 
+    /// <summary>A balloon that travels from one villager's head to another's while it lasts (a tale being told).</summary>
+    public void TriggerBetween(EmoteKind kind, int fromId, int toId) => Add(kind, toId, onHouse: false, hours: null, fromId);
+
     /// <summary>A balloon over house <paramref name="houseId"/> (zZz).</summary>
     public void TriggerHouse(EmoteKind kind, int houseId, float? hours = null) => Add(kind, houseId, onHouse: true, hours);
 
@@ -182,7 +185,7 @@ public sealed partial class EmoteLayer : Node2D
         }
     }
 
-    private void Add(EmoteKind kind, int target, bool onHouse, float? hours)
+    private void Add(EmoteKind kind, int target, bool onHouse, float? hours, int? from = null)
     {
         var now = _clock?.Now ?? 0;
         var priority = EmoteKinds.Priority(kind);
@@ -210,7 +213,7 @@ public sealed partial class EmoteLayer : Node2D
 
         _pool[slot] = new Emote
         {
-            Kind = kind, Target = target, OnHouse = onHouse, Priority = priority, Start = now,
+            Kind = kind, Target = target, OnHouse = onHouse, From = from, Priority = priority, Start = now,
             End = now + (hours ?? EmoteKinds.Hours(kind)), Live = true,
         };
     }
@@ -312,7 +315,17 @@ public sealed partial class EmoteLayer : Node2D
             return Anchors.TryHouseTop(e.Target, out var top) ? top : null;
         }
 
-        return Anchors.TryVillagerHead(e.Target, out var head) ? head : null;
+        if (!Anchors.TryVillagerHead(e.Target, out var head))
+        {
+            return null;
+        }
+
+        if (e.From is not { } from)
+        {
+            return head;
+        }
+
+        return Anchors.TryVillagerHead(from, out var start) ? start.Lerp(head, (float)Mathf.Clamp((_clock!.Now - e.Start) / (e.End - e.Start), 0, 1)) : null;
     }
 
     private Vector2 Snap(Vector2 world) => (world / _map.ArtScale).Round() * _map.ArtScale;

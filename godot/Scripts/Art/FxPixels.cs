@@ -193,6 +193,12 @@ public static class FxPixels
             ".......kYk......",
             "........k.......",
         ]),
+
+        // 16: the three dots of the gossip balloon, laid over the Emotes Pack's empty one.
+        (6, [
+            "...kk..kk..kk...",
+            "...kk..kk..kk...",
+        ]),
     ];
 
     /// <summary>Index of the stepped round glow, which is computed rather than written out.</summary>

@@ -23,6 +23,9 @@ public sealed record LawDefinitionConfig
     /// <summary>How the Verdict names this law in its reasons ("…for breaking the {crime} law").</summary>
     public required string VerdictPhrase { get; init; }
 
+    /// <summary>What an accuser calls breaking it ("Bram accuses Tom of {charge}").</summary>
+    public required string Charge { get; init; }
+
     /// <summary>Break-chance weights for this law.</summary>
     public required LawRuleConfig BreakChance { get; init; }
 }

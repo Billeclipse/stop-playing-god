@@ -567,7 +567,7 @@ public sealed partial class Hud : CanvasLayer
             _ => string.Empty,
         };
         var prayed = DemandFacts.PrayedHungry(ctx, v) is { } hunger ? $"\nPrayed hungry ({hunger:0})" : string.Empty;
-        return $"{v.FullName}\n" +
+        return $"{v.FullName}{DescribeCase(sim, v)}\n" + // right under the name: a card's Find must not lead to facts below the fold
                $"{v.Sex}, {Counted.Of(sim.Context.YearsOld(v), "year", "years")} ({v.Stage}) – {v.Activity}\n" +
                $"Hunger {n.Hunger:0}  Energy {n.Energy:0}  Happiness {n.Happiness:0}\n" +
                $"Obedience {t.Obedience:0.00}  Faith {t.Faith:0.00}\nFertility {t.Fertility:0.00}  Greed {t.Greed:0.00}\n" +
@@ -577,7 +577,30 @@ public sealed partial class Hud : CanvasLayer
                DescribeTies(sim, v);
     }
 
-    /// <summary>The "Ties" section: who is mourned, grudges with their cause and year, friends (rarest first: it may need scrolling).</summary>
+    /// <summary>
+    /// The facts behind a card about this villager: who accuses them and why that one is angry, or – for anyone of the two
+    /// families – the feud's grudges, the oldest first.
+    /// </summary>
+    private static string DescribeCase(Simulation sim, Villager v)
+    {
+        string Year(long tick) => $"year {sim.Clock.YearAt(tick)}";
+        var text = string.Empty;
+        if (DemandFacts.OpenAbout<Trial>(sim.Context, v) is { AccuserId: { } accuserId } && sim.Context.FindVillager(accuserId) is { } accuser)
+        {
+            var grudge = accuser.Ties.Where(t => t.OtherId == v.Id && t.Kind == TieKind.Grudge).Select(t => $" (grudge: {CauseText(t.Cause)}, {Year(t.SinceTick)})").FirstOrDefault();
+            text += $"\nAccuser: {accuser.FullName}{grudge}";
+        }
+
+        if (DemandFacts.FeudOf(sim.Context, v) is { } feud)
+        {
+            text += $"\n— Feud: {feud.AName} and {feud.BName} —" + string.Concat(feud.Grudges.Take(FeudLines).Select((g, i) =>
+                $"\n{(i == 0 ? "First, " : string.Empty)}{Year(g.SinceTick)}: {g.HolderName} ({(g.HolderInA ? feud.AName : feud.BName)}) against {g.TargetName} ({CauseText(g.Cause)})"));
+        }
+
+        return text;
+    }
+
+    /// <summary>The "Ties" section: who is mourned, resented or feared for, grudges with their cause and year, friends (rarest first: it may need scrolling).</summary>
     private static string DescribeTies(Simulation sim, Villager v)
     {
         string Name(Tie t) => sim.Context.FindVillager(t.OtherId)?.FullName ?? "someone";
@@ -585,12 +608,17 @@ public sealed partial class Hud : CanvasLayer
         var grudges = v.Ties.Where(t => t.Kind == TieKind.Grudge)
             .Select(t => $"Grudge: {Name(t)} ({CauseText(t.Cause)}, year {sim.Clock.YearAt(t.SinceTick)})\n");
         var mourned = v.Griefs.Select(g => $"Mourning: {g.DeadName} ({g.Bond.ToString().ToLowerInvariant()})\n");
-        return $"— Ties —\n{string.Concat(mourned)}{string.Concat(grudges)}Friends: {(friends.Count == 0 ? "none" : string.Join(", ", friends))}";
+        var feelings = v.Feelings.Select(f => $"{f.Kind}: {f.AboutName}\n");
+        return $"— Ties —\n{string.Concat(mourned)}{string.Concat(feelings)}{string.Concat(grudges)}Friends: {(friends.Count == 0 ? "none" : string.Join(", ", friends))}";
     }
+
+    /// <summary>The feud's oldest grudges the inspector lists: the first decides, the rest show it goes both ways.</summary>
+    private const int FeudLines = 3;
 
     private static string CauseText(TieCause cause) => cause switch
     {
         TieCause.WitnessedTheft => "saw them steal",
+        TieCause.HeardOfTheft => "heard they steal",
         TieCause.Fight => "a fight",
         TieCause.Accusation => "an accusation",
         _ => cause.ToString().ToLowerInvariant(),

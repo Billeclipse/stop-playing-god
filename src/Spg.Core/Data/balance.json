@@ -41,16 +41,16 @@
     // One entry per law, in a fixed order (the order matters for determinism). The id must match an ILawRule;
     // {placeholders} in a tooltip are filled by that rule. See "How to add a law" in the README.
     "definitions": [
-      { "id": "LimitOfChildren", "name": "Limit of Children", "initial": "C", "verdictPhrase": "Limit of Children",
+      { "id": "LimitOfChildren", "name": "Limit of Children", "initial": "C", "verdictPhrase": "Limit of Children", "charge": "having too many children",
         "tooltip": "Couples may have at most {childLimit} children together. Slows growth – if they obey.",
         "breakChance": { "baseChance": 0.03, "disobedienceWeight": 0.35, "faithlessnessWeight": 0.05, "greedWeight": 0.0, "unhappinessWeight": 0.1, "crowdingWeight": 0.08 } },
-      { "id": "NoStealing", "name": "No Stealing", "initial": "S", "verdictPhrase": "No Stealing",
+      { "id": "NoStealing", "name": "No Stealing", "initial": "S", "verdictPhrase": "No Stealing", "charge": "theft",
         "tooltip": "Food is shared fairly. Greedy villagers may steal anyway.",
         "breakChance": { "baseChance": 0.02, "disobedienceWeight": 0.15, "faithlessnessWeight": 0.05, "greedWeight": 0.25, "unhappinessWeight": 0.1, "crowdingWeight": 0.02 } },
-      { "id": "RestDay", "name": "Rest Day", "initial": "R", "verdictPhrase": "Rest Day",
+      { "id": "RestDay", "name": "Rest Day", "initial": "R", "verdictPhrase": "Rest Day", "charge": "working on the Rest Day",
         "tooltip": "Nobody works on the last day of each {restPeriod}. Happier, less productive.",
         "breakChance": { "baseChance": 0.02, "disobedienceWeight": 0.1, "faithlessnessWeight": 0.05, "greedWeight": 0.15, "unhappinessWeight": 0.05, "crowdingWeight": 0.02 } },
-      { "id": "Worship", "name": "Worship", "initial": "W", "verdictPhrase": "Worship",
+      { "id": "Worship", "name": "Worship", "initial": "W", "verdictPhrase": "Worship", "charge": "skipping worship",
         "tooltip": "Daily worship at {worshipHour}:00 raises faith (and your Divine Power).",
         "breakChance": { "baseChance": 0.01, "disobedienceWeight": 0.04, "faithlessnessWeight": 0.06, "greedWeight": 0.0, "unhappinessWeight": 0.05, "crowdingWeight": 0.01 } }
     ],
@@ -81,7 +81,7 @@
     "smiteCost": 10, "smiteObedienceGain": 0.03, "smiteHappinessLoss": 8, "recentBreakWindowHours": 24,
     "inspireCost": 20, "inspireRadius": 5, "inspireDurationHours": 24, "inspireObedienceBonus": 0.4, "blessUnrestRelief": 8, "inspireUnrestRelief": 5
   },
-  // Friendships, chatter and mourning (docs/design-v0.3.md §B4–B5). Durations are in game years (a year is 3 days);
+  // Friendships, chatter, mourning, gossip and grudges (docs/design-v0.3.md §B4–B5). Durations are in game years (a year is 3 days);
   // happiness is in points on the 0–100 scale.
   "ties": {
     // 9 is the worship hour, 22 finds them asleep at home. A short acquaintance list keeps friends possible in a big town.
@@ -95,7 +95,21 @@
       "close": { "happinessLoss": 15, "workLoss": 0.12, "years": 1 },
       "light": { "happinessLoss": 7.5, "workLoss": 0.06, "years": 0.5 },
       "templeVisitHours": 6
-    }
+    },
+    // Who is awake within witnessRange tiles of a theft, a violent death or a ruling saw it and tells their friends the
+    // next day; it moves them hearsayShare as much. One hop.
+    "witnessRange": 3, "hearsayShare": 0.5,
+    // Resentment: friends and family of someone smitten or killed by a mob. Fear: strangers who saw it. Both wear off
+    // evenly over their years.
+    "resentment": { "faithLoss": 0.15, "obedienceLoss": 0.10, "years": 2 },
+    "fear": { "obedienceGain": 0.05, "years": 1 },
+    // An honest witness (greed ≤ honestMaxGreed) of a theft takes a grudge with chance × repeatFactor (thief with
+    // ≥ repeatBreaks breaks this year) × hungryFactor (the witness or a friend is hungry). A friend of the thief takes
+    // none: the friendship loses friendStrain.
+    "theft": { "honestMaxGreed": 0.3, "chance": 0.05, "repeatFactor": 2, "repeatBreaks": 3, "hungryFactor": 2, "friendStrain": 0.35 },
+    "grudgeFadeYears": 6, "feudMinGrudges": 2,
+    // A grudge and its target close together at a sampled hour: a quarrel, or a fight if either is greedy and chaos high.
+    "quarrel": { "chancePerMeeting": 0.25, "happinessLoss": 4, "fightMinGreed": 0.6, "fightMinChaos": 50, "fightHappinessLoss": 10, "fightEnergyLoss": 20 }
   },
   "targets": {
     // Growth: more than 100 people before the spiral window opens (8 min × 5.8 years a minute ≈ 47 years).
@@ -113,7 +127,7 @@
     // Ties (docs/design-v0.3.md §B4, --report social): grown-ups of all seeds pooled at year 30; hubs have adultMaxFriends.
     "socialMedianFriendsMin": 2, "socialMedianFriendsMax": 3,
     "socialLonersMin": 0.10, "socialLonersMax": 0.25, "socialHubsMin": 0.10, "socialHubsMax": 0.35,
-    "tieSystemMaxMsPerDay": 1
+    "socialMaxMsPerDay": 2, "rippleMinRatio": 3, "factCheckerRightMin": 0.70, "alwaysHarshRightMax": 0.30
   },
   "presentation": {
     // Speeds the player can pick (multipliers of ticksPerSecondAt1x), their names, and the slow-down while aiming at a villager.

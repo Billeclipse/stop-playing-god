@@ -47,6 +47,12 @@ public sealed record DemandsConfig
     /// <summary>Strangers at the gate who ask to settle.</summary>
     public required StrangersConfig Strangers { get; init; }
 
+    /// <summary>A faithful thief who confesses.</summary>
+    public required ConfessionConfig Confession { get; init; }
+
+    /// <summary>Two families with crossed grudges.</summary>
+    public required FeudConfig Feud { get; init; }
+
     /// <summary>
     /// Years until the next demand in a town of <paramref name="population"/>, before jitter: shrinks on a log scale
     /// from <see cref="IntervalYearsAtMin"/> to <see cref="IntervalYearsAtMax"/> as the town grows.

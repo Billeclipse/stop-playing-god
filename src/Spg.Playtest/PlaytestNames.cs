@@ -9,6 +9,8 @@ public static class PlaytestNames
     public const string Prayer = "prayer";
     public const string Trial = "trial";
     public const string Strangers = "strangers";
+    public const string Confession = "confession";
+    public const string Feud = "feud";
 
     /// <summary>Conscience tags of an applied option (hidden during play; only the log and the summary hold them).</summary>
     public const string Right = "right";

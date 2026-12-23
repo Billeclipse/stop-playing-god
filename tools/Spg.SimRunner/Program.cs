@@ -56,6 +56,16 @@ if (string.Equals(options.Report, "social", StringComparison.OrdinalIgnoreCase))
     return SocialReport.Run(config, options);
 }
 
+if (string.Equals(options.Report, "ripple", StringComparison.OrdinalIgnoreCase))
+{
+    return RippleReport.Run(config, options);
+}
+
+if (string.Equals(options.Report, "cards", StringComparison.OrdinalIgnoreCase))
+{
+    return CardReport.Run(config, options);
+}
+
 var sim = new Simulation(config, options.Seed);
 LawSetup.Apply(sim, options.Laws);
 

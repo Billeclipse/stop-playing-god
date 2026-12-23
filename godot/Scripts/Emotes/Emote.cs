@@ -13,6 +13,9 @@ public struct Emote
 
     public bool OnHouse;
 
+    /// <summary>The villager the balloon travels from on its way to <see cref="Target"/>; null for one that stays put.</summary>
+    public int? From;
+
     public int Priority;
 
     public double Start;

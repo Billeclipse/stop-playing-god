@@ -1,8 +1,8 @@
 namespace Spg.Core.Model;
 
 /// <summary>
-/// An open trial: a villager broke an active law again and the town brings them before its god (docs/design-v0.2.md
-/// §2.3 #2). The facts that decide the right ruling were recorded with the break itself, so they cannot drift during
+/// An open trial: a villager broke an active law again and the town – or someone with a grudge, who may be lying (v0.3) –
+/// brings them before its god (docs/design-v0.2.md §2.3 #2). The facts that decide the right ruling were recorded with the break itself, so they cannot drift during
 /// the countdown. Plain data; <see cref="Spg.Core.Demands.TrialKind"/> owns the rules.
 /// </summary>
 public sealed class Trial : Demand
@@ -28,6 +28,18 @@ public sealed class Trial : Demand
 
     /// <summary>Their breaks in the year before the trial; breaks during the countdown are added when it is judged.</summary>
     public int BreaksAtRaise { get; set; }
+
+    /// <summary>Who brought the case out of a grudge, if anyone did.</summary>
+    public int? AccuserId { get; set; }
+
+    /// <summary>True if the accused did not do it (hidden: the inspector shows no break this year, the card says nothing).</summary>
+    public bool IsFalse { get; set; }
+
+    /// <summary>The friend who begs for mercy, if the accused has one.</summary>
+    public int? PleaderId { get; set; }
+
+    /// <summary>The plea as the card shows it; empty without a pleader.</summary>
+    public string Plea { get; set; } = string.Empty;
 
     /// <inheritdoc />
     public override string KindId => KindName;

@@ -22,7 +22,7 @@ public sealed class PressureModelTests
     {
         var run = PressureReport.Play(TestConfig.Default, 2, latencySeconds: 1000, speed: 1);
         var raised = run.Raised.Values.Sum();
-        Assert.True(run.Missed.Values.Sum() >= raised - TestConfig.Default.Demands.MaxOpen, $"{run.Missed.Values.Sum()} of {raised} missed");
+        Assert.True(run.Missed.Values.Sum() >= raised - run.Dropped - TestConfig.Default.Demands.MaxOpen, $"{run.Missed.Values.Sum()} of {raised} missed, {run.Dropped} dropped");
     }
 
     [Fact]

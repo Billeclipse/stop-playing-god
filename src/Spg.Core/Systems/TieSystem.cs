@@ -37,14 +37,39 @@ public sealed class TieSystem : ISimulationSystem
             Fade(ctx);
         }
 
+        if (IsSampleHour(ctx))
+        {
+            Sample(ctx);
+        }
+    }
+
+    /// <summary>True at the hours of the day at which the town looks who is together with whom.</summary>
+    public static bool IsSampleHour(SimContext ctx)
+    {
         foreach (var hour in ctx.Config.Ties.SampleHours)
         {
             if (ctx.Clock.CoversHour(ctx.Tick, hour))
             {
-                Sample(ctx);
-                return;
+                return true;
             }
         }
+
+        return false;
+    }
+
+    /// <summary>A friendship loses strength on both sides – and ends if nothing is left.</summary>
+    public static void Strain(SimContext ctx, Villager a, Villager b, double loss)
+    {
+        var i = FriendIndex(a, b.Id);
+        var j = FriendIndex(b, a.Id);
+        if (a.Ties[i].Strength - loss <= 1e-9)
+        {
+            EndFriendship(ctx, a, b.Id);
+            return;
+        }
+
+        a.Ties[i] = a.Ties[i] with { Strength = a.Ties[i].Strength - loss };
+        b.Ties[j] = b.Ties[j] with { Strength = b.Ties[j].Strength - loss };
     }
 
     /// <summary>The most friends this villager can have at their age.</summary>
@@ -235,6 +260,7 @@ public sealed class TieSystem : ISimulationSystem
             {
                 var a = v.Acquaintances[i];
                 if (a.Affinity < Full || ctx.FindVillager(a.OtherId) is not { } other || FamilyRules.AreKin(v, other)
+                    || GrudgeRules.Holds(v, other.Id) || GrudgeRules.Holds(other, v.Id)
                     || !HasRoom(ctx.Config.Ties, v, out var mine) || !HasRoom(ctx.Config.Ties, other, out var theirs))
                 {
                     continue;
@@ -286,6 +312,7 @@ public sealed class TieSystem : ISimulationSystem
     private static void Fade(SimContext ctx)
     {
         var loss = 1 / (ctx.Config.Ties.FadeYears * ctx.Config.Time.DaysPerYear);
+        var grudgeLoss = 1 / (ctx.Config.Ties.GrudgeFadeYears * ctx.Config.Time.DaysPerYear);
         foreach (var v in ctx.State.Villagers)
         {
             for (var i = v.Acquaintances.Count - 1; i >= 0; i--)
@@ -304,8 +331,9 @@ public sealed class TieSystem : ISimulationSystem
             for (var i = v.Ties.Count - 1; i >= 0; i--)
             {
                 var t = v.Ties[i];
-                var nowFamily = t.Kind == TieKind.Friend && v.PartnerId == t.OtherId; // blood family never became friends
-                if (t.Strength - loss <= 1e-9 || nowFamily)
+                var tieLoss = t.Kind == TieKind.Friend ? loss : grudgeLoss;
+                var nowFamily = v.PartnerId == t.OtherId; // blood family never had a tie
+                if (t.Strength - tieLoss <= 1e-9 || nowFamily)
                 {
                     v.Ties.RemoveAt(i);
 
@@ -317,7 +345,7 @@ public sealed class TieSystem : ISimulationSystem
                 }
                 else
                 {
-                    v.Ties[i] = t with { Strength = t.Strength - loss };
+                    v.Ties[i] = t with { Strength = t.Strength - tieLoss };
                 }
             }
         }
@@ -362,7 +390,7 @@ public sealed class TieSystem : ISimulationSystem
     }
 
     /// <summary>Where a villager can keep company this hour: a field band, the plaza, the temple or their house (its id).</summary>
-    private static int? PlaceOf(SimContext ctx, Villager v) => v.Activity switch
+    internal static int? PlaceOf(SimContext ctx, Villager v) => v.Activity switch
     {
         Activity.GatherFood => v.Tile.X < ctx.Layout.Width / 2 ? LeftField : RightField,
         Activity.Socialise => Plaza,

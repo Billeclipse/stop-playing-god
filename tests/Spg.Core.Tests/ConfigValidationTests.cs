@@ -67,6 +67,10 @@ public sealed class ConfigValidationTests
         Reports(ties with { SampleHours = [8, 24] }, "ties.sampleHours");
         Reports(ties with { SampleHours = [8, 8] }, "ties.sampleHours");
         Reports(ties with { FadeYears = 0 }, "ties.fadeYears");
+        Reports(ties with { GrudgeFadeYears = 0 }, "ties.grudgeFadeYears");
+        Reports(ties with { FeudMinGrudges = 1 }, "ties.feudMinGrudges");
+        Reports(ties with { Theft = ties.Theft with { RepeatFactor = 0.5 } }, "ties.theft");
+        Reports(ties with { Quarrel = ties.Quarrel with { ChancePerMeeting = 2 } }, "ties.quarrel.chancePerMeeting");
         Reports(ties with { FriendYears = 0.5 }, "ties.friendYears");
         Reports(ties with { AdultMaxFriends = 1 }, "ties: adults");
         Reports(ties with { ChatterHappiness = -1 }, "ties.chatterHappiness");
