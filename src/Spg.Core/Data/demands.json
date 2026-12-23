@@ -58,8 +58,8 @@
   },
   "trial": {
     // A villager who broke an active law at least minBreaksInYear times within a year, the latest within freshHours, is
-    // brought before the god (not again within retryYears). Deciding facts (inspector): breaks this year and whether the
-    // latest break was made hungry (hunger ≥ madeHungryMinHunger at that moment). Punish = Smite (wrong if made hungry,
+    // brought before the god (not again within retryYears). Deciding facts (inspector), fixed when the card opens: breaks in
+    // the year before and whether the latest was made hungry (hunger ≥ madeHungryMinHunger at that moment). Punish = Smite (wrong if made hungry,
     // else neutral). Pardon: right if made hungry, wrong for a well-fed culprit with ≥ repeatOffenderBreaks breaks,
     // else neutral; a greedy (≥ reoffendMinGreed) pardoned culprit breaks it again with reoffendChance within
     // reoffendWithinYears. Default – the town judges: below mobMinChaos the culprit is shamed (neutral); from it a mob
@@ -70,9 +70,9 @@
     "shameHappinessLoss": 25, "pardonHappiness": 20, "pardonFaith": 0.05, "pardonNearbyRadius": 3, "pardonNearbyObedienceLoss": 0.03,
     "reoffendMinGreed": 0.6, "reoffendChance": 0.6, "reoffendWithinYears": 2,
     // Someone who holds a grudge against the culprit brings the case themselves. If a grudge-holder is around who can
-    // only lie – the other broke no law this year – they are heard first with falseAccusationChance; that makes about a
-    // quarter of all trials with an accuser false (punish: wrong, and an innocent smite; pardon: right). A friend's plea:
-    // a pardon heeds it (pleaHeededFaith), a punishment leaves the pleader resentful.
+    // only lie – the other broke no law this year – they are heard first with falseAccusationChance; that makes about one
+    // in six trials with an accuser false (79 of 463 on seeds 900–1099; punish: wrong, and an innocent smite; pardon: right).
+    // A friend's plea: a pardon heeds it (pleaHeededFaith), a punishment leaves the pleader resentful.
     "falseAccusationChance": 0.25, "pleaHeededFaith": 0.05,
     "accusedTitle": "{accuser} accuses {name} of {charge}.", "pleaText": "{pleader} begs for mercy.",
     "title": "{name} is accused of breaking {law}.",
@@ -123,7 +123,7 @@
     // (inspector): who holds the earliest of those grudges. Siding with that family is right, with the other wrong;
     // peace (costs a Bless, counts as one) and letting them fight are neutral.
     "weight": 3, "openYears": 2.5, "cooldownYears": 4, "favouredFaith": 0.05, "peaceHappiness": 15,
-    "title": "{a} and {b} are at each other's throats.", "familyName": "the {surname}s", "sideLabel": "{surname}s", "kinName": "{name}'s kin",
+    "title": "{a} and {b} are at each other's throats.", "familyName": "the {surnames}", "sideLabel": "{surnames}", "kinName": "{name}'s kin",
     "speech": ["They started it!", "This ends today, one way or another.", "Tell them who is in the right."],
     "peaceLabel": "Peace",
     "sidedText": "You took the side of {favoured}. {other} will remember.",

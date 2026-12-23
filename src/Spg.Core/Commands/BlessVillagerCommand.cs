@@ -13,7 +13,7 @@ public sealed record BlessVillagerCommand(int VillagerId) : ICommand
         var cfg = ctx.Config.DivinePower;
         if (ctx.FindVillager(VillagerId) is not { PendingDeath: null } target)
         {
-            ctx.Publish(new CommandRejected(ctx.Tick, nameof(BlessVillagerCommand), $"Villager {VillagerId} is not alive."));
+            ctx.RejectGone(nameof(BlessVillagerCommand), VillagerId);
             return false;
         }
 

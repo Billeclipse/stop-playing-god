@@ -41,6 +41,8 @@ public sealed partial class VillagersLayer : Node2D
     private readonly List<int> _gone = new();
     private readonly Dictionary<int, Vector2> _arrivals = new();
     private readonly List<(int Id, float Hours, Action? Then)> _calls = new();
+    private readonly List<(int A, int B, float Hours, Action<Vector2> Together)> _fights = new();
+    private readonly Meetings _meetings = new();
     private readonly List<VillagerRow> _rows = new();
     private readonly Comparison<Walker> _byY = (a, b) => a.Position.Y.CompareTo(b.Position.Y);
     private readonly Func<Walker, bool> _visible;
@@ -94,6 +96,8 @@ public sealed partial class VillagersLayer : Node2D
         Visitors.Reset(map, roadY);
         _arrivals.Clear();
         _calls.Clear();
+        _fights.Clear();
+        _meetings.Clear();
         _walkers.Clear();
         _drawOrder.Clear();
         _byId.Clear();
@@ -210,6 +214,7 @@ public sealed partial class VillagersLayer : Node2D
             foreach (var id in _gone)
             {
                 _drawOrder.Remove(_walkers[id]);
+                _meetings.Drop(_walkers[id]);
                 _walkers.Remove(id);
                 if (_selectedId == id)
                 {
@@ -231,6 +236,9 @@ public sealed partial class VillagersLayer : Node2D
     /// <paramref name="then"/> shows once they are there – so a thief's "!" is never seen over someone still in the fields.
     /// </summary>
     public void Call(int id, float hours, Action? then = null) => _calls.Add((id, hours, then));
+
+    /// <summary>These two fight this hour: one hurries to the other, and <paramref name="together"/> shows between them once they stand side by side (<see cref="Meetings"/>).</summary>
+    public void Meet(int a, int b, float hours, Action<Vector2> together) => _fights.Add((a, b, hours, together));
 
     /// <summary>An answer about this villager shows now: they stop, and are drawn even at home, for <paramref name="hours"/>.</summary>
     public void Spotlight(int id, float hours)
@@ -267,6 +275,15 @@ public sealed partial class VillagersLayer : Node2D
         }
 
         _calls.Clear();
+        foreach (var (a, b, hours, together) in _fights)
+        {
+            if (_walkers.TryGetValue(a, out var one) && _walkers.TryGetValue(b, out var other))
+            {
+                _meetings.Begin(one, other, hours, together);
+            }
+        }
+
+        _fights.Clear();
     }
 
     public Vector2? PositionOf(int id) => _walkers.TryGetValue(id, out var w) ? w.Position : null;
@@ -404,12 +421,30 @@ public sealed partial class VillagersLayer : Node2D
         var hours = _clock?.Delta ?? 0;
         _time += scaled;
         Visitors.Step(scaled, hours);
+        Walk(scaled, hours);
+
+        // The cap counts people by the tile their feet are on now, walking or not (a paused crowd of walkers is capped too).
+        foreach (var w in _byId)
+        {
+            var t = _map.TileAt(w.Position);
+            w.Spot = new Vector2I(t.X, t.Y);
+        }
+
+        _crowds.Regroup(_byId);
+
+        _crowds.Update(_visible, _selectedId, _map.TileSize);
+        FillRows();
+    }
+
+    /// <summary>Everyone's next steps: <paramref name="seconds"/> scaled by the game speed, <paramref name="hours"/> of game time (the smoke test walks a fight through in one frame).</summary>
+    public void Walk(float seconds, float hours)
+    {
         foreach (var w in _drawOrder)
         {
             w.Spotlight = Mathf.Max(0, w.Spotlight - hours);
             if (w.Spotlight <= 0 || w.Called)
             {
-                Gait.Step(w, scaled, hours, _map.TileSize);
+                Gait.Step(w, seconds, hours, _map.TileSize);
             }
             else
             {
@@ -423,17 +458,7 @@ public sealed partial class VillagersLayer : Node2D
             w.Riot = Mathf.Max(0, w.Riot - hours);
         }
 
-        // The cap counts people by the tile their feet are on now, walking or not (a paused crowd of walkers is capped too).
-        foreach (var w in _byId)
-        {
-            var t = _map.TileAt(w.Position);
-            w.Spot = new Vector2I(t.X, t.Y);
-        }
-
-        _crowds.Regroup(_byId);
-
-        _crowds.Update(_visible, _selectedId, _map.TileSize);
-        FillRows();
+        _meetings.Step(hours, _map.TileSize);
     }
 
     /// <summary>Draws one villager on <paramref name="canvas"/> (a row whose origin is <paramref name="origin"/>).</summary>

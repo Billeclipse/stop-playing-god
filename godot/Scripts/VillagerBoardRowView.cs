@@ -20,7 +20,11 @@ public sealed partial class VillagerBoardRowView : Control
     private const int FontSize = Ui.ProseSize;
     private const float BarWidth = 44;
     private const float TiesColumn = 30;
-    private const float LawColumn = 64;
+
+    /// <summary>The count, one letter per law and the "recent" dot, side by side (QA B04).</summary>
+    private const float LawColumn = 88;
+    private const float LetterStep = 11;
+    private const float DotRadius = 3.5f;
     private const float RoleRoom = 14;
     private const float Baseline = 17;
 
@@ -86,6 +90,21 @@ public sealed partial class VillagerBoardRowView : Control
     /// <summary>Room for the name at the current width.</summary>
     public float NameRoom => NameColumn - (Role(_row).Length > 0 ? RoleRoom : 0);
 
+    /// <summary>Where the law letters end with every law broken, and where the "recent" dot begins (the smoke test compares them).</summary>
+    public (float LettersEnd, float DotStart) LawEnds
+    {
+        get
+        {
+            var last = _laws.Definitions.Count - 1;
+            var widest = _laws.Definitions.Max(d => _font.GetStringSize(d.Initial, HorizontalAlignment.Left, -1, FontSize).X);
+            return (LettersX + (last * LetterStep) + widest, DotX - DotRadius);
+        }
+    }
+
+    private float LettersX => Size.X - LawColumn + 6 + 22;
+
+    private float DotX => Size.X - 6;
+
     private float NameColumn => Size.X - 16 - 30 - TiesColumn - BarWidth - LawColumn;
 
     /// <summary>The marker behind the name: R for a ringleader, P for the prophet (who may be both: then the prophet).</summary>
@@ -147,7 +166,6 @@ public sealed partial class VillagerBoardRowView : Control
         }
 
         var font = _font;
-        var w = Size.X;
         DrawStyleBox(_selected ? _selectedBox : _hovered ? _hover : _normal, new Rect2(Vector2.Zero, Size));
 
         // Stage dot · name (shortened to fit) · age.
@@ -187,20 +205,20 @@ public sealed partial class VillagerBoardRowView : Control
         {
             var x = barX + BarWidth + 6;
             DrawString(font, new Vector2(x, Baseline), _row.LawsBroken.ToString(), HorizontalAlignment.Left, -1, FontSize, Palette.Warning);
-            x += 22;
+            x = LettersX;
             for (var i = 0; i < _laws.Definitions.Count; i++)
             {
                 var law = _laws.Definitions[i];
                 if (Contains(_row.LawKinds, law.Id))
                 {
                     DrawString(font, new Vector2(x, Baseline), law.Initial, HorizontalAlignment.Left, -1, FontSize, Palette.LawBroken);
-                    x += 10;
+                    x += LetterStep;
                 }
             }
 
             if (_row.BrokeRecently)
             {
-                DrawCircle(new Vector2(w - 6, Height / 2), 3.5f, Palette.LawBroken);
+                DrawCircle(new Vector2(DotX, Height / 2), DotRadius, Palette.LawBroken);
             }
         }
     }

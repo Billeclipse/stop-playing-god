@@ -45,6 +45,21 @@ public sealed class FeudKindTests
         return w.EventsOf<DemandAnswered>().Last();
     }
 
+    /// <summary>QA B06: "the Oakess".</summary>
+    [Fact]
+    public void ASurnameEndingInS_TakesEs_OnTheCard_ItsButtonAndInTheFeed()
+    {
+        var (w, alder, alderSister, brook, _) = TwoFamilies();
+        alder.FamilyName = alderSister.FamilyName = "Oakes";
+        var card = Raise(w);
+        Assert.Equal("The Oakeses and the Brooks are at each other's throats.", card.Title);
+        Assert.Equal(["Oakeses", "Brooks"], card.Options.Take(2).Select(o => o.Label));
+        Assert.Equal("the Oakeses", FeudRules.Names(w.Ctx, brook, alder).B); // the feed line of a new feud
+        w.State.Tick = card.ExpiresTick;
+        w.Run(new DemandSystem());
+        Assert.EndsWith("The Oakeses and the Brooks fought it out.", Assert.Single(w.EventsOf<DemandTimedOut>()).Outcome, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void CrossedGrudges_BringTheFeud_WithItsFacts_AndNotAgainForYears()
     {
@@ -175,7 +190,7 @@ public sealed class FeudKindTests
         var (w, alder, _, brook, _) = TwoFamilies();
         Raise(w);
         w.State.Demands.Add(new Confession { Id = 50, ConfessorId = alder.Id, MadeHungry = true, BreaksAtRaise = 2 });
-        w.State.Demands.Add(new Trial { Id = 51, Law = NoStealingLaw.Key, CulpritId = brook.Id, AccuserId = alder.Id, IsFalse = true, PleaderId = 4, Plea = "Bo Brook begs for mercy." });
+        w.State.Demands.Add(new Trial { Id = 51, Law = NoStealingLaw.Key, CulpritId = brook.Id, AccuserId = alder.Id, IsFalse = true, LastLaw = RestDayLaw.Key, MadeHungry = true, Grudge = w.State.Demands.All<Feud>().Single().Grudges[0], PleaderId = 4, Plea = "Bo Brook begs for mercy." });
         w.State.Tales.Add(new Tale(TaleKind.Theft, brook.Id, brook.FullName, 7, [alder.Id]));
         alder.Feelings.Add(new Feeling(FeelingKind.Fear, 9, "Tom Alder", 3, 0, -0.1 / 3));
         alder.SeenTheft = new SeenTheft(5, brook.Id, 33.3);
@@ -186,6 +201,8 @@ public sealed class FeudKindTests
         Assert.Equal(w.State.LastFeudTick, back.LastFeudTick);
         Assert.Equal(3, back.Demands.Count);
         Assert.Equal(w.State.Demands.All<Feud>().Single().Grudges, back.Demands.All<Feud>().Single().Grudges);
+        var trial = back.Demands.All<Trial>().Single();
+        Assert.Equal((RestDayLaw.Key, true, w.State.Demands.All<Trial>().Single().Grudge), (trial.LastLaw, trial.MadeHungry, trial.Grudge));
         Assert.Equal(alder.Feelings, back.Villagers[0].Feelings);
         Assert.Equal(alder.SeenTheft, back.Villagers[0].SeenTheft);
         Assert.Equal([alder.Id], Assert.Single(back.Tales).TellerIds);

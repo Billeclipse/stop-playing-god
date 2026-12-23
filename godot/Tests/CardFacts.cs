@@ -1,5 +1,6 @@
 using Spg.Core.Laws;
 using Spg.Core.Model;
+using Spg.Core.Text;
 
 namespace StopPlayingGod.Tests;
 
@@ -93,15 +94,19 @@ public sealed class CardFacts
         Add("house prayer", new Petition { Kind = PetitionKind.House, VillagerId = a.Id }, "Home: ");
         Add("food prayer", new Petition { Kind = PetitionKind.Food, VillagerId = a.Id, Hunger = 72 }, "Prayed hungry (72)");
         Add("repeal prayer", new Petition { Kind = PetitionKind.Repeal, VillagerId = a.Id, Law = law.Id }, "this year", $"Happiness {a.Needs.Happiness:0}");
-        Add("trial", new Trial { CulpritId = a.Id, Law = law.Id, BreaksAtRaise = 88 }, "88 this year", "made hungry");
-        Add("accused trial", new Trial { CulpritId = a.Id, AccuserId = b.Id, Law = NoStealingLaw.Key, BreaksAtRaise = 88 }, "88 this year", "made hungry", "(grudge: heard they steal, year ");
+        // A trial's own facts, not what the accused did since: here their last break was made hungry, the case's was not (B01).
+        var caseFacts = $"When accused: 77 breaks this year (last: {law.Name}), not hungry";
+        var grudge = new CrossedGrudge(b.Id, b.FullName, a.Id, a.FullName, sim.State.Tick, TieCause.HeardOfTheft, HolderInA: false);
+        Add("trial", new Trial { CulpritId = a.Id, Law = law.Id, BreaksAtRaise = 77, LastLaw = law.Id, MadeHungry = false }, caseFacts);
+        Add("accused trial", new Trial { CulpritId = a.Id, AccuserId = b.Id, Grudge = grudge, Law = NoStealingLaw.Key, BreaksAtRaise = 77, LastLaw = law.Id, MadeHungry = false }, caseFacts, "(grudge: heard they steal, year ");
+        Add("first charge", new Trial { CulpritId = a.Id, Law = law.Id }, "When accused: 0 breaks this year\n");
         Add("confession", new Confession { ConfessorId = a.Id, MadeHungry = true, BreaksAtRaise = 88 }, "88 this year", "made hungry");
         Add("ringleader", new Ringleader { LeaderId = a.Id }, "Laws broken: 88×", "Stirred up: ", "(their obedience: ");
         Add("prophet", new Prophecy { ProphetId = a.Id, Law = law.Id, Forbids = true, IsTrue = false }, $"When they spoke, {law.Name} was not law");
         Add("feud", new Feud
         {
-            AId = a.Id, BId = b.Id, AName = $"the {a.FamilyName}s", BName = $"the {b.FamilyName}s",
-            Grudges = [new CrossedGrudge(b.Id, b.FullName, a.Id, a.FullName, sim.State.Tick, TieCause.HeardOfTheft, HolderInA: false)],
+            AId = a.Id, BId = b.Id, AName = $"the {Surnames.Plural(a.FamilyName)}", BName = $"the {Surnames.Plural(b.FamilyName)}",
+            Grudges = [grudge],
         }, "First, year ", $"against {a.FullName} (heard they steal)");
 
         void Add(string name, Demand card, params string[] facts)

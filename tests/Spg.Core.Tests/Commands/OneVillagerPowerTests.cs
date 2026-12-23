@@ -1,6 +1,7 @@
 using Spg.Core.Commands;
 using Spg.Core.Events;
 using Spg.Core.Judgment;
+using Spg.Core.Laws;
 using Spg.Core.Model;
 using Spg.Core.Runs;
 using Spg.Core.Tests.Support;
@@ -46,6 +47,28 @@ public sealed class OneVillagerPowerTests
         Assert.Equal((0.5, 0L), (_housemate.Traits.Obedience, _housemate.InspiredUntilHour));
         Assert.Equal(50 - cfg.InspireOneCost, _w.State.DivinePower);
         Assert.True(cfg.InspireOneCost < cfg.InspireCost);
+    }
+
+    /// <summary>QA B05: "Villager 8 is not alive." The feed prints the reason as it is, and nothing when there is none.</summary>
+    [Fact]
+    public void APowerOnSomeoneWhoJustDied_NamesThem_OrSaysNothing_AndCostsNothing()
+    {
+        ICommand[] On(int id) => [new SmiteCommand(id), new BlessVillagerCommand(id), new InspireVillagerCommand(id)];
+        _target.PendingDeath = DeathCause.Smitten; // struck down earlier in the same hour
+        Assert.All(On(_target.Id), c => Assert.False(c.Apply(_w.Ctx)));
+        Assert.All(_w.EventsOf<CommandRejected>(), e => Assert.Equal($"{_target.FullName} is no longer alive.", e.Reason));
+
+        _w.Ctx.RemoveVillager(_target);
+        Assert.All(On(_target.Id), c => Assert.False(c.Apply(_w.Ctx)));
+        Assert.All(_w.EventsOf<CommandRejected>().Skip(3), e => Assert.Empty(e.Reason));
+        Assert.Equal((6, 50.0), (_w.EventsOf<CommandRejected>().Count(), _w.State.DivinePower));
+    }
+
+    [Fact]
+    public void ADecreeThatChangesNothing_IsToldWithTheLawsName()
+    {
+        Assert.False(new SetLawCommand(NoStealingLaw.Key, false).Apply(_w.Ctx));
+        Assert.Equal("No Stealing is not in force.", Assert.Single(_w.EventsOf<CommandRejected>()).Reason);
     }
 
     [Fact]

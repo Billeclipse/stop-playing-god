@@ -2,6 +2,7 @@ using Godot;
 using Spg.Core.Judgment;
 using Spg.Core.Model;
 using Spg.Core.Runs;
+using Spg.Core.Text;
 using Spg.Playtest;
 using Spg.Playtest.Records;
 
@@ -476,6 +477,7 @@ public sealed partial class SmokeTest : Node
 
                 CheckTies(sim);
                 CheckGait();
+                CheckFights(sim);
                 CheckAnswers(sim);
                 StartFxFreeze(sim);
                 _prayerFrame = _frame;
@@ -1348,15 +1350,16 @@ public sealed partial class SmokeTest : Node
         var b = people.Skip(1).FirstOrDefault(p => !Spg.Core.World.FamilyRules.AreKin(a, p)) ?? people[1];
         var surname = sim.State.Villagers.Select(v => v.FamilyName).OrderByDescending(n => n.Length).First();
         string Fill(string template) => ReasonText.Format(template, ("name", a.FullName), ("accuser", b.FullName), ("charge", law.Charge), ("pleader", b.FullName),
-            ("surname", surname), ("law", law.Name));
+            ("surnames", Surnames.Plural(surname)), ("law", law.Name));
         string Longest(IEnumerable<string> lines) => Fill(lines.OrderByDescending(l => Fill(l).Length).First());
         var tick = sim.State.Tick;
         var family = ReasonText.Format(cfg.Feud.KinName, ("name", a.FullName));
+        var grudge = new CrossedGrudge(b.Id, b.FullName, a.Id, a.FullName, 0, TieCause.WitnessedTheft, HolderInA: false);
         sim.State.Demands.Open.AddRange(
         [
             new Trial
             {
-                Id = 9010, CulpritId = a.Id, AccuserId = b.Id, PleaderId = b.Id, Law = law.Id, RaisedTick = tick, ExpiresTick = tick + 100,
+                Id = 9010, CulpritId = a.Id, AccuserId = b.Id, Grudge = grudge, PleaderId = b.Id, Law = law.Id, RaisedTick = tick, ExpiresTick = tick + 100,
                 Title = Fill(cfg.Trial.AccusedTitle), Speech = Longest(cfg.Trial.Speech), Plea = Fill(cfg.Trial.PleaText),
                 Options =
                 [
@@ -1379,7 +1382,7 @@ public sealed partial class SmokeTest : Node
             new Feud
             {
                 Id = 9012, AId = a.Id, BId = b.Id, AName = family, BName = family, RaisedTick = tick, ExpiresTick = tick + 100,
-                Grudges = [new CrossedGrudge(b.Id, b.FullName, a.Id, a.FullName, 0, TieCause.WitnessedTheft, HolderInA: false)],
+                Grudges = [grudge],
                 Title = ReasonText.Format(cfg.Feud.Title, ("a", family), ("b", family)), Speech = Longest(cfg.Feud.Speech),
                 Options =
                 [
@@ -1466,7 +1469,7 @@ public sealed partial class SmokeTest : Node
     {
         var feud = sim.State.Demands.All<Feud>().Single();
         var first = feud.Grudges[0];
-        var expected = $"First, year 0: {first.HolderName} ({feud.BName}) against {first.TargetName} (saw them steal)";
+        var expected = $"First, year 1: {first.HolderName} ({feud.BName}) against {first.TargetName} (saw them steal)";
         var text = _main.Hud.InspectorText;
 
         // In a town this small the two may be close kin, and then they belong to neither family.
@@ -1482,7 +1485,7 @@ public sealed partial class SmokeTest : Node
         }
 
         // What decides the open trial comes before anything else: with every law on, only the first lines show without scrolling.
-        var laws = text.IndexOf("Laws broken: ", StringComparison.Ordinal);
+        var laws = text.IndexOf("When accused: ", StringComparison.Ordinal);
         if (laws < 0 || laws > text.IndexOf("Accuser: ", StringComparison.Ordinal))
         {
             throw new InvalidOperationException($"the breaks of the accused are not right under the name:\n{text}");
@@ -1671,6 +1674,52 @@ public sealed partial class SmokeTest : Node
         Print($"40 walkers over 12 tiles: top speeds {tops.Min():0.0}–{tops.Max():0.0} tiles/s, easing in and out, each trip finished before the next");
     }
 
+    /// <summary>
+    /// B02: dust shows only between two people who stand within two tiles of it. Two who are 15 tiles apart meet first; two
+    /// who are too far apart to meet in time raise none.
+    /// </summary>
+    private void CheckFights(Spg.Core.Simulation sim)
+    {
+        var people = _main.Villagers;
+        var (a, b) = (sim.State.Villagers[0], sim.State.Villagers[1]);
+        var tiles = (a.Tile, b.Tile);
+        var puffs = new List<(float A, float B)>();
+        void Puff(Vector2 at) => puffs.Add((people.PositionOf(a.Id)!.Value.DistanceTo(at) / Main.TileSize, people.PositionOf(b.Id)!.Value.DistanceTo(at) / Main.TileSize));
+        void Wait()
+        {
+            const float frame = 1 / 30f;
+            var hoursPerFrame = frame * (float)_main.HoursPerSecondAt1x;
+            for (var hours = 0f; hours < 40; hours += hoursPerFrame)
+            {
+                people.Walk(frame, hoursPerFrame);
+            }
+        }
+
+        Wait(); // the balloons' check began a fight too
+        _main.Fx.Scuffled += Puff;
+        foreach (var (apart, expected) in (ReadOnlySpan<(int, int)>)[(15, 1), (90, 0)])
+        {
+            (a.Tile, b.Tile) = (new TilePos(0, 5), new TilePos(apart, 5));
+            people.AtOnce = true;
+            people.Sync(sim); // they stand where Core has them
+            people.AtOnce = false;
+            puffs.Clear();
+            sim.Context.Publish(new Spg.Core.Events.Quarrelled(sim.State.Tick, a.Id, b.Id, Fight: true));
+            people.Sync(sim);
+            Wait();
+            if (puffs.Count != expected || puffs.Any(p => p.A > Meetings.TogetherTiles || p.B > Meetings.TogetherTiles))
+            {
+                throw new InvalidOperationException($"a fight {apart} tiles apart raised {puffs.Count} puff(s), expected {expected}: {string.Join(", ", puffs.Select(p => $"{p.A:0.0} and {p.B:0.0} tiles from the two"))}");
+            }
+
+            Print($"a fight {apart} tiles apart: {(expected == 0 ? "no dust, they can't meet in time" : $"dust {puffs[0].A:0.0} and {puffs[0].B:0.0} tiles from the two, once they met")}");
+        }
+
+        _main.Fx.Scuffled -= Puff;
+        (a.Tile, b.Tile) = tiles;
+        people.Sync(sim);
+    }
+
     /// <summary>Strangers stand by the road while their card is open, those let in come from there, the rest walk off; an answer puts a heart over its subject (F1).</summary>
     private void CheckAnswers(Spg.Core.Simulation sim)
     {
@@ -1750,7 +1799,7 @@ public sealed partial class SmokeTest : Node
         string[] expected =
         [
             $"Friends: {sim.Context.FindVillager(v.Ties[0].OtherId)!.FullName}",
-            $"Grudge: {sim.Context.FindVillager(v.Ties[1].OtherId)!.FullName} (saw them steal, year 0)",
+            $"Grudge: {sim.Context.FindVillager(v.Ties[1].OtherId)!.FullName} (saw them steal, year 1)",
             "Mourning: Old Smoke (child)",
         ];
         if (expected.FirstOrDefault(e => !text.Contains(e, StringComparison.Ordinal)) is { } missing)
@@ -2197,6 +2246,15 @@ public sealed partial class SmokeTest : Node
             throw new InvalidOperationException($"villager board {board} overlaps the legend {legend}");
         }
 
+        // B04: four law letters, the "recent" dot and the scroll bar side by side, and no less room for the name than before (118 px).
+        var (row, scroll) = _main.Hud.Board.Layout;
+        var (lettersEnd, dotStart) = row!.LawEnds;
+        if (lettersEnd > dotStart || row.GetRect().End.X > scroll.Position.X || row.NameRoom < 104)
+        {
+            throw new InvalidOperationException($"a board row: the letters end at {lettersEnd}, the dot begins at {dotStart}; the row ends at {row.GetRect().End.X}, the scroll bar begins at {scroll.Position.X}; {row.NameRoom} px for the name");
+        }
+
+        Print($"board row: four law letters end at {lettersEnd:0.0}, the dot begins at {dotStart:0.0}, {row.NameRoom:0} px for the name");
         Print($"villager board fits: {board.Size.X:0}×{board.Size.Y:0} px at ({board.Position.X:0}, {board.Position.Y:0}) on a {screen.X:0}×{screen.Y:0} canvas, legend below at y {legend.Position.Y:0}");
     }
 

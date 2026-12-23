@@ -110,9 +110,13 @@ public sealed partial class FxLayer : Node2D
         Redraw();
     }
 
+    /// <summary>A puff of dust was raised here (the SmokeTest checks who stands beside it).</summary>
+    public event Action<Vector2>? Scuffled;
+
     /// <summary>A puff of dust where two people fight.</summary>
     public void Scuffle(Vector2 at)
     {
+        Scuffled?.Invoke(at);
         _bursts.Scuffle(at);
         Redraw();
     }

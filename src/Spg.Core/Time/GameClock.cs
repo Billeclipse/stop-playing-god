@@ -35,6 +35,9 @@ public sealed class GameClock
 
     public int YearAt(long tick) => (int)(DayAt(tick) / _time.DaysPerYear);
 
+    /// <summary>The year as the player reads it: the first one is year 1. Every year on screen comes from here, so none is one behind (QA B03).</summary>
+    public int YearNumber(long tick) => YearAt(tick) + 1;
+
     public int SeasonsPerYear => _time.SeasonsPerYear;
 
     public double HoursPerSeason => HoursPerYear / (double)_time.SeasonsPerYear;

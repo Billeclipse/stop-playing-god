@@ -11,7 +11,7 @@ namespace StopPlayingGod;
 /// <list type="bullet">
 /// <item><c>LawBroken</c> → "!" over the breaker – a thief first hurries to the stockpile Core has them at (F1) – and <c>ActWitnessed</c> → "!" over a few of those who saw it, there;</item>
 /// <item><c>TaleSpread</c> → "…" travelling from who tells to who listens;</item>
-/// <item><c>Quarrelled</c> → anger over both;</item>
+/// <item><c>Quarrelled</c> → anger over both, and for a fight dust between them once they stand together (<see cref="Meetings"/>);</item>
 /// <item><c>DeathMourned</c> → sad over each mourner and the house of whoever lost a partner or child, and again while a mourner kneels at the temple;</item>
 /// <item><c>FriendsChatted</c> → music over both friends;</item>
 /// <item><c>RiotBroke</c> → anger over the people the riot caught (<see cref="VillagersLayer.Riot"/>), as long as it lasts;</item>
@@ -117,17 +117,20 @@ public sealed class EmoteTriggers
         });
         session.On<Quarrelled>(e =>
         {
-            var there = 0;
+            if (e.Fight)
+            {
+                Rage(e); // on the way too: they are angry wherever they are, only the dust needs both
+                _villagers.Meet(e.HolderId, e.TargetId, QuarrelHours, at =>
+                {
+                    Rage(e);
+                    _fx.Scuffle(at);
+                });
+                return;
+            }
+
             foreach (var id in (ReadOnlySpan<int>)[e.HolderId, e.TargetId])
             {
-                _villagers.Call(id, QuarrelHours, () =>
-                {
-                    _layer.Trigger(EmoteKind.Anger, id, QuarrelHours);
-                    if (++there == 2 && e.Fight && _villagers.PositionOf(e.HolderId) is { } a && _villagers.PositionOf(e.TargetId) is { } b)
-                    {
-                        _fx.Scuffle((a + b) / 2);
-                    }
-                });
+                _villagers.Call(id, QuarrelHours, () => _layer.Trigger(EmoteKind.Anger, id, QuarrelHours));
             }
         });
         session.On<CoupleFormed>(e =>
@@ -204,6 +207,12 @@ public sealed class EmoteTriggers
                 _layer.TriggerHouse(EmoteKind.Sleep, house);
             }
         }
+    }
+
+    private void Rage(Quarrelled e)
+    {
+        _layer.Trigger(EmoteKind.Anger, e.HolderId, QuarrelHours);
+        _layer.Trigger(EmoteKind.Anger, e.TargetId, QuarrelHours);
     }
 
     private void Alert(int id, int boost)

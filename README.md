@@ -213,7 +213,7 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
 ### Playtest log
 Started with **`--playtest-log`**, the game keeps a **local** playtest log (D88): what you do with the demand cards – when
 each appears, when you hover, Find, inspect, answer, pause, change speed, and the markers above – so a playtest gives
-numbers, not only a feeling. A small **● REC** in the top bar shows it is on; nothing about right or wrong answers is
+numbers, not only a feeling. A small **● REC** at the top of the side panel shows it is on; nothing about right or wrong answers is
 shown during a run. When the Verdict appears, the run is written as two files – `run-YYYYMMDD-HHMMSS-seed<seed>.json`
 (the raw log) and `.md` (its summary) – in `user://playtests/` (Windows:
 `%APPDATA%\Godot\app_userdata\STOP PLAYING GOD!\playtests\`), and a small panel beside the Verdict asks three optional

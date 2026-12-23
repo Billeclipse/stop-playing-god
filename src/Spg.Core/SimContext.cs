@@ -108,6 +108,13 @@ public sealed class SimContext
         return true;
     }
 
+    /// <summary>
+    /// Rejects a power aimed at someone dead or dying: by name while it is known, else without a word (the feed shows
+    /// nothing then) – never by id (QA B05).
+    /// </summary>
+    public void RejectGone(string command, int villagerId) =>
+        Publish(new CommandRejected(Tick, command, FindVillager(villagerId) is { } v ? $"{v.FullName} is no longer alive." : string.Empty));
+
     /// <summary>Villagers within <paramref name="radius"/> tiles (Chebyshev) of <paramref name="centre"/>.</summary>
     public IEnumerable<Villager> VillagersNear(TilePos centre, int radius) =>
         State.Villagers.Where(v => Math.Max(Math.Abs(v.Tile.X - centre.X), Math.Abs(v.Tile.Y - centre.Y)) <= radius);

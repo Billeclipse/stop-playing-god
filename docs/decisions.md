@@ -2526,3 +2526,41 @@ ALL PLAYERS ON TARGET
   - `ATownFullOfThieves_…` smites in year 40 instead of 50: seed 11's run now ended before a tale, a grudge and a feeling
     were in the save together. What it checks is the same; grudges and feuds over 20 seeds are in the progress entry.
   - `VillagerBoardTests` pass the context to `VillagerBoard.Rows` (new signature, same checks).
+
+### D129. v0.3 fixes: a case is fixed when its card opens (QA B01, 2026-12-23)
+- **Decision (the owner's):** a trial is shown and judged by the facts at the accusation. `Trial` stores the breaks in the year
+  before, the last law broken, whether that break was made hungry (null: never broke one) and the accuser's grudge, all as true
+  for a false charge as for a real one. The inspector shows them as "When accused: 3 breaks this year (last: No Stealing), made
+  hungry" in place of the live lines. **This changes the v0.2 rule** that breaks during the countdown count in the ruling. They
+  still count for everything else, such as the grudge of whoever sees the accused steal (`DemandFacts.BreaksSoFar`).
+- **Reason:** the inspector read the live villager, the ruling half of the stored case. One more break while the card was open
+  turned the right answer into a wrong one on screen.
+- **The accuser's grudge is stored too:** the brief names three facts, but the grudge is the fourth one on screen, and it vanished
+  when the accuser died or forgave.
+- **Fact-checkers:** `--report verdict` also plays one who answers 10 s (1×) after a card opens, and both of them with all four
+  laws on: the steward's two laws bring about one trial with a right answer in 20 towns, too few to measure.
+- **Left as it is:** a prayer to lift a law. It is judged by the petitioner's last day when they prayed, while the inspector shows
+  their breaks and happiness now, so those facts can still drift. The brief is about trials; the test names the exception.
+- **Alternatives:** freeze the villager while on trial (changes the town); show both, then and now (two numbers, one decides).
+
+### D130. v0.3 fixes: two who fight meet first (QA B02, 2026-12-23)
+- **Decision:** view only (`Meetings`). One waits where Core has them, the other hurries over at the pace of a called villager
+  (< 5 tiles/s). Dust shows between them once both stand within 2 tiles. After 24 game hours (5 s at 1×) there is none and the
+  feed alone tells it. Whoever is already needed (a card, a theft, another fight) is the one who waits.
+- **Reason:** a feud's fight is between every pair with a crossed grudge, wherever they are, also asleep at home.
+- **Known:** in a crowd a fighter can be one of the "+N" on a badge; the dust is still where they stand.
+- **Alternatives:** only fight when near (a rule in Core); two puffs, one over each (they fight each other).
+
+### D131. v0.3 fixes: the smaller ones (QA B03–B06, 2026-12-23)
+- **Years:** the player reads `GameClock.YearNumber` everywhere, and the first year is year 1. The playtest log keeps its 0-based years.
+- **Board:** 24 px wider (354) instead of a smaller name column: the law letters and the dot get 88 px, the name keeps its 118.
+- **Ids:** a power on someone who just died names them ("Tom Alder is no longer alive.") or, once they are gone, says nothing. A decree
+  that changes nothing now says the law's name; it printed the internal one ("NoStealing"), the same bug.
+- **Surnames:** one helper adds "s", or "es" after an s: the Oakeses and the Iverses.
+- **False accusations:** 79 of 463 trials with an accuser on seeds 900–1099, about one in six. The quarter in the design, and
+  the 24 % in D113, are from before I3 changed the towns. `falseAccusationChance` stays; the rate is looked at again in v0.4.
+- **Tests changed:**
+  - `ABreakDuringTheCountdown_…`: the count stays 2 (was 3) and the pardon is Neutral (was Wrong): D129.
+  - `AFalseAccusation_HasNoBreakToShow_…`: "made hungry" of someone who never broke a law is null (was false).
+  - Smoke test: a grudge from the first year reads "year 1" (was "year 0"), and the breaks of the accused begin with
+    "When accused: " (was "Laws broken: ").

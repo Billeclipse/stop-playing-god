@@ -37,24 +37,27 @@ public static class VerdictReport
         return 0;
     }
 
-    /// <summary>The players that answer trials, confessions and feuds: how often right, of the cards that have a right answer.</summary>
+    /// <summary>The players that answer the social cards: how often right, of the cards that have a right answer, and of the trials among them.</summary>
     private static bool Judges(GameConfig config, RunnerOptions options)
     {
         var t = config.Targets;
         var ok = true;
-        Console.WriteLine("Judge        | Win | Amb | Lose | Cards | With a right answer | Answered right | Target");
-        foreach (var (name, policy) in VerdictPlayers.Judges)
+        Console.WriteLine("Judge        | Win | Amb | Lose | Cards | With a right answer | Answered right | Trials alone    | Target");
+        foreach (var (name, policy, seconds, allLaws) in VerdictPlayers.Judges)
         {
             var runs = new VerdictPlayers.Rulings[options.Seeds];
-            Parallel.For(0, options.Seeds, i => runs[i] = VerdictPlayers.Judge(config, options.Seed + i, policy));
+            Parallel.For(0, options.Seeds, i => runs[i] = VerdictPlayers.Judge(config, options.Seed + i, policy, seconds, allLaws));
             var cards = runs.Sum(r => r.Cards);
             var withRight = runs.Sum(r => r.WithRight);
             var share = runs.Sum(r => r.Right) / (double)Math.Max(1, withRight);
+            var trials = runs.Sum(r => r.TrialsWithRight);
+            var trialsRight = runs.Sum(r => r.TrialsRight);
+            var trialShare = trialsRight / (double)Math.Max(1, trials);
             var checker = policy == DemandPolicies.FactChecker;
-            var on = checker ? share >= t.FactCheckerRightMin : share <= t.AlwaysHarshRightMax;
+            var on = checker ? share >= t.FactCheckerRightMin && trialShare >= t.FactCheckerRightMin : share <= t.AlwaysHarshRightMax;
             ok &= on;
             int Count(VerdictOutcome o) => runs.Count(r => r.Result.Verdict.Outcome == o);
-            Console.WriteLine($"{name,-12} | {Count(VerdictOutcome.Win),3} | {Count(VerdictOutcome.Ambiguous),3} | {Count(VerdictOutcome.Lose),4} | {cards,5} | {withRight,5} ({withRight / (double)Math.Max(1, cards):P0}) | {share,8:P0} | " +
+            Console.WriteLine($"{name,-12} | {Count(VerdictOutcome.Win),3} | {Count(VerdictOutcome.Ambiguous),3} | {Count(VerdictOutcome.Lose),4} | {cards,5} | {withRight,5} ({withRight / (double)Math.Max(1, cards):P0}) | {share,14:P0} | {trialShare,5:P0} ({trialsRight}/{trials}) | " +
                               $"{(checker ? $"≥ {t.FactCheckerRightMin:P0}" : $"≤ {t.AlwaysHarshRightMax:P0}")} {(on ? "ON" : "OFF")}");
         }
 

@@ -31,8 +31,8 @@ Command-line options (after the executable name)
   --no-archive          finished runs are not archived
   --archive-dir <path>  archive finished runs in <path> instead of runs/
   --playtest-log        record a local playtest log: what you do with the cards, written to playtests/ when the
-                        Verdict appears, with three optional 1-5 questions. A small "REC" in the top bar shows it
-                        is on. Off unless you pass this.
+                        Verdict appears or when you quit, with three optional 1-5 questions beside the Verdict.
+                        A small "REC" at the top of the side panel shows it is on. Off unless you pass this.
   --no-playtest-log     never record one (wins over --playtest-log)
 
 Controls

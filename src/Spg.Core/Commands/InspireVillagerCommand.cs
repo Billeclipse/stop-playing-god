@@ -13,7 +13,7 @@ public sealed record InspireVillagerCommand(int VillagerId) : ICommand
     {
         if (ctx.FindVillager(VillagerId) is not { PendingDeath: null } target)
         {
-            ctx.Publish(new CommandRejected(ctx.Tick, nameof(InspireVillagerCommand), $"Villager {VillagerId} is not alive."));
+            ctx.RejectGone(nameof(InspireVillagerCommand), VillagerId);
             return false;
         }
 

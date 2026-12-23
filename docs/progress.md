@@ -20,6 +20,7 @@
 | v0.3 I2 – the god's acts ripple | ✅ done (D111–D114) |
 | v0.3 F1 – the feel pass | ✅ built (D115–D121), awaiting playtest |
 | v0.3 I3 – the town shapes itself | ✅ done (D122–D128) |
+| v0.3 – QA fixes (B01–B06, N01, N02) | ✅ done (D129–D131) |
 | v0.2.1-preview – QA fixes (B01–B11) | ✅ done (D97–D106), release waits for the owner's OK |
 
 ## M1 – Scaffold
@@ -1386,6 +1387,46 @@ quieter town. The target was not loosened.
 - **Tuned:** influence from ⅓ to 8 % of the gap (D124), the card weights (D128), the clique rule (D125). Nothing is switched off.
 - **Screenshots:** [ringleader](screenshots/v0.3-i3/ringleader.png), [clique](screenshots/v0.3-i3/clique.png),
   [prophet](screenshots/v0.3-i3/prophet.png), [board](screenshots/v0.3-i3/board.png).
+
+## v0.3 – QA fixes (B01–B06, N01, N02) (D129–D131)
+Every test below was seen failing on the old behaviour first.
+
+| Bug | Cause | Fix | Test |
+| --- | --- | --- | --- |
+| **B01** a trial's facts change while its card is open | the inspector read the live villager, the ruling counted breaks during the countdown | the `Trial` stores the whole case when the card opens; inspector and ruling read only that | `CardFactsTests` (every card kind but the prayer to lift a law, three moments, with and without another break), `ACase_IsFixedWhenItOpens_…`, `AFactChecker_WhoTakesTenSeconds_…`, smoke test (`CardFacts`) |
+| **B02** dust between two people up to 15 tiles apart | each hurried to their own place, the dust came halfway between | `Meetings`: one goes to the other, dust only within 2 tiles, none after 24 h | smoke test (`CheckFights`: 15 tiles apart, and too far) |
+| **B03** years one behind the top bar | three places counted from 0 | `GameClock.YearNumber` | `TheYearThePlayerReads_StartsAtOne`, smoke test |
+| **B04** four law letters under the dot and the scroll bar | 64 px for what needs 86 | board 24 px wider, the name keeps its 118 px | smoke test (`CheckBoardFits`) |
+| **B05** "Villager 8 is not alive." in the feed | the reason carried the id | the name if known, else nothing; a decree says the law's name | `APowerOnSomeoneWhoJustDied_…`, `ADecreeThatChangesNothing_…` |
+| **B06** "the Oakess" | "s" was added in the JSON template | `Surnames.Plural` | `ASurnameEndingInS_…` |
+| **N01, N02** ● REC "in the top bar", log "when the Verdict appears" | old wording | README, release README, playtest-1a | – |
+
+**The late fact-checker** (answers after 10 s at 1×; right on trials / on all cards that have a right answer):
+
+| Seeds, laws | Before | After |
+| --- | --- | --- |
+| 900–999, all four laws | 65 % (40/62) / 97 % | 100 % (64/64) / 100 % |
+| 900–999, the steward's two laws | 78 % (18/23) / 99 % | 100 % (20/20) / 100 % |
+| 1100–1119, all four laws | 79 % (11/14) / 98 % | 100 % (13/13) / 100 % |
+
+**Fights at 1×, years 15–75, all laws** (without laws these towns have none):
+
+| Seed | Fights | With dust | Farthest fighter from the dust, before | After |
+| --- | --- | --- | --- | --- |
+| 1002 | 35 | 32 | 9.1 tiles | 0.5 |
+| 1014 | 277 | 253 | 13.1 | 0.8 |
+| 1105 | 1 | 1 | 2.1 | 0.4 |
+| 1110 | 362 | 330 | 10.7 | 1.0 |
+| 1115 | 82 | 76 | 7.9 | 0.4 |
+
+**Gate, seeds 1100–1119:** spiral median 14.6 min without laws (13.8–16.3) and 16.1 with all (14.6–18.2), 20/20 in the window
+each; collapse 3.7 min, 20/20; every verdict player and fact-checker on target; always-harsh 23 %; ripple 8.3×/8.8× without laws,
+11.9×/3.5× with all; social cards 42 %. Without any answered card the 40 towns (no laws / all laws) are identical to before in
+every saved field except the new facts of a trial and the spelling of surnames.
+
+**Known, not from these fixes:** now and then a Godot run logs "Handle is not initialized" (twice in 40 smoke tests; the old
+build logged it too, in a fight measurement). `MapBadges._Draw` loads the theme's font from the resource
+cache on every draw, and Godot's C# glue trips over it. Keeping the font in a field, as the board's rows do, should end it.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

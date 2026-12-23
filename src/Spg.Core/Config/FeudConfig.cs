@@ -23,10 +23,10 @@ public sealed record FeudConfig
     /// <summary>Card claim (<c>{a}</c>, <c>{b}</c>: the families' names).</summary>
     public required string Title { get; init; }
 
-    /// <summary>How a family is called by its surname (<c>{surname}</c>).</summary>
+    /// <summary>How a family is called by its surname (<c>{surnames}</c>: in the plural).</summary>
     public required string FamilyName { get; init; }
 
-    /// <summary>The short form on its button (<c>{surname}</c>); the first name of who stands for it when both share a surname.</summary>
+    /// <summary>The short form on its button (<c>{surnames}</c>); the first name of who stands for it when both share a surname.</summary>
     public required string SideLabel { get; init; }
 
     /// <summary>How a family is called when both share a surname (<c>{name}</c>: full name of who stands for it).</summary>

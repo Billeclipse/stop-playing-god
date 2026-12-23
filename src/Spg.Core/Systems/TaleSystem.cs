@@ -254,7 +254,7 @@ public sealed class TaleSystem : ISimulationSystem
     private static double TheftGrudgeChance(SimContext ctx, Villager thief)
     {
         var cfg = ctx.Config.Ties.Theft;
-        return cfg.Chance * (DemandFacts.BreaksThisYear(ctx, thief) >= cfg.RepeatBreaks ? cfg.RepeatFactor : 1);
+        return cfg.Chance * (DemandFacts.BreaksSoFar(ctx, thief) >= cfg.RepeatBreaks ? cfg.RepeatFactor : 1);
     }
 
     /// <summary>

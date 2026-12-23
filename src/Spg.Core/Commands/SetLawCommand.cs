@@ -23,7 +23,7 @@ public sealed record SetLawCommand(LawId Law, bool Enabled) : ICommand
 
         if (state.IsLawActive(law) == enabled)
         {
-            ctx.Publish(new CommandRejected(ctx.Tick, nameof(SetLawCommand), $"{law} is already {(enabled ? "active" : "inactive")}."));
+            ctx.Publish(new CommandRejected(ctx.Tick, nameof(SetLawCommand), $"{ctx.Config.Laws.Get(law).Name} is {(enabled ? "already law" : "not in force")}."));
             return false;
         }
 

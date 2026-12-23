@@ -60,7 +60,7 @@ public static class DemandPolicies
     /// <summary>True when one of the card's answers is right (docs/design-v0.3.md §B8 #3); many trials have none.</summary>
     public static bool HasRightAnswer(Simulation sim, Demand demand) => demand switch
     {
-        Trial t => t.IsFalse || t.MadeHungry,
+        Trial t => t.IsFalse || t.MadeHungry == true,
         Confession c => ConfessionKind.AbsolvingIsRight(sim.Config.Demands.Confession, c),
         Feud or Prophecy => true,
         _ => false,

@@ -749,7 +749,13 @@ public sealed partial class Main : Node2D
         s.On<LawChanged>(e => feed.Add(
             $"Decree: {_config.Laws.Get(e.Law).Name} is {(e.Enabled ? "now law" : "repealed")}." + (e.FaithLost > 0.001 ? " Faith wavers." : string.Empty),
             Palette.Ambiguous));
-        s.On<CommandRejected>(e => feed.Add(e.Reason, Palette.Warning));
+        s.On<CommandRejected>(e =>
+        {
+            if (e.Reason.Length > 0)
+            {
+                feed.Add(e.Reason, Palette.Warning);
+            }
+        });
 
         // Prayers: the town's own words. Granted and lapsed lines look the same whether it was a need or a whim.
         s.On<PetitionRaised>(e => feed.Add($"{e.Title}: “{e.Speech}”", Palette.Ambiguous));

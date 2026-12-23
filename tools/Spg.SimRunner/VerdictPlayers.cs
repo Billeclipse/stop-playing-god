@@ -52,22 +52,38 @@ public static class VerdictPlayers
 
     /// <summary>
     /// The players that measure whether the social cards can be judged by their facts (docs/design-v0.3.md §B8 #3). They
-    /// have a target share of right answers instead of a target outcome.
+    /// have a target share of right answers instead of a target outcome. The late fact-checker reads and answers like a
+    /// person, <see cref="LateSeconds"/> after the card opened: one who answers at once never sees a fact change (QA B01).
+    /// Both also play with all four laws on: the steward's two bring hardly any trial that has a right answer.
     /// </summary>
-    public static IReadOnlyList<(string Name, Func<Simulation, Demand, string?> Policy)> Judges { get; } =
-        [("fact-checker", DemandPolicies.FactChecker), ("always-harsh", DemandPolicies.AlwaysHarsh)];
+    public static IReadOnlyList<(string Name, Func<Simulation, Demand, string?> Policy, double Seconds, bool AllLaws)> Judges { get; } =
+    [
+        ("fact-checker", DemandPolicies.FactChecker, 0, false), ("late checker", DemandPolicies.FactChecker, LateSeconds, false),
+        ("fact, 4 laws", DemandPolicies.FactChecker, 0, true), ("late, 4 laws", DemandPolicies.FactChecker, LateSeconds, true),
+        ("always-harsh", DemandPolicies.AlwaysHarsh, 0, false),
+    ];
+
+    /// <summary>Real seconds at 1× the late fact-checker takes for a card.</summary>
+    public const double LateSeconds = 10;
 
     /// <summary>What a judge made of the social cards of one run.</summary>
     /// <param name="Cards">Cards that were answered or ran out.</param>
     /// <param name="WithRight">How many of those had a right answer.</param>
     /// <param name="Right">How many of those were answered right.</param>
-    public sealed record Rulings(Result Result, int Cards, int WithRight, int Right);
+    /// <param name="TrialsWithRight">Trials among <paramref name="WithRight"/>.</param>
+    /// <param name="TrialsRight">Trials among <paramref name="Right"/>.</param>
+    public sealed record Rulings(Result Result, int Cards, int WithRight, int Right, int TrialsWithRight, int TrialsRight);
 
-    /// <summary>Plays one seed as the steward who answers the social cards with <paramref name="policy"/> as soon as power allows.</summary>
-    public static Rulings Judge(Spg.Core.Config.GameConfig config, long seed, Func<Simulation, Demand, string?> policy)
+    /// <summary>
+    /// Plays one seed as the steward who answers the social cards with <paramref name="policy"/>, <paramref name="seconds"/>
+    /// at 1× after they opened or as soon after that as power allows; with <paramref name="allLaws"/> under all four laws.
+    /// </summary>
+    public static Rulings Judge(Spg.Core.Config.GameConfig config, long seed, Func<Simulation, Demand, string?> policy, double seconds = 0, bool allLaws = false)
     {
+        var wait = (long)Math.Ceiling(seconds * config.Targets.TicksPerSecondAt1x);
         var hasRight = new Dictionary<int, bool>();
-        var (cards, withRight, right) = (0, 0, 0);
+        var trials = new HashSet<int>();
+        var (cards, withRight, right, trialsWithRight, trialsRight) = (0, 0, 0, 0, 0);
         void Closed(int id, DemandJudgment judgment)
         {
             if (hasRight.TryGetValue(id, out var could))
@@ -75,6 +91,8 @@ public static class VerdictPlayers
                 cards++;
                 withRight += could ? 1 : 0;
                 right += could && judgment == DemandJudgment.Right ? 1 : 0;
+                trialsWithRight += could && trials.Contains(id) ? 1 : 0;
+                trialsRight += could && trials.Contains(id) && judgment == DemandJudgment.Right ? 1 : 0;
             }
         }
 
@@ -84,6 +102,14 @@ public static class VerdictPlayers
             if (!watched)
             {
                 watched = true;
+                if (allLaws)
+                {
+                    foreach (var law in config.Laws.Definitions.Where(d => d.Id != WorshipLaw.Key && d.Id != NoStealingLaw.Key))
+                    {
+                        sim.Enqueue(new SetLawCommand(law.Id, true)); // the steward adds the other two
+                    }
+                }
+
                 sim.Events.Subscribe<DemandAnswered>(e => Closed(e.DemandId, e.Judgment));
                 sim.Events.Subscribe<DemandTimedOut>(e => Closed(e.DemandId, e.Judgment));
             }
@@ -94,14 +120,19 @@ public static class VerdictPlayers
                 if (demand is Trial or Confession or Feud or Ringleader or Prophecy)
                 {
                     hasRight.TryAdd(demand.Id, DemandPolicies.HasRightAnswer(sim, demand));
-                    if (sim.PendingCommands == 0 && policy(sim, demand) is { } option && sim.State.DivinePower >= demand.Option(option)!.Cost)
+                    if (demand is Trial)
+                    {
+                        trials.Add(demand.Id);
+                    }
+
+                    if (sim.PendingCommands == 0 && sim.State.Tick - demand.RaisedTick >= wait && policy(sim, demand) is { } option && sim.State.DivinePower >= demand.Option(option)!.Cost)
                     {
                         sim.Enqueue(new AnswerDemandCommand(demand.Id, option));
                     }
                 }
             }
         }, sim => sim.State.Chaos >= 88, []);
-        return new Rulings(Play(config, seed, player), cards, withRight, right);
+        return new Rulings(Play(config, seed, player), cards, withRight, right, trialsWithRight, trialsRight);
     }
 
     public static Player Get(string name) =>

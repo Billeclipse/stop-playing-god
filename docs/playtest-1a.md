@@ -6,7 +6,7 @@ Settings → Editor → Run → Main Run Args). Since v0.2.1 the log is off unle
 checked the facts, why cards timed out, how you used the pause – plus your own markers and three short answers.
 
 Nothing leaves your machine: the log is two files per run in a local folder, written only when the Verdict appears (or
-when you quit). During a run it shows nothing but a small **● REC** in the top bar. See D88 for why this is not telemetry.
+when you quit). During a run it shows nothing but a small **● REC** at the top of the side panel. See D88 for why this is not telemetry.
 
 ## The three runs
 

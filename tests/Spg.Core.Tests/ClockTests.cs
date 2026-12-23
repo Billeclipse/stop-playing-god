@@ -20,6 +20,14 @@ public sealed class ClockTests
         Assert.True(_clock.IsStartOfYear(t.DaysPerYear * t.HoursPerDay));
     }
 
+    /// <summary>QA B03: the first year is year 1 to the player, in the top bar and in every fact about a person.</summary>
+    [Fact]
+    public void TheYearThePlayerReads_StartsAtOne()
+    {
+        var year = TestConfig.Default.Time.DaysPerYear * TestConfig.Default.Time.HoursPerDay;
+        Assert.Equal([1, 1, 2], new[] { 0, year - 1, year }.Select(t => _clock.YearNumber(t)));
+    }
+
     [Fact]
     public void MultiHourTicks_CoverEveryHourOnce()
     {

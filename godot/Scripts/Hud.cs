@@ -260,7 +260,7 @@ public sealed partial class Hud : CanvasLayer
 
         var clock = sim.Clock;
         var seasonName = sim.Config.Presentation.SeasonNames[clock.SeasonIndex(s.Tick)];
-        SetText(_year, Number(clock.YearAt(s.Tick) + 1));
+        SetText(_year, Number(clock.YearNumber(s.Tick)));
         SetText(_clock, $"· {seasonName} · {TimeOfDay(clock.HourOfDay(s.Tick))}");
         if (speed != _speedShown)
         {
@@ -659,12 +659,14 @@ public sealed partial class Hud : CanvasLayer
 
         // While a card about them is open, what decides it stands right under the name, before who accuses them: with every
         // law on, only the inspector's first lines are above the fold (the law lines, F1).
-        var laws = $"\nLaws broken: {broken}{lastBreak}";
+        // An open trial shows its own facts, as they stood when it opened: they decide, not what happens since (B01, D129).
+        var trial = DemandFacts.OpenAbout<Trial>(ctx, v);
+        var laws = trial is null ? $"\nLaws broken: {broken}{lastBreak}" : $"\n{CaseFacts(sim, trial)}";
         var household = $"\nHome: {home}{prayed}";
         var needs = $"\nHunger {n.Hunger:0}  Energy {n.Energy:0}  Happiness {n.Happiness:0}";
         var petition = DemandFacts.OpenAbout<Petition>(ctx, v);
         var repeal = petition?.Kind == PetitionKind.Repeal;
-        var judged = DemandFacts.OpenAbout<Trial>(ctx, v) is not null || DemandFacts.OpenAbout<Confession>(ctx, v) is not null
+        var judged = trial is not null || DemandFacts.OpenAbout<Confession>(ctx, v) is not null
             || DemandFacts.OpenAbout<Ringleader>(ctx, v) is not null || repeal;
         var praying = petition is not null && !repeal;
         return $"{v.FullName}{(judged ? laws : string.Empty)}{(repeal ? needs : string.Empty)}{(praying ? household : string.Empty)}{DescribeCase(sim, v)}\n" +
@@ -676,6 +678,13 @@ public sealed partial class Hud : CanvasLayer
                DescribeTies(sim, v);
     }
 
+    /// <summary>What a trial is judged on, e.g. "When accused: 3 breaks this year (last: No Stealing), made hungry".</summary>
+    private static string CaseFacts(Simulation sim, Trial trial)
+    {
+        var last = trial.LastLaw is { } law ? $" (last: {sim.Config.Laws.Get(law).Name}){(trial.MadeHungry == true ? ", made hungry" : ", not hungry")}" : string.Empty;
+        return $"When accused: {Counted.Of(trial.BreaksAtRaise, "break", "breaks")} this year{last}";
+    }
+
     /// <summary>
     /// The facts behind a card about this villager: who accuses them and why that one is angry, whom a ringleader has
     /// stirred, which law stood when the prophet spoke, or – for anyone of the two families – the feud's grudges, the
@@ -683,12 +692,11 @@ public sealed partial class Hud : CanvasLayer
     /// </summary>
     private static string DescribeCase(Simulation sim, Villager v)
     {
-        string Year(long tick) => $"year {sim.Clock.YearAt(tick)}";
+        string Year(long tick) => $"year {sim.Clock.YearNumber(tick)}";
         var text = string.Empty;
-        if (DemandFacts.OpenAbout<Trial>(sim.Context, v) is { AccuserId: { } accuserId } && sim.Context.FindVillager(accuserId) is { } accuser)
+        if (DemandFacts.OpenAbout<Trial>(sim.Context, v) is { Grudge: { } grudge })
         {
-            var grudge = accuser.Ties.Where(t => t.OtherId == v.Id && t.Kind == TieKind.Grudge).Select(t => $" (grudge: {CauseText(t.Cause)}, {Year(t.SinceTick)})").FirstOrDefault();
-            text += $"\nAccuser: {accuser.FullName}{grudge}";
+            text += $"\nAccuser: {grudge.HolderName} (grudge: {CauseText(grudge.Cause)}, {Year(grudge.SinceTick)})";
         }
 
         if (DemandFacts.OpenAbout<Ringleader>(sim.Context, v) is not null)
@@ -718,7 +726,7 @@ public sealed partial class Hud : CanvasLayer
         string Name(Tie t) => sim.Context.FindVillager(t.OtherId)?.FullName ?? "someone";
         var friends = v.Ties.Where(t => t.Kind == TieKind.Friend).Select(Name).ToList();
         var grudges = v.Ties.Where(t => t.Kind == TieKind.Grudge)
-            .Select(t => $"Grudge: {Name(t)} ({CauseText(t.Cause)}, year {sim.Clock.YearAt(t.SinceTick)})\n");
+            .Select(t => $"Grudge: {Name(t)} ({CauseText(t.Cause)}, year {sim.Clock.YearNumber(t.SinceTick)})\n");
         var mourned = v.Griefs.Select(g => $"Mourning: {g.DeadName} ({g.Bond.ToString().ToLowerInvariant()})\n");
         var raised = v.RaisedBy.Count == 0 ? string.Empty : $"Raised by {RaisedBy(v.RaisedBy)}\n";
         var words = Roles.Friends(sim.Context, v).Select(f => (f.FullName, Word: Roles.Word(sim.Context, f))).Where(f => f.Word is not null)

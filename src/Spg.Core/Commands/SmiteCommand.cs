@@ -15,7 +15,7 @@ public sealed record SmiteCommand(int VillagerId) : ICommand
         var target = ctx.FindVillager(VillagerId);
         if (target is null || target.PendingDeath is not null)
         {
-            ctx.Publish(new CommandRejected(ctx.Tick, nameof(SmiteCommand), $"Villager {VillagerId} is not alive."));
+            ctx.RejectGone(nameof(SmiteCommand), VillagerId);
             return false;
         }
 

@@ -4,6 +4,7 @@ using Spg.Core.Judgment;
 using Spg.Core.Model;
 using Spg.Core.Randomness;
 using Spg.Core.Systems;
+using Spg.Core.Text;
 using Spg.Core.World;
 
 namespace Spg.Core.Demands;
@@ -69,7 +70,7 @@ public sealed class FeudKind : IDemandKind
             ],
         };
 
-        string SideLabel(Villager v) => sameName ? v.Name : ReasonText.Format(cfg.SideLabel, ("surname", v.FamilyName));
+        string SideLabel(Villager v) => sameName ? v.Name : ReasonText.Format(cfg.SideLabel, ("surnames", Surnames.Plural(v.FamilyName)));
     }
 
     /// <summary>Without the two who stand for the families nobody can say who belongs to which.</summary>

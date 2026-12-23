@@ -60,6 +60,7 @@ public sealed class TrialKindTests
         var (w, culprit) = Town(breaks: 2, hungerAtBreak: 75);
         var trial = Raise(w);
         Assert.Equal((culprit.Id, NoStealingLaw.Key, true, 2), (trial.CulpritId, trial.Law, trial.MadeHungry, trial.BreaksAtRaise));
+        Assert.Equal(NoStealingLaw.Key, trial.LastLaw);
         Assert.Equal(culprit.Id, trial.SubjectId);
         Assert.Contains(culprit.FullName, trial.Title, StringComparison.Ordinal);
         Assert.Equal(Trial.TownOption, trial.Default.Id);
@@ -152,14 +153,15 @@ public sealed class TrialKindTests
     }
 
     [Fact]
-    public void ABreakDuringTheCountdown_CountsWhenTheRulingIsJudged()
+    public void ABreakDuringTheCountdown_DoesNotCountInTheRuling_OnlyOutsideIt()
     {
         var (w, culprit) = Town(breaks: 2);
         var trial = Raise(w);
         w.State.Tick += 5;
         LawComplianceSystem.RecordBreak(w.Ctx, culprit, NoStealingLaw.Key);
-        Assert.Equal(3, DemandFacts.BreaksThisYear(w.Ctx, culprit));
-        Assert.Equal(DemandJudgment.Wrong, Answer(w, trial, Trial.PardonOption).Judgment);
+        Assert.Equal(2, DemandFacts.BreaksThisYear(w.Ctx, culprit));
+        Assert.Equal(3, DemandFacts.BreaksSoFar(w.Ctx, culprit)); // what whoever sees them steal goes by
+        Assert.Equal(DemandJudgment.Neutral, Answer(w, trial, Trial.PardonOption).Judgment);
     }
 
     [Fact]
@@ -265,13 +267,30 @@ public sealed class TrialKindTests
     public void AFalseAccusation_HasNoBreakToShow_AndNeverComesFromWhoSawThemSteal()
     {
         var (w, trial, innocent, _) = FalseTrial();
-        Assert.Equal((0, false), (trial.BreaksAtRaise, trial.MadeHungry));
+        Assert.Equal((0, null, null), (trial.BreaksAtRaise, trial.LastLaw, trial.MadeHungry));
         Assert.Equal(0, DemandFacts.BreaksThisYear(w.Ctx, innocent));
 
         var (honest, culprit) = Town();
         var bystander = honest.AddVillager();
         honest.AddVillager(setup: v => v.Ties.Add(Grudge(bystander, TieCause.WitnessedTheft)));
         Assert.Equal(culprit.Id, Raise(honest).CulpritId);
+    }
+
+    /// <summary>QA B01: whatever happens while the case is open, the inspector goes on showing the case as it was brought.</summary>
+    [Fact]
+    public void ACase_IsFixedWhenItOpens_AlsoWhoAccusedAndWhy()
+    {
+        var (w, trial, innocent, accuser) = FalseTrial();
+        var before = (trial.BreaksAtRaise, trial.LastLaw, trial.MadeHungry, trial.Grudge);
+        Assert.Equal((accuser.FullName, TieCause.Fight), (trial.Grudge!.HolderName, trial.Grudge.Cause));
+        w.State.Tick += 5;
+        innocent.Needs.Hunger = 95;
+        LawComplianceSystem.RecordBreak(w.Ctx, innocent, RestDayLaw.Key);
+        accuser.Ties.Clear();
+        w.Ctx.RemoveVillager(accuser);
+        Assert.Equal(before, (trial.BreaksAtRaise, trial.LastLaw, trial.MadeHungry, trial.Grudge));
+        Assert.Equal(0, DemandFacts.BreaksThisYear(w.Ctx, innocent));
+        Assert.Null(DemandFacts.LastBreakMadeHungry(w.Ctx, innocent));
     }
 
     [Fact]

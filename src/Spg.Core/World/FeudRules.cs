@@ -1,6 +1,7 @@
 using Spg.Core.Events;
 using Spg.Core.Judgment;
 using Spg.Core.Model;
+using Spg.Core.Text;
 
 namespace Spg.Core.World;
 
@@ -54,7 +55,7 @@ public static class FeudRules
         var cfg = ctx.Config.Demands.Feud;
         return a.FamilyName == b.FamilyName
             ? (ReasonText.Format(cfg.KinName, ("name", a.FullName)), ReasonText.Format(cfg.KinName, ("name", b.FullName)))
-            : (ReasonText.Format(cfg.FamilyName, ("surname", a.FamilyName)), ReasonText.Format(cfg.FamilyName, ("surname", b.FamilyName)));
+            : (ReasonText.Format(cfg.FamilyName, ("surnames", Surnames.Plural(a.FamilyName))), ReasonText.Format(cfg.FamilyName, ("surnames", Surnames.Plural(b.FamilyName))));
     }
 
     /// <summary>The grudges between the families of <paramref name="a"/> and <paramref name="b"/>, earliest first.</summary>

@@ -15,7 +15,7 @@ namespace StopPlayingGod;
 /// </summary>
 public sealed partial class VillagerBoardPanel : Control
 {
-    public const float OpenWidth = 330;
+    public const float OpenWidth = 354;
     public const float TabWidth = 34;
     private const float Margin = 10;
     private const float Pad = 10;
@@ -25,6 +25,7 @@ public sealed partial class VillagerBoardPanel : Control
     private const float HeaderHeight = TitleHeight + SortHeight + MoodHeight;
     private const float BottomPad = 12;
     private const float ScrollWidth = 12;
+    private const float SortStep = (OpenWidth - (2 * Pad) + 4) / 3;
     private const int FontSize = Ui.ProseSize;
     private const int PixelSize = 16;
     private const ulong RefreshMs = 500;
@@ -77,7 +78,7 @@ public sealed partial class VillagerBoardPanel : Control
             {
                 Text = sorts[i].Label, TooltipText = sorts[i].Tip, ToggleMode = true, ButtonGroup = group,
                 FocusMode = FocusModeEnum.None, ButtonPressed = i == 0,
-                Position = new Vector2(Pad + (i * 102), TitleHeight), Size = new Vector2(98, SortHeight - 4),
+                Position = new Vector2(Pad + (i * SortStep), TitleHeight), Size = new Vector2(SortStep - 4, SortHeight - 4),
             };
             button.Pressed += () => SetSort(sort);
             _sortButtons[i] = button;
@@ -116,6 +117,9 @@ public sealed partial class VillagerBoardPanel : Control
 
     /// <summary>Id of the villager in the first visible row, if any (the smoke test clicks it).</summary>
     public int? TopRowId => _pool.Count > 0 ? _pool[0].VillagerId : null;
+
+    /// <summary>The first row and the scroll bar, for the smoke test's checks on what fits.</summary>
+    public (VillagerBoardRowView? Row, Rect2 Scroll) Layout => (_pool.Count > 0 ? _pool[0] : null, _scroll.GetRect());
 
     /// <summary>Activates the first visible row as a click would (see <see cref="VillagerBoardRowView.Activate"/>).</summary>
     public void ActivateTopRow()

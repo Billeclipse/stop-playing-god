@@ -28,15 +28,14 @@ public static class DemandFacts
     }
 
     /// <summary>
-    /// Law breaks "this year". For a villager on trial this is the count when they were accused plus any break since,
-    /// so it can only grow during the countdown; for someone confessing it is the count when they confessed; for anyone
-    /// else it is the breaks in the last year.
+    /// Law breaks "this year". For a villager on trial or confessing this is the count when the card opened; for anyone else
+    /// it is the breaks in the last year.
     /// </summary>
     public static int BreaksThisYear(SimContext ctx, Villager villager)
     {
         if (OpenAbout<Trial>(ctx, villager) is { } trial)
         {
-            return TrialBreaks(trial, villager);
+            return trial.BreaksAtRaise;
         }
 
         if (OpenAbout<Confession>(ctx, villager) is { } confession)
@@ -54,10 +53,18 @@ public static class DemandFacts
         return count;
     }
 
-    /// <summary>The breaks a trial is judged on: those at the accusation plus those during the countdown.</summary>
-    public static int TrialBreaks(Trial trial, Villager culprit)
+    /// <summary>
+    /// The breaks the town knows of: for someone on trial also those since the accusation, which their ruling leaves out
+    /// but whoever sees them steal does not.
+    /// </summary>
+    public static int BreaksSoFar(SimContext ctx, Villager culprit)
     {
-        var count = trial.BreaksAtRaise;
+        var count = BreaksThisYear(ctx, culprit);
+        if (OpenAbout<Trial>(ctx, culprit) is not { } trial)
+        {
+            return count;
+        }
+
         foreach (var t in culprit.RecentBreakTicks)
         {
             count += t > trial.RaisedTick ? 1 : 0;
@@ -67,11 +74,12 @@ public static class DemandFacts
     }
 
     /// <summary>
-    /// Whether the villager's last break was made hungry – for someone confessing, the theft they confess; null if they
-    /// never broke a law.
+    /// Whether the villager's last break was made hungry – for someone on trial, the last before they were accused; for
+    /// someone confessing, the theft they confess; null if they never broke a law.
     /// </summary>
     public static bool? LastBreakMadeHungry(SimContext ctx, Villager villager) =>
-        OpenAbout<Confession>(ctx, villager) is { } confession ? confession.MadeHungry
+        OpenAbout<Trial>(ctx, villager) is { } trial ? trial.MadeHungry
+        : OpenAbout<Confession>(ctx, villager) is { } confession ? confession.MadeHungry
         : villager.LastBreakHunger is { } hunger ? hunger >= ctx.Config.Demands.Trial.MadeHungryMinHunger : null;
 
     /// <summary>The petitioner's hunger when they prayed for food, if they have a food prayer open.</summary>
