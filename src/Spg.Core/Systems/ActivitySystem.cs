@@ -33,10 +33,10 @@ public sealed class ActivitySystem : ISimulationSystem
             switch (v.Activity)
             {
                 case Activity.Eat:
-                    Eat(ctx, v, 1.0);
+                    TakeMeal(ctx, v, 1.0);
                     break;
                 case Activity.StealFood:
-                    Eat(ctx, v, ctx.Config.Laws.StealMealMultiplier);
+                    TakeMeal(ctx, v, ctx.Config.Laws.StealMealMultiplier);
                     break;
                 case Activity.GatherFood:
                     state.Food += work.GatherPerHour * h * efficiency * season;
@@ -64,18 +64,20 @@ public sealed class ActivitySystem : ISimulationSystem
         }
     }
 
-    private static void Eat(SimContext ctx, Villager v, double multiplier)
+    /// <summary>A meal from the stores, <paramref name="multiplier"/> times the usual size. False if there is not enough left.</summary>
+    internal static bool TakeMeal(SimContext ctx, Villager v, double multiplier)
     {
         var work = ctx.Config.Work;
         var cost = work.FoodPerMeal * (v.Stage == LifeStage.Child ? work.ChildMealFactor : 1) * multiplier;
         if (ctx.State.Food < cost)
         {
-            return;
+            return false;
         }
 
         ctx.State.Food -= cost;
         v.Needs.Hunger = Math.Max(0, v.Needs.Hunger - (work.HungerReliefPerMeal * multiplier));
         v.Needs.Happiness = Math.Min(100, v.Needs.Happiness + work.EatHappiness);
+        return true;
     }
 
     /// <summary>

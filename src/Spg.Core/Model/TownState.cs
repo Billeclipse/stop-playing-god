@@ -95,6 +95,15 @@ public sealed class TownState
     /// <summary>When two families last brought a feud before the god.</summary>
     public long? LastFeudTick { get; set; }
 
+    /// <summary>When a ringleader was last brought before the god.</summary>
+    public long? LastRingleaderTick { get; set; }
+
+    /// <summary>The town's one prophet, if it has one.</summary>
+    public int? ProphetId { get; set; }
+
+    /// <summary>When a prophet last made a claim.</summary>
+    public long? LastProphecyTick { get; set; }
+
     /// <summary>What people saw since the last telling; told to their friends the next morning.</summary>
     public List<Tale> Tales { get; set; } = new();
 

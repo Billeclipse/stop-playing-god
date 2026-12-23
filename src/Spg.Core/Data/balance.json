@@ -35,7 +35,7 @@
     "fertileMaxAgeYears": 36, "cooldownYears": 1.5, "minFoodPerCapita": 2.5, "populationCap": 600
   },
   "death": { "oldAgeChancePerYear": 0.024, "oldAgeChanceIncreasePerYear": 0.0135, "maxAgeYears": 68, "starvationHoursToDeath": 72 },
-  "traits": { "inheritanceWeight": 0.6, "mutationSpread": 0.1 },
+  "traits": { "inheritanceWeight": 0.6, "mutationSpread": 0.1, "upbringingShare": 0.3 },
   "laws": {
     // Break chance per opportunity = base + weights x (1-obedience, 1-faith, greed, 1-happiness/100, crowding above comfort)
     // One entry per law, in a fixed order (the order matters for determinism). The id must match an ILawRule;
@@ -70,7 +70,8 @@
     "lostLevel": 100,
     "riot":     { "minChaos": 50, "dailyChance": 0.4, "happinessLoss": 25, "deathChance": 0.01, "foodLoss": 0.15 },
     "fire":     { "minChaos": 65, "dailyChance": 0.35, "happinessLoss": 30, "deathChance": 0.1, "foodLoss": 0.05 },
-    "defiance": { "minChaos": 80, "dailyChance": 0.5, "durationHours": 24, "breakChanceMultiplier": 2 },
+    // The backstop: below it defiance only moves from friend to friend (ties.ringleader).
+    "defiance": { "minChaos": 90, "dailyChance": 0.5, "durationHours": 24, "breakChanceMultiplier": 2 },
     // A lost town ends by itself if the god does not end it: no births, no newcomers, chaos stays at lostLevel, and
     // each day since it was lost multiplies the death chance of riots and fires by deathGrowthPerDay (capped at 1).
     // 1.12: a riot's 1 % is certain death for every grown-up after ~41 days – gone 3–4.7 real minutes after the fall.
@@ -80,7 +81,10 @@
     "start": 50, "max": 100, "baseRegenPerHour": 0.8, "regenPerFaithPerHour": 0.008,
     "blessCost": 15, "blessFood": 40, "blessFoodPerVillager": 2, "blessHappiness": 15, "blessRadius": 4,
     "smiteCost": 10, "smiteObedienceGain": 0.03, "smiteHappinessLoss": 8, "recentBreakWindowHours": 24,
-    "inspireCost": 20, "inspireRadius": 5, "inspireDurationHours": 24, "inspireObedienceBonus": 0.4, "blessUnrestRelief": 8, "inspireUnrestRelief": 5
+    "inspireCost": 20, "inspireRadius": 5, "inspireDurationHours": 24, "inspireObedienceBonus": 0.4, "blessUnrestRelief": 8, "inspireUnrestRelief": 5,
+    // One villager instead of an area. Bless: they and their house rejoice, and their mourning ends. Inspire: the same
+    // day of inspiration, and inspireOneObedience stays.
+    "blessOneCost": 6, "blessOneHappiness": 20, "inspireOneCost": 10, "inspireOneObedience": 0.3
   },
   // Friendships, chatter, mourning, gossip and grudges (docs/design-v0.3.md §B4–B5). Durations are in game years (a year is 3 days);
   // happiness is in points on the 0–100 scale.
@@ -110,7 +114,16 @@
     "theft": { "honestMaxGreed": 0.3, "chance": 0.05, "repeatFactor": 2, "repeatBreaks": 3, "hungryFactor": 2, "friendStrain": 0.35 },
     "grudgeFadeYears": 6, "feudMinGrudges": 2,
     // A grudge and its target close together at a sampled hour: a quarrel, or a fight if either is greedy and chaos high.
-    "quarrel": { "chancePerMeeting": 0.25, "happinessLoss": 4, "fightMinGreed": 0.6, "fightMinChaos": 50, "fightHappinessLoss": 10, "fightEnergyLoss": 20 }
+    "quarrel": { "chancePerMeeting": 0.25, "happinessLoss": 4, "fightMinGreed": 0.6, "fightMinChaos": 50, "fightHappinessLoss": 10, "fightEnergyLoss": 20 },
+    // Friends grow alike: obedience, faith and greed close gapShare of the gap to the friends' average in years.
+    "influence": { "gapShare": 0.08, "years": 5 },
+    // One meal a day from the stores to a hungry friend or housemate, both awake. May prevent at most
+    // targets.charityMaxTheftsPrevented of the thefts.
+    "charity": { "minFaith": 0.7, "maxGreed": 0.3, "maxOwnHunger": 50, "minHunger": 50 },
+    // While any law is on, a ringleader (an adult) stirs at most one friend a day, who stays defiant for defiantYears.
+    "ringleader": { "maxObedience": 0.3, "minFriends": 3, "stirChance": 0.5, "defiantYears": 1.5, "riotMinClique": 4, "riotMinChaos": 35, "riotChance": 0.1 },
+    // One prophet at a time: the most devout grown-up, until they die or fall below either.
+    "prophet": { "minFaith": 0.7, "minFriends": 3 }
   },
   "targets": {
     // Growth: more than 100 people before the spiral window opens (12 min × 3.8 years a minute ≈ 46 years).
@@ -128,7 +141,7 @@
     // Ties (docs/design-v0.3.md §B4, --report social): grown-ups of all seeds pooled at year 30; hubs have adultMaxFriends.
     "socialMedianFriendsMin": 2, "socialMedianFriendsMax": 3,
     "socialLonersMin": 0.10, "socialLonersMax": 0.25, "socialHubsMin": 0.10, "socialHubsMax": 0.35,
-    "socialMaxMsPerDay": 2, "rippleMinRatio": 3, "factCheckerRightMin": 0.70, "alwaysHarshRightMax": 0.30
+    "socialMaxMsPerDay": 3, "charityMaxTheftsPrevented": 0.20, "socialCardsMin": 0.30, "socialCardsMax": 0.50, "cardKindMinSeeds": 0.75, "prophetTrueMin": 0.40, "prophetTrueMax": 0.60, "rippleMinRatio": 3, "factCheckerRightMin": 0.70, "alwaysHarshRightMax": 0.30
   },
   "presentation": {
     // Speeds the player can pick (multipliers of ticksPerSecondAt1x), their names, and the slow-down while aiming at a villager.

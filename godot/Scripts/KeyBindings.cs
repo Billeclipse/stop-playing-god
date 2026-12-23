@@ -13,6 +13,9 @@ public static class KeyBindings
     public const Key Bless = Key.B;
     public const Key Smite = Key.X;
     public const Key Inspire = Key.I;
+
+    /// <summary>Held with Bless or Inspire (key or button): only the selected villager, for less (v0.3 I3).</summary>
+    public const Key One = Key.Shift;
     public const Key Recentre = Key.C;
     public const Key Legend = Key.L;
     public const Key Board = Key.V;

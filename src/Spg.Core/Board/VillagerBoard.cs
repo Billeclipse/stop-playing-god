@@ -1,7 +1,7 @@
 using Spg.Core.Config;
 using Spg.Core.Laws;
 using Spg.Core.Model;
-using Spg.Core.Time;
+using Spg.Core.World;
 
 namespace Spg.Core.Board;
 
@@ -37,32 +37,35 @@ public static class VillagerBoard
     };
 
     /// <summary>All villagers as board rows in the given order (a new list).</summary>
-    public static List<VillagerBoardRow> Rows(TownState state, GameClock clock, GameConfig config, VillagerSort sort = VillagerSort.MostLawsBroken)
+    public static List<VillagerBoardRow> Rows(SimContext ctx, VillagerSort sort = VillagerSort.MostLawsBroken)
     {
-        var rows = new List<VillagerBoardRow>(state.Villagers.Count);
-        Fill(rows, state, clock, config, sort);
+        var rows = new List<VillagerBoardRow>(ctx.State.Villagers.Count);
+        Fill(rows, ctx, sort);
         return rows;
     }
 
     /// <summary>Like <see cref="Rows"/> but into <paramref name="rows"/> (cleared first), so a host can reuse one list.</summary>
-    public static void Fill(List<VillagerBoardRow> rows, TownState state, GameClock clock, GameConfig config, VillagerSort sort)
+    public static void Fill(List<VillagerBoardRow> rows, SimContext ctx, VillagerSort sort)
     {
+        var state = ctx.State;
         rows.Clear();
         foreach (var v in state.Villagers)
         {
             rows.Add(new VillagerBoardRow(
                 v.Id,
                 v.FullName,
-                clock.HoursToYears(v.AgeHours),
+                ctx.YearsOld(v),
                 v.Stage,
                 v.Needs.Happiness,
                 v.LawsBroken,
                 v.LawsBrokenKinds,
                 v.LastLawBrokenTick,
-                RecentBreak.Of(v, clock, config.DivinePower, state.Tick),
+                RecentBreak.Of(v, ctx.Clock, ctx.Config.DivinePower, state.Tick),
                 v.HomeId,
                 v.CountTies(TieKind.Friend),
-                v.CountTies(TieKind.Grudge)));
+                v.CountTies(TieKind.Grudge),
+                Roles.IsRingleader(ctx, v),
+                v.Id == state.ProphetId));
         }
 
         rows.Sort(sort switch

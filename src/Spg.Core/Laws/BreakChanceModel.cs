@@ -13,26 +13,25 @@ public static class BreakChanceModel
     public static double Compute(SimContext ctx, Villager v, LawRuleConfig weights)
     {
         var laws = ctx.Config.Laws;
-        var obedience = v.Traits.Obedience;
-        if (ctx.Hour < v.InspiredUntilHour)
-        {
-            obedience = Math.Min(1, obedience + ctx.Config.DivinePower.InspireObedienceBonus);
-        }
-
         var crowdingExcess = Math.Max(0, ctx.Census.OccupancyPerResident - ctx.Config.Needs.ComfortablePeoplePerHouse);
         var chance = weights.BaseChance
-                     + (weights.DisobedienceWeight * (1 - obedience))
+                     + (weights.DisobedienceWeight * (1 - Obedience(ctx, v)))
                      + (weights.FaithlessnessWeight * (1 - v.Traits.Faith))
                      + (weights.GreedWeight * v.Traits.Greed)
                      + (weights.UnhappinessWeight * (1 - (v.Needs.Happiness / 100)))
                      + (weights.CrowdingWeight * crowdingExcess)
                      + (laws.ExtraChancePerActiveLaw * Math.Max(0, ctx.State.ActiveLaws.Count - 1));
 
-        if (ctx.Hour < ctx.State.DefiantUntilHour)
+        if (ctx.Hour < ctx.State.DefiantUntilHour || ctx.Hour < v.DefiantUntilHour)
         {
             chance *= ctx.Config.Chaos.Defiance.BreakChanceMultiplier;
         }
 
         return Math.Clamp(chance, 0, laws.MaxBreakChance);
     }
+
+    /// <summary>Obedience as it counts now: more while inspired.</summary>
+    public static double Obedience(SimContext ctx, Villager v) => ctx.Hour < v.InspiredUntilHour
+        ? Math.Min(1, v.Traits.Obedience + ctx.Config.DivinePower.InspireObedienceBonus)
+        : v.Traits.Obedience;
 }

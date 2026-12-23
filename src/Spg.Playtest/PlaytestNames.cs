@@ -11,6 +11,8 @@ public static class PlaytestNames
     public const string Strangers = "strangers";
     public const string Confession = "confession";
     public const string Feud = "feud";
+    public const string Ringleader = "ringleader";
+    public const string Prophet = "prophet";
 
     /// <summary>Conscience tags of an applied option (hidden during play; only the log and the summary hold them).</summary>
     public const string Right = "right";

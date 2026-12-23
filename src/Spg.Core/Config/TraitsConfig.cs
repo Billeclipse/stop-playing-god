@@ -7,4 +7,7 @@ public sealed record TraitsConfig
     public required double InheritanceWeight { get; init; }
 
     public required double MutationSpread { get; init; }
+
+    /// <summary>Share of the gap to their living parents' average that obedience, faith and greed close at adulthood.</summary>
+    public required double UpbringingShare { get; init; }
 }

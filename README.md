@@ -18,7 +18,7 @@ Only then does a hidden **Verdict** tell you whether you were a good god.
 - **No score, no hints – you're judged only at the end.** The hidden Verdict weighs 7 virtues (Restraint, Mercy, Fairness, Wellbeing, Timing, Listening, Conscience), and the game never says which answer was right.
 - **You can't win the town, only how you handle it.** Chaos always rises; the question is what kind of god you were while it did.
 - **Real-time demands with consequences.** Prayers, trials and strangers at the gate arrive as cards with countdowns. The facts that make an answer right are one click away – but checking costs time.
-- **Built like software, not a jam hack.** A pure C# simulation core, seeded and deterministic, 472 tests, and a headless balancing tool that tunes the spiral over many seeds.
+- **Built like software, not a jam hack.** A pure C# simulation core, seeded and deterministic, 590 tests, and a headless balancing tool that tunes the spiral over many seeds.
 
 ## Controls
 | Input | Action |
@@ -27,6 +27,7 @@ Only then does a hidden **Verdict** tell you whether you were a good god.
 | Space | Pause (look, don't act – only THE RESET works while paused) |
 | 1 / 2 / 3 / 4 | Speed: Slow / Normal / Fast / Fastest |
 | B · X · I | Bless · Smite (the selected villager) · Inspire |
+| Shift + B / I | Bless or Inspire only the selected villager, for less |
 | Mouse wheel · right-drag / WASD / arrows | Zoom · pan |
 | C | Re-centre the view |
 | L | Legend |
@@ -41,7 +42,7 @@ More detail in [How to play](#how-to-play) below.
 - Pure C# simulation core (`src/Spg.Core`, no Godot) with a thin Godot view (`godot/`)
 - Seeded and deterministic
 - Headless balancing tool (`tools/Spg.SimRunner`): spiral, pacing, Verdict, pressure, social, ripple and card reports over many seeds
-- 472 tests; an independent QA pass and a re-check before release
+- 590 tests; an independent QA pass and a re-check before release
 
 ## How it was built
 Designed and built with AI – game design, architecture and direction by me ([Vasilios](https://billeclipse.online/portfolio)); implemented with [Claude Code](https://claude.com/claude-code) as an AI pair programmer.
@@ -77,7 +78,7 @@ dotnet test StopPlayingGod.sln
 dotnet run --project tools/Spg.SimRunner -- --seed 42 --years 40
 dotnet run --project tools/Spg.SimRunner -- --seed 42 --years 50 --laws all   # or --laws RestDay,Worship
 ```
-All balance numbers live in `src/Spg.Core/Data/balance.json`, the demands (prayers, trials, strangers, confessions, feuds, the cadence)
+All balance numbers live in `src/Spg.Core/Data/balance.json`, the demands (prayers, trials, strangers, confessions, feuds, ringleaders, prophets, the cadence)
 in `demands.json` and the Verdict in `verdict.json`; try a tuned balance copy with `--config my.json`.
 
 Spiral timing report (when does chaos pass 75, in real minutes at 1x, over many seeds):
@@ -153,6 +154,8 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
 - **Camera:** mouse wheel zoom · right-drag (or middle-drag) / WASD / arrows pan · **C** re-centre. The view pulls
   back by itself as the town grows, and never past the woods around the valley.
 - **Powers:** click a villager to select · **B** bless · **X** smite the selected villager · **I** inspire · Esc deselect.
+  **Shift** with B or I (or their buttons) reaches only the selected villager: *Bless one* gladdens their house and ends
+  their mourning, *Inspire one* leaves them more obedient for good. Cheaper, but still a miracle.
 - **Pause is for looking, not answering:** while paused you can look at everything (map, board, inspector, cards,
   Find), but no power, law or answer is applied – only THE RESET.
 - **Demands:** from year 8 the town asks things of you, more often as it grows – up to three cards at once in the
@@ -167,12 +170,15 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
     set a **Penance**.
   - **Feuds** – two families with grudges against each other. Side with either, make **Peace** (the price of a Bless),
     or say nothing and they fight it out.
+  - **Ringleaders** – someone turns their friends against your laws. **Smite**, **Inspire** them, or **Let it burn**.
+  - **The prophet** – says you forbid, or allow, something. **Confirm**, **Denounce**, or **Let it stand**. No answer
+    changes a law.
   - **Strangers** – 3–6 people wait by the road and ask to settle. **Welcome**, **Turn away** (they may come back as raiders), or **Let
     them decide**.
   - A card shows only the claim. The facts that make an answer right or wrong are one click away: **Find** selects
     who it is about (a light stands over them) and the inspector shows their home ("7 in a house for 5"), law breaks
-    this year, whether the last break was made hungry, how hungry they prayed, who accuses them and why, or which family
-    was wronged first; plots left and food a head are on
+    this year, whether the last break was made hungry, how hungry they prayed, who accuses them and why, which family
+    was wronged first, how many friends a ringleader has stirred, or whether the law stood when the prophet spoke; plots left and food a head are on
     the top bar. Checking takes time while the countdown runs. The game never says which answer was right.
 - **Ties:** people who spend time together become friends, and drift apart when they don't. Select a villager to see
   lines to their friends (green) and grudges (red); close family gets a short gold bar. The inspector names them.
@@ -181,6 +187,10 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
 - **What you do gets around:** people nearby see a theft, a smite or a pardon ("!") and tell their friends the next
   morning ("…"). The friends and family of someone you strike down resent it, strangers who saw it obey out of fear.
   Seeing a theft can leave an honest villager with a grudge, and grudges lead to quarrels, fights and feuds.
+- **The town shapes itself:** friends slowly grow alike, and children take after the parents who raised them ("Influenced
+  by", "Raised by" in the inspector). The devout share a meal with a hungry friend. A ringleader (**R** on the board)
+  stirs up one friend a day, and a circle of friends can start a riot. One of the most devout may become the town's
+  prophet (**P**).
 - Hover anything for a tooltip; **L** (or the legend's header) collapses/expands the legend.
 - **V** (or the tab at the top left) opens the **villager board**: everyone in town, sorted by laws broken (most
   recent first), unhappiness or age, with the town's mood at the top. A red dot means they broke a law recently (the
@@ -253,7 +263,7 @@ GODOT="/c/Program Files/Godot/Godot_v4.7.2-stable_mono_win64_console.exe" tools/
 
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
 ```bash
-godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--card trial|confession|feud] [--balloons Alert|Gossip] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild | --plaza | --lawbreak] [--smite | --bless | --riot | --lost | --emotes | --cards | --ties | --mourning] [--tooltip]
+godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out /abs/path/shot.png [--laws] [--verdict] [--board] [--prayer] [--card trial|confession|feud|ringleader|prophet] [--balloons Alert|Gossip] [--hour 12] [--playtest] [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild | --plaza | --lawbreak] [--smite | --bless | --riot | --lost | --emotes | --cards | --ties | --mourning] [--tooltip]
 ```
 The G3 shots: `--years 30 --hour 12 --smite --zoom 3`, `--years 30 --hour 11 --bless --zoom 3`, `--fire --zoom 3`,
 `--years 58 --riot --zoom 3`, `--years 60 --lost`, `--years 30 --emotes --zoom 3`. Screenshots record no playtest

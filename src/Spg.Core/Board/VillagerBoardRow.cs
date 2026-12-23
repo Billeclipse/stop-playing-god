@@ -18,6 +18,8 @@ namespace Spg.Core.Board;
 /// <param name="HomeId">House they live in (null if homeless).</param>
 /// <param name="Friends">How many friends they have.</param>
 /// <param name="Grudges">How many people they hold a grudge against.</param>
+/// <param name="IsRingleader">They stir their friends against the laws.</param>
+/// <param name="IsProphet">They are the town's prophet.</param>
 public readonly record struct VillagerBoardRow(
     int Id,
     string FullName,
@@ -30,4 +32,6 @@ public readonly record struct VillagerBoardRow(
     bool BrokeRecently,
     int? HomeId,
     int Friends,
-    int Grudges);
+    int Grudges,
+    bool IsRingleader,
+    bool IsProphet);

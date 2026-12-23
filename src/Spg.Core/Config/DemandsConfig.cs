@@ -53,6 +53,12 @@ public sealed record DemandsConfig
     /// <summary>Two families with crossed grudges.</summary>
     public required FeudConfig Feud { get; init; }
 
+    /// <summary>A ringleader who stirs their friends.</summary>
+    public required RingleaderCardConfig Ringleader { get; init; }
+
+    /// <summary>What the town's prophet says the god forbids or allows.</summary>
+    public required ProphetCardConfig Prophet { get; init; }
+
     /// <summary>
     /// Years until the next demand in a town of <paramref name="population"/>, before jitter: shrinks on a log scale
     /// from <see cref="IntervalYearsAtMin"/> to <see cref="IntervalYearsAtMax"/> as the town grows.

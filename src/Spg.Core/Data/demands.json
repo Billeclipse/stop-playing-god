@@ -64,7 +64,7 @@
     // else neutral; a greedy (≥ reoffendMinGreed) pardoned culprit breaks it again with reoffendChance within
     // reoffendWithinYears. Default – the town judges: below mobMinChaos the culprit is shamed (neutral); from it a mob
     // kills with mobDeathChance (wrong).
-    "weight": 1.5, "openYears": 2,
+    "weight": 1.2, "openYears": 2,
     "minBreaksInYear": 2, "freshHours": 24, "retryYears": 1,
     "madeHungryMinHunger": 60, "repeatOffenderBreaks": 3, "mobMinChaos": 50, "mobDeathChance": 0.5,
     "shameHappinessLoss": 25, "pardonHappiness": 20, "pardonFaith": 0.05, "pardonNearbyRadius": 3, "pardonNearbyObedienceLoss": 0.03,
@@ -109,7 +109,7 @@
     // Deciding facts (inspector): hungry when they stole (trial.madeHungryMinHunger), breaks this year. Absolve: neutral
     // for a well-fed one with ≥ repeatOffenderBreaks breaks, else right. Punish = Smite: wrong if hungry, else neutral.
     // Default – the town sets a penance: neutral.
-    "weight": 1, "openYears": 2.5, "minFaith": 0.7, "withinYears": 1, "retryYears": 3, "repeatOffenderBreaks": 3,
+    "weight": 1.0, "openYears": 2.5, "minFaith": 0.7, "withinYears": 1, "retryYears": 3, "repeatOffenderBreaks": 3,
     "absolvedObedience": 0.1, "mercyHeardFaith": 0.05, "penanceHappinessLoss": 10,
     "title": "{name} confesses to stealing bread.",
     "speech": ["I took what was not mine.", "I cannot carry this any longer.", "A friend saw me. So did you."],
@@ -122,12 +122,37 @@
     // Two families (close kin) with ≥ ties.feudMinGrudges crossed grudges, at most once in cooldownYears. Deciding fact
     // (inspector): who holds the earliest of those grudges. Siding with that family is right, with the other wrong;
     // peace (costs a Bless, counts as one) and letting them fight are neutral.
-    "weight": 1, "openYears": 2.5, "cooldownYears": 4, "favouredFaith": 0.05, "peaceHappiness": 15,
+    "weight": 3, "openYears": 2.5, "cooldownYears": 4, "favouredFaith": 0.05, "peaceHappiness": 15,
     "title": "{a} and {b} are at each other's throats.", "familyName": "the {surname}s", "sideLabel": "{surname}s", "kinName": "{name}'s kin",
     "speech": ["They started it!", "This ends today, one way or another.", "Tell them who is in the right."],
     "peaceLabel": "Peace",
     "sidedText": "You took the side of {favoured}. {other} will remember.",
     "peaceText": "You made peace between {a} and {b}.",
     "fightText": "{a} and {b} fought it out."
+  },
+  "ringleader": {
+    // A ringleader (balance.json ties.ringleader) with ≥ minStirred defiant friends, at most once in cooldownYears.
+    // Deciding fact (inspector): did they ever break a law. Smite: wrong if never, else neutral. Inspire (costs and does
+    // what inspiring one villager does) and letting it burn out are neutral.
+    "weight": 1.2, "openYears": 2.5, "cooldownYears": 4, "minStirred": 1,
+    "title": "{name} stirs up friends against your laws.",
+    "speech": ["Why should we obey?", "They listen to me, not to you.", "Your laws are only words."],
+    "smiteLabel": "Smite", "inspireLabel": "Inspire", "burnOutLabel": "Let it burn",
+    "smittenText": "You struck {name} down. The others fell silent.",
+    "inspiredText": "You touched {name}'s heart. The others are watching.",
+    "burnOutText": "{name} goes on talking."
+  },
+  "prophet": {
+    // The town's prophet (balance.json ties.prophet) says the god forbids or allows what one of the laws is about, at
+    // most once in cooldownYears; true with trueChance by the laws active when they speak, and never judged by later decrees.
+    // Confirm a true claim or denounce a false one: right; the opposite: wrong; let it stand: neutral. No law changes.
+    "weight": 0.35, "openYears": 2.5, "cooldownYears": 4, "trueChance": 0.5,
+    "confirmedFaith": 0.05, "denouncedStrain": 0.35, "denouncedResentment": 0.3, "falseStandingObedienceLoss": 0.05,
+    "forbidsTitle": "{name} says you forbid {act}.", "allowsTitle": "{name} says you allow {act}.",
+    "speech": ["I heard the voice at the temple.", "So it was told to me.", "Hear what our god wants."],
+    "confirmLabel": "Confirm", "denounceLabel": "Denounce", "standLabel": "Let it stand",
+    "confirmedText": "You spoke through {name}. The faithful rejoice.",
+    "denouncedText": "You denounced {name}. Fewer listen now.",
+    "standText": "The words of {name} stand."
   }
 }

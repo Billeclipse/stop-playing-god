@@ -24,6 +24,9 @@ public sealed partial class Main : Node2D
     /// <summary>Up to this many people it still names who fights and which families are at odds; later that is daily life.</summary>
     private const int KnownFeudsTown = 120;
 
+    /// <summary>How wide a blessing or inspiration of one villager shows.</summary>
+    private const float OneRadius = 1.5f * TileSize;
+
     public const float TileSize = 32;
 
     private readonly GameConfig _config = ConfigLoader.LoadDefault();
@@ -359,9 +362,21 @@ public sealed partial class Main : Node2D
 
     public void TogglePause() => SetSpeed(Speed == 0 ? _speedBeforePause : 0);
 
-    public void UseBless() => Issue(new BlessCommand(TargetTile()));
+    public void UseBless(bool one = false) => Use(one, id => new BlessVillagerCommand(id), "bless", new BlessCommand(TargetTile()));
 
-    public void UseInspire() => Issue(new InspireCommand(TargetTile()));
+    public void UseInspire(bool one = false) => Use(one, id => new InspireVillagerCommand(id), "inspire", new InspireCommand(TargetTile()));
+
+    /// <summary>The area power, or the same power on the selected villager alone.</summary>
+    private void Use(bool one, Func<int, ICommand> onOne, string verb, ICommand onArea)
+    {
+        if (one && _villagers.SelectedId is null)
+        {
+            _hud.Feed.Add($"Select a villager to {verb}.", Palette.Warning);
+            return;
+        }
+
+        Issue(one ? onOne(_villagers.SelectedId!.Value) : onArea);
+    }
 
     public void UseSmite()
     {
@@ -470,7 +485,7 @@ public sealed partial class Main : Node2D
                 ClickMap(click.Position);
                 break;
             case InputEventKey { Pressed: true, Echo: false } key:
-                if (!HandleKey(key.Keycode))
+                if (!HandleKey(key.Keycode, key.ShiftPressed))
                 {
                     return;
                 }
@@ -484,7 +499,7 @@ public sealed partial class Main : Node2D
     }
 
     /// <summary>Handles exactly the keys in <see cref="KeyBindings"/> (which every UI hint is built from).</summary>
-    private bool HandleKey(Key key)
+    private bool HandleKey(Key key, bool one)
     {
         var speeds = _config.Presentation.Speeds;
         var speedIndex = KeyBindings.SpeedIndex(key);
@@ -497,9 +512,9 @@ public sealed partial class Main : Node2D
         switch (key)
         {
             case KeyBindings.Pause: TogglePause(); break;
-            case KeyBindings.Bless: UseBless(); break;
+            case KeyBindings.Bless: UseBless(one); break;
             case KeyBindings.Smite: UseSmite(); break;
-            case KeyBindings.Inspire: UseInspire(); break;
+            case KeyBindings.Inspire: UseInspire(one); break;
             case KeyBindings.Recentre: _camera.ShowValley(instant: false); break;
             case KeyBindings.Legend: _hud.ToggleLegend(); break;
             case KeyBindings.Board: _hud.ToggleBoard(); break;
@@ -706,6 +721,13 @@ public sealed partial class Main : Node2D
         });
         s.On<BlessingGiven>(e =>
         {
+            if (e.VillagerId is { } one)
+            {
+                _worldFx.Bless(_villagers.PositionOf(one) ?? _map.Centre(e.Centre), OneRadius);
+                feed.Add($"You blessed {Name(one)}{(e.VillagersTouched > 1 ? " and their house" : string.Empty)}.", Palette.Good);
+                return;
+            }
+
             _worldFx.Bless(_map.Centre(e.Centre), _config.DivinePower.BlessRadius * TileSize);
             if (e.Food > 0) // peace between two families is a blessing without bread, and its card has its own line
             {
@@ -714,6 +736,13 @@ public sealed partial class Main : Node2D
         });
         s.On<InspirationGiven>(e =>
         {
+            if (e.VillagerId is { } one)
+            {
+                _worldFx.Inspire(_villagers.PositionOf(one) ?? _map.Centre(e.Centre), OneRadius);
+                feed.Add($"You inspired {Name(one)}.", Palette.Good);
+                return;
+            }
+
             _worldFx.Inspire(_map.Centre(e.Centre), _config.DivinePower.InspireRadius * TileSize);
             feed.Add($"You inspired {Counted.Of(e.VillagersTouched, "villager", "villagers")}.", Palette.Good);
         });
@@ -735,6 +764,21 @@ public sealed partial class Main : Node2D
                 feed.Add(TaleText(e), Palette.TextDim);
             }
         });
+        s.On<MealGiven>(e =>
+        {
+            if (e.PreventedTheft && Sim.State.Population <= SmallTown)
+            {
+                feed.Add($"{Name(e.GiverId)} fed {Name(e.ReceiverId)}, who was off to steal.", Palette.TextDim);
+            }
+        });
+        s.On<DefianceStirred>(e =>
+        {
+            if (Sim.State.Population <= SmallTown)
+            {
+                feed.Add($"{Name(e.LeaderId)} turns {Name(e.FriendId)} against your laws.", Palette.TextDim);
+            }
+        });
+        s.On<ProphetRose>(e => feed.Add($"{Name(e.VillagerId)} begins to speak in your name.", Palette.Ambiguous));
         s.On<Quarrelled>(e =>
         {
             if (Sim.State.Population <= (e.Fight ? KnownFeudsTown : SmallTown))
@@ -750,7 +794,7 @@ public sealed partial class Main : Node2D
             }
         });
 
-        // Trials, strangers, confessions and feuds: the claim when they come, what was done when they close. Never right or wrong.
+        // Trials, strangers and the social cards: the claim when they come, what was done when they close. Never right or wrong.
         s.On<DemandRaised>(e =>
         {
             if (e.Kind != Petition.KindName)
@@ -804,8 +848,9 @@ public sealed partial class Main : Node2D
         {
             _fx.FlashRed(0.35f);
             _camera.Shake(5, 0.3f * FxTimeScale);
-            _villagers.Riot(_map.Centre(Sim.Layout.Plaza), TileSize * 4);
-            feed.Add(e.Deaths > 0 ? $"Riot! {e.Deaths} died in the streets." : "Riot in the streets!", Palette.Warning);
+            _villagers.Riot(_map.Centre(e.At ?? Sim.Layout.Plaza), TileSize * 4);
+            var began = e.LeaderId is { } leader ? $" It began with {Name(leader)} and friends." : string.Empty;
+            feed.Add((e.Deaths > 0 ? $"Riot! {e.Deaths} died in the streets." : "Riot in the streets!") + began, Palette.Warning);
         });
         s.On<DefianceSpread>(_ => feed.Add("Defiance spreads – nobody cares for your laws now.", Palette.Warning));
         s.On<ChaosThresholdCrossed>(e =>

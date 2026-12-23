@@ -14,6 +14,8 @@ namespace Spg.Core.Model;
 [JsonDerivedType(typeof(Strangers), "strangers")]
 [JsonDerivedType(typeof(Confession), "confession")]
 [JsonDerivedType(typeof(Feud), "feud")]
+[JsonDerivedType(typeof(Ringleader), "ringleader")]
+[JsonDerivedType(typeof(Prophecy), "prophet")]
 public abstract class Demand
 {
     /// <summary>Unique among all demands of a run, whatever their kind (see <see cref="DemandQueue.TakeId"/>).</summary>

@@ -46,4 +46,15 @@ public sealed record DivinePowerConfig
     public required double InspireUnrestRelief { get; init; }
 
     public required double InspireObedienceBonus { get; init; }
+
+    /// <summary>Blessing one villager: cheaper than an area, their whole house rejoices, no bread.</summary>
+    public required double BlessOneCost { get; init; }
+
+    public required double BlessOneHappiness { get; init; }
+
+    /// <summary>Inspiring one villager: cheaper than an area…</summary>
+    public required double InspireOneCost { get; init; }
+
+    /// <summary>…and part of it stays, so their friends follow in time.</summary>
+    public required double InspireOneObedience { get; init; }
 }

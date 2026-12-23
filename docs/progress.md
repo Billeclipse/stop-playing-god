@@ -19,6 +19,7 @@
 | v0.3 I1 – ties you can see | ✅ done (D109, D110) |
 | v0.3 I2 – the god's acts ripple | ✅ done (D111–D114) |
 | v0.3 F1 – the feel pass | ✅ built (D115–D121), awaiting playtest |
+| v0.3 I3 – the town shapes itself | ✅ done (D122–D128) |
 | v0.2.1-preview – QA fixes (B01–B11) | ✅ done (D97–D106), release waits for the owner's OK |
 
 ## M1 – Scaffold
@@ -1329,6 +1330,62 @@ quieter town. The target was not loosened.
 - Strangers stand quite still while they wait, and up to 6 of them in a small clearing overlap.
 - At the farthest zoom the house counts and prayer marks are bigger than the houses they belong to.
 - A freshly decreed Rest Day says "Happier." before anyone is.
+
+## v0.3 I3 – the town shapes itself (2026-12-23)
+- **Core:** `InfluenceSystem`, `CharitySystem`, upbringing in `AgingSystem`, `RingleaderSystem`, `ProphetSystem`, one definition of
+  the roles in `Roles`. Two cards: `RingleaderKind`, `ProphetKind`. `BlessVillagerCommand`, `InspireVillagerCommand`. The town-wide
+  wave of defiance is only a backstop from chaos 90.
+- **View:** the deciding facts of both cards under the name, "Raised by", "Influenced by", R and P on the board, bread and anger
+  passing between friends, "!" over the prophet, a riot where it began, Shift for one villager.
+- **Card facts:** the smoke test checks nine cards with all four laws on: every deciding fact shows without scrolling at 1280×720.
+- **SimRunner:** both judges answer the new cards; the card report has targets; the social report counts prevented thefts.
+- **Gate** (20 seeds each; before = F1 on 42..61; after = seeds never tuned on):
+
+| Check | Target | Before (F1) | After, 600..619 | After, 700..719 |
+| --- | --- | --- | --- | --- |
+| Spiral, no laws | 12–19 min | 14.5 min (20/20) | 14.8 min (20/20) | 15.1 min (20/20) |
+| Spiral, all laws | 12–19 min | 16.9 min (20/20) | 16.3 min (20/20) | 16.9 min (20/20) |
+| Collapse | all seeds | 3.6 min (20/20) | 3.6 min (20/20) | 3.6 min (20/20) |
+| Verdict players | all on target | all | all | all |
+| Fact-checker, answered right | ≥ 70 % | 100 % | 100 % | 100 % |
+| Always-harsh, answered right | ≤ 30 % | 8 % | 25 % | 29 % |
+| Ripple, no laws, year 30 / 45 | ≥ 3× | 13.8× / 4.4× | 34.8× / 5.1× | 22.8× / 4.1× |
+| Ripple, all laws, year 30 / 45 | ≥ 3× | 22.7× / 7.5× | 20.2× / 6.0× | 21.3× / 6.2× |
+| Friends, loners, hubs | §B4 | on target | on target | on target |
+| Thefts prevented, all laws / none | ≤ 20 % | – | 3.9 / 1.2 % | 2.3 / 0.7 % |
+| Social cards after year 20, all laws | 30–50 % | 32 % | 41 % | 37 % |
+| Seeds with the rarest new kind | ≥ 15 of 20 | – | 18 (ringleader) | 16 (prophet) |
+| Prophets' claims that are true | 40–60 % | – | 43 % of 44 | **68 % of 28** |
+| All v0.3 systems per game day at 500, all laws / none | ≤ 3 ms | 1.92 / 0.92 ms | 1.67 / 1.16 ms | 1.66 / 1.14 ms |
+| Pressure | off target since D87 | off | off | off |
+
+- **Prophets' claims:** a set of 20 seeds has only 28–44 claims, so single sets land outside 40–60 % by chance (68 % and 30 % in two
+  of five). Over the five untouched sets together it is 47 % of 180, and 2,000 claims in a unit test are within 46–54 %.
+- **Always-harsh** is close to its limit by design: whoever denounces everything is right about every false claim (D126).
+
+| Frame time p99, median of three 20 s runs, 420–457 people, one selected | Target | Before (F1) | After, no laws | After, all laws |
+| --- | --- | --- | --- | --- |
+| 1280×720 | ≤ 7 ms | 5.44 / 5.23 ms | 5.48 ms | 5.34 ms |
+| 1920×1080 | ≤ 10 ms | 5.47 / 5.45 ms | 5.69 ms | 5.33 ms |
+
+(Before: no laws / all laws. With all laws the town now tipped into chaos 17 s into each 20 s run.)
+
+| Cards, 70 years | All laws, before (42..61) | All laws, 600 / 700 | No Stealing alone, 600 / 700 | No laws, 600 / 700 |
+| --- | --- | --- | --- | --- |
+| Prayer | 43 % | 37 / 38 % | 60 / 58 % | 82 / 82 % |
+| Strangers | 11 % | 10 / 10 % | 11 / 12 % | 13 / 13 % |
+| Trial | 14 % | 12 / 15 % | 7 / 9 % | – |
+| Accused trial | 12 % | 9 / 7 % | 1 / 1 % | – |
+| Confession | 14 % | 11 / 12 % | 1 / 1 % | – |
+| Feud | 7 % | 8 / 7 % | 4 / 4 % | – |
+| Ringleader | – | 7 / 7 % | 12 / 9 % | – |
+| Prophet | – | 6 / 4 % | 4 / 5 % | 5 / 5 % |
+
+- **Prayers gave up some room too:** 43 % → 37–38 % of the cards (the total count is unchanged). The new kinds were meant to take
+  it only from other social cards.
+- **Tuned:** influence from ⅓ to 8 % of the gap (D124), the card weights (D128), the clique rule (D125). Nothing is switched off.
+- **Screenshots:** [ringleader](screenshots/v0.3-i3/ringleader.png), [clique](screenshots/v0.3-i3/clique.png),
+  [prophet](screenshots/v0.3-i3/prophet.png), [board](screenshots/v0.3-i3/board.png).
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

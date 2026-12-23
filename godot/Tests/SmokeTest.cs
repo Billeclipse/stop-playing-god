@@ -54,6 +54,9 @@ public sealed partial class SmokeTest : Node
     private int _grantedPrayer;
     private readonly List<Demand> _longDemands = new();
     private bool _socialCardsChecked;
+    private bool _roleCardsChecked;
+    private int _oneFrame = -1;
+    private int? _blessedOne;
     private Spg.Core.Model.TilePos _firePlot;
     private long _fireTick;
     private double _frozenPrint;
@@ -73,6 +76,7 @@ public sealed partial class SmokeTest : Node
         CheckingBoardPick,
         CheckingBoardWithLegend,
         WaitingForPowers,
+        CheckingOnePower,
         WaitingForPrayer,
         CheckingPrayer,
         WaitingForGrant,
@@ -262,7 +266,16 @@ public sealed partial class SmokeTest : Node
                     return;
                 }
 
-                Print($"keys {KeyBindings.Name(KeyBindings.Bless)} and {KeyBindings.Name(KeyBindings.Smite)} applied Bless and Smite; waiting for a prayer");
+                Print($"keys {KeyBindings.Name(KeyBindings.Bless)} and {KeyBindings.Name(KeyBindings.Smite)} applied Bless and Smite");
+                _phase = Phase.CheckingOnePower;
+                break;
+
+            case Phase.CheckingOnePower:
+                if (!StepOnePower(sim))
+                {
+                    return;
+                }
+
                 _main.TurboTicksPerFrame = PrayerTurbo;
                 _phase = Phase.WaitingForPrayer;
                 break;
@@ -580,6 +593,14 @@ public sealed partial class SmokeTest : Node
                 {
                     _socialCardsChecked = true;
                     CheckFeudInspector(sim);
+                    ShowLongestRoleDemands(sim);
+                    _prayerFrame = _frame;
+                    return;
+                }
+
+                if (!_roleCardsChecked)
+                {
+                    _roleCardsChecked = true;
                     ShowLongestDemands(sim);
                     _prayerFrame = _frame;
                     return;
@@ -1370,6 +1391,74 @@ public sealed partial class SmokeTest : Node
             },
         ]);
         _main.SelectVillager(a.Id);
+    }
+
+    /// <summary>The ringleader's and the prophet's cards with the longest name, act and speech.</summary>
+    private static void ShowLongestRoleDemands(Spg.Core.Simulation sim)
+    {
+        sim.State.Demands.Open.Clear();
+        var cfg = sim.Config.Demands;
+        var who = sim.State.Villagers.OrderByDescending(v => v.FullName.Length).First();
+        var law = sim.Config.Laws.Definitions.OrderByDescending(d => d.Charge.Length).First();
+        string Fill(string template) => ReasonText.Format(template, ("name", who.FullName), ("act", law.Charge));
+        string Longest(IEnumerable<string> lines) => Fill(lines.OrderByDescending(l => l.Length).First());
+        var tick = sim.State.Tick;
+        sim.State.Demands.Open.AddRange(
+        [
+            new Ringleader
+            {
+                Id = 9020, LeaderId = who.Id, RaisedTick = tick, ExpiresTick = tick + 100,
+                Title = Fill(cfg.Ringleader.Title), Speech = Longest(cfg.Ringleader.Speech),
+                Options =
+                [
+                    new DemandOption(Ringleader.SmiteOption, cfg.Ringleader.SmiteLabel, sim.Config.DivinePower.SmiteCost, IsDefault: false, Choosable: true),
+                    new DemandOption(Ringleader.InspireOption, cfg.Ringleader.InspireLabel, sim.Config.DivinePower.InspireOneCost, IsDefault: false, Choosable: true),
+                    new DemandOption(Ringleader.BurnOutOption, cfg.Ringleader.BurnOutLabel, 0, IsDefault: true, Choosable: true),
+                ],
+            },
+            new Prophecy
+            {
+                Id = 9021, ProphetId = who.Id, Law = law.Id, Forbids = true, RaisedTick = tick, ExpiresTick = tick + 100,
+                Title = Fill(cfg.Prophet.ForbidsTitle), Speech = Longest(cfg.Prophet.Speech),
+                Options =
+                [
+                    new DemandOption(Prophecy.ConfirmOption, cfg.Prophet.ConfirmLabel, 0, IsDefault: false, Choosable: true),
+                    new DemandOption(Prophecy.DenounceOption, cfg.Prophet.DenounceLabel, 0, IsDefault: false, Choosable: true),
+                    new DemandOption(Prophecy.StandOption, cfg.Prophet.StandLabel, 0, IsDefault: true, Choosable: true),
+                ],
+            },
+        ]);
+    }
+
+    /// <summary>Shift + Bless blesses the selected villager alone, and the button says so while Shift is held.</summary>
+    private bool StepOnePower(Spg.Core.Simulation sim)
+    {
+        if (_oneFrame < 0)
+        {
+            _oneFrame = _frame;
+            sim.State.DivinePower = sim.Config.DivinePower.Max;
+            _main.Session.On<Spg.Core.Events.BlessingGiven>(e => _blessedOne = e.VillagerId);
+            _main.Villagers.Select(sim.State.Villagers[0].Id);
+            Input.ParseInputEvent(new InputEventKey { Keycode = KeyBindings.One, Pressed = true });
+            Input.ParseInputEvent(new InputEventKey { Keycode = KeyBindings.Bless, ShiftPressed = true, Pressed = true });
+            return false;
+        }
+
+        if (_frame < _oneFrame + 3 || _blessedOne is null)
+        {
+            return _frame > _oneFrame + 120 ? throw new InvalidOperationException("Shift + Bless blessed nobody") : false;
+        }
+
+        var label = _main.Hud.BlessButton.Text;
+        Input.ParseInputEvent(new InputEventKey { Keycode = KeyBindings.Bless, Pressed = false });
+        Input.ParseInputEvent(new InputEventKey { Keycode = KeyBindings.One, Pressed = false });
+        if (_blessedOne != _main.Villagers.SelectedId || !label.StartsWith("Bless one", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"Shift + Bless blessed villager {_blessedOne}, not {_main.Villagers.SelectedId}; the button says \"{label}\"");
+        }
+
+        Print($"{KeyBindings.Name(KeyBindings.One)} + {KeyBindings.Name(KeyBindings.Bless)} blessed villager {_blessedOne} alone (button: \"{label}\"); waiting for a prayer");
+        return true;
     }
 
     /// <summary>The feud card's deciding fact – whose grudge is the oldest – is in the inspector of the villager Find leads to.</summary>

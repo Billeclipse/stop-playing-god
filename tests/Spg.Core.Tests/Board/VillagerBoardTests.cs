@@ -28,7 +28,7 @@ public sealed class VillagerBoardTests
         var fiveTimes = w.AddVillager(setup: x => { x.LawsBroken = 5; x.LastLawBrokenTick = HoursAgo(w, 100); });
         var alsoNever = w.AddVillager();
 
-        var ids = VillagerBoard.Rows(w.State, w.Ctx.Clock, w.Config).Select(r => r.Id).ToList();
+        var ids = VillagerBoard.Rows(w.Ctx).Select(r => r.Id).ToList();
 
         Assert.Equal(new[] { fiveTimes.Id, twiceJustNow.Id, twiceLongAgo.Id, never.Id, alsoNever.Id }, ids);
     }
@@ -41,7 +41,7 @@ public sealed class VillagerBoardTests
         var miserable = w.AddVillager(setup: x => x.Needs.Happiness = 5);
         var middling = w.AddVillager(setup: x => x.Needs.Happiness = 50);
 
-        var ids = VillagerBoard.Rows(w.State, w.Ctx.Clock, w.Config, VillagerSort.LeastHappy).Select(r => r.Id).ToList();
+        var ids = VillagerBoard.Rows(w.Ctx, VillagerSort.LeastHappy).Select(r => r.Id).ToList();
 
         Assert.Equal(new[] { miserable.Id, middling.Id, content.Id }, ids);
     }
@@ -54,7 +54,7 @@ public sealed class VillagerBoardTests
         var elder = w.AddVillager(ageYears: 55);
         var adult = w.AddVillager(ageYears: 25);
 
-        var rows = VillagerBoard.Rows(w.State, w.Ctx.Clock, w.Config, VillagerSort.Oldest);
+        var rows = VillagerBoard.Rows(w.Ctx, VillagerSort.Oldest);
 
         Assert.Equal(new[] { elder.Id, adult.Id, child.Id }, rows.Select(r => r.Id));
         Assert.Equal(55, rows[0].AgeYears, 1);
@@ -74,7 +74,7 @@ public sealed class VillagerBoardTests
             x.LastLawBrokenTick = HoursAgo(w, 2);
         });
 
-        var row = Assert.Single(VillagerBoard.Rows(w.State, w.Ctx.Clock, w.Config));
+        var row = Assert.Single(VillagerBoard.Rows(w.Ctx));
 
         Assert.Equal(v.Id, row.Id);
         Assert.Equal(v.FullName, row.FullName);
@@ -96,7 +96,7 @@ public sealed class VillagerBoardTests
         var v = w.AddVillager(setup: x => { x.LawsBroken = 1; x.LastLawBrokenTick = HoursAgo(w, window * windowFraction); });
         w.AddVillager();
 
-        var row = VillagerBoard.Rows(w.State, w.Ctx.Clock, w.Config).Single(r => r.Id == v.Id);
+        var row = VillagerBoard.Rows(w.Ctx).Single(r => r.Id == v.Id);
         new SmiteCommand(v.Id).Apply(w.Ctx);
 
         Assert.Equal(expected, row.BrokeRecently);
@@ -111,7 +111,7 @@ public sealed class VillagerBoardTests
         w.AddVillager();
         var rows = new List<VillagerBoardRow> { default, default, default, default };
 
-        VillagerBoard.Fill(rows, w.State, w.Ctx.Clock, w.Config, VillagerSort.MostLawsBroken);
+        VillagerBoard.Fill(rows, w.Ctx, VillagerSort.MostLawsBroken);
 
         Assert.Equal(2, rows.Count);
     }
@@ -139,7 +139,7 @@ public sealed class VillagerBoardTests
         sim.Run(sim.Clock.TicksPerYear * 10);
         var before = Serialization.TownStateSerializer.Serialize(sim.State);
 
-        VillagerBoard.Rows(sim.State, sim.Clock, sim.Config, VillagerSort.LeastHappy);
+        VillagerBoard.Rows(sim.Context, VillagerSort.LeastHappy);
         VillagerBoard.Summary(sim.State, sim.Config.Presentation);
 
         Assert.Equal(before, Serialization.TownStateSerializer.Serialize(sim.State));

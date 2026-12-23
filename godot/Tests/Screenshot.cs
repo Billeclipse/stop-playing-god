@@ -6,7 +6,7 @@ namespace StopPlayingGod.Tests;
 /// Developer tool (needs a real display or Xvfb, not --headless): fast-forwards the main scene and saves a
 /// screenshot. Usage: godot --path godot res://Tests/Screenshot.tscn -- --years 30 --out shot.png [--laws] [--verdict] [--hour 12] [--board] [--prayer] [--playtest]
 /// [--people 400] [--size 1920x1080] [--zoom 3] [--fire | --rebuild] [--plaza] [--lawbreak] [--smite | --bless | --riot | --lost | --emotes] [--tooltip] [--ties | --mourning]
-/// [--card trial|confession|feud] [--balloons Alert|Gossip]
+/// [--card trial|confession|feud|ringleader|prophet] [--balloons Alert|Gossip]
 /// (<c>--prayer</c> waits for the next prayer after those years, so the card and the petitioner's light are in the shot;
 /// <c>--playtest</c> records a playtest log into user://playtests-screenshot, so REC and the end-of-run questions show;
 /// <c>--people</c> waits for that population instead of the years; <c>--size</c> sets the window (borderless, at the

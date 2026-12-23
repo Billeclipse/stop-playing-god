@@ -13,6 +13,8 @@ namespace Spg.Core;
 [JsonDerivedType(typeof(BlessCommand), "bless")]
 [JsonDerivedType(typeof(SmiteCommand), "smite")]
 [JsonDerivedType(typeof(InspireCommand), "inspire")]
+[JsonDerivedType(typeof(BlessVillagerCommand), "blessVillager")]
+[JsonDerivedType(typeof(InspireVillagerCommand), "inspireVillager")]
 [JsonDerivedType(typeof(GrantPetitionCommand), "grantPetition")]
 [JsonDerivedType(typeof(AnswerDemandCommand), "answerDemand")]
 [JsonDerivedType(typeof(ResetCommand), "reset")]

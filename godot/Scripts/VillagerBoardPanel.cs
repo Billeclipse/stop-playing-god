@@ -151,7 +151,7 @@ public sealed partial class VillagerBoardPanel : Control
         {
             _dirty = false;
             _lastQueryMs = now;
-            VillagerBoard.Fill(_rows, sim.State, sim.Clock, sim.Config, _sort);
+            VillagerBoard.Fill(_rows, sim.Context, _sort);
             _summary = VillagerBoard.Summary(sim.State, _presentation);
             Rebind();
             QueueRedraw();

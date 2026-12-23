@@ -6,8 +6,9 @@ using Spg.Core.Randomness;
 namespace Spg.Core.Systems;
 
 /// <summary>
-/// Escalating consequences of chaos, rolled once a day: riots (happiness crash), house fires, and mass
-/// defiance (everyone breaks laws more for a while). Each one feeds back into chaos – that is the spiral. In a lost
+/// Escalating consequences of chaos, rolled once a day: riots (happiness crash), house fires, and – near the end –
+/// mass defiance (everyone breaks laws more for a while; before that it moves from friend to friend, see
+/// <see cref="RingleaderSystem"/>). Each one feeds back into chaos – that is the spiral. In a lost
 /// town riots and fires grow deadlier by the day (<see cref="CollapseFactor"/>) until nobody is left: the run ends
 /// by itself if the god does not end it.
 /// </summary>
@@ -56,8 +57,8 @@ public sealed class ChaosEventSystem : ISimulationSystem
     private static bool Rolls(SimContext ctx, double minChaos, double dailyChance) =>
         ctx.State.Chaos >= minChaos && ctx.Random.Chance(dailyChance);
 
-    /// <summary>A riot: everyone loses happiness, some grown-ups may die, food is lost and unrest rises. Also set off by raiders.</summary>
-    internal static void Riot(SimContext ctx, RiotConfig e, double deadlier)
+    /// <summary>A riot: everyone loses happiness, some grown-ups may die, food is lost and unrest rises. Also set off by raiders and by cliques.</summary>
+    internal static void Riot(SimContext ctx, RiotConfig e, double deadlier, Villager? leader = null, IReadOnlyList<int>? clique = null)
     {
         var deaths = 0;
         var deathChance = Math.Min(1, e.DeathChance * deadlier);
@@ -73,7 +74,7 @@ public sealed class ChaosEventSystem : ISimulationSystem
 
         ctx.State.Food -= ctx.State.Food * e.FoodLoss;
         AddUnrest(ctx, ctx.Config.Chaos.UnrestPerRiot);
-        ctx.Publish(new RiotBroke(ctx.Tick, deaths));
+        ctx.Publish(new RiotBroke(ctx.Tick, deaths, leader?.Tile, leader?.Id, clique));
     }
 
     private static void Fire(SimContext ctx, FireConfig e, double deadlier)

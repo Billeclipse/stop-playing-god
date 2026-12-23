@@ -106,6 +106,19 @@ public static class DemandFacts
     /// <summary>Food in the stockpile for each villager.</summary>
     public static double FoodPerHead(TownState state) => state.Villagers.Count == 0 ? 0 : state.Food / state.Villagers.Count;
 
+    /// <summary>How far a ringleader's defiance has spread: friends who are defiant now, of how many.</summary>
+    public static (int Stirred, int Friends) Stirred(SimContext ctx, Villager leader)
+    {
+        var (stirred, friends) = (0, 0);
+        foreach (var friend in Roles.Friends(ctx, leader))
+        {
+            friends++;
+            stirred += Roles.IsStirred(ctx, friend) ? 1 : 0;
+        }
+
+        return (stirred, friends);
+    }
+
     /// <summary>The open feud this villager's family is part of, if any.</summary>
     public static Feud? FeudOf(SimContext ctx, Villager villager)
     {

@@ -187,6 +187,7 @@ public sealed class ConfigValidator
         _section = "traits";
         Probability(c.Traits.InheritanceWeight);
         Probability(c.Traits.MutationSpread);
+        Probability(c.Traits.UpbringingShare);
     }
 
     private void Ties(GameConfig c)
@@ -234,6 +235,25 @@ public sealed class ConfigValidator
         Percent(t.Quarrel.FightMinChaos);
         Percent(t.Quarrel.FightHappinessLoss);
         Percent(t.Quarrel.FightEnergyLoss);
+
+        Range(t.Influence.GapShare, 0, 0.99);
+        Positive(t.Influence.Years);
+
+        Probability(t.Charity.MinFaith);
+        Probability(t.Charity.MaxGreed);
+        Percent(t.Charity.MaxOwnHunger);
+        Percent(t.Charity.MinHunger);
+
+        Probability(t.Ringleader.MaxObedience);
+        Range(t.Ringleader.MinFriends, 1, t.AdultMaxFriends);
+        Probability(t.Ringleader.StirChance);
+        Positive(t.Ringleader.DefiantYears);
+        Range(t.Ringleader.RiotMinClique, 2, t.AdultMaxFriends + 1);
+        Percent(t.Ringleader.RiotMinChaos);
+        Probability(t.Ringleader.RiotChance);
+
+        Probability(t.Prophet.MinFaith);
+        Range(t.Prophet.MinFriends, 1, t.AdultMaxFriends);
 
         _section = "ties.mourning";
         var m = t.Mourning;
@@ -356,6 +376,11 @@ public sealed class ConfigValidator
         NonNegative(p.InspireRadius);
         NonNegative(p.InspireDurationHours);
         Probability(p.InspireObedienceBonus);
+        NonNegative(p.BlessOneCost);
+        Percent(p.BlessOneHappiness);
+        NonNegative(p.InspireOneCost);
+        Probability(p.InspireOneObedience);
+        Check(p.BlessOneCost < p.BlessCost && p.InspireOneCost < p.InspireCost, "divinePower: blessing or inspiring one villager must cost less than an area");
     }
 
     private void Demands(DemandsConfig? d)
@@ -378,7 +403,7 @@ public sealed class ConfigValidator
         Positive(d.RetryDays);
         NonNegative(d.QueueYears);
         Check(!string.IsNullOrWhiteSpace(d.SilentText), "demands.silentText must not be empty");
-        double[] weights = [d.Prayer.Weight, d.Trial.Weight, d.Strangers.Weight, d.Confession.Weight, d.Feud.Weight];
+        double[] weights = [d.Prayer.Weight, d.Trial.Weight, d.Strangers.Weight, d.Confession.Weight, d.Feud.Weight, d.Ringleader.Weight, d.Prophet.Weight];
         Check(weights.All(w => w >= 0) && weights.Sum() > 0,
             "demands: kind weights must be ≥ 0 and at least one above 0");
         Petitions(d.Prayer);
@@ -386,6 +411,8 @@ public sealed class ConfigValidator
         Strangers(d.Strangers);
         Confession(d.Confession);
         Feud(d.Feud);
+        Ringleader(d.Ringleader);
+        Prophet(d.Prophet);
     }
 
     private void Trial(TrialConfig t)
@@ -455,6 +482,28 @@ public sealed class ConfigValidator
         Texts("demands.feud", f.Speech, f.Title, f.FamilyName, f.SideLabel, f.KinName, f.PeaceLabel, f.SidedText, f.PeaceText, f.FightText);
     }
 
+    private void Ringleader(RingleaderCardConfig r)
+    {
+        _section = "demands.ringleader";
+        Positive(r.OpenYears);
+        NonNegative(r.CooldownYears);
+        NonNegative(r.MinStirred);
+        Texts("demands.ringleader", r.Speech, r.Title, r.SmiteLabel, r.InspireLabel, r.BurnOutLabel, r.SmittenText, r.InspiredText, r.BurnOutText);
+    }
+
+    private void Prophet(ProphetCardConfig p)
+    {
+        _section = "demands.prophet";
+        Positive(p.OpenYears);
+        NonNegative(p.CooldownYears);
+        Probability(p.TrueChance);
+        Probability(p.ConfirmedFaith);
+        Probability(p.DenouncedStrain);
+        Probability(p.DenouncedResentment);
+        Probability(p.FalseStandingObedienceLoss);
+        Texts("demands.prophet", p.Speech, p.ForbidsTitle, p.AllowsTitle, p.ConfirmLabel, p.DenounceLabel, p.StandLabel, p.ConfirmedText, p.DenouncedText, p.StandText);
+    }
+
     /// <summary>A kind needs at least one speech line and no empty title, label or feed line.</summary>
     private void Texts(string section, IReadOnlyList<string> speech, params string[] texts) =>
         Check(speech.Count > 0 && speech.All(t => !string.IsNullOrWhiteSpace(t)) && texts.All(t => !string.IsNullOrWhiteSpace(t)),
@@ -517,6 +566,10 @@ public sealed class ConfigValidator
         Positive(t.RippleMinRatio);
         Probability(t.FactCheckerRightMin);
         Probability(t.AlwaysHarshRightMax);
+        Probability(t.CharityMaxTheftsPrevented);
+        Check(t.SocialCardsMin >= 0 && t.SocialCardsMax >= t.SocialCardsMin && t.SocialCardsMax <= 1, "targets.socialCardsMin ≤ socialCardsMax, both in [0, 1]");
+        Probability(t.CardKindMinSeeds);
+        Check(t.ProphetTrueMin >= 0 && t.ProphetTrueMax >= t.ProphetTrueMin && t.ProphetTrueMax <= 1, "targets.prophetTrueMin ≤ prophetTrueMax, both in [0, 1]");
     }
 
     private void Presentation(PresentationConfig p)

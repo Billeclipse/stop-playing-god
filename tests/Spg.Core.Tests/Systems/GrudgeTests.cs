@@ -224,8 +224,8 @@ public sealed class GrudgeTests
                 sim.Enqueue(new SetLawCommand(law.Id, true));
             }
 
-            // A smite in year 50, so that somebody resents or fears it.
-            sim.Run(sim.Clock.TicksPerYear * 50);
+            // A smite in year 40, so that somebody resents or fears it.
+            sim.Run(sim.Clock.TicksPerYear * 40);
             sim.State.DivinePower = 100;
             sim.Enqueue(new SmiteCommand(sim.State.Villagers.MaxBy(v => v.Ties.Count)!.Id));
             return sim;

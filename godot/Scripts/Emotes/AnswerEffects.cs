@@ -108,6 +108,11 @@ public sealed class AnswerEffects
                 break;
             case (Confession c, Confession.AbsolveOption): Face(c.ConfessorId, EmoteKind.Heart, sparkle: true); break;
             case (Confession c, Confession.PenanceOption): Face(c.ConfessorId, EmoteKind.Sad); break;
+            case (Ringleader r, Ringleader.InspireOption): Face(r.LeaderId, EmoteKind.Heart, sparkle: true); break;
+            case (Ringleader r, Ringleader.BurnOutOption): Face(r.LeaderId, EmoteKind.Anger); break;
+            case (Prophecy p, Prophecy.ConfirmOption): Face(p.ProphetId, EmoteKind.Heart, sparkle: true); break;
+            case (Prophecy p, Prophecy.DenounceOption): Face(p.ProphetId, EmoteKind.Sad); break;
+            case (Prophecy p, Prophecy.StandOption): Face(p.ProphetId, EmoteKind.Gossip); break;
             case (Feud f, Feud.SideAOption): Side(f.AId, f.BId); break;
             case (Feud f, Feud.SideBOption): Side(f.BId, f.AId); break;
             case (Feud f, Feud.PeaceOption):

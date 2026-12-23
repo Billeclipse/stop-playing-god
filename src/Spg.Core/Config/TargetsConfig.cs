@@ -84,4 +84,22 @@ public sealed record TargetsConfig
 
     /// <summary>The same for the scripted player who always punishes: at most this.</summary>
     public required double AlwaysHarshRightMax { get; init; }
+
+    /// <summary>Share of the thefts someone set out for that a shared meal may prevent.</summary>
+    public required double CharityMaxTheftsPrevented { get; init; }
+
+    /// <summary>Share of social cards after year 20, all laws on: between this…</summary>
+    public required double SocialCardsMin { get; init; }
+
+    /// <summary>…and this.</summary>
+    public required double SocialCardsMax { get; init; }
+
+    /// <summary>Each social card kind appears in at least this share of the seeds.</summary>
+    public required double CardKindMinSeeds { get; init; }
+
+    /// <summary>Share of the prophets' claims that are true: between this…</summary>
+    public required double ProphetTrueMin { get; init; }
+
+    /// <summary>…and this.</summary>
+    public required double ProphetTrueMax { get; init; }
 }

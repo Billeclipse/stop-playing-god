@@ -235,6 +235,12 @@ public sealed partial class PlaytestTap : Node
             case BlessCommand:
                 _recorder.PowerUsed(At(), "bless");
                 break;
+            case BlessVillagerCommand:
+                _recorder.PowerUsed(At(), "bless one");
+                break;
+            case InspireVillagerCommand:
+                _recorder.PowerUsed(At(), "inspire one");
+                break;
             case SmiteCommand:
                 _recorder.PowerUsed(At(), "smite");
                 break;

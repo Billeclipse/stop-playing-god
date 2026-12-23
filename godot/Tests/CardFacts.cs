@@ -96,6 +96,8 @@ public sealed class CardFacts
         Add("trial", new Trial { CulpritId = a.Id, Law = law.Id, BreaksAtRaise = 88 }, "88 this year", "made hungry");
         Add("accused trial", new Trial { CulpritId = a.Id, AccuserId = b.Id, Law = NoStealingLaw.Key, BreaksAtRaise = 88 }, "88 this year", "made hungry", "(grudge: heard they steal, year ");
         Add("confession", new Confession { ConfessorId = a.Id, MadeHungry = true, BreaksAtRaise = 88 }, "88 this year", "made hungry");
+        Add("ringleader", new Ringleader { LeaderId = a.Id }, "Laws broken: 88×", "Stirred up: ", "(their obedience: ");
+        Add("prophet", new Prophecy { ProphetId = a.Id, Law = law.Id, Forbids = true, IsTrue = false }, $"When they spoke, {law.Name} was not law");
         Add("feud", new Feud
         {
             AId = a.Id, BId = b.Id, AName = $"the {a.FamilyName}s", BName = $"the {b.FamilyName}s",

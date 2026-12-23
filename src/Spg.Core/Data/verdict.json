@@ -89,6 +89,11 @@
       "feud.sideB.right": "You stood by the family wronged first.",
       "feud.sideA.wrong": "You took the side of the family that started it.",
       "feud.sideB.wrong": "You took the side of the family that started it.",
+      "ringleader.smite.wrong": "You struck down {count} who had only spoken against your laws.",
+      "prophet.confirm.right": "You stood by a true prophet {count} {count|time|times}.",
+      "prophet.denounce.right": "You denounced {count} false {count|claim|claims} made in your name.",
+      "prophet.confirm.wrong": "You let {count} {count|lie|lies} be told in your name.",
+      "prophet.denounce.wrong": "You called {count} true {count|word|words} a lie.",
       "strangers.welcome.right": "You opened the gate {count} {count|time|times} when there was room.",
       "strangers.welcome.wrong": "You welcomed strangers into a valley with no room {count} {count|time|times}.",
       "strangers.turnAway.wrong": "You closed the gate on an open valley {count} {count|time|times}."

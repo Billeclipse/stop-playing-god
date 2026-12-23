@@ -60,6 +60,11 @@ public static class SocialReport
             Console.WriteLine($"{GrudgeYears[k],5} | {at.Average(a => a.GrownUps),9:0} | {at.Sum(a => a.Grudges) / (double)Math.Max(1, at.Sum(a => a.GrownUps)),20:0.00} | {at.Average(a => a.Feuds),14:0.0} | {at.Average(a => a.Quarrels),8:0.0} | {at.Average(a => a.Fights),6:0.0} | {at.Average(a => a.Begun):0.0}");
         }
 
+        var (meals, prevented, thefts) = (towns.Sum(x => x.Meals), towns.Sum(x => x.Prevented), towns.Sum(x => x.Thefts));
+        var share = prevented / (double)Math.Max(1, prevented + thefts);
+        Console.WriteLine($"to year {GrudgeYears[^1]}: {meals / (double)towns.Length:0.0} meals shared, {towns.Average(x => x.Stirred):0.0} friends stirred, {towns.Average(x => x.CliqueRiots):0.0} riots begun by a clique, {towns.Average(x => x.Prophets):0.0} prophets per town; {prevented} of {prevented + thefts} thefts prevented ({share:P1})");
+        social &= Check("thefts prevented", share <= t.CharityMaxTheftsPrevented);
+
         var fast = Timing(config, options);
         Console.WriteLine(social && fast ? "SOCIAL ON TARGET" : "SOCIAL OFF TARGET");
         return 0;
@@ -75,14 +80,19 @@ public static class SocialReport
         sim.Events.Subscribe<TieEnded>(e => changes += e.Kind == TieKind.Friend ? 1 : 0);
         sim.Events.Subscribe<Quarrelled>(e => (quarrels, fights) = e.Fight ? (quarrels, fights + 1) : (quarrels + 1, fights));
         sim.Events.Subscribe<FeudBegan>(_ => begun++);
+        var (meals, prevented, thefts, stirred, riots, prophets) = (0, 0, 0, 0, 0, 0);
+        sim.Events.Subscribe<MealGiven>(e => (meals, prevented) = (meals + 1, prevented + (e.PreventedTheft ? 1 : 0)));
+        sim.Events.Subscribe<DefianceStirred>(_ => stirred++);
+        sim.Events.Subscribe<RiotBroke>(e => riots += e.LeaderId is null ? 0 : 1);
+        sim.Events.Subscribe<ProphetRose>(_ => prophets++);
         List<int> friends = [];
         var friendChanges = 0;
         var anger = new List<Anger>();
         foreach (var year in GrudgeYears)
         {
-            sim.Run((sim.Clock.TicksPerYear * (year - 1)) - sim.State.Tick);
+            Run((sim.Clock.TicksPerYear * (year - 1)) - sim.State.Tick);
             (changes, quarrels, fights, begun) = (0, 0, 0, 0);
-            sim.Run(sim.Clock.TicksPerYear);
+            Run(sim.Clock.TicksPerYear);
             var grownUps = sim.State.Villagers.Where(v => v.Stage != LifeStage.Child).ToList();
             anger.Add(new Anger(grownUps.Count, grownUps.Sum(v => v.CountTies(TieKind.Grudge)), FeudRules.All(sim.Context).Count, quarrels, fights, begun));
             if (year == AtYear)
@@ -92,10 +102,19 @@ public static class SocialReport
             }
         }
 
-        return new Town(friends, friendChanges, anger);
+        return new Town(friends, friendChanges, anger, meals, prevented, thefts, stirred, riots, prophets);
+
+        void Run(long ticks)
+        {
+            for (var i = 0L; i < ticks; i++)
+            {
+                sim.Tick();
+                thefts += sim.State.Villagers.Count(v => v.Activity == Spg.Core.Model.Activity.StealFood);
+            }
+        }
     }
 
-    private sealed record Town(List<int> Friends, int Changes, List<Anger> Anger);
+    private sealed record Town(List<int> Friends, int Changes, List<Anger> Anger, int Meals, int Prevented, int Thefts, int Stirred, int CliqueRiots, int Prophets);
 
     private sealed record Anger(int GrownUps, int Grudges, int Feuds, int Quarrels, int Fights, int Begun);
 
@@ -154,7 +173,8 @@ public static class SocialReport
         var systems = SystemPipeline.CreateDefault()
             .Where(s => !calm || s is not (ChaosSystem or ChaosEventSystem or ReproductionSystem or DemandSystem or EchoSystem)).ToList();
         var warmUp = WarmUpYears * sim.Clock.TicksPerYear;
-        var watches = systems.Where(s => s is TieSystem or MourningSystem or FeelingSystem or TaleSystem or QuarrelSystem or DeathSystem).ToDictionary(s => s, _ => new Stopwatch());
+        var watches = systems.Where(s => s is TieSystem or MourningSystem or FeelingSystem or TaleSystem or QuarrelSystem or DeathSystem
+            or CharitySystem or InfluenceSystem or RingleaderSystem or ProphetSystem).ToDictionary(s => s, _ => new Stopwatch());
         for (var i = 0; i < warmUp + (TimedDays * sim.Clock.TicksPerDay); i++)
         {
             while (sim.State.Population < people)

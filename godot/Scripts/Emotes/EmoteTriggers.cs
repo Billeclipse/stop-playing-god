@@ -15,6 +15,7 @@ namespace StopPlayingGod;
 /// <item><c>DeathMourned</c> → sad over each mourner and the house of whoever lost a partner or child, and again while a mourner kneels at the temple;</item>
 /// <item><c>FriendsChatted</c> → music over both friends;</item>
 /// <item><c>RiotBroke</c> → anger over the people the riot caught (<see cref="VillagersLayer.Riot"/>), as long as it lasts;</item>
+/// <item><c>MealGiven</c> → food travelling from giver to receiver, <c>DefianceStirred</c> → anger from a ringleader to the friend, <c>ProphetRose</c> and a prophet's card → "!" over the prophet (I3);</item>
 /// <item><c>CoupleFormed</c> → hearts over both;</item>
 /// <item>state after ticks: food over whoever just reached Core's "hungry" level (<c>chaos.hungryLevel</c>), zZz over every house with someone asleep inside; music and hearts over people who enjoy a Rest Day or worship.</item>
 /// </list>
@@ -102,6 +103,16 @@ public sealed class EmoteTriggers
             foreach (var told in e.Told.Take(TellingsShown))
             {
                 _layer.TriggerBetween(EmoteKind.Gossip, told.TellerId, told.ListenerId);
+            }
+        });
+        session.On<MealGiven>(e => _layer.TriggerBetween(EmoteKind.Hungry, e.GiverId, e.ReceiverId));
+        session.On<DefianceStirred>(e => _layer.TriggerBetween(EmoteKind.Anger, e.LeaderId, e.FriendId));
+        session.On<ProphetRose>(e => _layer.Trigger(EmoteKind.Alert, e.VillagerId, boost: SubjectBoost));
+        session.On<DemandRaised>(e =>
+        {
+            if (_sim.State.Demands.Find<Prophecy>(e.DemandId) is { } claim)
+            {
+                _layer.Trigger(EmoteKind.Alert, claim.ProphetId, boost: SubjectBoost);
             }
         });
         session.On<Quarrelled>(e =>

@@ -21,6 +21,7 @@ public sealed partial class VillagerBoardRowView : Control
     private const float BarWidth = 44;
     private const float TiesColumn = 30;
     private const float LawColumn = 64;
+    private const float RoleRoom = 14;
     private const float Baseline = 17;
 
     private readonly Action<int> _clicked;
@@ -58,7 +59,7 @@ public sealed partial class VillagerBoardRowView : Control
             return;
         }
 
-        if (!_bound || _row.FullName != row.FullName)
+        if (!_bound || _row.FullName != row.FullName || Role(_row) != Role(row))
         {
             _nameRoom = -1;
         }
@@ -83,7 +84,12 @@ public sealed partial class VillagerBoardRowView : Control
     public string ShownName => _shownName;
 
     /// <summary>Room for the name at the current width.</summary>
-    public float NameRoom => Size.X - 16 - 30 - TiesColumn - BarWidth - LawColumn;
+    public float NameRoom => NameColumn - (Role(_row).Length > 0 ? RoleRoom : 0);
+
+    private float NameColumn => Size.X - 16 - 30 - TiesColumn - BarWidth - LawColumn;
+
+    /// <summary>The marker behind the name: R for a ringleader, P for the prophet (who may be both: then the prophet).</summary>
+    private static string Role(in VillagerBoardRow row) => row.IsProphet ? "P" : row.IsRingleader ? "R" : string.Empty;
 
     public override void _Notification(int what)
     {
@@ -130,7 +136,7 @@ public sealed partial class VillagerBoardRowView : Control
             ? "has never broken a law"
             : $"broke laws {_row.LawsBroken}× ({string.Join(", ", _row.LawKinds.Distinct().Select(law => _laws.Get(law).Name))})" +
               (_row.BrokeRecently ? " – recently" : string.Empty);
-        return $"{_row.FullName}, {Counted.Of(_row.AgeYears, "year", "years")} ({_row.Stage})\nHappiness {_row.Happiness:0} · {Counted.Of(_row.Friends, "friend", "friends")}, {Counted.Of(_row.Grudges, "grudge", "grudges")}\n{laws}\nClick to select (then {KeyBindings.Name(KeyBindings.Smite)} to smite).";
+        return $"{_row.FullName}, {Counted.Of(_row.AgeYears, "year", "years")} ({_row.Stage}){(_row.IsProphet ? "\nP: the prophet, who speaks in your name" : string.Empty)}{(_row.IsRingleader ? "\nR: a ringleader, who turns friends against your laws" : string.Empty)}\nHappiness {_row.Happiness:0} · {Counted.Of(_row.Friends, "friend", "friends")}, {Counted.Of(_row.Grudges, "grudge", "grudges")}\n{laws}\nClick to select (then {KeyBindings.Name(KeyBindings.Smite)} to smite).";
     }
 
     public override void _Draw()
@@ -154,7 +160,12 @@ public sealed partial class VillagerBoardRowView : Control
         }
 
         DrawString(font, new Vector2(16, Baseline), _shownName, HorizontalAlignment.Left, -1, FontSize, _selected ? Colors.Black : Palette.Text);
-        var ageX = 16 + nameWidth;
+        var ageX = 16 + NameColumn;
+        if (Role(_row) is { Length: > 0 } role)
+        {
+            DrawString(font, new Vector2(ageX - RoleRoom + 1, Baseline), role, HorizontalAlignment.Left, -1, FontSize, _selected ? Colors.Black : _row.IsProphet ? Palette.Ambiguous : Palette.Warning);
+        }
+
         DrawString(font, new Vector2(ageX, Baseline), $"{_row.AgeYears:0}y", HorizontalAlignment.Left, -1, FontSize, _selected ? new Color(0.2f, 0.15f, 0.1f) : Palette.TextDim);
 
         // Ties: friends in green, grudges in red (the colours of the lines on the map).

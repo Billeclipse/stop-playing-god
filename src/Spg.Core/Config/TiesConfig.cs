@@ -59,4 +59,12 @@ public sealed record TiesConfig
     public required double ChatterHappiness { get; init; }
 
     public required MourningConfig Mourning { get; init; }
+
+    public required InfluenceConfig Influence { get; init; }
+
+    public required CharityConfig Charity { get; init; }
+
+    public required RingleaderConfig Ringleader { get; init; }
+
+    public required ProphetRoleConfig Prophet { get; init; }
 }

@@ -96,6 +96,15 @@ public sealed class Villager
     /// <summary>When this villager last confessed.</summary>
     public long? LastConfessionTick { get; set; }
 
+    /// <summary>The living parents who shaped this villager when they grew up.</summary>
+    public List<Upbringer> RaisedBy { get; set; } = new();
+
+    /// <summary>Absolute in-game hour until which this villager, stirred by a ringleader, breaks laws far more often.</summary>
+    public long DefiantUntilHour { get; set; }
+
+    /// <summary>Day on which this villager last shared a meal.</summary>
+    public long? LastMealGivenDay { get; set; }
+
     /// <summary>A mourner who has not been to the temple yet.</summary>
     public bool TempleVisitDue { get; set; }
 

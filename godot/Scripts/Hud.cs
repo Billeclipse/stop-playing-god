@@ -6,6 +6,7 @@ using Spg.Core.Laws;
 using Spg.Core.Model;
 using Spg.Core.Runs;
 using Spg.Core.Text;
+using Spg.Core.World;
 
 namespace StopPlayingGod;
 
@@ -45,6 +46,7 @@ public sealed partial class Hud : CanvasLayer
     private Button _inspire = null!;
     private Button _reset = null!;
     private double _resetArmedUntil;
+    private bool _oneShown;
     private readonly Dictionary<Control, string> _heardTooltips = new();
     private Held _showingHeld;
     private Label _rec = null!;
@@ -56,11 +58,11 @@ public sealed partial class Hud : CanvasLayer
 
     public event Action<LawId, bool>? LawToggled;
 
-    public event Action? BlessRequested;
+    public event Action<bool>? BlessRequested;
 
     public event Action? SmiteRequested;
 
-    public event Action? InspireRequested;
+    public event Action<bool>? InspireRequested;
 
     public event Action? ResetRequested;
 
@@ -285,8 +287,16 @@ public sealed partial class Hud : CanvasLayer
         ShowLawLines(sim);
 
         var dp = sim.Config.DivinePower;
-        SetDisabled(_bless, s.DivinePower < dp.BlessCost || s.RunEnded || held);
-        SetDisabled(_inspire, s.DivinePower < dp.InspireCost || s.RunEnded || held);
+        var one = Input.IsKeyPressed(KeyBindings.One);
+        if (one != _oneShown)
+        {
+            _oneShown = one;
+            _bless.Text = BlessLabel(one);
+            _inspire.Text = InspireLabel(one);
+        }
+
+        SetDisabled(_bless, s.DivinePower < (one ? dp.BlessOneCost : dp.BlessCost) || (one && selected is null) || s.RunEnded || held);
+        SetDisabled(_inspire, s.DivinePower < (one ? dp.InspireOneCost : dp.InspireCost) || (one && selected is null) || s.RunEnded || held);
         SetDisabled(_smite, s.DivinePower < dp.SmiteCost || selected is null || s.RunEnded || held);
         ShowHeld(lost ? Held.Lost : speed <= 0 ? Held.Paused : Held.No);
         SetDisabled(_reset, s.RunEnded);
@@ -552,11 +562,13 @@ public sealed partial class Hud : CanvasLayer
         col.AddChild(new HSeparator());
         col.AddChild(Ui.Heading("Divine powers", $"keys {KeyBindings.Name(KeyBindings.Bless)} · {KeyBindings.Name(KeyBindings.Smite)} · {KeyBindings.Name(KeyBindings.Inspire)}"));
         var dp = Config.DivinePower;
-        _bless = Ui.Button($"Bless {dp.BlessCost:0}", () => BlessRequested?.Invoke(),
-            $"[{KeyBindings.Name(KeyBindings.Bless)}] Costs {dp.BlessCost:0} power. {dp.BlessFood:0} food + {dp.BlessFoodPerVillager:0.#} per villager for the stockpile, and joy within {Counted.Of(dp.BlessRadius, "tile", "tiles")} of the selected villager (or the plaza).");
+        _bless = Ui.Button(BlessLabel(one: false), () => BlessRequested?.Invoke(Input.IsKeyPressed(KeyBindings.One)),
+            $"[{KeyBindings.Name(KeyBindings.Bless)}] Costs {dp.BlessCost:0} power. {dp.BlessFood:0} food + {dp.BlessFoodPerVillager:0.#} per villager for the stockpile, and joy within {Counted.Of(dp.BlessRadius, "tile", "tiles")} of the selected villager (or the plaza).\n" +
+            $"With {KeyBindings.Name(KeyBindings.One)} ({dp.BlessOneCost:0} power): only the selected villager. Joy for their house and an end to their mourning, no food.");
         _smite = Ui.Button($"Smite {dp.SmiteCost:0}", () => SmiteRequested?.Invoke(), $"[{KeyBindings.Name(KeyBindings.Smite)}] Costs {dp.SmiteCost:0} power. Kill the selected villager. The others will obey… for now.");
-        _inspire = Ui.Button($"Inspire {dp.InspireCost:0}", () => InspireRequested?.Invoke(),
-            $"[{KeyBindings.Name(KeyBindings.Inspire)}] Costs {dp.InspireCost:0} power. Raise obedience within {Counted.Of(dp.InspireRadius, "tile", "tiles")} of the selected villager (or the plaza) for {Counted.Of(dp.InspireDurationHours / Config.Time.HoursPerDay, "day", "days", "0.#")}.");
+        _inspire = Ui.Button(InspireLabel(one: false), () => InspireRequested?.Invoke(Input.IsKeyPressed(KeyBindings.One)),
+            $"[{KeyBindings.Name(KeyBindings.Inspire)}] Costs {dp.InspireCost:0} power. Raise obedience within {Counted.Of(dp.InspireRadius, "tile", "tiles")} of the selected villager (or the plaza) for {Counted.Of(dp.InspireDurationHours / Config.Time.HoursPerDay, "day", "days", "0.#")}.\n" +
+            $"With {KeyBindings.Name(KeyBindings.One)} ({dp.InspireOneCost:0} power): only the selected villager, and part of the obedience stays.");
         var grid = new GridContainer { Columns = 3 };
         grid.AddThemeConstantOverride("h_separation", 4);
         foreach (var power in new[] { _bless, _smite, _inspire })
@@ -622,6 +634,10 @@ public sealed partial class Hud : CanvasLayer
         _reset.Text = "Click again to wipe them all";
     }
 
+    private string BlessLabel(bool one) => one ? $"Bless one {Config.DivinePower.BlessOneCost:0}" : $"Bless {Config.DivinePower.BlessCost:0}";
+
+    private string InspireLabel(bool one) => one ? $"Inspire one {Config.DivinePower.InspireOneCost:0}" : $"Inspire {Config.DivinePower.InspireCost:0}";
+
     private static string Describe(Simulation sim, Villager v)
     {
         var partner = sim.Context.FindVillager(v.PartnerId);
@@ -648,10 +664,11 @@ public sealed partial class Hud : CanvasLayer
         var needs = $"\nHunger {n.Hunger:0}  Energy {n.Energy:0}  Happiness {n.Happiness:0}";
         var petition = DemandFacts.OpenAbout<Petition>(ctx, v);
         var repeal = petition?.Kind == PetitionKind.Repeal;
-        var judged = DemandFacts.OpenAbout<Trial>(ctx, v) is not null || DemandFacts.OpenAbout<Confession>(ctx, v) is not null || repeal;
+        var judged = DemandFacts.OpenAbout<Trial>(ctx, v) is not null || DemandFacts.OpenAbout<Confession>(ctx, v) is not null
+            || DemandFacts.OpenAbout<Ringleader>(ctx, v) is not null || repeal;
         var praying = petition is not null && !repeal;
         return $"{v.FullName}{(judged ? laws : string.Empty)}{(repeal ? needs : string.Empty)}{(praying ? household : string.Empty)}{DescribeCase(sim, v)}\n" +
-               $"{v.Sex}, {Counted.Of(sim.Context.YearsOld(v), "year", "years")} ({v.Stage}) – {v.Activity}{(repeal ? string.Empty : needs)}\n" +
+               $"{v.Sex}, {Counted.Of(sim.Context.YearsOld(v), "year", "years")} ({v.Stage}{(v.Id == sim.State.ProphetId ? ", the prophet" : Roles.IsRingleader(ctx, v) ? ", a ringleader" : string.Empty)}) – {v.Activity}{(repeal ? string.Empty : needs)}\n" +
                $"Obedience {t.Obedience:0.00}  Faith {t.Faith:0.00}\nFertility {t.Fertility:0.00}  Greed {t.Greed:0.00}\n" +
                $"Partner: {partner?.FullName ?? "none"}\n" +
                $"Children: {v.ChildrenCount} ({v.ChildrenWithPartner} with partner)" +
@@ -660,8 +677,9 @@ public sealed partial class Hud : CanvasLayer
     }
 
     /// <summary>
-    /// The facts behind a card about this villager: who accuses them and why that one is angry, or – for anyone of the two
-    /// families – the feud's grudges, the oldest first.
+    /// The facts behind a card about this villager: who accuses them and why that one is angry, whom a ringleader has
+    /// stirred, which law stood when the prophet spoke, or – for anyone of the two families – the feud's grudges, the
+    /// oldest first.
     /// </summary>
     private static string DescribeCase(Simulation sim, Villager v)
     {
@@ -673,6 +691,18 @@ public sealed partial class Hud : CanvasLayer
             text += $"\nAccuser: {accuser.FullName}{grudge}";
         }
 
+        if (DemandFacts.OpenAbout<Ringleader>(sim.Context, v) is not null)
+        {
+            var (stirred, friends) = DemandFacts.Stirred(sim.Context, v);
+            var obedience = Roles.Friends(sim.Context, v).Select(f => f.Traits.Obedience).DefaultIfEmpty().Average();
+            text += $"\nStirred up: {stirred} of {Counted.Of(friends, "friend", "friends")} (their obedience: {obedience:0.00})";
+        }
+
+        if (DemandFacts.OpenAbout<Prophecy>(sim.Context, v) is { } claim)
+        {
+            text += $"\nWhen they spoke, {sim.Config.Laws.Get(claim.Law).Name} was {(claim.LawWasOn ? "law" : "not law")}";
+        }
+
         if (DemandFacts.FeudOf(sim.Context, v) is { } feud)
         {
             text += $"\nFeud: {feud.AName} and {feud.BName}" + string.Concat(feud.Grudges.Take(FeudLines).Select((g, i) =>
@@ -682,7 +712,7 @@ public sealed partial class Hud : CanvasLayer
         return text;
     }
 
-    /// <summary>The "Ties" section: who is mourned, resented or feared for, grudges with their cause and year, friends (rarest first: it may need scrolling).</summary>
+    /// <summary>The "Ties" section: who is mourned, resented or feared for, grudges with their cause and year, who raised and who influences them, friends (rarest first: it may need scrolling).</summary>
     private static string DescribeTies(Simulation sim, Villager v)
     {
         string Name(Tie t) => sim.Context.FindVillager(t.OtherId)?.FullName ?? "someone";
@@ -690,9 +720,17 @@ public sealed partial class Hud : CanvasLayer
         var grudges = v.Ties.Where(t => t.Kind == TieKind.Grudge)
             .Select(t => $"Grudge: {Name(t)} ({CauseText(t.Cause)}, year {sim.Clock.YearAt(t.SinceTick)})\n");
         var mourned = v.Griefs.Select(g => $"Mourning: {g.DeadName} ({g.Bond.ToString().ToLowerInvariant()})\n");
+        var raised = v.RaisedBy.Count == 0 ? string.Empty : $"Raised by {RaisedBy(v.RaisedBy)}\n";
+        var words = Roles.Friends(sim.Context, v).Select(f => (f.FullName, Word: Roles.Word(sim.Context, f))).Where(f => f.Word is not null)
+            .Select(f => $"{f.FullName} ({f.Word})").ToList();
+        var influenced = words.Count == 0 ? string.Empty : $"Influenced by: {string.Join(", ", words)}\n";
         var feelings = v.Feelings.Select(f => $"{f.Kind}: {f.AboutName}\n");
-        return $"— Ties —\n{string.Concat(mourned)}{string.Concat(feelings)}{string.Concat(grudges)}Friends: {(friends.Count == 0 ? "none" : string.Join(", ", friends))}";
+        return $"— Ties —\n{string.Concat(mourned)}{string.Concat(feelings)}{string.Concat(grudges)}{raised}{influenced}Friends: {(friends.Count == 0 ? "none" : string.Join(", ", friends))}";
     }
+
+    private static string RaisedBy(IReadOnlyList<Upbringer> parents) => parents.Count > 1 && parents.All(p => p.BrokeLaws)
+        ? $"{string.Join(" & ", parents.Select(p => p.Name))} (both law-breakers)"
+        : string.Join(" & ", parents.Select(p => p.Name + (p.BrokeLaws ? " (law-breaker)" : string.Empty)));
 
     /// <summary>The feud's oldest grudges the inspector lists: the first decides, the rest show it goes both ways.</summary>
     private const int FeudLines = 3;

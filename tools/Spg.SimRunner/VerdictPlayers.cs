@@ -57,7 +57,7 @@ public static class VerdictPlayers
     public static IReadOnlyList<(string Name, Func<Simulation, Demand, string?> Policy)> Judges { get; } =
         [("fact-checker", DemandPolicies.FactChecker), ("always-harsh", DemandPolicies.AlwaysHarsh)];
 
-    /// <summary>What a judge made of the trials, confessions and feuds of one run.</summary>
+    /// <summary>What a judge made of the social cards of one run.</summary>
     /// <param name="Cards">Cards that were answered or ran out.</param>
     /// <param name="WithRight">How many of those had a right answer.</param>
     /// <param name="Right">How many of those were answered right.</param>
@@ -91,7 +91,7 @@ public static class VerdictPlayers
             Steward(sim);
             foreach (var demand in sim.State.Demands.Open)
             {
-                if (demand is Trial or Confession or Feud)
+                if (demand is Trial or Confession or Feud or Ringleader or Prophecy)
                 {
                     hasRight.TryAdd(demand.Id, DemandPolicies.HasRightAnswer(sim, demand));
                     if (sim.PendingCommands == 0 && policy(sim, demand) is { } option && sim.State.DivinePower >= demand.Option(option)!.Cost)

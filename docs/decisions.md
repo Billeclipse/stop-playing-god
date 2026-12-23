@@ -2472,3 +2472,57 @@ ALL PLAYERS ON TARGET
   would hardly ever appear. Faith ≥ 0.85 fitted about 25 people at year 45 with Worship on, and nobody in most towns without
   laws. With "forbids" only, every claim is true under all laws and false under none. I2 used 1.81–1.85 ms of the 2 ms.
 - **Alternatives:** an Orphan card for children who lost one parent (nothing for the god to decide); several prophets at once.
+
+### D123. v0.3 I3: influence, charity and upbringing (2026-12-23)
+- **Decision:** as in §B5 #6–8. Where the design was silent:
+  - Everyone looks at how their friends were before the day's step, so the order of villagers doesn't matter.
+  - A shared meal comes from the stores, not from the giver. "Hungry" is hunger ≥ 50. The best friend comes first, then a
+    housemate. Nobody who is asleep, or already about to eat, is fed.
+  - A prevented theft is someone on the way to steal who got fed. The share is prevented / (prevented + thefts that happened).
+  - Who raised someone, and whether they had broken a law, is written down when they grow up: parents die.
+- **Alternatives:** the giver goes without (nobody carries food in this game).
+
+### D124. v0.3 I3: influence closes 8 % of the gap in 5 years, not a third (2026-12-23)
+- **Decision:** `ties.influence.gapShare` is 0.08. The design said about ⅓.
+- **Reason:** at ⅓ the spiral held (17.1 min), but everyone grew alike: hardly anybody was greedy, defiant or honest enough
+  to matter. On seeds 42..61 feuds came up in 2 of 20 towns, accused trials in 8 and ringleaders in 10; social cards were
+  26 %, and the always-harsh player was right 37 % of the time. With influence off the mix was healthy; at 0.06–0.12 it
+  stayed so. The brief says to turn influence down first. Charity did not have to be touched.
+- **Off switches:** gapShare 0, `charity.maxOwnHunger` 0, `ringleader.stirChance` 0, a card's weight 0. Nothing is off.
+- **Alternatives:** wider limits for ringleaders and prophets (treats the symptom); less upbringing (made little difference).
+
+### D125. v0.3 I3: ringleaders and clique riots (2026-12-23)
+- **Decision:** one definition in `Roles`, used by the rules, the board and the inspector. An inspired villager is no ringleader
+  that day. Defiance lasts 1.5 years and multiplies the chance to break a law as the town-wide wave does. It needs an active
+  law. A clique is the ringleader and friends: 4 of them together out of doors, at least one stirred, at chaos ≥ 35, riot
+  with a chance of 0.1 each time. After it their defiance is spent. The town-wide wave now starts at chaos 90 (was 80).
+- **Reason:** when all three friends had to be stirred at once, no clique ever rioted in 20 towns. Now about one or two do per
+  town by year 60.
+- **Card:** "broke no law" means never in their life, as the inspector says it. A plain Smite is the same answer as the card's.
+  The button says "Let it burn": "Let it burn out" did not fit beside the other two and Find.
+
+### D126. v0.3 I3: the prophet (2026-12-23)
+- **Decision:** the most devout holds the role until they die or fall below the limits; a more devout newcomer doesn't replace
+  them. Claims come at most every 4 years. The card stores whether it was true; the inspector says whether the law stood when
+  they spoke. Denouncing weakens the prophet's friendships and leaves the circle slightly resentful. Smiting the prophet ends
+  the card unjudged: it is no word on the claim, and Mercy counts the smite.
+- **Known:** half of all claims are false, so someone who always denounces is right half the time on this card. That is most of
+  what the always-harsh player gets right.
+
+### D127. v0.3 I3: Bless and Inspire on one villager with Shift (2026-12-23)
+- **Decision:** Shift + B / I, or Shift + click on the button. The buttons change to "Bless one 6" and "Inspire one 10" while
+  Shift is held. Bless one gladdens the house and ends the villager's mourning, without food. Inspire one also leaves
+  0.3 obedience for good. Both count for Restraint like any miracle.
+- **Reason:** the area powers already work around the selected villager, so "click a villager instead" was taken.
+- **Alternatives:** two more buttons (no room above the inspector's deciding facts).
+
+### D128. v0.3 I3: card weights and changed tests (2026-12-23)
+- **Decision:** trial 1.5 → 1.2, feud 1 → 3, confession stays 1, ringleader 1.2, prophet 0.35. Prayers and strangers are
+  untouched. Tuned on 42..61, 200..219 and 500..519 (300, 400 and 100 were looked at on the way), confirmed on 600..619 and 700..719.
+- **Tests changed:**
+  - `AnUnansweringGod_…_AndSeesEveryKind` asked for all five kinds in each of two towns with two laws. With seven kinds a
+    single town may miss one. It is now two tests: the limit of three open cards as before, and every kind in at least
+    half of 8 towns with all laws.
+  - `ATownFullOfThieves_…` smites in year 40 instead of 50: seed 11's run now ended before a tale, a grudge and a feeling
+    were in the save together. What it checks is the same; grudges and feuds over 20 seeds are in the progress entry.
+  - `VillagerBoardTests` pass the context to `VillagerBoard.Rows` (new signature, same checks).

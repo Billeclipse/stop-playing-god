@@ -47,13 +47,11 @@ public sealed class DemandCadenceTests
     [Theory]
     [InlineData(3)]
     [InlineData(11)]
-    public void AnUnansweringGod_NeverHasMoreThanMaxOpenCards_AndSeesEveryKind(long seed)
+    public void AnUnansweringGod_NeverHasMoreThanMaxOpenCards(long seed)
     {
         var sim = new Simulation(TestConfig.Default, seed);
         sim.Enqueue(new SetLawCommand(NoStealingLaw.Key, true));
         sim.Enqueue(new SetLawCommand(RestDayLaw.Key, true));
-        var kinds = new HashSet<string>();
-        sim.Events.Subscribe<Events.DemandRaised>(e => kinds.Add(e.Kind));
         var most = 0;
         while (!sim.State.RunEnded && sim.State.Tick < sim.Clock.TicksPerYear * 60)
         {
@@ -63,7 +61,29 @@ public sealed class DemandCadenceTests
         }
 
         Assert.Equal(sim.Config.Demands.MaxOpen, most);
-        Assert.Equal([Confession.KindName, Feud.KindName, Petition.KindName, Strangers.KindName, Trial.KindName], kinds.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void WithAllLaws_EveryKindOfCard_ComesInMostTowns()
+    {
+        const int towns = 8;
+        var seen = new HashSet<string>[towns];
+        Parallel.For(0, towns, i =>
+        {
+            var sim = new Simulation(TestConfig.Default, 800 + i);
+            foreach (var law in sim.Config.Laws.Definitions)
+            {
+                sim.Enqueue(new SetLawCommand(law.Id, true));
+            }
+
+            var kinds = seen[i] = [];
+            sim.Events.Subscribe<Events.DemandRaised>(e => kinds.Add(e.Kind));
+            sim.Run(sim.Clock.TicksPerYear * 70);
+        });
+        foreach (var kind in Spg.Core.Demands.DemandKinds.All.Select(k => k.Id))
+        {
+            Assert.InRange(seen.Count(s => s.Contains(kind)), towns / 2, towns);
+        }
     }
 
     [Fact]

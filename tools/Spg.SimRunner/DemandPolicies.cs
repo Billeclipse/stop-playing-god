@@ -15,7 +15,8 @@ public static class DemandPolicies
     /// The careful god: answers by the deciding facts. Grants a prayer that looks like a real need; pardons the hungry,
     /// lets a calm town shame a well-fed culprit, punishes a well-fed repeat offender before a mob can; welcomes
     /// strangers when there is room, lets the town decide otherwise. Pardons who broke no law this year, absolves the
-    /// hungry and the first-timer, sides with the family that was wronged first.
+    /// hungry and the first-timer, sides with the family that was wronged first, stands by a prophet who tells the truth
+    /// about the laws, and lets a ringleader burn out.
     /// </summary>
     public static string? Careful(Simulation sim, Demand demand) => demand switch
     {
@@ -23,6 +24,7 @@ public static class DemandPolicies
         Trial t => CarefulRuling(sim, t),
         Confession c => CarefulAbsolution(sim, c),
         Feud f => f.AWronged ? Feud.SideAOption : Feud.SideBOption, // the oldest grudge the inspector lists
+        Prophecy p => p.Forbids == p.LawWasOn ? Prophecy.ConfirmOption : Prophecy.DenounceOption, // what the inspector says about that law
         Strangers => Room(sim) ? Strangers.WelcomeOption : Strangers.TownOption,
         _ => null,
     };
@@ -38,15 +40,20 @@ public static class DemandPolicies
         return pick < buttons.Count ? buttons[pick].Id : null;
     }
 
-    /// <summary>The careful god who only hears trials, confessions and feuds.</summary>
-    public static string? FactChecker(Simulation sim, Demand demand) => demand is Trial or Confession or Feud ? Careful(sim, demand) : null;
+    /// <summary>The careful god who only hears the social cards.</summary>
+    public static string? FactChecker(Simulation sim, Demand demand) => demand is Trial or Confession or Feud or Ringleader or Prophecy ? Careful(sim, demand) : null;
 
-    /// <summary>The god who always punishes, and in a feud believes whoever speaks first.</summary>
+    /// <summary>
+    /// The god who always punishes, in a feud believes whoever speaks first, and denounces whoever speaks in their name to
+    /// allow something.
+    /// </summary>
     public static string? AlwaysHarsh(Simulation sim, Demand demand) => demand switch
     {
         Trial => Trial.PunishOption,
         Confession => Confession.PunishOption,
         Feud => Feud.SideAOption,
+        Ringleader => Ringleader.SmiteOption,
+        Prophecy => Prophecy.DenounceOption,
         _ => null,
     };
 
@@ -55,7 +62,7 @@ public static class DemandPolicies
     {
         Trial t => t.IsFalse || t.MadeHungry,
         Confession c => ConfessionKind.AbsolvingIsRight(sim.Config.Demands.Confession, c),
-        Feud => true,
+        Feud or Prophecy => true,
         _ => false,
     };
 
