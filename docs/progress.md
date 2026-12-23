@@ -21,7 +21,8 @@
 | v0.3 F1 – the feel pass | ✅ built (D115–D121), awaiting playtest |
 | v0.3 I3 – the town shapes itself | ✅ done (D122–D128) |
 | v0.3 – QA fixes (B01–B06, N01, N02) | ✅ done (D129–D131) |
-| v0.2.1-preview – QA fixes (B01–B11) | ✅ done (D97–D106), release waits for the owner's OK |
+| v0.2.1-preview – QA fixes (B01–B11) | ✅ done (D97–D106), released 2026-12-13 |
+| v0.3.0-preview – release | prepared (D132), waits for the owner's OK |
 
 ## M1 – Scaffold
 - Solution + projects: `Spg.Core` (net8.0), `Spg.Core.Tests` (xUnit), `Spg.SimRunner` (console), Godot project

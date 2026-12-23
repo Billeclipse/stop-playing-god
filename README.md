@@ -4,7 +4,7 @@
 
 ### ▶ [Play free on itch.io](https://billeclipse.itch.io/stop-playing-god) &nbsp;·&nbsp; ▶ [Download the latest release](https://github.com/Billeclipse/stop-playing-god/releases/latest)
 
-**v0.2.1 preview – early prototype** · Windows + Linux · free · code MIT
+**v0.3.0 preview – early prototype** · Windows + Linux · free · code MIT
 
 ![STOP PLAYING GOD! – the town at night, houses on fire as the spiral takes hold](docs/media/showcase.gif)
 
@@ -18,7 +18,7 @@ Only then does a hidden **Verdict** tell you whether you were a good god.
 - **No score, no hints – you're judged only at the end.** The hidden Verdict weighs 7 virtues (Restraint, Mercy, Fairness, Wellbeing, Timing, Listening, Conscience), and the game never says which answer was right.
 - **You can't win the town, only how you handle it.** Chaos always rises; the question is what kind of god you were while it did.
 - **Real-time demands with consequences.** Prayers, trials and strangers at the gate arrive as cards with countdowns. The facts that make an answer right are one click away – but checking costs time.
-- **Built like software, not a jam hack.** A pure C# simulation core, seeded and deterministic, 590 tests, and a headless balancing tool that tunes the spiral over many seeds.
+- **Built like software, not a jam hack.** A pure C# simulation core, seeded and deterministic, 750 tests, and a headless balancing tool that tunes the spiral over many seeds.
 
 ## Controls
 | Input | Action |
@@ -42,7 +42,7 @@ More detail in [How to play](#how-to-play) below.
 - Pure C# simulation core (`src/Spg.Core`, no Godot) with a thin Godot view (`godot/`)
 - Seeded and deterministic
 - Headless balancing tool (`tools/Spg.SimRunner`): spiral, pacing, Verdict, pressure, social, ripple and card reports over many seeds
-- 590 tests; an independent QA pass and a re-check before release
+- 750 tests; an independent QA pass and a re-check before release
 
 ## How it was built
 Designed and built with AI – game design, architecture and direction by me ([Vasilios](https://billeclipse.online/portfolio)); implemented with [Claude Code](https://claude.com/claude-code) as an AI pair programmer.

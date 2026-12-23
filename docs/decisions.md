@@ -2564,3 +2564,9 @@ ALL PLAYERS ON TARGET
   - `AFalseAccusation_HasNoBreakToShow_…`: "made hungry" of someone who never broke a law is null (was false).
   - Smoke test: a grudge from the first year reads "year 1" (was "year 0"), and the breaks of the accused begin with
     "When accused: " (was "Laws broken: ").
+
+### D132. Release v0.3.0-preview (2026-12-24)
+- **Decision:** the tag is `v0.3.0-preview` (owner, 2026-12-22), and the README now names that version (D121 had left it
+  at v0.2.1 until the release). `VersionTests` also checks the Windows export preset's file and product version.
+- **Reason:** the preset was the one place a version could go stale unnoticed.
+- **Alternatives:** checking the preset in `tools/release.sh` only (found too late, after the tag).

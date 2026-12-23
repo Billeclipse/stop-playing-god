@@ -2,7 +2,7 @@ STOP PLAYING GOD! – @VERSION@
 ==============================
 
 A small god game about restraint. Two people arrive in an empty valley and become a town. You shape it with
-laws and divine powers (Bless, Smite, Inspire) and answer its prayers, trials and strangers at the gate. When it
+laws and divine powers (Bless, Smite, Inspire) and answer its prayers, trials, feuds, prophets and more. When it
 ends (THE RESET, or the town tears itself apart), the Verdict judges you by how you used your power. It does not
 judge how big the town got.
 
@@ -40,6 +40,7 @@ Controls
 Time      Space pause · 1/2/3/4 = 0.75x / 1x / 2x / 4x
 Camera    mouse wheel zoom · right- or middle-drag, WASD or arrows pan · C re-centre
 Powers    click a villager to select · B bless · X smite the selected villager · I inspire · Esc deselect
+          Shift + B or I reaches only the selected villager, for less
 Laws      right panel, free to decree and repeal
 Demands   cards along the bottom: Grant / Punish / Pardon / Welcome / Turn away / let the town decide.
           Find selects who a card is about; the inspector shows the facts. Countdowns run in real seconds.

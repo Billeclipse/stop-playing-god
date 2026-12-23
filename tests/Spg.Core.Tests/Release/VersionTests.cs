@@ -5,8 +5,8 @@ namespace Spg.Core.Tests.Release;
 
 /// <summary>
 /// One version everywhere (QA B02/B10, D106): <see cref="CoreInfo.Version"/> (what the playtest log stamps), the
-/// assemblies' version (Directory.Build.props) and the Godot project's <c>application/config/version</c> must agree,
-/// so a release can't ship as "0.1.0" or "1.0.0" again.
+/// assemblies' version (Directory.Build.props), the Godot project's <c>application/config/version</c> and the Windows
+/// export preset must agree, so a release can't ship as "0.1.0" or "1.0.0" again.
 /// </summary>
 public sealed partial class VersionTests
 {
@@ -25,6 +25,14 @@ public sealed partial class VersionTests
         var match = ConfigVersion().Match(project);
         Assert.True(match.Success, "project.godot has no application/config/version");
         Assert.Equal(CoreInfo.Version, match.Groups[1].Value);
+    }
+
+    [Fact]
+    public void TheWindowsExportPreset_CarriesCoreInfoVersion()
+    {
+        var preset = File.ReadAllText(Path.Combine(RepoRoot(), "godot", "export_presets.cfg"));
+        Assert.Contains($"application/file_version=\"{CoreInfo.Version}.0\"", preset);
+        Assert.Contains($"application/product_version=\"{CoreInfo.Version}.0\"", preset);
     }
 
     [Fact]
