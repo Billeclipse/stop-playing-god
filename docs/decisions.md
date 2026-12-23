@@ -2457,3 +2457,18 @@ ALL PLAYERS ON TARGET
 - **Decision:** version 0.3.0 with the short commit hash under the game's name in the side panel. The README's
   "v0.2.1 preview" stays: it names the public download, which is still that build.
 - **Reason:** a friend was handed the wrong build and nothing on screen said so.
+
+### D122. Part B corrected against the I2 towns before I3 (project owner, 2026-12-23)
+- **Decision:** four corrections by the project owner. Where this entry and D107–D121 differ, this one holds. Docs only –
+  no code in this commit.
+  - **The Orphan card and guardians move to v0.35.** Upbringing stays, toward the living parents.
+  - **One prophet at a time:** the most devout grown-up with faith ≥ 0.7 and ≥ 3 friends holds the role until they die or
+    fall below either. Replaces "every adult with faith ≥ 0.85 and ≥ 3 friends".
+  - **A prophet's claim** is "the god forbids X" or "the god allows X" for one of the four laws, about half of them true
+    whatever laws are active.
+  - **Time budget:** 3 ms per game day at 500 villagers for all v0.3 systems together (was 2, D111). The frame-time limits
+    don't change.
+- **Reason:** over 20 seeds without laws and 20 with all laws, no child had lost both parents by year 45, so the Orphan card
+  would hardly ever appear. Faith ≥ 0.85 fitted about 25 people at year 45 with Worship on, and nobody in most towns without
+  laws. With "forbids" only, every claim is true under all laws and false under none. I2 used 1.81–1.85 ms of the 2 ms.
+- **Alternatives:** an Orphan card for children who lost one parent (nothing for the god to decide); several prophets at once.

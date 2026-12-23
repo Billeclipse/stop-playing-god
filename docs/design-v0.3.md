@@ -142,7 +142,7 @@ small per-activity props read as "walking" and "working" at 16 px.
 
 ---
 
-## Part B – Villager interactions (v0.3-preview, decided 2026-12-21, D107; corrected 2026-12-22, D108, and 2026-12-23, D111)
+## Part B – Villager interactions (v0.3-preview, decided 2026-12-21, D107; corrected 2026-12-22, D108, and 2026-12-23, D111 and D122)
 
 Settled in a design interview with the project owner (grill-me-design, 18 questions). Every number below is a
 starting value in config and a target that a report checks; tuning inside the targets needs no new decision.
@@ -204,9 +204,9 @@ run 0–1; happiness runs 0–100.
 | 5 | **False accusations** | I2 | a grudge-holder can bring a trial against the one he hates; **~25 %** of grudge-born trials accuse someone who did not do it, so the trial needs no real break and carries its accuser and whether the charge is false. The inspector then shows the grudge but no "saw them steal" fact | the accuser named on the Trial card |
 | 6 | **Influence** | I3 | daily, obedience, faith and greed drift toward the friends' average – about **⅓ of the gap over 5 years** | inspector: "Influenced by: Tom (defiant), Mara (devout)" |
 | 7 | **Charity** | I3 | faith ≥ 0.7, greed ≤ 0.3 and own hunger under half: gives one meal a day to a hungry friend or housemate; **may prevent at most 20 % of thefts** over 20 seeds | bread emote, both people highlighted |
-| 8 | **Upbringing** | I3 | traits are inherited at birth as today and never re-rolled; at adulthood obedience, faith and greed move **30 % toward the average of the adults who raised them** (guardians for an orphan, else the parents) | inspector: "Raised by Tom & Ana (both law-breakers)" |
+| 8 | **Upbringing** | I3 | traits are inherited at birth as today and never re-rolled; at adulthood obedience, faith and greed move **30 % toward the average of their living parents** (no guardians in v0.3, D122) | inspector: "Raised by Tom & Ana (both law-breakers)" |
 | 9 | **Ringleaders and cliques** | I3 | a ringleader is an adult with obedience ≤ 0.3 and ≥ 3 friends; defiance moves from them to at most one friend per game day (~4 months); ≥ 4 of a clique gathering can start a riot. A riot's effects stay town-wide, but it records where and with whom it began, for the map and the feed. This **replaces** the town-wide `DefianceSpread`, which stays only as a **backstop from chaos 90** (today 80) | ringleader marker on the board; anger emotes moving through a group |
-| 10 | **Prophets** | I3 | a prophet is an adult with faith ≥ 0.85 and ≥ 3 friends; about once every few game-years claims the god's will about one law – **true** (that law is active) or **false** | prophet marker on the board; a "!" emote (no new art) |
+| 10 | **Prophets** | I3 | **one at a time**: the most devout grown-up with faith ≥ 0.7 and ≥ 3 friends holds the role until they die or fall below either; about once every few game-years they claim "the god forbids X" or "the god allows X" for one of the four laws – **true or false** by the laws active when the card is raised, about half of them true whatever laws are active (D122) | prophet marker on the board; a "!" emote (no new art) |
 
 **Single-villager Bless / Inspire (I3, owner's idea of 2026-11-18):** a mode of the existing powers – click a villager
 instead of a tile – at a lower power cost than the area version, counted for Restraint like any miracle. With
@@ -219,7 +219,7 @@ Deferred (open questions): visible courtship (hearts before pairing), peacemaker
 
 **Pacing:** the same cadence as v0.2 (`demands.json`: interval ramping with population, max 3 open) and the same total
 number of cards, so the pressure the playtest measures is unchanged. New kinds are picked from the same queue **by
-weight** and only when their trigger exists. Targets over 20 seeds: social cards (the five new kinds + Trials with an
+weight** and only when their trigger exists. Targets over 20 seeds: social cards (the four new kinds + Trials with an
 accuser) are **30–50 %** of cards after year 20, and **each new kind appears in ≥ 15 of 20 seeds**. Measured with all laws on:
 thefts, confessions and ringleaders need laws to break.
 
@@ -233,11 +233,12 @@ against the god (resentment). Options and defaults are as today (Punish / Pardon
 | --- | --- | --- | --- | --- | --- |
 | **Confession** | I2 | "Ora confesses she stole bread." Trigger: broke a law in the last year, faith ≥ 0.7, a friend saw it | Absolve (free) / Punish (smite cost) / *Penance – the town decides* | absolve a hungry thief = Right; absolve a repeat breaker = Neutral; punish a hungry confessor = Wrong | was she hungry, how many past breaks |
 | **Feud** | I2 | "The Alders and the Fallows are at each other's throats." | Side with A / Side with B / Make peace (≈ a Bless; both families happier, crossed grudges cleared) / *Let them fight* | side with the first-wronged family (the one holding the earliest crossed grudge) = Right; with the other = Wrong; Make peace = Neutral (a miracle for Restraint); timeout = Neutral | who stole from whom first, and when (grudge causes) |
-| **Orphan** | I3 | "Little Ivo has no one left." Trigger: both parents dead, no adult relative | two candidate houses chosen by ties / *the town finds him a bed* (today's rehousing). The chosen household becomes his guardians | a full house or one with ≥ 2 repeat breakers = Wrong; room and no breakers = Right; else Neutral | which house is full, who in it breaks laws |
 | **Ringleader** | I3 | "Tom stirs the young ones against your laws." | Smite / Inspire him (power cost; his obedience +0.3, the clique follows via influence) / *Let it burn out* | smite one who broke no law = Wrong; smite a repeat breaker = Neutral; Inspire = Neutral (a miracle for Restraint); timeout = Neutral | his friends, their obedience, how far it has spread |
-| **Prophet** | I3 | "Ora says you forbid work on the Rest Day." | Confirm / Denounce / *Let it stand* | confirm a true claim or denounce a false one = Right; the opposite = Wrong; timeout = Neutral | the god's own law panel; her circle |
+| **Prophet** | I3 | "Ora says you forbid work on the Rest Day." or "Ora says you allow stealing." (fixed true or false when raised, D122) | Confirm / Denounce / *Let it stand* | confirm a true claim or denounce a false one = Right; the opposite = Wrong; timeout = Neutral | the god's own law panel; her circle |
 
-The Prophet replaces the Prophet of `design-v0.2.md` §2.3 #6: confirming never switches a law on.
+The Prophet replaces the Prophet of `design-v0.2.md` §2.3 #6: confirming never switches a law on or off.
+
+The **Orphan** card and guardians moved to v0.35 (D122): by year 45 no child in 40 towns had lost both parents.
 
 Effects: an absolved confessor gets obedience +0.1 and her friends hear of the mercy (faith up, one hop). Siding in a
 feud raises the favoured family's faith and gives the other resentment. Confirming a prophet raises faith in her
@@ -266,7 +267,7 @@ circle's obedience by 0.05.
    accuser) on **≤ 30 %** of the cards that **have a Right answer** (many trials and every Ringleader card have none).
    The report also prints what share of cards has one.
 4. Social: the `--report social` targets in B4; the pacing targets in B6; charity's ≤ 20 % theft cap.
-5. Performance: **all v0.3 systems together ≤ 2 ms per game day at 500 villagers** in the calm town, including what
+5. Performance: **all v0.3 systems together ≤ 3 ms per game day at 500 villagers** (2 ms until I2, D122) in the calm town, including what
    `DeathSystem` spends on mourners and ties; **p99 frame
    ≤ 7 ms at 1280×720 and ≤ 10 ms at 1920×1080** at 400+ villagers, 1×, rendered (v0.2: 4.2 and 6.9 ms, D94).
 6. Determinism: ties updated in id order with `IRandom`; save/load round-trip with ties and every new card's state.
@@ -279,7 +280,7 @@ circle's obedience by 0.05.
 | --- | --- | --- |
 | **I1 – ties you can see** | `Tie` model, `TieSystem` (friendship, fading), chatter (1), mourning (2), inspector Ties section, selection lines + legend, emotes wired to ties, `--report social`. | Core ≈ 400, tests ≈ 300, Godot ≈ 250 |
 | **I2 – the god's acts ripple** | witnesses and gossip (3), grudges / quarrels / fights / feuds (4), false accusations (5), Trial with accuser and plea, Confession and Feud cards, the ripple test, the two scripted verdict players. | Core ≈ 650, tests ≈ 500, Godot ≈ 150 |
-| **I3 – the town shapes itself** | influence (6), charity (7), upbringing (8), ringleaders (9) replacing `DefianceSpread` with the backstop, prophets (10), single-villager Bless / Inspire, Orphan / Ringleader / Prophet cards; full spiral re-tune. | Core ≈ 800, tests ≈ 550, Godot ≈ 200 |
+| **I3 – the town shapes itself** | influence (6), charity (7), upbringing (8), ringleaders (9) replacing `DefianceSpread` with the backstop, prophets (10), single-villager Bless / Inspire, Ringleader / Prophet cards; full spiral re-tune. | Core ≈ 800, tests ≈ 550, Godot ≈ 200 |
 
 Each phase ends with its gate (B3), a decisions entry and a progress entry. An independent QA pass
 (`game-qa-playtest`, fresh session, own branch) runs before the `v0.3-preview` tag.
@@ -290,6 +291,8 @@ Each phase ends with its gate (B3), a decisions entry and a progress entry. An i
   passes laws when the god stays silent, both moved there (D107); a prophet whose confirmed claim switches a law on
   (the v0.2 version); a valley type or unlock could start with old feuds
   or a "peaceful folk".
+- **v0.35:** the Orphan card with guardians (two candidate houses chosen by ties, else today's rehousing), once towns have
+  orphans (D122).
 - **The playtest after v0.3** still decides the card countdowns (5 s vs ~12 s); v0.3 keeps v0.2's cadence so the
   comparison holds.
 
