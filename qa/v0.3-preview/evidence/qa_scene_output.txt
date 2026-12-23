@@ -1,0 +1,463 @@
+[CROWD] pop 421, year 56, chaos 92
+[SHOWN] chatter 11/611, couple 0/7, mourning 2/2, witnesses 183/186; balloons at most 20, alerts at most 5
+[DRIFT] tick 4522 'Kell Oakes accuses Kip Oakes of theft.' hungry at the deed False, false charge True: Laws broken: 7× (last: Rest Day) · 1 this year / Last break: not hungry / Accuser: Kell Oakes (grudge: a fight, year 62)
+[DRIFT] 7.9 s later, card open False: Laws broken: 7× (last: Rest Day) · 1 this year / Last break: not hungry
+[HELPER THREW] System.IndexOutOfRangeException: Index was outside the bounds of the array.
+[DRIFT] tick 2401 'Finn Wicker accuses Pella Gristle of theft.' hungry at the deed True, false charge False: Laws broken: 18× (last: Limit of Children) · 5 this year / Last break: not hungry / Accuser: Finn Wicker (grudge: heard they steal, year 29)
+[DRIFT] 4.6 s later, card open True: Laws broken: 19× (last: Limit of Children) · 6 this year / Last break: not hungry / Accuser: Finn Wicker (grudge: heard they steal, year 29)
+[DRIFT] answered punish: judged Wrong
+[E0 feud open] The Brooks and the Kettles are at each other's throats.
+[E2 valley] ended True, verdict showing False, rail cards 0
+[E3 complete] by 10.23 s
+[E4] Lose 'The Impatient Destroyer': You wiped out a town that was still at peace (chaos 25). | 5 prayers of real need went unanswered. | You decreed 1 time and kept your word. | You stepped in only 1 time in 44.8 years – otherwise the town ran itself. | Your people were mostly content (average happiness 74/100). | What weighed most against you: how it ended. | What spoke for you: laws they could rely on.
+[E5 new world] tick 1, pop 2, speed 1, balloons 1, laws 0, verdict False
+[E6 input 0.3 s into the ending] right click skips False, wheel skips False, after a left click complete True, showing True, core tick 703->703, speed 1
+[E5 new world] tick 1, pop 2, speed 1, balloons 1, laws 0, verdict False
+[E6 input 2.5 s into the ending] right click skips False, wheel skips False, after a left click complete True, showing True, core tick 703->703, speed 1
+[E5 new world] tick 1, pop 2, speed 1, balloons 1, laws 0, verdict False
+[E6 input 4.5 s into the ending] right click skips False, wheel skips False, after a left click complete True, showing True, core tick 703->703, speed 1
+[E7 skip and restart inside the fade] verdict showing False, tick 7, ended False
+[E8 six resets in a row] tick 0, ended False, showing False, pop 2
+[MOMENT] tick 3504 riot  clique [] fight Quarrelled { Tick = 3503, HolderId = 9, TargetId = 37, Fight = True }; feed 'No answer came. The Rooks and the Dunmores fought it out.'
+[FIGHT] 9 vs 37: puff NOT SEEN in 12 s, particles 0, distance 55 px
+[MOMENT] tick 3061 riot  clique [] fight Quarrelled { Tick = 3060, HolderId = 10, TargetId = 25, Fight = True }; feed 'No answer came. The Thatchers and the Oakess fought it out.'
+[FIGHT] 10 vs 25: puff NOT SEEN in 12 s, particles 0, distance 37 px
+[EFFECT] trial/punish: balloon none, new bursts 1, feed 'You struck Kaia Wicker down for breaking Limit of Children.'
+[EFFECT] trial/pardon: balloon Heart, new bursts 0, feed 'You pardoned Quin Fallow. The neighbours whisper.'
+[EFFECT] trial/town: balloon Sad, new bursts 0, feed 'The town shamed Liss Nettle in the square.'
+[EFFECT] confession/absolve: balloon Heart, new bursts 0, feed 'Chaos rises past 25.'
+[EFFECT] confession/punish: balloon none, new bursts 1, feed 'Hob Gristle confessed, and you struck them down.'
+[EFFECT] confession/penance: balloon Sad, new bursts 0, feed 'The town set Greta Umber a penance.'
+[EFFECT] feud/sideA: balloon Heart, new bursts 0, feed 'You took the side of the Fallows. The Brooks will remember.'
+[EFFECT] feud/sideB: balloon Anger, new bursts 0, feed 'You took the side of the Brooks. The Fallows will remember.'
+[EFFECT] feud/peace: balloon Heart, new bursts 1, feed 'Chaos rises past 25.'
+[EFFECT] ringleader/smite: balloon none, new bursts 1, feed 'You struck Fia Fallow down. The others fell silent.'
+[EFFECT] ringleader/inspire: balloon Heart, new bursts 1, feed 'You touched Saffi Juniper's heart. The others are watching.'
+[EFFECT] ringleader/burnOut: balloon Anger, new bursts 0, feed 'Milo Juniper goes on talking.'
+[EFFECT] prophet/confirm: balloon Heart, new bursts 0, feed 'You spoke through Pella Dunmore. The faithful rejoice.'
+[EFFECT] prophet/denounce: balloon Sad, new bursts 0, feed 'A new house was built (34 houses for 172 people).'
+[EFFECT] prophet/stand: balloon Gossip, new bursts 0, feed 'The words of Pella Dunmore stand.'
+[EFFECT] strangers/welcome: balloon Heart, new bursts 0, feed '5 strangers settle in the valley.'
+[EFFECT] strangers/turnAway: balloon Sad, new bursts 0, feed 'The strangers walk on.'
+[EFFECT] strangers/town: balloon Heart, new bursts 0, feed 'The town lets 2 of them in and shuts the gate on the rest.'
+[EFFECT] prayer/grant: balloon Heart, new bursts 0, feed 'Benno Fallow asks you to lift Worship: “The Worship law is a nuisance. End it.”'
+[H1 rail spam] answers 3, a card answered twice False, rejected none
+[H1b ten clicks on one option] The Sedges and the Brooks are at each other's throats.: answered 1, rejected 9x AnswerDemandCommand: That moment has passed., feed 'That moment has passed.'
+[H2 click while paused] open True, rejected none
+[H2 after resume] open True
+[H2 answer and pause in one frame] open while paused True, after resume False, rejected none
+[H3 powers on the just-smitten] alive False, selected , inspector 'Click a villager to inspect them.', rejected none, feed 'Kesta Fallow tells friends of your mercy.'
+[H3b X, Shift+B, X in one frame] rejected 1x BlessVillagerCommand: Villager 8 is not alive. | 1x SmiteCommand: Villager 8 is not alive., feed 'Villager 8 is not alive.'
+[H3c select a dead id] selected 
+[H4 inspected villager dies] Sten Sedge after 516 h: selected none, inspector 'Click a villager to inspect them.', lines True
+[H6 Shift+bless on a child] power 63.8->75.1, obedience 0.43->0.43, griefs 0->0, ringleader False->False, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'They no longer hear you.', rejected 1x BlessVillagerCommand: They no longer hear you.
+[H6 Shift+inspire on a child] power 63.8->75.1, obedience 0.43->0.43, griefs 0->0, ringleader False->False, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'They no longer hear you.', rejected 1x InspireVillagerCommand: They no longer hear you.
+[H6 Shift+bless on a mourner] power 63.8->75.1, obedience 0.57->0.57, griefs 1->1, ringleader False->False, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'A new house was built (45 houses for 382 people).', rejected 1x BlessVillagerCommand: They no longer hear you.
+[H6 Shift+inspire on a mourner] power 60.0->71.3, obedience 0.57->0.57, griefs 1->1, ringleader False->False, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'They no longer hear you.', rejected 1x InspireVillagerCommand: They no longer hear you.
+[H6 Shift+bless on a ringleader] power 60.0->74.9, obedience 0.29->0.29, griefs 0->0, ringleader True->True, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'They no longer hear you.', rejected 1x BlessVillagerCommand: They no longer hear you.
+[H6 Shift+inspire on a ringleader] power 60.0->74.9, obedience 0.29->0.29, griefs 0->0, ringleader True->True, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'They no longer hear you.', rejected 1x InspireVillagerCommand: They no longer hear you.
+[H6 Shift+bless on a prophet] power 60.0->74.9, obedience 0.46->0.46, griefs 2->2, ringleader False->False, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'They no longer hear you.', rejected 1x BlessVillagerCommand: They no longer hear you.
+[H6 Shift+inspire on a prophet] power 60.0->74.9, obedience 0.46->0.46, griefs 2->2, ringleader False->False, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'They no longer hear you.', rejected 1x InspireVillagerCommand: They no longer hear you.
+[H7 Shift down] Bless one 6 / Smite 10 / Inspire one 10
+[H7 Shift + Esc] Bless one 6 / Smite 10 / Inspire one 10 disabled True
+[H7 Shift+B with nobody] feed 'Select a villager to bless.'
+[H7 Shift+click another villager] was 17, clicked 230, selected 230, Bless one 6 / Smite 10 / Inspire one 10
+[H7 minimise with Shift held] Shift still down True, Bless one 6 / Smite 10 / Inspire one 10, window (1280, 720)
+[H7 Shift up] Bless 15 / Smite 10 / Inspire 20
+[HELPER THREW] System.IndexOutOfRangeException: Index was outside the bounds of the array.
+[H6 Shift+bless on a child] power 60.0->60.6, obedience 0.75->0.75, griefs 0->0, ringleader False->False, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'You blessed Finn Yarrow and their house.', rejected none
+[H6 Shift+inspire on a child] power 60.0->56.6, obedience 0.75->1.00, griefs 0->0, ringleader False->False, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'You inspired Finn Yarrow.', rejected none
+[H6 Shift+bless on a mourner] power 60.0->61.5, obedience 0.28->0.28, griefs 1->0, ringleader True->True, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'You blessed Hilde Kettle and their house.', rejected none
+[H6 Shift+inspire on a mourner] power 60.0->57.5, obedience 0.28->0.58, griefs 0->0, ringleader True->False, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'You inspired Hilde Kettle.', rejected none
+[H6 Shift+bless on a ringleader] power 60.0->61.5, obedience 0.22->0.22, griefs 1->0, ringleader True->True, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'You blessed Finn Sedge and their house.', rejected none
+[H6 Shift+inspire on a ringleader] power 60.0->57.5, obedience 0.22->0.52, griefs 0->0, ringleader True->False, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'You inspired Finn Sedge.', rejected none
+[H6 Shift+bless on a prophet] power 60.0->61.6, obedience 0.32->0.32, griefs 0->0, ringleader False->False, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'You blessed Quin Kettle and their house.', rejected none
+[H6 Shift+inspire on a prophet] power 60.0->55.7, obedience 0.32->0.62, griefs 0->0, ringleader False->False, buttons Bless one 6 / Smite 10 / Inspire one 10, feed 'A new house was built (27 houses for 143 people).', rejected none
+[H7 Shift down] Bless one 6 / Smite 10 / Inspire one 10
+[H7 Shift + Esc] Bless one 6 / Smite 10 / Inspire one 10 disabled True
+[H7 Shift+B with nobody] feed 'Select a villager to bless.'
+[H7 Shift+click another villager] was 4, clicked 58, selected 58, Bless one 6 / Smite 10 / Inspire one 10
+[H7 minimise with Shift held] Shift still down True, Bless one 6 / Smite 10 / Inspire one 10, window (1280, 720)
+[H7 Shift up] Bless 15 / Smite 10 / Inspire 20
+[H8 decree changed under a prophet's card] 'When they spoke, Worship was law' -> 'When they spoke, Worship was law', law now False, claim true False, judged Wrong, law after confirm False
+[H9 smite the prophet with the card open] card open False, slots 0, feed 'You smote Quin Kettle.', rejected none
+[H9 smite the ringleader with the card open] card open False, slots 0, feed 'You struck Orla Kettle down. The others fell silent.', rejected none
+[H8] no feud
+[H10 mash] ended False, pop 246, speed 0.75, rejected 2x InspireCommand: Time stands still. Let it run to answer. | 3x InspireCommand: Needs 20 Divine Power, has 8. | 1x BlessCommand: Needs 15 Divine Power, has 11. | 3x BlessCommand: Needs 15 Divine Power, has 6. | 1x InspireVillagerCommand: Needs 10 Divine Power, has 3. | 2x InspireVillagerCommand: Needs 10 Divine Power, has 2. | 1x BlessVillagerCommand: Needs 6 Divine Power, has 2. | 3x InspireCommand: Needs 20 Divine Power, has 2. | 1x InspireCommand: Needs 20 Divine Power, has 5. | 4x BlessCommand: Needs 15 Divine Power, has 7. | 1x BlessCommand: Needs 15 Divine Power, has 1. | 1x InspireCommand: Needs 20 Divine Power, has 1. | 1x InspireCommand: Needs 20 Divine Power, has 7. | 2x InspireCommand: Needs 20 Divine Power, has 9. | 2x InspireCommand: Needs 20 Divine Power, has 12. | 2x InspireCommand: Needs 20 Divine Power, has 17. | 1x BlessCommand: Needs 15 Divine Power, has 2. | 2x BlessCommand: Needs 15 Divine Power, has 8. | 1x InspireCommand: Needs 20 Divine Power, has 10. | 2x InspireCommand: Needs 20 Divine Power, has 13. | 1x InspireVillagerCommand: Villager 22 is not alive. | 2x InspireCommand: Needs 20 Divine Power, has 6. | 2x InspireCommand: Needs 20 Divine Power, has 11. | 1x InspireCommand: Needs 20 Divine Power, has 4. | 2x BlessCommand: Needs 15 Divine Power, has 9. | 3x BlessCommand: Needs 15 Divine Power, has 14. | 3x InspireCommand: Needs 20 Divine Power, has 0. | 2x BlessCommand: Needs 15 Divine Power, has 0. | 1x InspireCommand: Needs 20 Divine Power, has 3. | 1x SmiteCommand: Time stands still. Let it run to answer. | 1x InspireCommand: Needs 20 Divine Power, has 16. | 2x BlessVillagerCommand: Villager 249 is not alive. | 1x BlessCommand: Needs 15 Divine Power, has 12. | 1x BlessCommand: Time stands still. Let it run to answer.
+[MOMENT] tick 3504 riot  clique [] fight Quarrelled { Tick = 3503, HolderId = 9, TargetId = 37, Fight = True }; feed 'No answer came. The Rooks and the Dunmores fought it out.'
+[FIGHT] 9 vs 37: puff after 4.5 s, particles 16, distance 94 px
+[MOMENT] tick 4138 riot  clique [] fight Quarrelled { Tick = 4137, HolderId = 35, TargetId = 119, Fight = True }; feed 'Chaos rises past 50.'
+[FIGHT] 35 vs 119: puff after 6.2 s, particles 8, distance 97 px
+[MOMENT] tick 3690 riot RiotBroke { Tick = 3689, Deaths = 2, At = TilePos { X = 1, Y = 19 }, LeaderId = 82, CliqueIds = System.Collections.Generic.List`1[System.Int32] } clique [Dirk Wicker,Milo Wicker,Nella Wicker,Liss Vetch,Yorick Wicker] fight ; feed 'Riot! 2 died in the streets. It began with Dirk Wicker and friends.'
+[RIOT] angry balloons 5, clique angry 0/5, torches 6
+[MOMENT] tick 3466 riot RiotBroke { Tick = 3465, Deaths = 1, At = TilePos { X = 15, Y = 9 }, LeaderId = 66, CliqueIds = System.Collections.Generic.List`1[System.Int32] } clique [Gorm Yarrow,Bram Vetch,Nella Millward,Mira Millward] fight ; feed 'Riot! 1 died in the streets. It began with Gorm Yarrow and friends.'
+[RIOT] angry balloons 4, clique angry 0/4, torches 0
+[B03] REC shown False, recording False
+[B08/N03 paused] Time stands still. Let it run to answer. (THE RESET still works.)
+[B08/N03 running] [B] Costs 15 power. 40 food + 2 per villager for the stockpile, and joy within 4 tiles of the selected villager (or the plaza). / With Shift (6 power): only the selected villager. Joy for their house and an end to their mourning, no food.
+[B05] old run ended paused; new world speed 1, tick 5
+[B06] pop 4: 'You inspired 2 villagers.'
+[speed] 2
+[CARD] ringleader: Lev Millward stirs up friends against your laws. / “Why should we obey?” || 5 of 8 here (click again for the next) / Lev Millward / Laws broken: 5× (last: Worship) · 0 this year / Last break: not hungry / Stirred up: 3 of 4 friends (their obedience: 0.48) / Male, 30 years (Adult, a ringleader) – GatherFood / Hunger 48  Energy 72  Happiness 70 / Obedience 0.28  Faith 1.00 / Fertility 0.52  Greed 0.44 / Partner: Elske Ellery / Children: 3 (3 with partner) / Home: 5 in a house for 5 / — Ties — / Influenced by: Sten Ellery (devout), Nils Ellery (devout), Zelie Kettle (devout), Lorn Ellery (defiant) / Friends: Sten Ellery, Nils Ellery, Zelie Kettle, Lorn Ellery
+[CARD] trial: Brin Thatcher is accused of breaking Limit of Children. / Elske Ellery begs for mercy. || Brin Thatcher / Laws broken: 10× (last: Limit of Children) · 2 this year / Last break: not hungry / Female, 30 years (Adult, the prophet) – Sleep / Hunger 30  Energy 24  Happiness 70 / Obedience 0.56  Faith 1.00 / Fertility 0.92  Greed 0.48 / Partner: Finn Ellery / Children: 6 (6 with partner) / Home: 6 in a house for 5 / — Ties — / Influenced by: Elske Ellery (devout), Sten Ellery (devout), Liss Nettle (devout), Lorn Ellery (defiant) / Friends: Elske Ellery, Sten Ellery, Liss Nettle, Lorn Ellery
+[CARD] prayer: Lorn Ellery prays for a house / “Build me something grander.” || Lorn Ellery / Home: 5 in a house for 5 / Male, 43 years (Adult, a ringleader) – Socialise / Hunger 40  Energy 85  Happiness 85 / Obedience 0.26  Faith 1.00 / Fertility 0.72  Greed 0.81 / Partner: Liss Nettle / Children: 4 (4 with partner) / Laws broken: 27× (last: No Stealing) · 1 this year / Last break: made hungry / — Ties — / Influenced by: Lotte Ellery (devout), Brin Thatcher (devout), Nella Ellery (devout), Hale Ellery (devout) / Friends: Lotte Ellery, Brin Thatcher, Nella Ellery, Hale Ellery
+[CARD] prophet: Zelie Kettle says you forbid theft. / “So it was told to me.” || Zelie Kettle / When they spoke, No Stealing was law / Female, 35 years (Adult, the prophet) – GatherFood / Hunger 18  Energy 100  Happiness 84 / Obedience 0.76  Faith 1.00 / Fertility 0.85  Greed 0.43 / Partner: Nils Ellery / Children: 4 (4 with partner) / Home: 5 in a house for 5 / Laws broken: 2× (last: Worship) · 1 this year / Last break: not hungry / — Ties — / Influenced by: Edda Kettle (devout), Finn Ellery (devout), Liss Nettle (devout), Elske Ellery (devout) / Friends: Edda Kettle, Finn Ellery, Liss Nettle, Elske Ellery
+[CARD] confession: Elske Ellery confesses to stealing bread. / “A friend saw me. So did you.” || Elske Ellery / Laws broken: 22× (last: Rest Day) · 2 this year / Last break: not hungry / Female, 30 years (Adult) – GatherFood / Hunger 16  Energy 100  Happiness 64 / Obedience 0.55  Faith 1.00 / Fertility 0.65  Greed 0.75 / Partner: Benno Ellery / Children: 6 (3 with partner) / Home: 5 in a house for 5 / — Ties — / Raised by Liss Nettle & Lorn Ellery (both law-breakers) / Influenced by: Brin Thatcher (devout), Nella Ellery (devout), Zelie Kettle (devout), Lotte Ellery (devout) / Friends: Brin Thatcher, Nella Ellery, Zelie Kettle, Lotte Ellery
+[CARD] strangers: 3 strangers ask to settle in the valley. / “We have walked a long way.” || Fia Fallow / Female, 20 years (Adult) – Worship / Hunger 54  Energy 85  Happiness 62 / Obedience 0.36  Faith 1.00 / Fertility 0.56  Greed 0.56 / Partner: Otto Ellery / Children: 5 (5 with partner) / Home: 7 in a house for 5 / Laws broken: 7× (last: Limit of Children) · 1 this year / Last break: not hungry / — Ties — / Raised by Lotte Ellery & Gus Fallow (both law-breakers) / Influenced by: Jory Ellery (devout), Kesta Ellery (devout), Arno Ellery (devout), Elske Ellery (devout) / Friends: Jory Ellery, Kesta Ellery, Arno Ellery, Elske Ellery
+[PLAYED] seed 1000 speed 2: to year 62, pop 413, chaos 79, lost False; card open 36 % of the time; answers ringleader/smite 2, trial/pardon 2, prayer/grant 14, prophet/denounce 3, confession/penance 1, trial/punish 1, confession/absolve 1, confession/punish 1, trial/town 1, prophet/confirm 1, strangers/welcome 3
+[SHOWN] charity 210/223, chatter 5211/7194, couple 75/86, defiance 2/3, gossip 5/5, mourning 17/17, prophet rises 6/6, quarrel 9/9, witnesses 142/142; balloons at most 20, alerts at most 5
+[REJECTED] 
+[speed] 2
+[CARD] prayer: Falk Kettle prays for a house / “A finer house would suit me.” || Falk Kettle / Home: 5 in a house for 5 / Male, 23 years (Adult) – GatherFood / Hunger 14  Energy 72  Happiness 72 / Obedience 0.61  Faith 1.00 / Fertility 0.66  Greed 0.64 / Partner: Jorun Vetch / Children: 4 (4 with partner) / Laws broken: 19× (last: Worship) · 3 this year / Last break: not hungry / — Ties — / Raised by Tilde Cotter & Tobin Kettle (both law-breakers) / Influenced by: Dirk Alder (devout), Bram Lark (defiant), Vale Alder (devout) / Friends: Dirk Alder, Bram Lark, Vale Alder
+[CARD] strangers: 5 strangers ask to settle in the valley. / “There is nothing behind us now.” || Dov Kettle / Male, 21 years (Adult) – Socialise / Hunger 39  Energy 76  Happiness 98 / Obedience 0.59  Faith 1.00 / Fertility 0.60  Greed 0.59 / Partner: Orla Rook / Children: 3 (3 with partner) / Home: 5 in a house for 5 / Laws broken: 8× (last: Worship) · 0 this year / Last break: not hungry / — Ties — / Raised by Tilde Cotter & Tobin Kettle (both law-breakers) / Influenced by: Dirk Alder (devout), Gus Kettle (devout), Ivy Thatcher (devout), Vesna Juniper (greedy) / Friends: Dirk Alder, Gus Kettle, Ivy Thatcher, Vesna Juniper
+[CARD] trialAccused: Emil Hollow accuses Orla Rook of having too many children. / Dov Alder begs for mercy. || Orla Rook / Laws broken: 9× (last: Rest Day) · 3 this year / Last break: not hungry / Accuser: Emil Hollow (grudge: saw them steal, year 33) / Female, 32 years (Adult) – GatherFood / Hunger 34  Energy 100  Happiness 70 / Obedience 0.83  Faith 0.28 / Fertility 0.49  Greed 0.69 / Partner: Dov Kettle / Children: 4 (4 with partner) / Home: 5 in a house for 5 / — Ties — / Influenced by: Dov Alder (devout) / Friends: Dov Alder, Saffi Dunmore
+[CARD] ringleader: Bram Lark stirs up friends against your laws. / “Your laws are only words.” || Bram Lark / Laws broken: 6× (last: Rest Day) · 0 this year / Last break: not hungry / Stirred up: 1 of 4 friends (their obedience: 0.50) / Male, 35 years (Adult, a ringleader) – Sleep / Hunger 54  Energy 36  Happiness 64 / Obedience 0.20  Faith 0.80 / Fertility 0.03  Greed 0.51 / Partner: Liss Kettle / Children: 4 (4 with partner) / Home: 5 in a house for 5 / — Ties — / Influenced by: Lune Kettle (devout), Gus Kettle (devout), Emil Alder (devout), Ilse Kettle (devout) / Friends: Lune Kettle, Gus Kettle, Emil Alder, Ilse Kettle
+[CARD] confession: Gwen Kettle confesses to stealing bread. / “I took what was not mine.” || Gwen Kettle / Laws broken: 18× (last: Rest Day) · 1 this year / Last break: not hungry / Female, 19 years (Adult) – Sleep / Hunger 48  Energy 48  Happiness 71 / Obedience 0.69  Faith 0.86 / Fertility 0.89  Greed 0.63 / Partner: Finn Alder / Children: 1 (1 with partner) / Home: 5 in a house for 5 / — Ties — / Raised by Tilde Cotter & Tobin Kettle (both law-breakers) / Influenced by: Nella Kettle (devout), Aino Sedge (devout) / Friends: Nella Kettle, Aino Sedge
+[CARD] trial: Wren Kettle is accused of breaking Limit of Children. / Vale Alder begs for mercy. || Wren Kettle / Laws broken: 12× (last: Limit of Children) · 2 this year / Last break: not hungry / Female, 34 years (Adult) – GatherFood / Hunger 1  Energy 95  Happiness 82 / Obedience 0.51  Faith 0.96 / Fertility 0.81  Greed 0.53 / Partner: Bram Sedge / Children: 6 (6 with partner) / Home: 6 in a house for 5 / — Ties — / Raised by Tilde Cotter & Tobin Kettle (both law-breakers) / Influenced by: Tova Kettle (devout), Vale Alder (devout) / Friends: Tova Kettle, Vale Alder
+[CARD] prophet: Zelie Alder says you allow theft. / “Hear what our god wants.” || Zelie Alder / When they spoke, No Stealing was law / Female, 28 years (Adult, the prophet) – GatherFood / Hunger 37  Energy 32  Happiness 74 / Obedience 0.57  Faith 1.00 / Fertility 0.23  Greed 0.44 / Partner: Gus Kettle / Children: 5 (5 with partner) / Home: 5 in a house for 5 / Laws broken: 8× (last: Rest Day) · 2 this year / Last break: not hungry / — Ties — / Raised by Bettle Kettle & Dirk Alder (both law-breakers) / Influenced by: Falk Kettle (devout), Lune Kettle (devout), Tilde Cotter (devout) / Friends: Falk Kettle, Lune Kettle, Tilde Cotter
+[CARD] feud: The Wickers and the Thatchers are at each other's throats. / “Tell them who is in the right.” || Rune Wicker / Feud: the Wickers and the Thatchers / First, year 45: Ivy Thatcher (the Thatchers) against Rune Wicker (saw them steal) / year 46: Finn Oakes (the Thatchers) against Rune Wicker (saw them steal) / Male, 22 years (Adult) – Sleep / Hunger 16  Energy 72  Happiness 64 / Obedience 0.15  Faith 0.74 / Fertility 0.78  Greed 0.67 / Partner: Yara Kettle / Children: 1 (1 with partner) / Home: 6 in a house for 5 / Laws broken: 4× (last: No Stealing) · 1 this year / Last break: not hungry / — Ties — / Friends: none
+[PUFF] 22 vs 159: after 0.1 s, 6.3 tiles apart
+[PUFF] 66 vs 256: after 0.4 s, 2.7 tiles apart
+[PUFF] 22 vs 159: after 0.4 s, 6.3 tiles apart
+[PUFF] 66 vs 256: after 1.0 s, 2.7 tiles apart
+[PUFF] 160 vs 256: after 0.5 s, 4.2 tiles apart
+[PUFF] 160 vs 256: after 1.0 s, 4.2 tiles apart
+[PUFF] 256 vs 66: after 0.4 s, 0.9 tiles apart
+[PUFF] 95 vs 159: after 0.4 s, 1.5 tiles apart
+[PUFF] 256 vs 66: after 1.0 s, 0.9 tiles apart
+[PUFF] 95 vs 159: after 1.0 s, 1.5 tiles apart
+[PUFF] 160 vs 256: after 1.1 s, 6.7 tiles apart
+[PUFF] 66 vs 256: after 2.3 s, 6.5 tiles apart
+[PUFF] 95 vs 159: after 1.0 s, 1.0 tiles apart
+[PUFF] 57 vs 159: after 1.5 s, 1.6 tiles apart
+[PUFF] 95 vs 159: after 1.7 s, 16.1 tiles apart
+[PUFF] 159 vs 95: after 2.2 s, 16.1 tiles apart
+[PUFF] 159 vs 57: after 4.3 s, 9.7 tiles apart
+[PUFF] 111 vs 75: after 0.2 s, 7.9 tiles apart
+[PUFF] 111 vs 75: after 0.5 s, 7.9 tiles apart
+[PUFF] 64 vs 125: after 0.5 s, 2.3 tiles apart
+[PUFF] 159 vs 57: after 0.4 s, 4.1 tiles apart
+[PUFF] 159 vs 95: after 1.1 s, 10.7 tiles apart
+[PUFF] 95 vs 159: after 1.1 s, 10.7 tiles apart
+[PUFF] 75 vs 111: after 0.0 s, 4.9 tiles apart
+[PUFF] 95 vs 159: after 0.0 s, 10.2 tiles apart
+[PUFF] 111 vs 75: after 1.6 s, 0.1 tiles apart
+[PUFF] 75 vs 111: after 1.6 s, 0.1 tiles apart
+[PUFF] 75 vs 160: after 0.3 s, 8.8 tiles apart
+[PUFF] 160 vs 75: after 0.7 s, 8.8 tiles apart
+[PUFF] 42 vs 75: after 1.4 s, 4.1 tiles apart
+[PLAYED] seed 1006 speed 2: to year 61, pop 429, chaos 100, lost True; card open 41 % of the time; answers prayer/grant 16, strangers/town 2, trialAccused/pardon 1, ringleader/burnOut 1, confession/absolve 1, trial/town 2, prophet/stand 2, strangers/welcome 1, confession/punish 1, feud/peace 1, trial/punish 1, feud/sideB 1, trial/pardon 1, confession/penance 1, trialAccused/punish 1
+[SHOWN] charity 161/188, chatter 5869/8347, couple 76/91, defiance 24/29, fight 27/29, gossip 6/7, mourning 42/42, prophet rises 4/4, quarrel 53/55, witnesses 207/207; balloons at most 20, alerts at most 5
+[REJECTED] 
+[speed] 2
+[CARD] prayer: Falk Nettle asks you to lift No Stealing / “Why keep the No Stealing law at all?” || Falk Nettle / Laws broken: 10× (last: Rest Day) · 1 this year / Last break: not hungry / Hunger 42  Energy 72  Happiness 62 / Male, 24 years (Adult) – GatherFood / Obedience 0.48  Faith 0.49 / Fertility 0.85  Greed 0.86 / Partner: Una Millward / Children: 4 (4 with partner) / Home: 6 in a house for 5 / — Ties — / Influenced by: Elske Millward (devout), Rune Pike (devout) / Friends: Elske Millward, Rune Pike
+[CARD] ringleader: Odo Millward stirs up friends against your laws. / “They listen to me, not to you.” || Odo Millward / Laws broken: 8× (last: Rest Day) · 1 this year / Last break: not hungry / Stirred up: 1 of 4 friends (their obedience: 0.38) / Male, 12 years (Adult, a ringleader) – GatherFood / Hunger 14  Energy 44  Happiness 65 / Obedience 0.28  Faith 1.00 / Fertility 0.79  Greed 0.49 / Partner: none / Children: 0 (0 with partner) / Home: 6 in a house for 5 / — Ties — / Raised by Fia Dunmore & Tobin Millward (both law-breakers) / Influenced by: Aino Millward (defiant), Rune Pike (devout), Maren Millward (defiant), Gwen Ellery (devout) / Friends: Aino Millward, Rune Pike, Maren Millward, Gwen Ellery
+[CARD] prophet: Elske Millward says you forbid having too many children. / “So it was told to me.” || Elske Millward / When they spoke, Limit of Children was law / Female, 21 years (Adult, the prophet) – Eat / Hunger 13  Energy 75  Happiness 76 / Obedience 0.33  Faith 1.00 / Fertility 0.34  Greed 0.46 / Partner: Kip Pike / Children: 4 (4 with partner) / Home: 6 in a house for 5 / Laws broken: 7× (last: Rest Day) · 0 this year / Last break: not hungry / — Ties — / Raised by Nella Brook & Kell Millward (both law-breakers) / Influenced by: Fia Dunmore (defiant), Rune Pike (devout), Per Nettle (devout), Gus Millward (defiant) / Friends: Fia Dunmore, Rune Pike, Per Nettle, Gus Millward
+[CARD] trial: Aino Millward is accused of breaking Limit of Children. / Fia Dunmore begs for mercy. || Aino Millward / Laws broken: 17× (last: Limit of Children) · 3 this year / Last break: not hungry / Female, 26 years (Adult) – Sleep / Hunger 19  Energy 86  Happiness 74 / Obedience 0.23  Faith 1.00 / Fertility 0.51  Greed 0.51 / Partner: Rune Pike / Children: 6 (6 with partner) / Home: 5 in a house for 5 / — Ties — / Raised by Nella Brook & Kell Millward (both law-breakers) / Influenced by: Fia Dunmore (defiant) / Friends: Fia Dunmore
+[CARD] strangers: 3 strangers ask to settle in the valley. / “We have walked a long way.” || Brin Millward / Female, 34 years (Adult) – Sleep / Hunger 18  Energy 85  Happiness 70 / Obedience 0.83  Faith 0.62 / Fertility 0.24  Greed 0.82 / Partner: Gus Millward / Children: 6 (6 with partner) / Home: 6 in a house for 5 / Laws broken: 1× (last: Rest Day) · 0 this year / Last break: not hungry / — Ties — / Influenced by: Tobin Millward (devout) / Friends: Tobin Millward
+[PLAYED] seed 1013 speed 2: to year 59, pop 498, chaos 100, lost True; card open 38 % of the time; answers prayer/grant 16, ringleader/inspire 2, prophet/denounce 1, trial/town 1, trial/punish 1, trial/pardon 1, prophet/confirm 2, strangers/welcome 2, ringleader/burnOut 1, prophet/stand 1, strangers/turnAway 1
+[SHOWN] charity 252/284, chatter 5451/7631, couple 89/102, defiance 114/132, gossip 1/1, mourning 21/21, prophet rises 7/7, witnesses 1/1; balloons at most 20, alerts at most 5
+[REJECTED] 
+[speed] 1
+[CARD] trial: Elske Ellery is accused of breaking Rest Day. / Brin Thatcher begs for mercy. || 1 of 10 here (click again for the next) / Elske Ellery / Laws broken: 22× (last: Rest Day) · 2 this year / Last break: not hungry / Female, 32 years (Adult) – GatherFood / Hunger 18  Energy 44  Happiness 73 / Obedience 0.46  Faith 1.00 / Fertility 0.65  Greed 0.75 / Partner: Lev Millward / Children: 4 (4 with partner) / Home: 5 in a house for 5 / — Ties — / Raised by Liss Nettle & Lorn Ellery (both law-breakers) / Influenced by: Brin Thatcher (devout), Fenna Ellery (devout), Nella Ellery (devout), Hale Ellery (devout) / Friends: Brin Thatcher, Fenna Ellery, Nella Ellery, Hale Ellery
+[CARD] prophet: Lotte Ellery says you forbid having too many children. / “So it was told to me.” || Lotte Ellery / When they spoke, Limit of Children was law / Female, 21 years (Adult, the prophet) – GatherFood / Hunger 8  Energy 49  Happiness 75 / Obedience 0.46  Faith 1.00 / Fertility 0.66  Greed 0.62 / Partner: Nils Millward / Children: 3 (3 with partner) / Home: 5 in a house for 5 / Laws broken: 17× (last: No Stealing) · 1 this year / Last break: not hungry / — Ties — / Raised by Brin Thatcher & Finn Ellery (both law-breakers) / Influenced by: Lorn Ellery (defiant), Kell Lark (devout), Lotte Millward (devout), Jory Ellery (devout) / Friends: Lorn Ellery, Kell Lark, Lotte Millward, Jory Ellery
+[CARD] strangers: 5 strangers ask to settle in the valley. / “There is nothing behind us now.” || Lotte Ellery / Female, 22 years (Adult, the prophet) – GatherFood / Hunger 20  Energy 59  Happiness 72 / Obedience 0.46  Faith 1.00 / Fertility 0.66  Greed 0.61 / Partner: Nils Millward / Children: 4 (4 with partner) / Home: 5 in a house for 5 / Laws broken: 19× (last: Worship) · 2 this year / Last break: not hungry / — Ties — / Raised by Brin Thatcher & Finn Ellery (both law-breakers) / Influenced by: Lorn Ellery (defiant), Kell Lark (devout), Lotte Millward (devout), Jory Ellery (devout) / Friends: Lorn Ellery, Kell Lark, Lotte Millward, Jory Ellery
+[CARD] prayer: Jory Ellery prays for a house / “There is no room left under our roof.” || Jory Ellery / Home: 6 in a house for 5 / Male, 12 years (Adult) – GatherFood / Hunger 44  Energy 39  Happiness 69 / Obedience 0.68  Faith 1.00 / Fertility 0.28  Greed 0.56 / Partner: none / Children: 0 (0 with partner) / Laws broken: 5× (last: Worship) · 0 this year / Last break: not hungry / — Ties — / Raised by Fenna Ellery & Benno Ellery (both law-breakers) / Influenced by: Per Ellery (devout), Dov Lark (devout) / Friends: Per Ellery, Dov Lark
+[PLAYED] seed 1000 speed 1: to year 54, pop 195, chaos 21, lost False; card open 19 % of the time; answers trial/punish 2, prophet/denounce 1, strangers/town 1, prayer/grant 12, trial/town 1, strangers/welcome 1
+[SHOWN] charity 51/61, chatter 2556/2856, couple 29/30, defiance 1/1, gossip 2/2, mourning 5/5, prophet rises 3/3, witnesses 107/107; balloons at most 20, alerts at most 5
+[REJECTED] 
+[speed] 1
+[CARD] confession: Gwen Kettle confesses to stealing bread. / “I took what was not mine.” || Gwen Kettle / Laws broken: 12× (last: Worship) · 3 this year / Last break: not hungry / Female, 15 years (Adult) – GatherFood / Hunger 28  Energy 42  Happiness 76 / Obedience 0.71  Faith 1.00 / Fertility 0.89  Greed 0.63 / Partner: Dov Alder / Children: 2 (2 with partner) / Home: 5 in a house for 5 / — Ties — / Raised by Tilde Cotter & Tobin Kettle (both law-breakers) / Influenced by: Tova Kettle (devout), Zelie Alder (devout), Orla Rook (devout), Orla Kettle (devout) / Friends: Tova Kettle, Zelie Alder, Orla Rook, Orla Kettle
+[CARD] prophet: Tobin Kettle says you forbid working on the Rest Day. / “So it was told to me.” || Tobin Kettle / When they spoke, Rest Day was law / Male, 51 years (Elder, the prophet) – Socialise / Hunger 26  Energy 85  Happiness 85 / Obedience 0.70  Faith 1.00 / Fertility 0.62  Greed 0.45 / Partner: none / Children: 8 (8 with partner) / Home: 5 in a house for 5 / Laws broken: 14× (last: Rest Day) · 0 this year / Last break: not hungry / — Ties — / Influenced by: Gus Kettle (devout), Hilde Lark (devout), Saffi Sedge (devout), Aino Sedge (devout) / Friends: Gus Kettle, Hilde Lark, Saffi Sedge, Aino Sedge
+[CARD] trial: Orla Rook is accused of breaking Limit of Children. / Jorun Vetch begs for mercy. || Orla Rook / Laws broken: 5× (last: Limit of Children) · 2 this year / Last break: not hungry / Female, 32 years (Adult) – Sleep / Hunger 64  Energy 64  Happiness 96 / Obedience 0.83  Faith 0.90 / Fertility 0.49  Greed 0.70 / Partner: Dov Kettle / Children: 4 (4 with partner) / Home: 5 in a house for 5 / — Ties — / Influenced by: Gwen Kettle (devout), Jorun Vetch (defiant) / Friends: Gwen Kettle, Jorun Vetch, Pella Cotter
+[CARD] ringleader: Bram Lark stirs up friends against your laws. / “Why should we obey?” || 2 of 11 here (click again for the next) / Bram Lark / Laws broken: 7× (last: Worship) · 0 this year / Last break: not hungry / Stirred up: 3 of 3 friends (their obedience: 0.50) / Male, 38 years (Adult, a ringleader) – GatherFood / Hunger 36  Energy 82  Happiness 68 / Obedience 0.22  Faith 1.00 / Fertility 0.03  Greed 0.51 / Partner: Liss Kettle / Children: 5 (5 with partner) / Home: 5 in a house for 5 / — Ties — / Influenced by: Wren Kettle (devout), Dov Kettle (devout), Gus Kettle (devout) / Friends: Wren Kettle, Dov Kettle, Gus Kettle
+[CARD] strangers: 3 strangers ask to settle in the valley. / “Let us in. We will work.” || Click a villager to inspect them.
+[CARD] prayer: Orla Rook asks you to lift Worship / “Why keep the Worship law at all?” || Orla Rook / Laws broken: 13× (last: Worship) · 1 this year / Last break: not hungry / Hunger 36  Energy 88  Happiness 87 / Female, 41 years (Adult) – Socialise / Obedience 0.94  Faith 1.00 / Fertility 0.49  Greed 0.67 / Partner: Dov Kettle / Children: 4 (4 with partner) / Home: 6 in a house for 5 / — Ties — / Influenced by: Gwen Kettle (devout), Emil Alder (devout) / Friends: Gwen Kettle, Emil Alder
+[PLAYED] seed 1006 speed 1: to year 54, pop 243, chaos 23, lost False; card open 20 % of the time; answers confession/absolve 2, prophet/denounce 1, trial/town 1, trial/pardon 2, confession/penance 3, ringleader/smite 1, strangers/turnAway 1, prophet/stand 1, trial/punish 4, prayer/grant 3
+[SHOWN] charity 384/478, chatter 2978/4003, couple 47/51, defiance 6/7, gossip 8/8, mourning 15/15, prophet rises 2/2, quarrel 15/21, witnesses 84/84; balloons at most 20, alerts at most 5
+[REJECTED] 
+[speed] 1
+[CARD] prayer: Per Nettle asks you to lift No Stealing / “Why keep the No Stealing law at all?” || Per Nettle / Laws broken: 17× (last: No Stealing) · 4 this year / Last break: made hungry / Hunger 20  Energy 26  Happiness 68 / Male, 17 years (Adult) – Sleep / Obedience 0.36  Faith 1.00 / Fertility 0.81  Greed 0.64 / Partner: Yara Cotter / Children: 1 (1 with partner) / Home: 7 in a house for 5 / — Ties — / Raised by Una Millward & Falk Nettle (both law-breakers) / Influenced by: Ivo Cotter (defiant), Emil Millward (defiant), Saffi Pike (devout), Wren Dunmore (defiant) / Friends: Ivo Cotter, Emil Millward, Saffi Pike, Wren Dunmore
+[CARD] strangers: 6 strangers ask to settle in the valley. / “There is nothing behind us now.” || Ilse Pike / Female, 13 years (Adult) – Sleep / Hunger 26  Energy 34  Happiness 71 / Obedience 0.32  Faith 1.00 / Fertility 0.31  Greed 0.56 / Partner: none / Children: 0 (0 with partner) / Home: 6 in a house for 5 / Laws broken: 7× (last: Rest Day) · 1 this year / Last break: not hungry / — Ties — / Raised by Aino Millward & Rune Pike (both law-breakers) / Influenced by: Finn Nettle (devout), Odo Millward (defiant), Kaia Millward (defiant), Juna Cotter (devout) / Friends: Finn Nettle, Odo Millward, Kaia Millward, Juna Cotter
+[CARD] trial: Maren Millward is accused of breaking Rest Day. / Gus Millward begs for mercy. || Maren Millward / Laws broken: 26× (last: Rest Day) · 2 this year / Last break: not hungry / Female, 35 years (Adult) – GatherFood / Hunger 59  Energy 80  Happiness 63 / Obedience 0.21  Faith 0.99 / Fertility 0.52  Greed 0.41 / Partner: Odo Cotter / Children: 8 (8 with partner) / Home: 6 in a house for 5 / — Ties — / Raised by Nella Brook & Kell Millward (both law-breakers) / Influenced by: Fia Dunmore (defiant), Gus Millward (defiant) / Friends: Fia Dunmore, Gus Millward
+[CARD] prophet: Finn Nettle says you allow theft. / “So it was told to me.” || Finn Nettle / When they spoke, No Stealing was not law / Male, 17 years (Adult, the prophet) – GatherFood / Hunger 40  Energy 75  Happiness 75 / Obedience 0.48  Faith 1.00 / Fertility 0.55  Greed 0.64 / Partner: Bettle Cotter / Children: 2 (2 with partner) / Home: 5 in a house for 5 / Laws broken: 7× (last: Rest Day) · 1 this year / Last break: not hungry / — Ties — / Raised by Una Millward & Falk Nettle (both law-breakers) / Influenced by: Yara Cotter (devout), Ilse Pike (devout), Lorn Cotter (devout) / Friends: Yara Cotter, Ilse Pike, Lorn Cotter
+[CARD] ringleader: Bram Millward stirs up friends against your laws. / “Your laws are only words.” || Bram Millward / Laws broken: 14× (last: Rest Day) · 1 this year / Last break: not hungry / Stirred up: 2 of 3 friends (their obedience: 0.36) / Male, 25 years (Adult, a ringleader) – GatherFood / Hunger 36  Energy 70  Happiness 71 / Obedience 0.30  Faith 1.00 / Fertility 0.89  Greed 0.43 / Partner: Quin Sedge / Children: 4 (4 with partner) / Home: 6 in a house for 5 / — Ties — / Raised by Nella Brook & Kell Millward (both law-breakers) / Influenced by: Bettle Dunmore (defiant), Hilde Millward (devout), Quin Millward (devout) / Friends: Bettle Dunmore, Hilde Millward, Quin Millward
+[PLAYED] seed 1013 speed 1: to year 54, pop 319, chaos 51, lost False; card open 21 % of the time; answers prayer/grant 10, strangers/town 2, trial/punish 1, prophet/denounce 2, trial/town 1, ringleader/burnOut 2, prophet/stand 1
+[SHOWN] charity 85/99, chatter 3210/4465, clique riot 2/2, couple 49/51, defiance 159/178, gossip 1/1, mourning 7/7, prophet rises 4/5, quarrel 1/1, witnesses 4/5; balloons at most 20, alerts at most 5
+[REJECTED] 
+[QUIT] with 1 cards open
+[SIZE] asked (1280, 720), window (1280, 720), canvas (1280, 720), zooms [0.50, 0.76, 1.00, 1.50, 2.00], darkest: 0.11 % black or clear-colour pixels zoom 0.50 corner (-9, -9)
+[SIZE] asked (1366, 768), window (1366, 768), canvas (1280, 720), zooms [0.50, 0.81, 1.00, 1.50, 2.00], darkest: 0.12 % black or clear-colour pixels zoom 0.50 corner (0.5, 0.5)
+[SIZE] asked (1600, 1200), window (1600, 1200), canvas (1280, 960), zooms [1.00, 1.37, 1.50, 2.00], darkest: 0.10 % black or clear-colour pixels zoom 1.37 corner (-9, -9)
+[SIZE] asked (1920, 1080), window (1920, 1080), canvas (1280, 720), zooms [0.50, 1.00, 1.14, 1.50, 2.00], darkest: 0.09 % black or clear-colour pixels zoom 1.50 corner (9, -9)
+[SIZE] asked (1920, 820), window (1920, 820), canvas (1685, 720), zooms [0.50, 0.87, 1.00, 1.50, 2.00], darkest: 0.07 % black or clear-colour pixels zoom 1.00 corner (-9, 9)
+[SIZE] asked (2560, 1080), window (2560, 1080), canvas (1706, 720), zooms [0.50, 1.00, 1.14, 1.50, 2.00], darkest: 0.05 % black or clear-colour pixels zoom 1.50 corner (-9, -9)
+[SIZE] asked (2560, 1440), window (2560, 1440), canvas (1280, 720), zooms [1.00, 1.50, 1.52, 2.00], darkest: 0.08 % black or clear-colour pixels zoom 1.00 corner (0.5, 0.5)
+[SIZE] asked (3440, 1440), window (3440, 1440), canvas (1720, 720), zooms [1.00, 1.50, 1.52, 2.00], darkest: 0.05 % black or clear-colour pixels zoom 1.00 corner (0.5, 0.5)
+[SIZE] asked 800x500 -> (1280, 720)
+[UI] 2 of 323 broke all four laws; prophet Cosmo Hollow; ringleaders 6
+[YEAR] grudge since tick 3661: the HUD read Year 51 then; inspector: Grudge: Tilde Alder (saw them steal, year 50)
+[INSPECTOR prophet] Cosmo Hollow / Feud: the Hollows and the Alders / First, year 51: Benno Hollow (the Hollows) against Tilde Alder (heard they steal) / year 51: Quill Hollow (the Hollows) against Fia Alder (heard they steal) / Male, 52 years (Elder, the prophet) – Sleep / Hunger 18  Energy 88  Happiness 83 / Obedience 0.36  Faith 1.00 / Fertility 0.54  Greed 0.22 / Partner: none / Children: 6 (6 with partner) / Home: 9 in a house for 5 / Laws broken: 29× (last: Rest Day) · 0 this year / Last break: not hungry / — Ties — / Raised by Gwen Oakes & Mads Hollow (both law-breakers) / Influenced by: Dara Hollow (devout), Nella Hollow (devout), Kip Hollow (devout), Liss Hollow (defiant) / Friends: Dara Hollow, Nella Hollow, Kip Hollow, Liss Hollow
+[INSPECTOR ringleader] Delphi Hollow / Female, 37 years (Adult, a ringleader) – Sleep / Hunger 44  Energy 88  Happiness 83 / Obedience 0.30  Faith 1.00 / Fertility 0.46  Greed 0.27 / Partner: Sten Hollow / Children: 9 (9 with partner) / Home: 9 in a house for 5 / Laws broken: 28× (last: Limit of Children) · 0 this year / Last break: not hungry / — Ties — / Raised by Yara Quarry & Hob Hollow (both law-breakers) / Influenced by: Bram Alder (devout), Arno Ellery (devout), Elske Alder (devout), Milo Hollow (devout) / Friends: Bram Alder, Arno Ellery, Elske Alder, Milo Hollow
+[INSPECTOR mourner] Yara Quarry / Female, 61 years (Elder) – Sleep / Hunger 18  Energy 88  Happiness 86 / Obedience 0.18  Faith 1.00 / Fertility 0.81  Greed 0.16 / Partner: none / Children: 7 (7 with partner) / Home: 5 in a house for 5 / Laws broken: 26× (last: Worship) · 0 this year / Last break: not hungry / — Ties — / Mourning: Hob Hollow (partner) / Influenced by: Edda Hollow (devout), Cora Hollow (defiant) / Friends: Edda Hollow, Cora Hollow
+[INSPECTOR raised] Cosmo Hollow / Feud: the Hollows and the Alders / First, year 51: Benno Hollow (the Hollows) against Tilde Alder (heard they steal) / year 51: Quill Hollow (the Hollows) against Fia Alder (heard they steal) / Male, 52 years (Elder, the prophet) – Sleep / Hunger 18  Energy 88  Happiness 83 / Obedience 0.36  Faith 1.00 / Fertility 0.54  Greed 0.22 / Partner: none / Children: 6 (6 with partner) / Home: 9 in a house for 5 / Laws broken: 29× (last: Rest Day) · 0 this year / Last break: not hungry / — Ties — / Raised by Gwen Oakes & Mads Hollow (both law-breakers) / Influenced by: Dara Hollow (devout), Nella Hollow (devout), Kip Hollow (devout), Liss Hollow (defiant) / Friends: Dara Hollow, Nella Hollow, Kip Hollow, Liss Hollow
+[UI] 0 of 58 broke all four laws; prophet ; ringleaders 3
+[INSPECTOR ringleader] Kell Quarry / Male, 26 years (Adult, a ringleader) – GatherFood / Hunger 22  Energy 95  Happiness 64 / Obedience 0.28  Faith 0.18 / Fertility 0.72  Greed 0.76 / Partner: Saffi Cotter / Children: 4 (4 with partner) / Home: 5 in a house for 5 / Laws broken: never / — Ties — / Influenced by: Wren Ellery (greedy), Ulf Hollow (honest), Cela Umber (greedy) / Friends: Wren Ellery, Ulf Hollow, Cela Umber
+[INSPECTOR raised] Pella Hollow / Female, 27 years (Adult) – GatherFood / Hunger 36  Energy 95  Happiness 70 / Obedience 0.54  Faith 0.37 / Fertility 0.48  Greed 0.41 / Partner: Dov Umber / Children: 8 (8 with partner) / Home: 6 in a house for 5 / Laws broken: never / — Ties — / Raised by Gwen Oakes & Mads Hollow / Influenced by: Wren Ellery (greedy), Kesta Lark (greedy), Delphi Hollow (greedy) / Friends: Wren Ellery, Kesta Lark, Delphi Hollow
+[PUFF] 9 vs 37: after 4.3 s, 2.3 tiles apart
+[PUFF] 9 vs 37: after 2.0 s, 14.9 tiles apart
+[SHOWN] charity 209/270, chatter 1889/2054, couple 17/18, defiance 23/26, fight 2/2, gossip 3/3, mourning 1/1, prophet rises 1/1, quarrel 23/24, witnesses 26/26; balloons at most 20, alerts at most 5
+[PUFF] 112 vs 87: after 1.5 s, 2.6 tiles apart
+[PUFF] 35 vs 119: after 1.5 s, 3.7 tiles apart
+[PUFF] 71 vs 27: after 0.0 s, 9.5 tiles apart
+[PUFF] 87 vs 112: after 0.5 s, 1.2 tiles apart
+[PUFF] 112 vs 87: after 1.1 s, 1.2 tiles apart
+[PUFF] 87 vs 112: after 1.1 s, 1.2 tiles apart
+[PUFF] 19 vs 84: after 0.5 s, 3.0 tiles apart
+[PUFF] 84 vs 19: after 2.3 s, 3.0 tiles apart
+[PUFF] 119 vs 35: after 0.8 s, 0.7 tiles apart
+[PUFF] 71 vs 27: after 1.5 s, 8.4 tiles apart
+[PUFF] 101 vs 71: after 6.0 s, 12.5 tiles apart
+[PUFF] 71 vs 101: after 6.0 s, 12.5 tiles apart
+[PUFF] 119 vs 35: after 1.3 s, 1.6 tiles apart
+[PUFF] 87 vs 112: after 0.9 s, 5.6 tiles apart
+[PUFF] 37 vs 42: after 0.9 s, 1.4 tiles apart
+[PUFF] 101 vs 71: after 1.3 s, 0.7 tiles apart
+[PUFF] 37 vs 42: after 4.8 s, 6.8 tiles apart
+[PUFF] 133 vs 158: after 0.0 s, 14.1 tiles apart
+[PUFF] 42 vs 37: after 0.0 s, 6.5 tiles apart
+[PUFF] 133 vs 158: after 0.4 s, 1.9 tiles apart
+[PUFF] 84 vs 27: after 0.4 s, 8.3 tiles apart
+[PUFF] 42 vs 37: after 0.4 s, 0.7 tiles apart
+[PUFF] 37 vs 42: after 0.4 s, 0.7 tiles apart
+[PUFF] 35 vs 64: after 0.4 s, 0.1 tiles apart
+[PUFF] 133 vs 158: after 1.1 s, 1.9 tiles apart
+[PUFF] 119 vs 35: after 1.1 s, 1.0 tiles apart
+[PUFF] 110 vs 27: after 1.1 s, 2.5 tiles apart
+[PUFF] 84 vs 19: after 1.1 s, 8.1 tiles apart
+[PUFF] 35 vs 119: after 1.1 s, 1.0 tiles apart
+[PUFF] 119 vs 35: after 2.2 s, 1.0 tiles apart
+[PUFF] 84 vs 27: after 2.2 s, 8.3 tiles apart
+[PUFF] 35 vs 119: after 2.2 s, 1.0 tiles apart
+[PUFF] 84 vs 27: after 0.3 s, 2.2 tiles apart
+[PUFF] 64 vs 35: after 0.3 s, 1.1 tiles apart
+[PUFF] 158 vs 133: after 1.4 s, 2.0 tiles apart
+[PUFF] 19 vs 84: after 1.4 s, 0.5 tiles apart
+[PUFF] 88 vs 75: after 1.6 s, 5.7 tiles apart
+[PUFF] 42 vs 37: after 0.0 s, 4.1 tiles apart
+[PUFF] 37 vs 42: after 0.0 s, 4.1 tiles apart
+[PUFF] 35 vs 64: after 0.0 s, 1.1 tiles apart
+[PUFF] 19 vs 84: after 0.0 s, 1.7 tiles apart
+[PUFF] 71 vs 27: after 0.8 s, 8.1 tiles apart
+[PUFF] 158 vs 133: after 0.9 s, 2.0 tiles apart
+[PUFF] 110 vs 27: after 0.9 s, 1.4 tiles apart
+[PUFF] 88 vs 75: after 0.9 s, 1.4 tiles apart
+[PUFF] 88 vs 27: after 0.9 s, 4.0 tiles apart
+[PUFF] 110 vs 27: after 0.0 s, 1.0 tiles apart
+[PUFF] 35 vs 64: after 4.3 s, 0.1 tiles apart
+[PUFF] 84 vs 27: after 0.0 s, 17.2 tiles apart
+[PUFF] 27 vs 88: after 0.0 s, 13.4 tiles apart
+[PUFF] 158 vs 133: after 0.9 s, 0.9 tiles apart
+[PUFF] 119 vs 35: after 0.9 s, 2.2 tiles apart
+[PUFF] 88 vs 75: after 0.9 s, 1.1 tiles apart
+[PUFF] 84 vs 19: after 0.9 s, 1.7 tiles apart
+[PUFF] 75 vs 88: after 0.9 s, 1.1 tiles apart
+[PUFF] 37 vs 82: after 0.9 s, 0.8 tiles apart
+[PUFF] 88 vs 75: after 0.0 s, 1.1 tiles apart
+[PUFF] 75 vs 88: after 0.0 s, 1.1 tiles apart
+[PUFF] 64 vs 35: after 0.0 s, 0.1 tiles apart
+[PUFF] 88 vs 75: after 0.0 s, 1.0 tiles apart
+[PUFF] 88 vs 27: after 0.0 s, 6.5 tiles apart
+[PUFF] 35 vs 64: after 0.5 s, 0.9 tiles apart
+[PUFF] 130 vs 45: after 1.1 s, 1.3 tiles apart
+[PUFF] 71 vs 254: after 1.1 s, 2.6 tiles apart
+[PUFF] 84 vs 27: after 2.0 s, 1.7 tiles apart
+[PUFF] 64 vs 35: after 2.0 s, 2.9 tiles apart
+[PUFF] 42 vs 37: after 2.0 s, 2.2 tiles apart
+[PUFF] 88 vs 75: after 1.1 s, 12.7 tiles apart
+[PUFF] 75 vs 88: after 1.1 s, 12.7 tiles apart
+[PUFF] 37 vs 42: after 0.4 s, 4.7 tiles apart
+[PUFF] 45 vs 130: after 0.1 s, 2.8 tiles apart
+[PUFF] 45 vs 130: after 0.7 s, 2.8 tiles apart
+[PUFF] 130 vs 168: after 1.8 s, 2.7 tiles apart
+[PUFF] 82 vs 37: after 1.8 s, 0.2 tiles apart
+[PUFF] 45 vs 130: after 1.8 s, 2.8 tiles apart
+[PUFF] 88 vs 75: after 2.2 s, 13.0 tiles apart
+[PUFF] 84 vs 132: after 4.4 s, 0.9 tiles apart
+[PUFF] 88 vs 75: after 1.1 s, 1.5 tiles apart
+[PUFF] 45 vs 130: after 1.1 s, 2.3 tiles apart
+[PUFF] 88 vs 75: after 0.0 s, 3.7 tiles apart
+[PUFF] 130 vs 168: after 0.8 s, 3.3 tiles apart
+[PUFF] 37 vs 42: after 0.8 s, 8.1 tiles apart
+[PUFF] 37 vs 82: after 0.8 s, 5.0 tiles apart
+[PUFF] 130 vs 168: after 0.0 s, 3.3 tiles apart
+[PUFF] 19 vs 84: after 2.5 s, 6.0 tiles apart
+[PUFF] 130 vs 45: after 3.7 s, 1.7 tiles apart
+[PUFF] 45 vs 130: after 3.7 s, 1.7 tiles apart
+[PUFF] 75 vs 88: after 0.3 s, 1.8 tiles apart
+[PUFF] 88 vs 75: after 2.0 s, 1.8 tiles apart
+[PUFF] 75 vs 88: after 2.0 s, 1.8 tiles apart
+[PUFF] 45 vs 130: after 2.0 s, 1.8 tiles apart
+[PUFF] 88 vs 75: after 6.2 s, 1.8 tiles apart
+[PUFF] 37 vs 82: after 3.0 s, 3.3 tiles apart
+[SHOWN] charity 129/217, chatter 1118/4537, clique riot 4/4, couple 19/49, defiance 29/49, fight 82/93, gossip 5/5, mourning 31/31, prophet rises 3/3, quarrel 30/31, witnesses 219/220; balloons at most 20, alerts at most 5
+[PUFF] 65 vs 94: after 2.7 s, 11.5 tiles apart
+[PUFF] 15 vs 94: after 2.7 s, 2.6 tiles apart
+[PUFF] 105 vs 53: after 1.2 s, 1.1 tiles apart
+[PUFF] 112 vs 53: after 2.4 s, 1.2 tiles apart
+[PUFF] 105 vs 53: after 1.4 s, 2.5 tiles apart
+[PUFF] 105 vs 53: after 2.1 s, 2.5 tiles apart
+[PUFF] 53 vs 105: after 3.2 s, 2.5 tiles apart
+[PUFF] 105 vs 53: after 1.1 s, 1.7 tiles apart
+[PUFF] 53 vs 112: after 1.1 s, 2.9 tiles apart
+[PUFF] 53 vs 112: after 0.0 s, 2.9 tiles apart
+[PUFF] 112 vs 53: after 2.7 s, 1.5 tiles apart
+[PUFF] 40 vs 110: after 2.0 s, 1.5 tiles apart
+[PUFF] 105 vs 53: after 2.1 s, 2.3 tiles apart
+[PUFF] 40 vs 110: after 2.1 s, 1.8 tiles apart
+[PUFF] 15 vs 53: after 2.1 s, 5.8 tiles apart
+[PUFF] 105 vs 60: after 2.3 s, 2.1 tiles apart
+[PUFF] 40 vs 110: after 1.4 s, 2.0 tiles apart
+[PUFF] 53 vs 15: after 1.4 s, 7.7 tiles apart
+[PUFF] 15 vs 53: after 2.5 s, 7.7 tiles apart
+[PUFF] 110 vs 40: after 1.3 s, 1.6 tiles apart
+[PUFF] 53 vs 105: after 3.1 s, 0.3 tiles apart
+[PUFF] 53 vs 105: after 3.7 s, 0.3 tiles apart
+[PUFF] 53 vs 15: after 0.6 s, 2.9 tiles apart
+[PUFF] 110 vs 40: after 1.7 s, 2.8 tiles apart
+[PUFF] 40 vs 110: after 1.7 s, 2.8 tiles apart
+[PUFF] 15 vs 53: after 2.3 s, 2.9 tiles apart
+[PUFF] 105 vs 60: after 2.3 s, 1.5 tiles apart
+[PUFF] 105 vs 53: after 2.3 s, 3.7 tiles apart
+[PUFF] 53 vs 105: after 0.0 s, 3.2 tiles apart
+[PUFF] 175 vs 181: after 2.0 s, 3.3 tiles apart
+[PUFF] 175 vs 181: after 1.1 s, 1.9 tiles apart
+[PUFF] 110 vs 40: after 1.1 s, 1.5 tiles apart
+[PUFF] 53 vs 15: after 1.1 s, 1.7 tiles apart
+[PUFF] 112 vs 53: after 0.0 s, 2.0 tiles apart
+[PUFF] 60 vs 105: after 0.0 s, 1.5 tiles apart
+[PUFF] 112 vs 53: after 0.0 s, 1.5 tiles apart
+[PUFF] 53 vs 112: after 0.0 s, 2.0 tiles apart
+[PUFF] 15 vs 53: after 0.0 s, 10.3 tiles apart
+[PUFF] 105 vs 53: after 0.3 s, 6.5 tiles apart
+[PUFF] 161 vs 181: after 1.9 s, 2.1 tiles apart
+[PUFF] 112 vs 21: after 0.0 s, 10.8 tiles apart
+[PUFF] 60 vs 105: after 0.4 s, 1.1 tiles apart
+[PUFF] 181 vs 161: after 0.0 s, 1.1 tiles apart
+[PUFF] 161 vs 181: after 0.0 s, 1.1 tiles apart
+[PUFF] 60 vs 105: after 1.3 s, 0.2 tiles apart
+[PUFF] 53 vs 112: after 1.3 s, 2.6 tiles apart
+[PUFF] 112 vs 53: after 0.9 s, 1.9 tiles apart
+[PUFF] 60 vs 105: after 0.9 s, 0.2 tiles apart
+[PUFF] 40 vs 110: after 0.9 s, 2.8 tiles apart
+[PUFF] 53 vs 112: after 0.9 s, 2.7 tiles apart
+[PUFF] 112 vs 21: after 0.9 s, 2.4 tiles apart
+[PUFF] 60 vs 105: after 0.9 s, 2.3 tiles apart
+[PUFF] 53 vs 105: after 0.9 s, 0.8 tiles apart
+[PUFF] 110 vs 40: after 0.0 s, 2.2 tiles apart
+[PUFF] 40 vs 110: after 0.0 s, 1.0 tiles apart
+[PUFF] 181 vs 175: after 0.7 s, 7.6 tiles apart
+[PUFF] 161 vs 181: after 0.7 s, 8.2 tiles apart
+[PUFF] 175 vs 181: after 1.8 s, 7.6 tiles apart
+[PUFF] 161 vs 181: after 3.4 s, 12.1 tiles apart
+[PUFF] 112 vs 21: after 4.0 s, 0.3 tiles apart
+[PUFF] 112 vs 53: after 0.5 s, 18.3 tiles apart
+[PUFF] 53 vs 112: after 0.5 s, 18.3 tiles apart
+[PUFF] 105 vs 53: after 4.0 s, 12.4 tiles apart
+[PUFF] 53 vs 105: after 4.0 s, 12.4 tiles apart
+[PUFF] 53 vs 105: after 5.1 s, 12.4 tiles apart
+[PUFF] 181 vs 175: after 4.6 s, 2.9 tiles apart
+[PUFF] 104 vs 60: after 1.5 s, 4.0 tiles apart
+[PUFF] 60 vs 105: after 3.7 s, 3.1 tiles apart
+[PUFF] 110 vs 40: NONE in 15 s, alive False, called False/, -1.0 tiles apart
+[SHOWN] charity 129/296, chatter 337/4240, clique riot 15/18, couple 12/73, defiance 91/147, fight 62/68, gossip 3/3, mourning 44/45, quarrel 29/32, witnesses 151/151; balloons at most 20, alerts at most 5
+[PUFF] 108 vs 35: after 0.7 s, 2.6 tiles apart
+[PUFF] 108 vs 35: after 1.4 s, 2.6 tiles apart
+[PUFF] 43 vs 88: after 1.4 s, 0.9 tiles apart
+[PUFF] 59 vs 103: after 1.5 s, 3.2 tiles apart
+[PUFF] 51 vs 35: after 1.5 s, 0.5 tiles apart
+[PUFF] 43 vs 88: after 1.5 s, 2.4 tiles apart
+[PUFF] 88 vs 43: after 1.3 s, 1.5 tiles apart
+[PUFF] 35 vs 51: after 1.3 s, 1.1 tiles apart
+[PUFF] 43 vs 88: after 0.0 s, 1.5 tiles apart
+[PUFF] 9 vs 131: after 0.0 s, 6.5 tiles apart
+[PUFF] 108 vs 35: after 0.0 s, 0.5 tiles apart
+[PUFF] 43 vs 88: after 0.0 s, 1.5 tiles apart
+[PUFF] 35 vs 51: after 0.0 s, 1.1 tiles apart
+[PUFF] 35 vs 108: after 1.7 s, 1.8 tiles apart
+[PUFF] 103 vs 59: after 0.0 s, 2.0 tiles apart
+[PUFF] 164 vs 165: after 1.4 s, 4.9 tiles apart
+[PUFF] 51 vs 35: after 1.4 s, 2.4 tiles apart
+[PUFF] 35 vs 108: after 4.9 s, 2.2 tiles apart
+[PUFF] 165 vs 164: after 0.9 s, 1.1 tiles apart
+[PUFF] 17 vs 165: after 0.9 s, 1.7 tiles apart
+[PUFF] 165 vs 17: after 0.4 s, 1.3 tiles apart
+[PUFF] 17 vs 165: after 1.1 s, 1.3 tiles apart
+[PUFF] 59 vs 103: after 3.0 s, 1.7 tiles apart
+[PUFF] 165 vs 164: after 0.9 s, 5.6 tiles apart
+[PUFF] 51 vs 35: after 0.9 s, 0.2 tiles apart
+[PUFF] 35 vs 51: after 0.9 s, 0.2 tiles apart
+[PUFF] 108 vs 35: after 1.8 s, 0.6 tiles apart
+[PUFF] 35 vs 108: after 1.8 s, 0.6 tiles apart
+[PUFF] 92 vs 153: after 1.1 s, 2.7 tiles apart
+[PUFF] 120 vs 107: after 2.6 s, 7.6 tiles apart
+[PUFF] 68 vs 107: after 2.6 s, 8.2 tiles apart
+[PUFF] 103 vs 59: after 2.7 s, 1.7 tiles apart
+[PUFF] 153 vs 92: after 0.0 s, 9.5 tiles apart
+[PUFF] 103 vs 59: after 0.0 s, 6.3 tiles apart
+[PUFF] 107 vs 120: after 1.5 s, 1.7 tiles apart
+[PUFF] 164 vs 212: after 1.3 s, 0.9 tiles apart
+[PUFF] 108 vs 35: after 1.5 s, 9.5 tiles apart
+[PUFF] 164 vs 212: after 0.0 s, 0.9 tiles apart
+[PUFF] 120 vs 107: after 0.0 s, 1.0 tiles apart
+[PUFF] 107 vs 120: after 0.0 s, 1.0 tiles apart
+[PUFF] 103 vs 59: after 1.1 s, 1.4 tiles apart
+[PUFF] 103 vs 59: after 2.9 s, 1.4 tiles apart
+[PUFF] 173 vs 35: after 3.7 s, 3.4 tiles apart
+[PUFF] 68 vs 212: after 0.7 s, 2.6 tiles apart
+[PUFF] 107 vs 120: after 3.3 s, 2.9 tiles apart
+[PUFF] 103 vs 59: after 3.3 s, 1.5 tiles apart
+[PUFF] 120 vs 107: after 6.8 s, 2.9 tiles apart
+[PUFF] 107 vs 120: after 6.8 s, 2.9 tiles apart
+[PUFF] 120 vs 107: after 7.5 s, 2.9 tiles apart
+[PUFF] 35 vs 173: after 3.3 s, 2.6 tiles apart
+[PUFF] 212 vs 164: after 2.0 s, 2.1 tiles apart
+[PUFF] 168 vs 107: after 2.0 s, 0.5 tiles apart
+[PUFF] 103 vs 59: after 2.0 s, 2.9 tiles apart
+[PUFF] 120 vs 107: after 0.7 s, 2.1 tiles apart
+[PUFF] 107 vs 120: after 0.7 s, 2.1 tiles apart
+[PUFF] 35 vs 108: after 0.7 s, 1.4 tiles apart
+[PUFF] 35 vs 173: after 0.9 s, 10.3 tiles apart
+[PUFF] 212 vs 164: after 0.0 s, 1.4 tiles apart
+[PUFF] 164 vs 212: after 0.0 s, 1.4 tiles apart
+[PUFF] 120 vs 107: after 1.2 s, 1.2 tiles apart
+[PUFF] 137 vs 231: after 0.9 s, 0.5 tiles apart
+[PUFF] 92 vs 153: after 0.9 s, 0.1 tiles apart
+[PUFF] 212 vs 164: after 1.1 s, 4.8 tiles apart
+[PUFF] 164 vs 231: after 1.2 s, 3.2 tiles apart
+[PUFF] 103 vs 59: after 2.5 s, 5.7 tiles apart
+[PUFF] 59 vs 103: after 2.5 s, 5.7 tiles apart
+[PUFF] 153 vs 92: after 0.0 s, 0.9 tiles apart
+[PUFF] 112 vs 153: after 1.3 s, 1.6 tiles apart
+[PUFF] 68 vs 212: after 0.3 s, 3.0 tiles apart
+[PUFF] 212 vs 68: after 0.9 s, 3.0 tiles apart
+[PUFF] 120 vs 107: after 0.9 s, 2.0 tiles apart
+[PUFF] 107 vs 120: after 0.9 s, 2.0 tiles apart
+[PUFF] 107 vs 120: after 2.0 s, 2.0 tiles apart
+[PUFF] 231 vs 137: after 1.3 s, 9.2 tiles apart
+[PUFF] 112 vs 153: after 0.7 s, 0.3 tiles apart
+[PUFF] 174 vs 231: after 1.4 s, 8.1 tiles apart
+[PUFF] 107 vs 168: after 1.7 s, 9.5 tiles apart
+[PUFF] 103 vs 59: after 2.5 s, 8.4 tiles apart
+[PUFF] 231 vs 174: after 0.0 s, 2.4 tiles apart
+[PUFF] 174 vs 231: after 0.0 s, 2.4 tiles apart
+[PUFF] 164 vs 231: after 0.0 s, 4.9 tiles apart
+[PUFF] 153 vs 112: after 0.0 s, 2.9 tiles apart
+[PUFF] 120 vs 107: after 0.0 s, 3.2 tiles apart
+[PUFF] 108 vs 35: after 0.0 s, 0.9 tiles apart
+[PUFF] 35 vs 173: after 0.0 s, 12.2 tiles apart
+[SHOWN] charity 445/954, chatter 581/5276, clique riot 1/1, couple 21/69, defiance 23/36, fight 63/79, gossip 9/10, mourning 36/37, prophet rises 2/2, quarrel 15/19, witnesses 87/87; balloons at most 20, alerts at most 5
+[PUFF] 10 vs 19: after 3.2 s, 14.3 tiles apart
+[PUFF] 31 vs 19: after 3.2 s, 11.3 tiles apart
+[PUFF] 10 vs 25: after 3.6 s, 14.8 tiles apart
+[SHOWN] charity 111/164, chatter 1796/2071, couple 18/23, defiance 34/43, fight 3/3, gossip 1/1, mourning 7/7, prophet rises 2/2, quarrel 31/34, witnesses 100/100; balloons at most 20, alerts at most 5

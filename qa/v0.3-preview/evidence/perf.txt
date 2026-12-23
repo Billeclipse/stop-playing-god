@@ -1,0 +1,24 @@
+== 1280x720 
+PERF 1280x720 speed 1x: 5059 frames in 20 s, avg 3.95 ms (253 fps), p99 6.33 ms, max 20.13 ms; people 420 -> 456 (range 420–457), year 55, never lost
+== 1280x720 --laws
+PERF 1280x720 speed 1x: 5466 frames in 20 s, avg 3.66 ms (273 fps), p99 6.30 ms, max 21.91 ms; people 420 -> 443 (range 420–450), year 55, lost after 17 s
+== 1920x1080 
+PERF 1920x1080 speed 1x: 5152 frames in 20 s, avg 3.88 ms (258 fps), p99 5.79 ms, max 19.22 ms; people 420 -> 456 (range 420–457), year 55, never lost
+== 1920x1080 --laws
+PERF 1920x1080 speed 1x: 5575 frames in 20 s, avg 3.59 ms (279 fps), p99 5.60 ms, max 22.10 ms; people 420 -> 443 (range 420–450), year 55, lost after 17 s
+== 1280x720 
+PERF 1280x720 speed 1x: 5551 frames in 20 s, avg 3.60 ms (277 fps), p99 5.32 ms, max 19.14 ms; people 420 -> 456 (range 420–457), year 55, never lost
+== 1280x720 --laws
+PERF 1280x720 speed 1x: 5808 frames in 20 s, avg 3.45 ms (290 fps), p99 5.35 ms, max 22.11 ms; people 420 -> 443 (range 420–450), year 55, lost after 17 s
+== 1920x1080 
+PERF 1920x1080 speed 1x: 5514 frames in 20 s, avg 3.63 ms (276 fps), p99 5.40 ms, max 20.48 ms; people 420 -> 456 (range 420–457), year 55, never lost
+== 1920x1080 --laws
+PERF 1920x1080 speed 1x: 5702 frames in 20 s, avg 3.51 ms (285 fps), p99 5.39 ms, max 21.50 ms; people 420 -> 443 (range 420–450), year 55, lost after 17 s
+== 1280x720 
+PERF 1280x720 speed 1x: 5520 frames in 20 s, avg 3.62 ms (276 fps), p99 5.35 ms, max 18.87 ms; people 420 -> 456 (range 420–457), year 55, never lost
+== 1280x720 --laws
+PERF 1280x720 speed 1x: 5694 frames in 20 s, avg 3.51 ms (285 fps), p99 5.63 ms, max 21.67 ms; people 420 -> 443 (range 420–450), year 55, lost after 17 s
+== 1920x1080 
+PERF 1920x1080 speed 1x: 5401 frames in 20 s, avg 3.70 ms (270 fps), p99 5.51 ms, max 18.76 ms; people 420 -> 456 (range 420–457), year 55, never lost
+== 1920x1080 --laws
+PERF 1920x1080 speed 1x: 5507 frames in 20 s, avg 3.63 ms (275 fps), p99 5.87 ms, max 21.73 ms; people 420 -> 443 (range 420–450), year 55, lost after 17 s

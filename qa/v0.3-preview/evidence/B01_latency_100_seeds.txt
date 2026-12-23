@@ -1,0 +1,4 @@
+ 0 s after the card: 753 trials, 143 with a right answer, 143 answered right (100 %), 0 trials judged Wrong; other social cards right 799/799
+ 5 s after the card: 757 trials, 137 with a right answer, 110 answered right (80 %), 19 trials judged Wrong; other social cards right 735/735
+10 s after the card: 758 trials, 133 with a right answer, 87 answered right (65 %), 30 trials judged Wrong; other social cards right 746/746
+20 s after the card: 734 trials, 113 with a right answer, 51 answered right (45 %), 41 trials judged Wrong; other social cards right 717/717
