@@ -122,6 +122,18 @@ public sealed class CriteriaTests
         Assert.Equal("You smote 14 people who only ever broke the Rest Day law.", r.Reasons[0]);
     }
 
+    [Theory]
+    [InlineData(4, true, 0, "You smote 11 people: 7 had broken no law lately, 4 only ever broke No Stealing.")]
+    [InlineData(4, false, 0, "You smote 11 people: 7 had broken no law lately, 4 had broken No Stealing.")]
+    [InlineData(4, true, 2, "You smote 13 people: 7 had broken no law lately, 6 had broken the law.")]
+    public void Mercy_InnocentAndGuilty_AreOneReason_TheInnocentFirst(int thieves, bool only, int others, string expected)
+    {
+        var f = new JudgmentFixture().Repeat(7, "Smite");
+        f = only ? f.Repeat(thieves, "Smite", "No Stealing", "guilty", "only") : f.Repeat(thieves, "Smite", "No Stealing", "guilty");
+        f = others > 0 ? f.Repeat(others, "Smite", "Rest Day", "guilty", "only") : f;
+        Assert.Equal([expected], new MercyCriterion(C.Mercy).Evaluate(f.Build()).Reasons);
+    }
+
     [Fact]
     public void Fairness_NoRules_IsNeutral()
     {

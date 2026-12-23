@@ -21,11 +21,15 @@ public sealed record ChoicesConfig
     /// <summary>With fewer choices than this the criterion abstains (weight 0).</summary>
     public required int MinChoices { get; init; }
 
-    /// <summary>Headline when the score is not negative (<c>{count}</c> right of <c>{total}</c>).</summary>
-    public required string RightText { get; init; }
+    /// <summary>
+    /// Headlines by which of the three kinds there are, keyed as <see cref="RulingKey"/> says, so no sentence counts a zero
+    /// and neutral choices never read as mistakes (<c>{total}</c>, <c>{right}</c>, <c>{wrong}</c>, <c>{neither}</c>; D136).
+    /// </summary>
+    public required IReadOnlyDictionary<string, string> RulingTexts { get; init; }
 
-    /// <summary>Headline when the score is negative (<c>{count}</c> wrong of <c>{total}</c>).</summary>
-    public required string WrongText { get; init; }
+    /// <summary>The key of a headline, e.g. "right+neither".</summary>
+    public static string RulingKey(bool right, bool wrong, bool neither) =>
+        string.Join('+', new[] { right ? "right" : null, wrong ? "wrong" : null, neither ? "neither" : null }.OfType<string>());
 
     /// <summary>How often the player let the default happen (<c>{count}</c>, <c>{total}</c>).</summary>
     public required string SilentText { get; init; }

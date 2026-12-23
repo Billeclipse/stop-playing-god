@@ -102,6 +102,7 @@ public sealed partial class SmokeTest : Node
         CheckingTooltipPausedAgain,
         WaitingForVerdict,
         CheckingEndPanel,
+        CheckingLongestVerdict,
         WaitingForUnrecordedVerdict,
         Done,
     }
@@ -748,6 +749,18 @@ public sealed partial class SmokeTest : Node
                 }
 
                 CheckPlaytestFiles();
+                ShowLongestVerdict(sim);
+                _prayerFrame = _frame;
+                _phase = Phase.CheckingLongestVerdict;
+                break;
+
+            case Phase.CheckingLongestVerdict:
+                if (_frame < _prayerFrame + 3)
+                {
+                    return; // the lines wrap and the panel lays out on the next frames
+                }
+
+                CheckLongestVerdictFits();
 
                 // Off: a new world without the log writes nothing and shows no REC.
                 _main.Playtest.Enabled = false;
@@ -2148,6 +2161,52 @@ public sealed partial class SmokeTest : Node
         }
 
         Print($"the ending: the empty valley, then {screen.LineCount} lines one by one, then the outcome – at most {longest:0.0} s; \"{screen.Current.Against}\" \"{screen.Current.For}\"");
+    }
+
+    /// <summary>
+    /// The Verdict at its longest: the five longest reasons verdict.json can give, one per criterion as the Verdict picks
+    /// them, with three-digit numbers and the longest law, title and closing lines (D136).
+    /// </summary>
+    private void ShowLongestVerdict(Spg.Core.Simulation sim)
+    {
+        var config = sim.Config.Verdict!;
+        var law = sim.Config.Laws.Definitions.MaxBy(d => d.VerdictPhrase.Length)!.VerdictPhrase;
+        string Fill(string template) => ReasonText.Format(
+            template, ("count", 888), ("total", 888), ("innocent", 888), ("right", 888), ("wrong", 888), ("neither", 888), ("years", 88.8), ("rate", 88.8),
+            ("value", 88), ("chaos", 88), ("crime", law), ("phrase", config.Restraint.KindPhrases.Values.MaxBy(p => p.Length)!));
+        var mostly = Fill(config.Restraint.DominantText);
+        var reasons = new object[] { config.Restraint, config.Mercy, config.Fairness, config.Wellbeing, config.Timing, config.Listening, config.Conscience }
+            .Select(c => c.GetType().GetProperties().Where(p => p.Name.EndsWith("Text", StringComparison.Ordinal)).Select(p => (string)p.GetValue(c)!)
+                .Concat(c is ChoicesConfig choices ? choices.RulingTexts.Values : [])
+                .Select(t => Fill(t.Replace("{mostly}", mostly, StringComparison.Ordinal))).MaxBy(t => t.Length)!)
+            .OrderByDescending(t => t.Length).Take(config.MaxReasons).ToList();
+        var what = config.Closing.What.Values;
+        string Closing(string template, string phrase) => template.Replace("{what}", phrase, StringComparison.Ordinal);
+        var longest = new Verdict(VerdictOutcome.Ambiguous, config.Titles.MaxBy(t => t.Title.Length)!.Title, 0, reasons, [])
+        {
+            Against = Closing(config.Closing.KeptFromWinText, what.MaxBy(w => w.Against.Length)!.Against),
+            For = Closing(config.Closing.ForText, what.MaxBy(w => w.For.Length)!.For),
+        };
+        var summary = sim.Summary! with { PeakPopulation = 888, Births = 888, Deaths = 888, LawsBroken = 88888, DivineActs = 888 };
+        _main.Verdict.Begin(longest, summary, 1000); // so slow that the ending never completes here
+        _main.Verdict.Open();
+    }
+
+    private void CheckLongestVerdictFits()
+    {
+        var screen = _main.Verdict;
+        if (screen.Current!.Reasons.Any(r => r.Contains('{')) || !GetViewport().GetVisibleRect().Encloses(screen.PanelRect))
+        {
+            throw new InvalidOperationException($"the longest Verdict takes {screen.PanelRect}: {string.Join(" | ", screen.Current.Reasons)}");
+        }
+
+        CheckLabelsFit("1280×720, the longest Verdict,");
+        var two = screen.TextLabels.Count(l => l.GetLineCount() > 1);
+        Print($"the longest Verdict fits 1280×720: panel {screen.PanelRect.Size.X:0}×{screen.PanelRect.Size.Y:0} px at y {screen.PanelRect.Position.Y:0}, {two} texts wrap");
+        foreach (var reason in screen.Current.Reasons)
+        {
+            Print("  " + reason);
+        }
     }
 
     /// <summary>Every Verdict title in verdict.json fits the title line in KenPixel at its size.</summary>

@@ -22,6 +22,7 @@
 | v0.3 I3 – the town shapes itself | ✅ done (D122–D128) |
 | v0.3 – QA fixes (B01–B06, N01, N02) | ✅ done (D129–D131) |
 | v0.3 – ages, law lines, the prophet card | ✅ done (D133–D135) |
+| v0.3 – what the Verdict says of smiting and rulings | ✅ done (D136–D138) |
 | v0.2.1-preview – QA fixes (B01–B11) | ✅ done (D97–D106), released 2026-12-13 |
 | v0.3.0-preview – release | prepared (D132), waits for the owner's OK |
 
@@ -1100,8 +1101,8 @@ PRESSURE OFF TARGET   (at 12 s a card: Normal 10 %, busiest minute 21 %, Fast 80
   ≈ 49 ms); at 4× 12.6 / 13.2 ms (G1 54 ms), though at 4× the town falls apart within the window (474 → 0).
 - **Export:** the Windows preset builds and runs (catalog and shader load, a world starts); builds not committed.
 - **Screenshots:** [docs/screenshots/v0.3-g2/](screenshots/v0.3-g2/) – 50 and 400+ people by day at 1280×720, 400+
-  at 1920×1080 (2×), a 3× close-up (selected villager, children, elders, a red law-break outline, props) and the
-  plaza at 3× with its merged "+N". The README shots are retaken.
+  at 1920×1080 (2×) and the plaza at 3× with its merged "+N". The README shots are retaken. (A 3× close-up was removed
+  in D138: its ages were on the old scale.)
 - **No game change:** Core and its JSON untouched; `--report verdict --seed 1 --seeds 20` and `--report spiral
   --seed 1 --seeds 20 --years 70` byte-identical to `claude/v0.3-g1`. Tests: 417 (unchanged); SmokeTest passes in
   55 frames; LongRun three runs, no leaks.
@@ -1453,6 +1454,14 @@ Reports on seeds 1100–1119, `e18543c` → now: identical in every number but t
 | Collapse | median 3.7 min (3.3–4.4), 20/20 |
 | Social | on target without laws and with all; charity prevents 0.8 % / 3.7 % of thefts |
 | Cards, `--years 100` | all laws: social cards 41 % of 700, every kind in ≥ 17 of 20 towns, 53 % of claims true |
+
+## v0.3 – what the Verdict says of smiting and rulings (D136–D138)
+- **Mercy:** innocent and guilty in one reason, the innocent first. **Conscience:** right, wrong and neither, without the zeros.
+  Ten new or changed test cases, all seen failing on the old texts first.
+- **It fits:** the smoke test fills the Verdict with the longest reason of five criteria, three-digit numbers, the longest law, title
+  and closing lines: 642 of 720 px high at 1280×720, three texts wrap, nothing cut.
+- **No score changes:** the verdict report on seeds 1100–1119 is identical to `a30c4cd`.
+- **Screenshots:** the G2 close-up is gone. The other old pictures stay: nobody in them has more children than fits an adult at 18.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

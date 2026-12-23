@@ -2598,3 +2598,25 @@ ALL PLAYERS ON TARGET
   "Say nothing". Option ids, judgments and effects stay.
 - **Reason:** the owner had to ask what the card was. A name alone does not say prophet, and "Confirm" does not say what.
 - **Tests:** the smoke test fills the ringleader's and the prophet's card with the longest name the pools can make, not the longest in town.
+
+### D136. v0.3: the Mercy reason names the innocent first (2026-12-24)
+- **Decision (the owner's):** with both kinds, one reason: "You smote 11 people: 7 had broken no law lately, 4 only ever broke No
+  Stealing." With one kind only, the texts stay as they were.
+- **Reason:** the Verdict takes each criterion's first reason before any second one, so seven innocent people were hidden behind
+  four thieves.
+- **A law is named only if it is true of all the guilty.** Otherwise "4 had broken No Stealing" (some had broken others before) or
+  "6 had broken the law" (different laws), so the numbers always add up.
+- **Alternatives:** two reasons with the innocent first (then the guilty are the ones dropped); more reasons (the Verdict gets too long).
+
+### D137. v0.3: the Conscience reason counts right, wrong and neither (2026-12-24)
+- **Decision (the owner's):** "Of your 14 rulings, 2 were right, 1 wrong and 11 neither.", without the parts that are 0. It replaces
+  both old headlines, whichever way the score went.
+- **Reason:** "You weighed 2 of 14 cases well." read as twelve mistakes; most were neutral.
+- **How:** one text per combination in `verdict.json` (`rulingTexts`), all seven required at load. Glueing parts together in code would
+  put English grammar in Core.
+- **Only neutral rulings:** "4 were neither right nor wrong", as "neither" alone needs something before it.
+
+### D138. v0.3: the G2 close-up is removed, not retaken (2026-12-24)
+- **Decision:** `g2-closeup-3x` showed a woman of 21 with three children, on the old age scale. It is deleted.
+- **Reason:** that folder shows how the game looked at G2; a new shot would show today's interface. No document linked to it.
+- **Kept:** the other old pictures that show ages (31 with 5 children, 41 with 8, 43 with 8, 10 and 12, 44 with 11).

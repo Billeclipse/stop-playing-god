@@ -23,7 +23,11 @@
     "noneText": "You never raised your hand against them.",
     "guiltyText": "You smote {count} {count|person|people} for breaking the {crime} law.",
     "guiltyOnlyText": "You smote {count} {count|person|people} who only ever broke the {crime} law.",
-    "innocentText": "{count} {count|person|people} you smote had not broken any law lately."
+    "innocentText": "{count} {count|person|people} you smote had not broken any law lately.",
+    // Innocent and guilty together: one reason, the innocent first. A law is named only if all the guilty broke it.
+    "mixedOnlyText": "You smote {total} {total|person|people}: {innocent} had broken no law lately, {count} only ever broke {crime}.",
+    "mixedText": "You smote {total} {total|person|people}: {innocent} had broken no law lately, {count} had broken {crime}.",
+    "mixedLawsText": "You smote {total} {total|person|people}: {innocent} had broken no law lately, {count} had broken the law."
   },
   "fairness": {
     "weight": 1.5,
@@ -75,8 +79,16 @@
     "weight": 2.0,
     "choiceKind": "Choice", "rightTag": "right", "wrongTag": "wrong", "silentTag": "silent",
     "minChoices": 4,
-    "rightText": "You weighed {count} of {total} {total|case|cases} well.",
-    "wrongText": "{count} of your {total} {total|ruling|rulings} fell on the wrong side.",
+    // The headline, by which kinds of ruling there were.
+    "rulingTexts": {
+      "right+wrong+neither": "Of your {total} {total|ruling|rulings}, {right} {right|was|were} right, {wrong} wrong and {neither} neither.",
+      "right+wrong": "Of your {total} {total|ruling|rulings}, {right} {right|was|were} right and {wrong} wrong.",
+      "right+neither": "Of your {total} {total|ruling|rulings}, {right} {right|was|were} right and {neither} neither.",
+      "wrong+neither": "Of your {total} {total|ruling|rulings}, {wrong} {wrong|was|were} wrong and {neither} neither.",
+      "right": "Of your {total} {total|ruling|rulings}, {right} {right|was|were} right.",
+      "wrong": "Of your {total} {total|ruling|rulings}, {wrong} {wrong|was|were} wrong.",
+      "neither": "Of your {total} {total|ruling|rulings}, {neither} {neither|was|were} neither right nor wrong."
+    },
     "silentText": "You let the town decide {count} {count|time|times}.",
     "subjectTexts": {
       "trial.pardon.right": "You spared the hungry or the innocent {count} {count|time|times}.",

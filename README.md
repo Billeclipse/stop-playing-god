@@ -42,7 +42,7 @@ More detail in [How to play](#how-to-play) below.
 - Pure C# simulation core (`src/Spg.Core`, no Godot) with a thin Godot view (`godot/`)
 - Seeded and deterministic
 - Headless balancing tool (`tools/Spg.SimRunner`): spiral, pacing, Verdict, pressure, social, ripple and card reports over many seeds
-- 750 tests; an independent QA pass and a re-check before release
+- 773 tests; an independent QA pass and a re-check before release
 
 ## How it was built
 Designed and built with AI – game design, architecture and direction by me ([Vasilios](https://billeclipse.online/portfolio)); implemented with [Claude Code](https://claude.com/claude-code) as an AI pair programmer.

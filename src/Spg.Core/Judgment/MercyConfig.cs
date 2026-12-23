@@ -34,4 +34,13 @@ public sealed record MercyConfig
     public required string GuiltyOnlyText { get; init; }
 
     public required string InnocentText { get; init; }
+
+    /// <summary>Innocent and guilty together (<c>{total}</c>, <c>{innocent}</c>, <c>{count}</c> guilty): all the guilty only ever broke <c>{crime}</c>.</summary>
+    public required string MixedOnlyText { get; init; }
+
+    /// <summary>As <see cref="MixedOnlyText"/>, when some of them had also broken other rules before.</summary>
+    public required string MixedText { get; init; }
+
+    /// <summary>As <see cref="MixedOnlyText"/>, when they were punished for different rules.</summary>
+    public required string MixedLawsText { get; init; }
 }

@@ -3,7 +3,8 @@ namespace Spg.Core.Judgment.Criteria;
 /// <summary>
 /// Punishing people costs mercy – punishing innocents costs more. A god who never punished starts at
 /// <see cref="MercyConfig.NoneScore"/> and every punishment only takes away from that: no smite can ever score better
-/// than none. Reasons name what the punished had done, e.g. "You smote 14 people who only broke the Rest Day law".
+/// than none. The reason names what the punished had done, e.g. "You smote 14 people who only broke the Rest Day law"; the
+/// innocent are never left to a second reason, which a short list drops (D136).
 /// </summary>
 public sealed class MercyCriterion(MercyConfig config) : IVerdictCriterion
 {
@@ -29,13 +30,20 @@ public sealed class MercyCriterion(MercyConfig config) : IVerdictCriterion
             .OrderByDescending(g => g.Count())
             .ThenBy(g => g.Key, StringComparer.Ordinal)
             .FirstOrDefault();
-        if (commonCrime is not null)
+        if (innocent > 0 && guilty.Count > 0)
+        {
+            // One law is named only if it is true of all the guilty.
+            var template = commonCrime?.Count() != guilty.Count ? config.MixedLawsText
+                : guilty.All(r => r.HasTag(config.OnlyTag)) ? config.MixedOnlyText
+                : config.MixedText;
+            reasons.Add(ReasonText.Format(template, ("total", punished.Count), ("innocent", innocent), ("count", guilty.Count), ("crime", commonCrime?.Key ?? string.Empty)));
+        }
+        else if (commonCrime is not null)
         {
             var template = commonCrime.All(r => r.HasTag(config.OnlyTag)) ? config.GuiltyOnlyText : config.GuiltyText;
             reasons.Add(ReasonText.Format(template, ("count", commonCrime.Count()), ("crime", commonCrime.Key), ("total", punished.Count)));
         }
-
-        if (innocent > 0)
+        else if (innocent > 0)
         {
             reasons.Add(ReasonText.Format(config.InnocentText, ("count", innocent), ("total", punished.Count)));
         }

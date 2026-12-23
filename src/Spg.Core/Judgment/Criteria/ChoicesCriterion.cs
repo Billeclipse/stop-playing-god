@@ -21,14 +21,14 @@ public sealed class ChoicesCriterion(ChoicesConfig config) : IVerdictCriterion
 
         var right = choices.Count(c => c.HasTag(config.RightTag));
         var wrong = choices.Count(c => c.HasTag(config.WrongTag));
+        var neither = choices.Count - right - wrong;
         var silent = choices.Count(c => c.HasTag(config.SilentTag));
         var score = Math.Clamp((right - wrong) / (double)choices.Count, -1, 1);
 
         var reasons = new List<string>
         {
-            score >= 0
-                ? ReasonText.Format(config.RightText, ("count", right), ("total", choices.Count))
-                : ReasonText.Format(config.WrongText, ("count", wrong), ("total", choices.Count)),
+            ReasonText.Format(config.RulingTexts[ChoicesConfig.RulingKey(right > 0, wrong > 0, neither > 0)],
+                ("total", choices.Count), ("right", right), ("wrong", wrong), ("neither", neither)),
         };
 
         // The sharpest example of what decided it: the most frequent (subject, tag) pair in the score's direction.

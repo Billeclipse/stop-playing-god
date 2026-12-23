@@ -30,7 +30,7 @@ public sealed partial class ReasonTemplateTests
         {
             var text = ReasonText.Format(
                 template,
-                ("count", n), ("total", n), ("years", n), ("rate", n), ("value", 50.0), ("chaos", 50.0),
+                ("count", n), ("total", n), ("innocent", n), ("years", n), ("rate", n), ("value", 50.0), ("chaos", 50.0),
                 ("crime", "Rest Day"), ("phrase", "smiting"), ("mostly", string.Empty), ("what", "how it ended"));
 
             Assert.DoesNotContain("{", text);

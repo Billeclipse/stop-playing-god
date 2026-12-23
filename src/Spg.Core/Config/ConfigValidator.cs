@@ -626,6 +626,12 @@ public sealed class ConfigValidator
         Check(!string.IsNullOrWhiteSpace(v.Listening.RequestKind), "verdict.listening.requestKind must not be empty");
         Positive(v.Conscience.MinChoices);
         Check(!string.IsNullOrWhiteSpace(v.Conscience.ChoiceKind), "verdict.conscience.choiceKind must not be empty");
+        for (var kinds = 1; kinds < 8; kinds++)
+        {
+            var key = ChoicesConfig.RulingKey((kinds & 1) != 0, (kinds & 2) != 0, (kinds & 4) != 0);
+            Check(v.Conscience.RulingTexts.TryGetValue(key, out var text) && !string.IsNullOrWhiteSpace(text), $"verdict.conscience.rulingTexts needs a text for \"{key}\"");
+        }
+
         foreach (var criterion in v.Titles.Select(t => t.Criterion).Distinct())
         {
             Check(v.Closing.What.TryGetValue(criterion, out var phrase) && !string.IsNullOrWhiteSpace(phrase.Against) && !string.IsNullOrWhiteSpace(phrase.For),
