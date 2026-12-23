@@ -1424,9 +1424,9 @@ each; collapse 3.7 min, 20/20; every verdict player and fact-checker on target; 
 11.9×/3.5× with all; social cards 42 %. Without any answered card the 40 towns (no laws / all laws) are identical to before in
 every saved field except the new facts of a trial and the spelling of surnames.
 
-**Known, not from these fixes:** now and then a Godot run logs "Handle is not initialized" (twice in 40 smoke tests; the old
-build logged it too, in a fight measurement). `MapBadges._Draw` loads the theme's font from the resource
-cache on every draw, and Godot's C# glue trips over it. Keeping the font in a field, as the board's rows do, should end it.
+**Fixed right after, not from these fixes:** now and then a Godot run logged "Handle is not initialized" (3 of 100 smoke tests).
+`MapBadges._Draw` looked up its font on every draw, which loads the theme each time, and Godot's C# glue sometimes tripped over
+it. The font is now kept in a field, as in the other views: 0 of 200 smoke tests.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

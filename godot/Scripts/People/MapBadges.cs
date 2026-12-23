@@ -23,6 +23,8 @@ public sealed partial class MapBadges : Node2D
     private static readonly Color Over = new(1f, 0.72f, 0.2f);
     private static readonly Color FarOver = new(1f, 0.32f, 0.26f);
 
+    /// <summary>Kept: looking it up loads the theme, and doing that every draw now and then made Godot log "Handle is not initialized".</summary>
+    private readonly Font _font = UiTheme.PixelFont;
     private readonly string[] _numbers = new string[1000];
     private readonly string[] _plus = new string[2000];
     private BuildingsLayer? _buildings;
@@ -60,19 +62,18 @@ public sealed partial class MapBadges : Node2D
             return;
         }
 
-        var font = UiTheme.PixelFont;
         var size = Mathf.RoundToInt(FontSize * PixelScale);
         PhysicalFontSize = size;
         var toScreen = GetViewport().CanvasTransform;
         foreach (var badge in _buildings.HouseBadges)
         {
-            Badge(font, size, toScreen * badge.At, Number(badge.Residents), HouseColour(badge.Residents, badge.Capacity));
+            Badge(_font, size, toScreen * badge.At, Number(badge.Residents), HouseColour(badge.Residents, badge.Capacity));
             HouseBadgeCount++;
         }
 
         foreach (var badge in _crowds.Badges)
         {
-            Badge(font, size, toScreen * badge.At, Plus(badge.Count), Full);
+            Badge(_font, size, toScreen * badge.At, Plus(badge.Count), Full);
             CrowdBadgeCount++;
         }
     }
