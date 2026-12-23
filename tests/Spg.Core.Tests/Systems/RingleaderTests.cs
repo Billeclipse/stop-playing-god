@@ -166,11 +166,18 @@ public sealed class RingleaderTests
     }
 
     [Theory]
-    [InlineData(0, DemandJudgment.Wrong, false)]
-    [InlineData(3, DemandJudgment.Neutral, true)]
-    public void Smiting_IsWrong_OnlyIfTheyNeverBrokeALaw(int broken, DemandJudgment judgment, bool guilty)
+    [InlineData(null, DemandJudgment.Wrong, false)]
+    [InlineData(0.5, DemandJudgment.Neutral, true)]
+    [InlineData(2.0, DemandJudgment.Neutral, false)] // guilt lapses after a year, by the card as by a plain Smite
+    public void Smiting_IsWrong_OnlyIfTheyNeverBrokeALaw(double? yearsAgo, DemandJudgment judgment, bool guilty)
     {
-        _leader.LawsBroken = broken;
+        _w.State.Tick += 5 * _w.Ctx.Clock.TicksPerYear;
+        if (yearsAgo is { } years)
+        {
+            _leader.LawsBroken = 3;
+            _leader.RecentBreakTicks.Add(_w.State.Tick - (long)(years * _w.Ctx.Clock.TicksPerYear));
+        }
+
         Assert.Equal(judgment, Answer(Raise(), Ringleader.SmiteOption).Judgment);
         Assert.Equal(DeathCause.Smitten, _leader.PendingDeath);
         Assert.Equal(guilty, _w.EventsOf<VillagerSmitten>().Single().BrokeLawRecently);

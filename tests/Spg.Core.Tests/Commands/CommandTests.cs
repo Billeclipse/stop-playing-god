@@ -64,7 +64,7 @@ public sealed class CommandTests
     {
         var w = new TestWorld();
         w.State.DivinePower = 100;
-        var sinner = w.AddVillager(setup: x => { x.LawsBroken = 2; x.LastLawBroken = RestDayLaw.Key; x.LastLawBrokenTick = 0; });
+        var sinner = w.AddVillager(setup: x => { x.LawsBroken = 2; x.LastLawBroken = RestDayLaw.Key; x.RecentBreakTicks.Add(0); });
         var witness = w.AddVillager(setup: x => x.Traits.Obedience = 0.5);
         w.State.Tick = 10;
         Assert.True(new SmiteCommand(sinner.Id).Apply(w.Ctx));

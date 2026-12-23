@@ -1,8 +1,10 @@
 using Spg.Core.Board;
 using Spg.Core.Commands;
+using Spg.Core.Demands;
 using Spg.Core.Events;
 using Spg.Core.Laws;
 using Spg.Core.Model;
+using Spg.Core.Systems;
 using Spg.Core.Tests.Support;
 
 namespace Spg.Core.Tests.Board;
@@ -72,6 +74,7 @@ public sealed class VillagerBoardTests
             x.LawsBroken = 3;
             x.LawsBrokenKinds.AddRange([NoStealingLaw.Key, RestDayLaw.Key]);
             x.LastLawBrokenTick = HoursAgo(w, 2);
+            x.RecentBreakTicks.Add(HoursAgo(w, 2));
         });
 
         var row = Assert.Single(VillagerBoard.Rows(w.Ctx));
@@ -86,17 +89,25 @@ public sealed class VillagerBoardTests
     }
 
     [Theory]
+    [InlineData(0.01, true)]
     [InlineData(0.5, true)]
+    [InlineData(0.99, true)]
+    [InlineData(1, false)]
     [InlineData(1.5, false)]
-    public void BrokeRecently_UsesTheSameWindowAsSmite(double windowFraction, bool expected)
+    public void TheRedDot_ASmite_AndTheInspector_CountTheSameYear(double yearsAgo, bool expected)
     {
         var w = Town();
         w.State.DivinePower = 100;
-        var window = w.Config.DivinePower.RecentBreakWindowHours;
-        var v = w.AddVillager(setup: x => { x.LawsBroken = 1; x.LastLawBrokenTick = HoursAgo(w, window * windowFraction); });
+        w.State.Tick = w.Ctx.Clock.TicksPerYear * 3;
+        var v = w.AddVillager();
+        var now = w.State.Tick;
+        w.State.Tick -= (long)Math.Round(yearsAgo * w.Ctx.Clock.TicksPerYear);
+        LawComplianceSystem.RecordBreak(w.Ctx, v, NoStealingLaw.Key);
+        w.State.Tick = now;
         w.AddVillager();
 
         var row = VillagerBoard.Rows(w.Ctx).Single(r => r.Id == v.Id);
+        Assert.Equal(expected, DemandFacts.BreaksThisYear(w.Ctx, v) > 0);
         new SmiteCommand(v.Id).Apply(w.Ctx);
 
         Assert.Equal(expected, row.BrokeRecently);

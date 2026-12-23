@@ -370,6 +370,7 @@ public sealed class ConfigValidator
         NonNegative(p.SmiteCost);
         Probability(p.SmiteObedienceGain);
         NonNegative(p.SmiteHappinessLoss);
+        Positive(p.SmiteGuiltYears);
         NonNegative(p.RecentBreakWindowHours);
         NonNegative(p.BlessUnrestRelief);
         NonNegative(p.InspireUnrestRelief);

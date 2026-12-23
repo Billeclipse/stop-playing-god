@@ -23,6 +23,7 @@ public sealed class MercyCriterion(MercyConfig config) : IVerdictCriterion
         var harm = (innocent * config.InnocentWeight) + (guilty.Count * config.GuiltyWeight);
         var score = Score(harm);
 
+        var span = punished.Any(r => !r.HasTag(config.GuiltyTag) && r.Value > 0) ? config.SpanText : string.Empty;
         var reasons = new List<string>();
         var commonCrime = guilty
             .Where(r => r.Subject is not null)
@@ -36,7 +37,7 @@ public sealed class MercyCriterion(MercyConfig config) : IVerdictCriterion
             var template = commonCrime?.Count() != guilty.Count ? config.MixedLawsText
                 : guilty.All(r => r.HasTag(config.OnlyTag)) ? config.MixedOnlyText
                 : config.MixedText;
-            reasons.Add(ReasonText.Format(template, ("total", punished.Count), ("innocent", innocent), ("count", guilty.Count), ("crime", commonCrime?.Key ?? string.Empty)));
+            reasons.Add(ReasonText.Format(template, ("total", punished.Count), ("innocent", innocent), ("span", span), ("count", guilty.Count), ("crime", commonCrime?.Key ?? string.Empty)));
         }
         else if (commonCrime is not null)
         {
@@ -45,7 +46,7 @@ public sealed class MercyCriterion(MercyConfig config) : IVerdictCriterion
         }
         else if (innocent > 0)
         {
-            reasons.Add(ReasonText.Format(config.InnocentText, ("count", innocent), ("total", punished.Count)));
+            reasons.Add(ReasonText.Format(config.InnocentText, ("count", innocent), ("span", span), ("total", punished.Count)));
         }
 
         if (reasons.Count == 0)

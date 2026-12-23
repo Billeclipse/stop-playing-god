@@ -42,7 +42,7 @@ More detail in [How to play](#how-to-play) below.
 - Pure C# simulation core (`src/Spg.Core`, no Godot) with a thin Godot view (`godot/`)
 - Seeded and deterministic
 - Headless balancing tool (`tools/Spg.SimRunner`): spiral, pacing, Verdict, pressure, social, ripple and card reports over many seeds
-- 773 tests; an independent QA pass and a re-check before release
+- 784 tests; an independent QA pass and a re-check before release
 
 ## How it was built
 Designed and built with AI – game design, architecture and direction by me ([Vasilios](https://billeclipse.online/portfolio)); implemented with [Claude Code](https://claude.com/claude-code) as an AI pair programmer.
@@ -195,8 +195,8 @@ Open `godot/project.godot` in the Godot 4.7.2 .NET editor and press Play (build 
   prophet (**P**).
 - Hover anything for a tooltip; **L** (or the legend's header) collapses/expands the legend.
 - **V** (or the tab at the top left) opens the **villager board**: everyone in town, sorted by laws broken (most
-  recent first), unhappiness or age, with the town's mood at the top. A red dot means they broke a law recently (the
-  same window the Verdict uses for Smite). Click a row to select that villager and move the camera to them – then
+  recent first), unhappiness or age, with the town's mood at the top. A red dot means they broke a law this year (what the
+  Verdict counts when you smite; the inspector shows how often). Click a row to select that villager and move the camera to them – then
   smite, bless or inspire as usual.
 - Food is tight and dips every lean season; crowding, hunger and your laws weigh on happiness.
 - A house has room for 5; more than that is crowded. Every morning households move out of overfull houses into ones

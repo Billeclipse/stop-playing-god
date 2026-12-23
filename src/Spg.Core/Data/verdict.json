@@ -23,11 +23,13 @@
     "noneText": "You never raised your hand against them.",
     "guiltyText": "You smote {count} {count|person|people} for breaking the {crime} law.",
     "guiltyOnlyText": "You smote {count} {count|person|people} who only ever broke the {crime} law.",
-    "innocentText": "{count} {count|person|people} you smote had not broken any law lately.",
+    "innocentText": "{count} {count|person|people} you smote had broken no law{span}.",
+    // {span}, left out when none of the innocent ever broke a law. The year is divinePower.smiteGuiltYears.
+    "spanText": " in over a year",
     // Innocent and guilty together: one reason, the innocent first. A law is named only if all the guilty broke it.
-    "mixedOnlyText": "You smote {total} {total|person|people}: {innocent} had broken no law lately, {count} only ever broke {crime}.",
-    "mixedText": "You smote {total} {total|person|people}: {innocent} had broken no law lately, {count} had broken {crime}.",
-    "mixedLawsText": "You smote {total} {total|person|people}: {innocent} had broken no law lately, {count} had broken the law."
+    "mixedOnlyText": "You smote {total} {total|person|people}: {innocent} had broken no law{span}, {count} only ever broke {crime}.",
+    "mixedText": "You smote {total} {total|person|people}: {innocent} had broken no law{span}, {count} had broken {crime}.",
+    "mixedLawsText": "You smote {total} {total|person|people}: {innocent} had broken no law{span}, {count} had broken the law."
   },
   "fairness": {
     "weight": 1.5,

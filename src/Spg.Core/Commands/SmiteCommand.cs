@@ -37,8 +37,7 @@ public sealed record SmiteCommand(int VillagerId) : ICommand
     internal static void Strike(SimContext ctx, Villager target, bool? guilty = null)
     {
         var cfg = ctx.Config.DivinePower;
-        var recent = guilty ?? (!ctx.State.Demands.Any<Trial>(t => t.CulpritId == target.Id && t.IsFalse)
-            && Laws.RecentBreak.Of(target, ctx.Clock, cfg, ctx.Tick));
+        var recent = guilty ?? Demands.DemandFacts.IsGuilty(ctx, target);
         target.PendingDeath = DeathCause.Smitten;
 
         foreach (var v in ctx.State.Villagers)

@@ -14,7 +14,7 @@ namespace Spg.Core.Board;
 /// <param name="LawsBroken">Laws broken in their whole life.</param>
 /// <param name="LawKinds">Which laws they have broken (a live, read-only view; empty if none).</param>
 /// <param name="LastLawBrokenTick">When they last broke one (null if never).</param>
-/// <param name="BrokeRecently">Broke a law within the window Smite uses (<see cref="Laws.RecentBreak"/>).</param>
+/// <param name="BrokeRecently">Broke a law this year, so a smite would be guilty (<see cref="Demands.DemandFacts.IsGuilty"/>).</param>
 /// <param name="HomeId">House they live in (null if homeless).</param>
 /// <param name="Friends">How many friends they have.</param>
 /// <param name="Grudges">How many people they hold a grudge against.</param>

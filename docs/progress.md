@@ -23,6 +23,7 @@
 | v0.3 – QA fixes (B01–B06, N01, N02) | ✅ done (D129–D131) |
 | v0.3 – ages, law lines, the prophet card | ✅ done (D133–D135) |
 | v0.3 – what the Verdict says of smiting and rulings | ✅ done (D136–D138) |
+| v0.3 – a smite's guilt counts a year | ✅ done (D139, D140) |
 | v0.2.1-preview – QA fixes (B01–B11) | ✅ done (D97–D106), released 2026-12-13 |
 | v0.3.0-preview – release | prepared (D132), waits for the owner's OK |
 
@@ -1462,6 +1463,18 @@ Reports on seeds 1100–1119, `e18543c` → now: identical in every number but t
   and closing lines: 642 of 720 px high at 1280×720, three texts wrap, nothing cut.
 - **No score changes:** the verdict report on seeds 1100–1119 is identical to `a30c4cd`.
 - **Screenshots:** the G2 close-up is gone. The other old pictures stay: nobody in them has more children than fits an adult at 18.
+
+## v0.3 – a smite's guilt counts a year (D139, D140)
+- **One rule:** a smite is guilty if its target broke a law within a year (`divinePower.smiteGuiltYears`), counted as the inspector
+  counts "this year". The board's red dot and its tooltip follow it. Thirteen test cases failed on the old rule and texts first.
+- **Verdict texts:** "had broken no law in over a year", or "had broken no law" if none of them ever did.
+- **The inspector:** with all four laws on at 1280×720 "· N this year" was below the fold for anyone without an open case. It now
+  follows the needs. The smoke test's "all laws on" check ran without the law lines, because they fill in on a tick and it runs
+  paused; it shows them now.
+- **Towns unchanged without a smite:** seeds 1500–1519, no laws and all laws, up to 100 years: every event and the whole saved state
+  once a day are identical to `b1df50f`.
+- **Verdict report, seeds 1100–1119:** all on target, no outcome moved. Mercy: silencer −0.75 → −0.68 (its score 0.05 → 0.06), random
+  −0.10 → −0.12.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock

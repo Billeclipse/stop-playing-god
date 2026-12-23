@@ -30,7 +30,13 @@ public sealed record DivinePowerConfig
     /// <summary>…and everyone's happiness drops.</summary>
     public required double SmiteHappinessLoss { get; init; }
 
-    /// <summary>A smitten villager who broke a law within this many in-game hours counts as a punished rule-breaker.</summary>
+    /// <summary>
+    /// A smitten villager who broke a law within this many years counts as a punished rule-breaker. Everything on screen says
+    /// "this year" and the Verdict "in over a year": change those texts with it.
+    /// </summary>
+    public required double SmiteGuiltYears { get; init; }
+
+    /// <summary>Who prays to lift a law and broke one within this many in-game hours only has a wish, not a need.</summary>
     public required double RecentBreakWindowHours { get; init; }
 
     public required double InspireCost { get; init; }

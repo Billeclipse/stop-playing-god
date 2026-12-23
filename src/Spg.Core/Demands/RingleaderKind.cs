@@ -74,7 +74,7 @@ public sealed class RingleaderKind : IDemandKind
         switch (option.Id)
         {
             case Ringleader.SmiteOption:
-                SmiteCommand.Strike(ctx, leader, guilty: leader.LawsBroken > 0);
+                SmiteCommand.Strike(ctx, leader);
                 return Smitten(ctx, leader);
             case Ringleader.InspireOption:
                 InspireVillagerCommand.Give(ctx, leader);

@@ -22,6 +22,17 @@ public sealed class JudgmentFixture
         return this;
     }
 
+    /// <summary>Punishes <paramref name="times"/> people who had done something before, but nothing that counts now.</summary>
+    public JudgmentFixture Lapsed(int times)
+    {
+        for (var i = 0; i < times; i++)
+        {
+            Log.Record(new ActionRecord(i * 1000, ActionSource.Player, "Smite", "No Stealing", ["only"], Value: 2));
+        }
+
+        return this;
+    }
+
     public JudgmentFixture Repeat(int times, string kind, string? subject = null, params string[] tags)
     {
         for (var i = 0; i < times; i++)

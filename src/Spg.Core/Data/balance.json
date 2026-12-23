@@ -82,7 +82,9 @@
   "divinePower": {
     "start": 50, "max": 100, "baseRegenPerHour": 0.8, "regenPerFaithPerHour": 0.008,
     "blessCost": 15, "blessFood": 40, "blessFoodPerVillager": 2, "blessHappiness": 15, "blessRadius": 4,
-    "smiteCost": 10, "smiteObedienceGain": 0.03, "smiteHappinessLoss": 8, "recentBreakWindowHours": 24,
+    "smiteCost": 10, "smiteObedienceGain": 0.03, "smiteHappinessLoss": 8,
+    // A smite is guilty if its target broke a law within smiteGuiltYears; recentBreakWindowHours only tells prayers who has just broken one.
+    "smiteGuiltYears": 1, "recentBreakWindowHours": 24,
     "inspireCost": 20, "inspireRadius": 5, "inspireDurationHours": 24, "inspireObedienceBonus": 0.4, "blessUnrestRelief": 8, "inspireUnrestRelief": 5,
     // One villager instead of an area. Bless: they and their house rejoice, and their mourning ends. Inspire: the same
     // day of inspiration, and inspireOneObedience stays.

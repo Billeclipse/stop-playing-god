@@ -2620,3 +2620,19 @@ ALL PLAYERS ON TARGET
 - **Decision:** `g2-closeup-3x` showed a woman of 21 with three children, on the old age scale. It is deleted.
 - **Reason:** that folder shows how the game looked at G2; a new shot would show today's interface. No document linked to it.
 - **Kept:** the other old pictures that show ages (31 with 5 children, 41 with 8, 43 with 8, 10 and 12, 44 with 11).
+
+### D139. v0.3: a smite is guilty if its target broke a law within a year (2026-12-24)
+- **Decision (the owner's):** the window is a year (`divinePower.smiteGuiltYears`), not 24 hours. The board's red dot, its tooltip and
+  the README say "this year". Supersedes D66's window for Smite and the board.
+- **Reason:** the owner smote someone with an S on the board and was told they "had not broken any law lately". The inspector, the
+  law lines and the trials all count a year.
+- **How:** `DemandFacts.IsGuilty` uses the inspector's own count, so what the player can check is what is judged. While a trial is open
+  that is the count when it opened: someone falsely accused had none and stays innocent.
+- **The ringleader's card too:** its Smite counted any break ever as guilty, a plain Smite did not. Now both count a year. Its
+  Conscience judgment (wrong only if they never broke a law) stays.
+- **Prayers keep 24 hours** (`recentBreakWindowHours`): there it tells who has just broken the law they ask to lift.
+- **The inspector:** law breaks follow the needs, so they show without scrolling with every law on.
+
+### D140. v0.3: "had broken no law in over a year" (2026-12-24)
+- **Decision (the owner's):** it replaces both "lately" texts. If none of the innocent ever broke a law it is "had broken no law".
+- **Known gap:** someone falsely accused who breaks a law while the trial waits stays innocent, and this sentence then counts them too.

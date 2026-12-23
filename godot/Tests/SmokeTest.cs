@@ -2173,7 +2173,7 @@ public sealed partial class SmokeTest : Node
         var law = sim.Config.Laws.Definitions.MaxBy(d => d.VerdictPhrase.Length)!.VerdictPhrase;
         string Fill(string template) => ReasonText.Format(
             template, ("count", 888), ("total", 888), ("innocent", 888), ("right", 888), ("wrong", 888), ("neither", 888), ("years", 88.8), ("rate", 88.8),
-            ("value", 88), ("chaos", 88), ("crime", law), ("phrase", config.Restraint.KindPhrases.Values.MaxBy(p => p.Length)!));
+            ("value", 88), ("chaos", 88), ("crime", law), ("span", config.Mercy.SpanText), ("phrase", config.Restraint.KindPhrases.Values.MaxBy(p => p.Length)!));
         var mostly = Fill(config.Restraint.DominantText);
         var reasons = new object[] { config.Restraint, config.Mercy, config.Fairness, config.Wellbeing, config.Timing, config.Listening, config.Conscience }
             .Select(c => c.GetType().GetProperties().Where(p => p.Name.EndsWith("Text", StringComparison.Ordinal)).Select(p => (string)p.GetValue(c)!)

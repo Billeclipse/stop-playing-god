@@ -154,7 +154,7 @@ public sealed partial class VillagerBoardRowView : Control
         var laws = _row.LawsBroken == 0
             ? "has never broken a law"
             : $"broke laws {_row.LawsBroken}× ({string.Join(", ", _row.LawKinds.Distinct().Select(law => _laws.Get(law).Name))})" +
-              (_row.BrokeRecently ? " – recently" : string.Empty);
+              (_row.BrokeRecently ? " – this year" : string.Empty);
         return $"{_row.FullName}, {Counted.Of(Math.Floor(_row.AgeYears), "year", "years")} ({_row.Stage}){(_row.IsProphet ? "\nP: the prophet, who speaks in your name" : string.Empty)}{(_row.IsRingleader ? "\nR: a ringleader, who turns friends against your laws" : string.Empty)}\nHappiness {_row.Happiness:0} · {Counted.Of(_row.Friends, "friend", "friends")}, {Counted.Of(_row.Grudges, "grudge", "grudges")}\n{laws}\nClick to select (then {KeyBindings.Name(KeyBindings.Smite)} to smite).";
     }
 

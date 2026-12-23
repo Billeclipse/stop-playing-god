@@ -123,15 +123,28 @@ public sealed class CriteriaTests
     }
 
     [Theory]
-    [InlineData(4, true, 0, "You smote 11 people: 7 had broken no law lately, 4 only ever broke No Stealing.")]
-    [InlineData(4, false, 0, "You smote 11 people: 7 had broken no law lately, 4 had broken No Stealing.")]
-    [InlineData(4, true, 2, "You smote 13 people: 7 had broken no law lately, 6 had broken the law.")]
+    [InlineData(4, true, 0, "You smote 11 people: 7 had broken no law in over a year, 4 only ever broke No Stealing.")]
+    [InlineData(4, false, 0, "You smote 11 people: 7 had broken no law in over a year, 4 had broken No Stealing.")]
+    [InlineData(4, true, 2, "You smote 13 people: 7 had broken no law in over a year, 6 had broken the law.")]
     public void Mercy_InnocentAndGuilty_AreOneReason_TheInnocentFirst(int thieves, bool only, int others, string expected)
     {
-        var f = new JudgmentFixture().Repeat(7, "Smite");
+        var f = new JudgmentFixture().Lapsed(1).Repeat(6, "Smite");
         f = only ? f.Repeat(thieves, "Smite", "No Stealing", "guilty", "only") : f.Repeat(thieves, "Smite", "No Stealing", "guilty");
         f = others > 0 ? f.Repeat(others, "Smite", "Rest Day", "guilty", "only") : f;
         Assert.Equal([expected], new MercyCriterion(C.Mercy).Evaluate(f.Build()).Reasons);
+    }
+
+    [Theory]
+    [InlineData(1, 0, 0, "1 person you smote had broken no law in over a year.")]
+    [InlineData(1, 2, 0, "3 people you smote had broken no law in over a year.")]
+    [InlineData(0, 1, 0, "1 person you smote had broken no law.")]
+    [InlineData(0, 3, 0, "3 people you smote had broken no law.")]
+    [InlineData(0, 3, 1, "You smote 4 people: 3 had broken no law, 1 only ever broke No Stealing.")]
+    [InlineData(1, 0, 1, "You smote 2 people: 1 had broken no law in over a year, 1 only ever broke No Stealing.")]
+    public void Mercy_NamesTheYear_UnlessNoneOfThemEverBrokeALaw(int lapsed, int never, int guilty, string expected)
+    {
+        var run = new JudgmentFixture().Lapsed(lapsed).Repeat(never, "Smite").Repeat(guilty, "Smite", "No Stealing", "guilty", "only").Build();
+        Assert.Equal([expected], new MercyCriterion(C.Mercy).Evaluate(run).Reasons);
     }
 
     [Fact]

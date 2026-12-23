@@ -658,7 +658,8 @@ public sealed partial class Hud : CanvasLayer
         var prayed = DemandFacts.PrayedHungry(ctx, v) is { } hunger ? $"\nPrayed hungry ({hunger:0})" : string.Empty;
 
         // While a card about them is open, what decides it stands right under the name, before who accuses them: with every
-        // law on, only the inspector's first lines are above the fold (the law lines, F1).
+        // law on, only the inspector's first lines are above the fold (the law lines, F1). Otherwise the law breaks follow the
+        // needs, so they can be read before a smite (D139).
         // An open trial shows its own facts, as they stood when it opened: they decide, not what happens since (B01, D129).
         var trial = DemandFacts.OpenAbout<Trial>(ctx, v);
         var laws = trial is null ? $"\nLaws broken: {broken}{lastBreak}" : $"\n{CaseFacts(sim, trial)}";
@@ -670,11 +671,11 @@ public sealed partial class Hud : CanvasLayer
             || DemandFacts.OpenAbout<Ringleader>(ctx, v) is not null || repeal;
         var praying = petition is not null && !repeal;
         return $"{v.FullName}{(judged ? laws : string.Empty)}{(repeal ? needs : string.Empty)}{(praying ? household : string.Empty)}{DescribeCase(sim, v)}\n" +
-               $"{v.Sex}, {Counted.Of(Math.Floor(sim.Context.YearsOld(v)), "year", "years")} ({v.Stage}{(v.Id == sim.State.ProphetId ? ", the prophet" : Roles.IsRingleader(ctx, v) ? ", a ringleader" : string.Empty)}) – {v.Activity}{(repeal ? string.Empty : needs)}\n" +
+               $"{v.Sex}, {Counted.Of(Math.Floor(sim.Context.YearsOld(v)), "year", "years")} ({v.Stage}{(v.Id == sim.State.ProphetId ? ", the prophet" : Roles.IsRingleader(ctx, v) ? ", a ringleader" : string.Empty)}) – {v.Activity}{(repeal ? string.Empty : needs)}{(judged ? string.Empty : laws)}\n" +
                $"Obedience {t.Obedience:0.00}  Faith {t.Faith:0.00}\nFertility {t.Fertility:0.00}  Greed {t.Greed:0.00}\n" +
                $"Partner: {partner?.FullName ?? "none"}\n" +
                $"Children: {v.ChildrenCount} ({v.ChildrenWithPartner} with partner)" +
-               $"{(praying ? string.Empty : household)}{(judged ? string.Empty : laws)}\n" +
+               $"{(praying ? string.Empty : household)}\n" +
                DescribeTies(sim, v);
     }
 

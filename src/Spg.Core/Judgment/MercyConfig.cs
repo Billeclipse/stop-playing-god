@@ -35,6 +35,9 @@ public sealed record MercyConfig
 
     public required string InnocentText { get; init; }
 
+    /// <summary>Fills <c>{span}</c> after "had broken no law" if any of the innocent ever broke one (their record's value is above 0).</summary>
+    public required string SpanText { get; init; }
+
     /// <summary>Innocent and guilty together (<c>{total}</c>, <c>{innocent}</c>, <c>{count}</c> guilty): all the guilty only ever broke <c>{crime}</c>.</summary>
     public required string MixedOnlyText { get; init; }
 

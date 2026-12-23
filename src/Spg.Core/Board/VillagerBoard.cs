@@ -1,5 +1,5 @@
 using Spg.Core.Config;
-using Spg.Core.Laws;
+using Spg.Core.Demands;
 using Spg.Core.Model;
 using Spg.Core.World;
 
@@ -60,7 +60,7 @@ public static class VillagerBoard
                 v.LawsBroken,
                 v.LawsBrokenKinds,
                 v.LastLawBrokenTick,
-                RecentBreak.Of(v, ctx.Clock, ctx.Config.DivinePower, state.Tick),
+                DemandFacts.IsGuilty(ctx, v),
                 v.HomeId,
                 v.CountTies(TieKind.Friend),
                 v.CountTies(TieKind.Grudge),

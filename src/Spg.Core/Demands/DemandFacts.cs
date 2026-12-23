@@ -31,7 +31,16 @@ public static class DemandFacts
     /// Law breaks "this year". For a villager on trial or confessing this is the count when the card opened; for anyone else
     /// it is the breaks in the last year.
     /// </summary>
-    public static int BreaksThisYear(SimContext ctx, Villager villager)
+    public static int BreaksThisYear(SimContext ctx, Villager villager) => Breaks(ctx, villager, years: 1);
+
+    /// <summary>
+    /// Whether a smite now would strike a rule-breaker: a break within <c>divinePower.smiteGuiltYears</c>, counted as the
+    /// inspector counts "this year". The board's red dot shows exactly this, so the player can check first (D139). Someone
+    /// falsely accused had no break when the trial opened, so they stay innocent while it is open.
+    /// </summary>
+    public static bool IsGuilty(SimContext ctx, Villager villager) => Breaks(ctx, villager, ctx.Config.DivinePower.SmiteGuiltYears) > 0;
+
+    private static int Breaks(SimContext ctx, Villager villager, double years)
     {
         if (OpenAbout<Trial>(ctx, villager) is { } trial)
         {
@@ -43,7 +52,7 @@ public static class DemandFacts
             return confession.BreaksAtRaise;
         }
 
-        var since = ctx.Tick - ctx.Clock.TicksPerYear;
+        var since = ctx.Tick - (years * ctx.Clock.TicksPerYear);
         var count = 0;
         foreach (var t in villager.RecentBreakTicks)
         {

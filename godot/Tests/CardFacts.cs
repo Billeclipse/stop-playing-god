@@ -1,3 +1,4 @@
+using Spg.Core.Demands;
 using Spg.Core.Laws;
 using Spg.Core.Model;
 using Spg.Core.Text;
@@ -11,10 +12,11 @@ namespace StopPlayingGod.Tests;
 public sealed class CardFacts
 {
     private readonly Main _main;
-    private readonly List<(string Name, Demand Card, string[] Facts)> _cases = [];
+    private readonly List<(string Name, Demand? Card, string[] Facts)> _cases = [];
     private readonly List<LawId> _lawsBefore;
     private readonly List<Demand> _openBefore;
     private readonly Villager _stranger = new() { Stage = LifeStage.Adult };
+    private int _breaker;
     private int _case = -1;
     private int _frames;
 
@@ -26,11 +28,23 @@ public sealed class CardFacts
         _openBefore = [.. state.Demands.Open];
         state.ActiveLaws.Clear();
         state.ActiveLaws.AddRange(main.Sim.Config.Laws.Definitions.Select(d => d.Id).Order());
+        ShowLawLines();
         AddCases();
     }
 
+    /// <summary>The HUD fills these in each tick; this check runs paused, so it shows and hides them itself.</summary>
+    private void ShowLawLines()
+    {
+        foreach (var law in _main.Sim.Config.Laws.Definitions)
+        {
+            var line = _main.Hud.LawLineOf(law.Id);
+            line.Text = Hud.LawLine(law.Benefit, 12, 74);
+            line.Visible = _main.Sim.State.IsLawActive(law.Id);
+        }
+    }
+
     /// <summary>What was checked, for the log.</summary>
-    public string Summary => $"all laws on, 1280×720: the deciding facts of {_cases.Count} cards show without scrolling ({string.Join(", ", _cases.Select(c => c.Name))})";
+    public string Summary => $"all laws on, 1280×720: the deciding facts of {_cases.Count} cases show without scrolling ({string.Join(", ", _cases.Select(c => c.Name))})";
 
     /// <summary>One frame further. True when every card has been checked and the town is as it was.</summary>
     public bool Step()
@@ -53,16 +67,21 @@ public sealed class CardFacts
             _main.Sim.Context.RemoveVillager(_stranger);
             _main.Sim.State.ActiveLaws.Clear();
             _main.Sim.State.ActiveLaws.AddRange(_lawsBefore);
+            ShowLawLines();
             return true;
         }
 
-        open.Add(_cases[_case].Card);
-        _main.SelectVillager(_cases[_case].Card.SubjectId!.Value);
+        if (_cases[_case].Card is { } card)
+        {
+            open.Add(card);
+        }
+
+        _main.SelectVillager(_cases[_case].Card?.SubjectId ?? _breaker);
         _frames = 0;
         return false;
     }
 
-    private void Check((string Name, Demand Card, string[] Facts) c)
+    private void Check((string Name, Demand? Card, string[] Facts) c)
     {
         foreach (var fact in c.Facts)
         {
@@ -89,10 +108,12 @@ public sealed class CardFacts
         a.LastLawBroken = law.Id;
         a.LastLawBrokenTick = sim.State.Tick;
         a.LastBreakHunger = 88;
+        a.RecentBreakTicks.Add(sim.State.Tick);
+        _breaker = a.Id;
         b.Ties.Add(new Tie(a.Id, TieKind.Grudge, 1, sim.State.Tick, TieCause.HeardOfTheft));
 
-        Add("house prayer", new Petition { Kind = PetitionKind.House, VillagerId = a.Id }, "Home: ");
-        Add("food prayer", new Petition { Kind = PetitionKind.Food, VillagerId = a.Id, Hunger = 72 }, "Prayed hungry (72)");
+        Add("house prayer", new Petition { Kind = PetitionKind.House, VillagerId = a.Id }, "Home: ", "this year");
+        Add("food prayer", new Petition { Kind = PetitionKind.Food, VillagerId = a.Id, Hunger = 72 }, "Prayed hungry (72)", "this year");
         Add("repeal prayer", new Petition { Kind = PetitionKind.Repeal, VillagerId = a.Id, Law = law.Id }, "this year", $"Happiness {a.Needs.Happiness:0}");
         // A trial's own facts, not what the accused did since: here their last break was made hungry, the case's was not (B01).
         var caseFacts = $"When accused: 77 breaks this year (last: {law.Name}), not hungry";
@@ -102,12 +123,13 @@ public sealed class CardFacts
         Add("first charge", new Trial { CulpritId = a.Id, Law = law.Id }, "When accused: 0 breaks this year\n");
         Add("confession", new Confession { ConfessorId = a.Id, MadeHungry = true, BreaksAtRaise = 88 }, "88 this year", "made hungry");
         Add("ringleader", new Ringleader { LeaderId = a.Id }, "Laws broken: 88×", "Stirred up: ", "(their obedience: ");
-        Add("prophet", new Prophecy { ProphetId = a.Id, Law = law.Id, Forbids = true, IsTrue = false }, $"When they spoke, {law.Name} was not law");
+        Add("prophet", new Prophecy { ProphetId = a.Id, Law = law.Id, Forbids = true, IsTrue = false }, $"When they spoke, {law.Name} was not law", "this year");
         Add("feud", new Feud
         {
             AId = a.Id, BId = b.Id, AName = $"the {Surnames.Plural(a.FamilyName)}", BName = $"the {Surnames.Plural(b.FamilyName)}",
             Grudges = [grudge],
         }, "First, year ", $"against {a.FullName} (heard they steal)");
+        _cases.Add(("no card, before a smite", null, [$"· {DemandFacts.BreaksThisYear(sim.Context, a)} this year"]));
 
         void Add(string name, Demand card, params string[] facts)
         {
