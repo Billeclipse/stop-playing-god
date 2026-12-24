@@ -19,7 +19,7 @@ public sealed partial class Legend : Control
 
     private static readonly string[] Labels =
     [
-        "Child · adult · elder", "House (lit = someone home)", "Crowded house (badge = residents)", "Temple",
+        "Child · adult (from 18) · elder", "House (lit = someone home)", "Crowded house (badge = residents)", "Temple",
         "Stockpile (crates = food)", "Plaza", "Building site", "Free plot (room for a house)", "Fields (green = good harvest)", "Broke a law",
     ];
 

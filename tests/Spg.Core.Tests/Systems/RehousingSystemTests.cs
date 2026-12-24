@@ -22,7 +22,7 @@ public sealed class RehousingSystemTests
         var w = new TestWorld();
         var crowded = w.AddHouse();
         var (oldMother, oldFather) = w.AddCouple(crowded.Id, ageYears: 45);
-        var son = w.AddVillager(Sex.Male, ageYears: 16, homeId: crowded.Id, setup: x => x.MotherId = oldMother.Id);
+        var son = w.AddVillager(Sex.Male, ageYears: 23, homeId: crowded.Id, setup: x => x.MotherId = oldMother.Id);
         var (youngMother, youngFather) = w.AddCouple(crowded.Id, ageYears: 20);
         var baby = w.AddVillager(ageYears: 1, homeId: crowded.Id, setup: x => x.MotherId = youngMother.Id);
         w.AddVillager(ageYears: 2, homeId: crowded.Id, setup: x => x.FatherId = youngFather.Id);
@@ -43,7 +43,7 @@ public sealed class RehousingSystemTests
     }
 
     [Fact]
-    public void Teens_MoveOutAlone_WhileYoungChildrenStayWithTheirParents()
+    public void GrownChildren_MoveOutAlone_WhileYoungChildrenStayWithTheirParents()
     {
         var w = new TestWorld();
         var crowded = w.AddHouse();
@@ -51,8 +51,8 @@ public sealed class RehousingSystemTests
         var little = Enumerable.Range(0, 3)
             .Select(_ => w.AddVillager(ageYears: 4, homeId: crowded.Id, setup: x => x.MotherId = mother.Id))
             .ToList();
-        var son = w.AddVillager(Sex.Male, ageYears: 15, homeId: crowded.Id, setup: x => x.MotherId = mother.Id);
-        var daughter = w.AddVillager(ageYears: 16, homeId: crowded.Id, setup: x => x.MotherId = mother.Id);
+        var son = w.AddVillager(Sex.Male, ageYears: 22, homeId: crowded.Id, setup: x => x.MotherId = mother.Id);
+        var daughter = w.AddVillager(ageYears: 23, homeId: crowded.Id, setup: x => x.MotherId = mother.Id);
         var a = w.AddHouse();
         AddPeople(w, a, 4);
         var b = w.AddHouse();
@@ -73,7 +73,7 @@ public sealed class RehousingSystemTests
         var w = new TestWorld();
         var crowded = w.AddHouse();
         var (mother, _) = w.AddCouple(crowded.Id, ageYears: 40);
-        var son = w.AddVillager(Sex.Male, ageYears: 15, homeId: crowded.Id, setup: x => x.MotherId = mother.Id);
+        var son = w.AddVillager(Sex.Male, ageYears: 22, homeId: crowded.Id, setup: x => x.MotherId = mother.Id);
         for (var i = 0; i < 4; i++)
         {
             w.AddVillager(ageYears: 3, homeId: crowded.Id, setup: x => x.MotherId = mother.Id);
@@ -88,7 +88,7 @@ public sealed class RehousingSystemTests
         Assert.Equal(crowded.Id, son.HomeId);
         Assert.Equal(7, Residents(w, crowded));
         Assert.Equal(full.Capacity, Residents(w, full));
-        Assert.Equal(1, w.State.HousingShortage); // only the 15-year-old could move into a new house
+        Assert.Equal(1, w.State.HousingShortage); // only the grown son could move into a new house
     }
 
     [Fact]

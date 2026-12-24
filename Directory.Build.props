@@ -1,6 +1,7 @@
 <Project>
   <!-- Shared settings for every C# project in the repo (Core, tests, tools and the Godot project). -->
   <PropertyGroup>
+    <Version>0.1.1</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

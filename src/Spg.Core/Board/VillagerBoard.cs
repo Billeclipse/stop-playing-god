@@ -48,12 +48,13 @@ public static class VillagerBoard
     public static void Fill(List<VillagerBoardRow> rows, TownState state, GameClock clock, GameConfig config, VillagerSort sort)
     {
         rows.Clear();
+        var ages = new AgeScale(config.Aging, clock);
         foreach (var v in state.Villagers)
         {
             rows.Add(new VillagerBoardRow(
                 v.Id,
                 v.FullName,
-                clock.HoursToYears(v.AgeHours),
+                ages.YearsOld(v.AgeHours),
                 v.Stage,
                 v.Needs.Happiness,
                 v.LawsBroken,

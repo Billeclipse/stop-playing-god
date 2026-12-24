@@ -94,7 +94,7 @@ public sealed partial class VillagerBoardRowView : Control
             ? "has never broken a law"
             : $"broke laws {_row.LawsBroken}× ({string.Join(", ", _row.LawKinds.Distinct().Select(law => _laws.Get(law).Name))})" +
               (_row.BrokeRecently ? " – recently" : string.Empty);
-        return $"{_row.FullName}, {_row.AgeYears:0} years ({_row.Stage})\nHappiness {_row.Happiness:0} · {laws}\nClick to select (then {KeyBindings.Name(KeyBindings.Smite)} to smite).";
+        return $"{_row.FullName}, {Math.Floor(_row.AgeYears):0} years ({_row.Stage})\nHappiness {_row.Happiness:0} · {laws}\nClick to select (then {KeyBindings.Name(KeyBindings.Smite)} to smite).";
     }
 
     public override void _Draw()
@@ -116,7 +116,7 @@ public sealed partial class VillagerBoardRowView : Control
         var nameWidth = w - 16 - 30 - BarWidth - LawColumn;
         DrawString(font, new Vector2(14, 15), _row.FullName, HorizontalAlignment.Left, nameWidth, FontSize, Colors.White);
         var ageX = 14 + nameWidth + 2;
-        DrawString(font, new Vector2(ageX, 15), $"{_row.AgeYears:0}y", HorizontalAlignment.Left, 28, FontSize, Palette.TextDim);
+        DrawString(font, new Vector2(ageX, 15), $"{Math.Floor(_row.AgeYears):0}y", HorizontalAlignment.Left, 28, FontSize, Palette.TextDim);
 
         // Happiness bar.
         var barX = ageX + 30;

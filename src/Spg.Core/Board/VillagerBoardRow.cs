@@ -8,7 +8,7 @@ namespace Spg.Core.Board;
 /// </summary>
 /// <param name="Id">Villager id (select them with it).</param>
 /// <param name="FullName">Name and family name.</param>
-/// <param name="AgeYears">Age in in-game years.</param>
+/// <param name="AgeYears">Age in years (<see cref="Time.AgeScale"/>).</param>
 /// <param name="Stage">Life stage.</param>
 /// <param name="Happiness">0–100.</param>
 /// <param name="LawsBroken">Laws broken in their whole life.</param>

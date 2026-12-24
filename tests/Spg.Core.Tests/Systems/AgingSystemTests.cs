@@ -12,7 +12,7 @@ public sealed class AgingSystemTests
     {
         var w = new TestWorld();
         var v = w.AddVillager(ageYears: 1);
-        v.AgeHours = w.Ctx.Clock.YearsToHours(w.Config.Aging.AdultAgeYears) - 1;
+        v.AgeHours = w.Ctx.Ages.HoursLived(w.Config.Aging.AdultAgeYears) - 1;
         v.Stage = LifeStage.Child;
         w.Run(new AgingSystem());
         Assert.Equal(LifeStage.Adult, v.Stage);

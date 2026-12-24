@@ -412,7 +412,7 @@ public sealed partial class Hud : CanvasLayer
         var t = v.Traits;
         var broken = v.LawsBroken == 0 ? "never" : $"{v.LawsBroken}× (last: {(v.LastLawBroken is { } l ? sim.Config.Laws.Get(l).Name : "?")})";
         return $"{v.FullName}\n" +
-               $"{v.Sex}, {sim.Context.YearsOld(v):0} years ({v.Stage}) – {v.Activity}\n" +
+               $"{v.Sex}, {Math.Floor(sim.Context.YearsOld(v)):0} years ({v.Stage}) – {v.Activity}\n" +
                $"Hunger {n.Hunger:0}  Energy {n.Energy:0}  Happiness {n.Happiness:0}\n" +
                $"Obedience {t.Obedience:0.00}  Faith {t.Faith:0.00}\nFertility {t.Fertility:0.00}  Greed {t.Greed:0.00}\n" +
                $"Partner: {partner?.FullName ?? "none"}\n" +

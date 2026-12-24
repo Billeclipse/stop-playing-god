@@ -95,7 +95,7 @@ public sealed class HousingSystem : ISimulationSystem
         // Come as the sex that is most needed.
         var singlesWomen = women.Count(w => w.PartnerId is null);
         var sex = singlesWomen > men.Count ? Sex.Male : singlesWomen < men.Count ? Sex.Female : (ctx.Random.Chance(0.5) ? Sex.Female : Sex.Male);
-        var ageHours = ctx.Clock.YearsToHours(ctx.Random.Range(cfg.MinAgeYears, cfg.MaxAgeYears));
+        var ageHours = ctx.Ages.HoursLived(ctx.Random.Range(cfg.MinAgeYears, cfg.MaxAgeYears));
         var home = HouseChoice.ForNewcomer(ctx.State, HouseChoice.Occupancy(ctx.State));
         var edge = new TilePos(ctx.Random.Chance(0.5) ? 0 : ctx.Layout.Width - 1, ctx.Random.NextInt(ctx.Layout.Height));
         var wanderer = ctx.Factory.CreateFounder(ctx.State, sex, ageHours, home?.Id ?? 0, edge);

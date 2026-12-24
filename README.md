@@ -1,4 +1,9 @@
-# STOP PLAYING GOD!
+# STOP PLAYING GOD! – v0.1 (archive build v0.1.1)
+
+> **An archive, not maintained.** This is the first prototype (`v0.1-prototype`, November 2026), rebuilt so that players can
+> compare it with today's game. The only change to the game: people come of age at 18 (children grow up faster than the
+> calendar), and the towns play out exactly as before. It keeps its files in a folder of its own.
+> Play the current version instead: https://billeclipse.itch.io/stop-playing-god
 
 Proof of concept: a god sim where the town always spirals out of control – and you only learn *after* the run
 whether you were a good god. See [`docs/plan.md`](docs/plan.md) for the full design and

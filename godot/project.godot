@@ -10,7 +10,10 @@ config_version=5
 
 [application]
 
-config/name="STOP PLAYING GOD!"
+config/name="STOP PLAYING GOD! v0.1 (archive)"
+config/version="0.1.1"
+config/icon="res://icon.png"
+config/windows_native_icon="res://icon.ico"
 run/main_scene="res://Scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 

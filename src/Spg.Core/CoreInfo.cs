@@ -10,5 +10,5 @@ public static class CoreInfo
     public const string GameName = "STOP PLAYING GOD!";
 
     /// <summary>Semantic version of the Core simulation library.</summary>
-    public const string Version = "0.1.0";
+    public const string Version = "0.1.1";
 }
