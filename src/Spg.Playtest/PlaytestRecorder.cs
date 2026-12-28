@@ -108,7 +108,7 @@ public sealed class PlaytestRecorder
     /// </summary>
     public void CommandRejected(PlaytestTime at, string command, string reason, bool paused)
     {
-        if (command is "AnswerDemandCommand" or "GrantPetitionCommand")
+        if (command == "AnswerDemandCommand")
         {
             _decided.Clear();
         }

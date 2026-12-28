@@ -17,9 +17,6 @@ public sealed class TileMapping(float tileSize, int artTilePixels = 16)
 
     public Vector2 Centre(TilePos tile) => new((tile.X + 0.5f) * TileSize, (tile.Y + 0.5f) * TileSize);
 
-    public Rect2 Rect(TilePos tile, float inset = 0) =>
-        new(tile.X * TileSize + inset, tile.Y * TileSize + inset, TileSize - (2 * inset), TileSize - (2 * inset));
-
     /// <summary>The tile under a world point.</summary>
     public TilePos TileAt(Vector2 world) => new(Mathf.FloorToInt(world.X / TileSize), Mathf.FloorToInt(world.Y / TileSize));
 

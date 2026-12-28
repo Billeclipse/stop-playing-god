@@ -114,7 +114,7 @@ public sealed class DemandSystemTests
         var w = World();
         var prayer = Raise(w);
         w.State.DivinePower = 100;
-        Assert.True(new GrantPetitionCommand(prayer.Id).Apply(w.Ctx));
+        Assert.True(new AnswerDemandCommand(prayer.Id, Petition.GrantOption).Apply(w.Ctx));
         Assert.Equal(Petition.GrantOption, Assert.Single(w.EventsOf<DemandAnswered>()).OptionId);
     }
 

@@ -84,9 +84,6 @@ public sealed partial class VillagerBoardRowView : Control
         }
     }
 
-    /// <summary>The name as drawn (shortened with "…" if the column is too narrow).</summary>
-    public string ShownName => _shownName;
-
     /// <summary>Room for the name at the current width.</summary>
     public float NameRoom => NameColumn - (Role(_row).Length > 0 ? RoleRoom : 0);
 

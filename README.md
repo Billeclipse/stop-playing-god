@@ -278,8 +278,4 @@ window starts at `--people` – D93):
 godot --path godot res://Tests/Perf.tscn -- --people 400 --size 1280x720 --seconds 60 --speeds 1,4 [--far]
 ```
 
-v0.3 art spike (G0, D90; needs a display; since G1 re-renders only the 11 Tiny shots into `docs/screenshots/v0.3-spike/`):
-```bash
-godot --path godot res://Tests/ArtSpike.tscn [-- --only tiny-1280x720]
-```
 Third-party art is CC0 only, under `godot/assets/`, credited in [docs/credits.md](docs/credits.md).

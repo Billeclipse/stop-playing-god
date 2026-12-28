@@ -228,14 +228,8 @@ public sealed partial class VillagerBoardPanel : Control
         DrawString(_prose, new Vector2(Pad, y + 27), MoodText, HorizontalAlignment.Left, -1, FontSize, Palette.Text);
     }
 
-    /// <summary>The mood line under the bar (the smoke test checks it fits the board).</summary>
+    /// <summary>The mood line under the bar.</summary>
     public string MoodText => $"{_summary.Happy} happy · {_summary.Ok} OK · {_summary.Unhappy} unhappy";
-
-    /// <summary>Width the mood line needs, in the font it is drawn in.</summary>
-    public float MoodTextWidth => _prose.GetStringSize(MoodText, HorizontalAlignment.Left, -1, FontSize).X;
-
-    /// <summary>Room for the mood line.</summary>
-    public static float MoodTextRoom => OpenWidth - (2 * Pad);
 
     private float MoodSegment(float x, Rect2 inner, float width, Color colour)
     {

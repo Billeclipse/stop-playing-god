@@ -15,8 +15,6 @@ public sealed partial class VillagerRow : Node2D
 
     public int Count => _walkers.Count;
 
-    public IReadOnlyList<Walker> Walkers => _walkers;
-
     public void Attach(VillagersLayer owner, ShaderMaterial material)
     {
         _owner = owner;

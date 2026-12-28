@@ -87,8 +87,6 @@ public sealed partial class DemandRail : Control
 
     public Rect2 CardRect(int slot) => _cards[slot].Root.GetGlobalRect();
 
-    public int CardDemandId(int slot) => _cards[slot].DemandId;
-
     public string CardTitle(int slot) => _cards[slot].Title.Text;
 
     /// <summary>Every label on the card, top to bottom (the smoke test checks none of it states a deciding fact).</summary>
@@ -111,8 +109,6 @@ public sealed partial class DemandRail : Control
     public Rect2 OptionRect(int slot, string optionId) => _cards[slot].Options[OptionIndex(slot, optionId)].GetGlobalRect();
 
     public bool CanPress(int slot, string optionId) => !_cards[slot].Options[OptionIndex(slot, optionId)].Disabled;
-
-    public Rect2 FindRect(int slot) => _cards[slot].Find.GetGlobalRect();
 
     public bool HasFind(int slot) => _cards[slot].Find.Visible;
 

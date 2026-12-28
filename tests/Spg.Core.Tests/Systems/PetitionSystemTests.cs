@@ -468,7 +468,7 @@ public sealed class PetitionSystemTests
         w.State.DivinePower = 100;
         var houses = w.State.Houses.Count;
 
-        Assert.True(new GrantPetitionCommand(prayer.Id).Apply(w.Ctx));
+        Assert.True(new AnswerDemandCommand(prayer.Id, Petition.GrantOption).Apply(w.Ctx));
         Assert.Equal(houses + 1, w.State.Houses.Count);
         Assert.Null(w.State.Construction);
         Assert.Equal(100 - w.Config.Demands.Prayer.HouseCost, w.State.DivinePower, 6);
@@ -504,7 +504,7 @@ public sealed class PetitionSystemTests
         prayer.VillagerId = mother.Id;
         w.State.DivinePower = 100;
 
-        Assert.True(new GrantPetitionCommand(prayer.Id).Apply(w.Ctx));
+        Assert.True(new AnswerDemandCommand(prayer.Id, Petition.GrantOption).Apply(w.Ctx));
 
         var raised = w.State.Houses[^1];
         Assert.NotEqual(old.Id, raised.Id);
@@ -528,7 +528,7 @@ public sealed class PetitionSystemTests
         Assert.Equal(grandmother.Id, prayer.VillagerId);
         w.State.DivinePower = 100;
 
-        Assert.True(new GrantPetitionCommand(prayer.Id).Apply(w.Ctx));
+        Assert.True(new AnswerDemandCommand(prayer.Id, Petition.GrantOption).Apply(w.Ctx));
 
         var raised = w.State.Houses[^1];
         Assert.Equal(raised.Id, grandmother.HomeId);
@@ -544,7 +544,7 @@ public sealed class PetitionSystemTests
         var petitioner = sim.Context.FindVillager(prayer.VillagerId)!;
         var before = petitioner.HomeId;
         sim.State.DivinePower = 100;
-        sim.Enqueue(new GrantPetitionCommand(prayer.Id));
+        sim.Enqueue(new AnswerDemandCommand(prayer.Id, Petition.GrantOption));
         sim.Tick();
 
         var raised = sim.State.Houses[^1];
@@ -562,7 +562,7 @@ public sealed class PetitionSystemTests
         Crowded(w);
         var prayer = Raise(w);
         w.State.DivinePower = 1;
-        Assert.False(new GrantPetitionCommand(prayer.Id).Apply(w.Ctx));
+        Assert.False(new AnswerDemandCommand(prayer.Id, Petition.GrantOption).Apply(w.Ctx));
         Assert.Contains(prayer, w.State.Demands.All<Petition>());
         Assert.Single(w.EventsOf<CommandRejected>());
         Assert.Empty(w.EventsOf<PetitionGranted>());
@@ -576,7 +576,7 @@ public sealed class PetitionSystemTests
         var prayer = Raise(w);
         w.State.DivinePower = 100;
         var food = w.State.Food;
-        Assert.True(new GrantPetitionCommand(prayer.Id).Apply(w.Ctx));
+        Assert.True(new AnswerDemandCommand(prayer.Id, Petition.GrantOption).Apply(w.Ctx));
         Assert.True(Assert.Single(w.EventsOf<BlessingGiven>()).Asked);
         Assert.True(w.State.Food > food);
         Assert.Equal(100 - w.Config.DivinePower.BlessCost, w.State.DivinePower, 6);
@@ -589,7 +589,7 @@ public sealed class PetitionSystemTests
         w.State.ActiveLaws.Add(RestDayLaw.Key);
         w.AddVillager(setup: v => v.Needs.Happiness = 20);
         var prayer = Raise(w);
-        Assert.True(new GrantPetitionCommand(prayer.Id).Apply(w.Ctx));
+        Assert.True(new AnswerDemandCommand(prayer.Id, Petition.GrantOption).Apply(w.Ctx));
         Assert.False(w.State.IsLawActive(RestDayLaw.Key));
         var changed = Assert.Single(w.EventsOf<LawChanged>());
         Assert.True(changed.Asked);
@@ -600,7 +600,7 @@ public sealed class PetitionSystemTests
     public void GrantingAPrayerThatIsGone_IsRejected()
     {
         var w = World();
-        Assert.False(new GrantPetitionCommand(99).Apply(w.Ctx));
+        Assert.False(new AnswerDemandCommand(99, Petition.GrantOption).Apply(w.Ctx));
         Assert.Single(w.EventsOf<CommandRejected>());
     }
 
@@ -635,7 +635,7 @@ public sealed class PetitionSystemTests
         var sim = TownWithAnOpenPrayer(3, p => p.Kind == PetitionKind.House);
         var prayer = sim.State.Demands.All<Petition>().First(p => p.Kind == PetitionKind.House);
         sim.State.DivinePower = 100;
-        sim.Enqueue(new GrantPetitionCommand(prayer.Id));
+        sim.Enqueue(new AnswerDemandCommand(prayer.Id, Petition.GrantOption));
         sim.Tick();
 
         var raise = Assert.Single(sim.State.Log.OfKind(TownActionKinds.Raise));
@@ -664,7 +664,7 @@ public sealed class PetitionSystemTests
         var rejected = new List<CommandRejected>();
         sim.Events.Subscribe<CommandRejected>(rejected.Add);
         sim.State.IsLost = true;
-        sim.Enqueue(new GrantPetitionCommand(id));
+        sim.Enqueue(new AnswerDemandCommand(id, Petition.GrantOption));
         sim.Tick();
         Assert.Equal(Simulation.NoLongerHeard, Assert.Single(rejected).Reason);
         Assert.Empty(sim.State.Demands.All<Petition>());
@@ -678,7 +678,7 @@ public sealed class PetitionSystemTests
         Assert.Equal(TownStateSerializer.Serialize(a.State), TownStateSerializer.Serialize(b.State));
 
         a.State.DivinePower = 100;
-        a.Enqueue(new GrantPetitionCommand(a.State.Demands.All<Petition>()[0].Id));
+        a.Enqueue(new AnswerDemandCommand(a.State.Demands.All<Petition>()[0].Id, Petition.GrantOption));
         var saved = TownStateSerializer.Serialize(a.State);
         var resumed = Simulation.Restore(TestConfig.Default, TownStateSerializer.Deserialize(saved));
         Assert.Equal(saved, TownStateSerializer.Serialize(resumed.State));

@@ -208,7 +208,7 @@ public static class VerdictPlayers
         {
             if (sim.State.DivinePower >= prayer.Cost && NewNeed(sim, prayer) is not null)
             {
-                sim.Enqueue(new GrantPetitionCommand(prayer.Id));
+                sim.Enqueue(new AnswerDemandCommand(prayer.Id, Petition.GrantOption));
             }
         }
     }
@@ -265,7 +265,7 @@ public static class VerdictPlayers
         Steward(sim);
         if (sim.PendingCommands == 0 && sim.State.Demands.All<Petition>().FirstOrDefault(p => sim.State.DivinePower >= p.Cost) is { } prayer)
         {
-            sim.Enqueue(new GrantPetitionCommand(prayer.Id));
+            sim.Enqueue(new AnswerDemandCommand(prayer.Id, Petition.GrantOption));
         }
     }
 

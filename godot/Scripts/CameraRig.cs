@@ -53,9 +53,6 @@ public sealed partial class CameraRig : Camera2D
     /// <summary>Physical screen pixels per source art pixel (2 = every art pixel is 2 × 2 screen pixels).</summary>
     public float ArtZoom => Zoom.X * _worldPerArtPixel;
 
-    /// <summary>True from the player's first wheel, drag, key pan or board pick until C or a new world.</summary>
-    public bool Manual => !_auto;
-
     /// <summary>Keyboard panning is off while a modal screen (the Verdict) is open.</summary>
     public bool InputEnabled { get; set; } = true;
 

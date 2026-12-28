@@ -64,8 +64,6 @@ public sealed class GameClock
         return nextDayStart >= HoursPerYear || (int)(nextDayStart / HoursPerSeason) > (int)(dayStart / HoursPerSeason);
     }
 
-    public int DayOfYear(long tick) => (int)(DayAt(tick) % _time.DaysPerYear);
-
     /// <summary>
     /// Seasonal multiplier 1 + amplitude·sin(…) over the year, smooth by the hour (years are only a few days long):
     /// peaks in mid-summer (3/8 of the year), bottoms out in mid-winter (7/8). Shared by the
