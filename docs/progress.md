@@ -26,7 +26,8 @@
 | v0.3 – a smite's guilt counts a year | ✅ done (D139, D140) |
 | v0.2.1-preview – QA fixes (B01–B11) | ✅ done (D97–D106), released 2026-12-13 |
 | v0.3.0-preview – release | ✅ released 2026-12-24 (D132) |
-| v0.3 – audit fixes | ✅ done (D141, D142), not released |
+| v0.3 – audit fixes | ✅ done (D141, D142), in v0.3.1-preview |
+| v0.3.1-preview – release | prepared (the audit fixes, balance unchanged), waits for the owner's OK |
 
 ## M1 – Scaffold
 - Solution + projects: `Spg.Core` (net8.0), `Spg.Core.Tests` (xUnit), `Spg.SimRunner` (console), Godot project

@@ -36,7 +36,7 @@ public sealed partial class VersionTests
     }
 
     [Fact]
-    public void ThisReleaseIs030() => Assert.Equal("0.3.0", CoreInfo.Version);
+    public void ThisReleaseIs031() => Assert.Equal("0.3.1", CoreInfo.Version);
 
     private static string RepoRoot()
     {

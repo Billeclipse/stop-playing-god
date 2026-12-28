@@ -4,7 +4,7 @@
 
 ### ▶ [Play free on itch.io](https://billeclipse.itch.io/stop-playing-god) &nbsp;·&nbsp; ▶ [Download the latest release](https://github.com/Billeclipse/stop-playing-god/releases/latest)
 
-**v0.3.0 preview – early prototype** · Windows + Linux · free · code MIT
+**v0.3.1 preview – early prototype** · Windows + Linux · free · code MIT
 
 ![STOP PLAYING GOD! – the town at night, houses on fire as the spiral takes hold](docs/media/showcase.gif)
 
@@ -260,7 +260,7 @@ version, checks that the exported assemblies' informational version carries the 
 licence files) and the engine and runtime notices: `GODOT-LICENSE.txt` and `GODOT-COPYRIGHT.txt`, written by
 `res://Tests/Notices.tscn` from the engine itself, and the .NET runtime pack's `THIRD-PARTY-NOTICES.TXT`:
 ```bash
-GODOT="/c/Program Files/Godot/Godot_v4.7.2-stable_mono_win64_console.exe" tools/release.sh v0.3.0-preview
+GODOT="/c/Program Files/Godot/Godot_v4.7.2-stable_mono_win64_console.exe" tools/release.sh v0.3.1-preview
 ```
 
 Screenshot helper (needs a display, e.g. `xvfb-run` on Linux):
