@@ -18,7 +18,7 @@ Only then does a hidden **Verdict** tell you whether you were a good god.
 - **No score, no hints – you're judged only at the end.** The hidden Verdict weighs 7 virtues (Restraint, Mercy, Fairness, Wellbeing, Timing, Listening, Conscience), and the game never says which answer was right.
 - **You can't win the town, only how you handle it.** Chaos always rises; the question is what kind of god you were while it did.
 - **Real-time demands with consequences.** Prayers, trials and strangers at the gate arrive as cards with countdowns. The facts that make an answer right are one click away – but checking costs time.
-- **Built like software, not a jam hack.** A pure C# simulation core, seeded and deterministic, 750 tests, and a headless balancing tool that tunes the spiral over many seeds.
+- **Built like software, not a jam hack.** A pure C# simulation core, seeded and deterministic, 809 tests, and a headless balancing tool that tunes the spiral over many seeds.
 
 ## Controls
 | Input | Action |

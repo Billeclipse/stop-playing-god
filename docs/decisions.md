@@ -2651,3 +2651,13 @@ ALL PLAYERS ON TARGET
 - **Nothing else moved:** the towns and the verdict report are the same. Only the pressure report's player, who answers after a
   delay, now answers some prayers differently.
 - **Alternatives:** show both, then and now, side by side (two numbers, one decides); judge by the facts when answered (a rule change).
+
+### D142. v0.3: the smaller audit fixes (audit, 2026-12-28)
+- **Failed saves say so:** `PlaytestTap.Write` returns whether it worked, and the panel says "Could not save" at the Verdict and after
+  Save answers. A later Save that works also writes the log. `RunArchive` deletes a half-written summary and returns null.
+- **`GrantPetitionCommand` is gone,** and with it `grantPetition` in saved command queues. Nothing in the game sent it, and the game
+  has no way to load a save.
+- **The art spike is gone too** (D90 is decided); `docs/screenshots/v0.3-spike/` stays as its record.
+- **`release.sh` runs `verify-fresh.sh`** on the tag's commit before it makes its own worktree: nested worktrees would see each other.
+- **The culture is set in `Main._Ready`,** as the runner does: one place, before any text, instead of a format in every string.
+- **Alternatives:** warn about an unknown `--report` and print the default table (a mistyped gate would look as if it had passed).

@@ -25,7 +25,8 @@
 | v0.3 – what the Verdict says of smiting and rulings | ✅ done (D136–D138) |
 | v0.3 – a smite's guilt counts a year | ✅ done (D139, D140) |
 | v0.2.1-preview – QA fixes (B01–B11) | ✅ done (D97–D106), released 2026-12-13 |
-| v0.3.0-preview – release | prepared (D132), waits for the owner's OK |
+| v0.3.0-preview – release | ✅ released 2026-12-24 (D132) |
+| v0.3 – audit fixes | ✅ done (D141, D142), not released |
 
 ## M1 – Scaffold
 - Solution + projects: `Spg.Core` (net8.0), `Spg.Core.Tests` (xUnit), `Spg.SimRunner` (console), Godot project
@@ -1475,6 +1476,25 @@ Reports on seeds 1100–1119, `e18543c` → now: identical in every number but t
   once a day are identical to `b1df50f`.
 - **Verdict report, seeds 1100–1119:** all on target, no outcome moved. Mercy: silencer −0.75 → −0.68 (its score 0.05 → 0.06), random
   −0.10 → −0.12.
+
+## v0.3 – audit fixes (D141, D142)
+Six independent audits of `ec61d8c`; only what was checked against the code is fixed. No new features, no balance changes.
+- **Prayers:** the inspector shows "When they prayed: …" under the name, the facts the prayer is judged by. The live home and law
+  breaks stand lower down. Ten Core test cases and the smoke test's card check failed first.
+- **Read 10 s after the card opened** (seeds 1100–1159, all laws, unanswered), the facts matched the judgment: house prayers 233 of
+  314 before and all 314 now, repeal prayers 375 of 389 before and all 389 now. Read at once they always did.
+- **Failed saves:** the playtest panel says "Could not save" at the Verdict and after Save answers; the smoke test makes both fail.
+  A run summary that can't be written is removed again (no test: a failing `StoreString` can't be staged).
+- **Deleted:** the G0 art spike (its screenshots stay), `GrantPetitionCommand` and eleven members without a caller.
+- **Small ones:** `release.sh` verifies in a fresh worktree first and ignores its own folders; numbers look the same on every
+  machine; the smoke test may take 1200 frames; an unknown `--report` is refused.
+- **Towns unchanged:** seeds 2000–2019, no laws and all laws, 70 years: every event and the whole saved state once a day are identical
+  to `ec61d8c`, apart from the words of `Petition.Detail` and the three facts D141 adds to it. 809 tests.
+- **Reports, seeds 1100–1119:** verdict, cards, ripple, spiral, collapse and minutes are byte-identical to `ec61d8c`. Pressure moved
+  with D141 (its player answers after a delay) and stays off target, as before.
+- **Left for a session that reruns the balance reports:** a pair with mutual grudges counts twice an hour in `QuarrelSystem`; a father
+  who remarries leaves his children behind (`HousingSystem`).
+- **Known:** the smoke test's check of the ending can fail when the machine is busy: it needs a frame before the first line shows.
 
 ## Top 5 ideas for the next iteration
 1. **Meta-progression from `RunSummary` history.** Read `user://runs/*.json` at the start of a run and unlock
