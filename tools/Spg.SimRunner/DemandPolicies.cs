@@ -66,21 +66,16 @@ public static class DemandPolicies
         _ => false,
     };
 
-    /// <summary>True when a prayer's deciding facts (inspector) show a real need: a crowded house, hunger, or a law kept.</summary>
-    public static bool LooksLikeNeed(Simulation sim, Petition prayer)
+    /// <summary>
+    /// True when a prayer's deciding facts, as they were when they prayed (inspector), show a real need: a crowded house,
+    /// hunger, or no law broken in the last day.
+    /// </summary>
+    public static bool LooksLikeNeed(Simulation sim, Petition prayer) => sim.Context.FindVillager(prayer.VillagerId) is not null && prayer.Kind switch
     {
-        if (sim.Context.FindVillager(prayer.VillagerId) is not { } who)
-        {
-            return false;
-        }
-
-        return prayer.Kind switch
-        {
-            PetitionKind.House => DemandFacts.Home(sim.Context, who) is { } home && home.Residents > home.Capacity,
-            PetitionKind.Food => prayer.Hunger >= sim.Config.Demands.Prayer.FoodNeedMinHunger,
-            _ => !Spg.Core.Laws.RecentBreak.Of(who, sim.Clock, sim.Config.DivinePower, prayer.RaisedTick),
-        };
-    }
+        PetitionKind.House => prayer.HomeResidents > prayer.HomeCapacity,
+        PetitionKind.Food => prayer.Hunger >= sim.Config.Demands.Prayer.FoodNeedMinHunger,
+        _ => !prayer.BrokeLawLately,
+    };
 
     private static string? CarefulRuling(Simulation sim, Trial trial)
     {

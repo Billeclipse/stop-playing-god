@@ -1,3 +1,4 @@
+using Spg.Core.Config;
 using Spg.Core.Demands;
 using Spg.Core.Laws;
 using Spg.Core.Model;
@@ -90,6 +91,13 @@ public sealed class CardFacts
                 throw new InvalidOperationException($"{c.Name}: \"{fact}\" cannot be read in the inspector without scrolling:\n{_main.Hud.InspectorText}");
             }
         }
+
+        // Under the name stands what they prayed with, then who they are: no live fact in between that says otherwise.
+        if (c.Card is Petition prayer && _main.Hud.InspectorText.Split('\n') is var lines
+            && (lines[1] != c.Facts[0] || !lines[2].StartsWith(_main.Sim.Context.FindVillager(prayer.VillagerId)!.Sex.ToString(), StringComparison.Ordinal)))
+        {
+            throw new InvalidOperationException($"{c.Name}: the facts they prayed with must stand alone under the name:\n{_main.Hud.InspectorText}");
+        }
     }
 
     private void AddCases()
@@ -112,9 +120,15 @@ public sealed class CardFacts
         _breaker = a.Id;
         b.Ties.Add(new Tie(a.Id, TieKind.Grudge, 1, sim.State.Tick, TieCause.HeardOfTheft));
 
-        Add("house prayer", new Petition { Kind = PetitionKind.House, VillagerId = a.Id }, "Home: ", "this year");
-        Add("food prayer", new Petition { Kind = PetitionKind.Food, VillagerId = a.Id, Hunger = 72 }, "Prayed hungry (72)", "this year");
-        Add("repeal prayer", new Petition { Kind = PetitionKind.Repeal, VillagerId = a.Id, Law = law.Id }, "this year", $"Happiness {a.Needs.Happiness:0}");
+        // A prayer's facts as they were when they prayed; the live ones (88 breaks, this home) may say the opposite.
+        Add("house prayer", new Petition { Kind = PetitionKind.House, VillagerId = a.Id, Detail = "88 live in their house for 88." }, "When they prayed: 88 live in their house for 88.");
+        Add("food prayer", new Petition { Kind = PetitionKind.Food, VillagerId = a.Id, Detail = "Hunger 100 of 100." }, "When they prayed: Hunger 100 of 100.");
+        foreach (var texts in (PetitionTextsConfig[])[sim.Config.Demands.Prayer.Repeal.Need, sim.Config.Demands.Prayer.Repeal.Whim])
+        {
+            var detail = texts.Detail.Replace("{happiness}", "100", StringComparison.Ordinal);
+            Add("repeal prayer", new Petition { Kind = PetitionKind.Repeal, VillagerId = a.Id, Law = law.Id, Detail = detail }, "When they prayed: " + detail);
+        }
+
         // A trial's own facts, not what the accused did since: here their last break was made hungry, the case's was not (B01).
         var caseFacts = $"When accused: 77 breaks this year (last: {law.Name}), not hungry";
         var grudge = new CrossedGrudge(b.Id, b.FullName, a.Id, a.FullName, sim.State.Tick, TieCause.HeardOfTheft, HolderInA: false);

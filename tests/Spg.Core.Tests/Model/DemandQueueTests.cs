@@ -74,6 +74,9 @@ public sealed class DemandQueueTests
         prayer.Law = new LawId("NoStealing");
         prayer.Deserved = true;
         prayer.Detail = "Hunger 80 of 100.";
+        prayer.HomeResidents = 7;
+        prayer.HomeCapacity = 5;
+        prayer.BrokeLawLately = true;
         state.Demands.Add(prayer);
 
         var json = TownStateSerializer.Serialize(state);
@@ -86,6 +89,9 @@ public sealed class DemandQueueTests
         Assert.Equal(prayer.Law, restored.Law);
         Assert.True(restored.Deserved);
         Assert.Equal(prayer.Detail, restored.Detail);
+        Assert.Equal(prayer.HomeResidents, restored.HomeResidents);
+        Assert.Equal(prayer.HomeCapacity, restored.HomeCapacity);
+        Assert.Equal(prayer.BrokeLawLately, restored.BrokeLawLately);
         Assert.Equal(state.Demands.NextId, back.Demands.NextId);
         Assert.Equal(json, TownStateSerializer.Serialize(back));
     }

@@ -26,12 +26,21 @@ public sealed class Petition : Demand
 
     /// <summary>
     /// True for a real need, false for a whim – decided from the town's state when the prayer was raised. Part of the
-    /// hidden judgment: hosts must never show it during play (the petitioner's own bars are the tell).
+    /// hidden judgment: hosts must never show it during play (<see cref="Detail"/> is the tell).
     /// </summary>
     public bool Deserved { get; set; }
 
-    /// <summary>The petitioner's hunger when they prayed – the inspector shows it ("Prayed hungry (72)").</summary>
+    /// <summary>The petitioner's hunger when they prayed.</summary>
     public double Hunger { get; set; }
+
+    /// <summary>How many lived in the petitioner's house when they prayed (0 if homeless).</summary>
+    public int HomeResidents { get; set; }
+
+    /// <summary>How many that house was for (0 if homeless).</summary>
+    public int HomeCapacity { get; set; }
+
+    /// <summary>Whether they had broken any law within <c>divinePower.recentBreakWindowHours</c> when they prayed.</summary>
+    public bool BrokeLawLately { get; set; }
 
     /// <summary>Divine Power a grant costs (0 for a decree).</summary>
     public double Cost { get; set; }
@@ -42,6 +51,6 @@ public sealed class Petition : Demand
     /// <inheritdoc />
     public override int? SubjectId => VillagerId;
 
-    /// <summary>The facts the god can check, as they were when the prayer was raised, e.g. "7 live in a house for 5."</summary>
+    /// <summary>The facts the god can check in the inspector, as they were when the prayer was raised, e.g. "7 live in their house for 5."</summary>
     public string Detail { get; set; } = string.Empty;
 }

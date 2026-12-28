@@ -91,19 +91,12 @@ public static class DemandFacts
         : OpenAbout<Confession>(ctx, villager) is { } confession ? confession.MadeHungry
         : villager.LastBreakHunger is { } hunger ? hunger >= ctx.Config.Demands.Trial.MadeHungryMinHunger : null;
 
-    /// <summary>The petitioner's hunger when they prayed for food, if they have a food prayer open.</summary>
-    public static double? PrayedHungry(SimContext ctx, Villager villager)
-    {
-        foreach (var demand in ctx.State.Demands.Open)
-        {
-            if (demand is Petition { Kind: PetitionKind.Food } p && p.VillagerId == villager.Id)
-            {
-                return p.Hunger;
-            }
-        }
-
-        return null;
-    }
+    /// <summary>
+    /// What decides this villager's open prayer, as it was when they prayed ("When they prayed: 7 live in their house for 5.");
+    /// null if they have none open. The Verdict judges by this, whatever has changed since.
+    /// </summary>
+    public static string? WhenTheyPrayed(SimContext ctx, Villager villager) =>
+        OpenAbout<Petition>(ctx, villager) is { } prayer ? $"When they prayed: {prayer.Detail}" : null;
 
     /// <summary>House plots no house or building site stands on.</summary>
     public static int FreePlots(SimContext ctx)

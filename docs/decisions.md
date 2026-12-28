@@ -2636,3 +2636,18 @@ ALL PLAYERS ON TARGET
 ### D140. v0.3: "had broken no law in over a year" (2026-12-24)
 - **Decision (the owner's):** it replaces both "lately" texts. If none of the innocent ever broke a law it is "had broken no law".
 - **Known gap:** someone falsely accused who breaks a law while the trial waits stays innocent, and this sentence then counts them too.
+
+### D141. v0.3: a prayer's facts are the ones they prayed with (audit, 2026-12-28)
+- **Decision (the owner's):** while a prayer is open the inspector shows "When they prayed: 7 live in their house for 5." right under
+  the name (`DemandFacts.WhenTheyPrayed`, the stored `Petition.Detail`). The live home and law breaks stand in their usual places
+  lower down. This closes the gap D129 left open for repeal prayers. **House prayers had it too:** they are judged by the house on
+  the day they prayed, and people move while the card is open.
+- **Measured:** 60 towns with all laws, unanswered (seeds 1100–1159). The facts read 10 s (1×) after the card opened matched the
+  judgment for 233 of 314 house prayers and 375 of 389 repeal prayers. Now they match for all of them.
+- **Stored as plain facts on `Petition`:** the people and places in the house, and whether they broke a law within a day. The scripted
+  players read these (`LooksLikeNeed`), never the hidden `Deserved`.
+- **Texts match the rule:** "Broke no law in the last day." and "Broke this law in the last day." The repeal rule is 24 hours, not
+  "has kept the law": someone with a break earlier this year can pray in earnest, so "1 this year" at the top would mislead.
+- **Nothing else moved:** the towns and the verdict report are the same. Only the pressure report's player, who answers after a
+  delay, now answers some prayers differently.
+- **Alternatives:** show both, then and now, side by side (two numbers, one decides); judge by the facts when answered (a rule change).

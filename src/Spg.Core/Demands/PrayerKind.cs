@@ -255,6 +255,7 @@ public sealed class PrayerKind : IDemandKind
 
         var kindConfig = cfg.Kind(kind);
         var texts = deserved ? kindConfig.Need : kindConfig.Whim;
+        var home = DemandFacts.Home(ctx, petitioner);
         var id = state.Demands.TakeId();
         var petition = new Petition
         {
@@ -270,6 +271,9 @@ public sealed class PrayerKind : IDemandKind
             Speech = Text(ctx, texts.Speech[id % texts.Speech.Count], petitioner, law),
             Detail = Text(ctx, texts.Detail, petitioner, law),
             Hunger = petitioner.Needs.Hunger,
+            HomeResidents = home?.Residents ?? 0,
+            HomeCapacity = home?.Capacity ?? 0,
+            BrokeLawLately = RecentBreak.Of(petitioner, ctx.Clock, ctx.Config.DivinePower, ctx.Tick),
             Options =
             [
                 new DemandOption(Petition.GrantOption, cfg.GrantLabel, Cost(ctx, kind), IsDefault: false, Choosable: true),

@@ -13,9 +13,10 @@
   "silentText": "No answer came.",
   "prayer": {
     // Prayers: a villager asks for something and waits openYears for an answer. A prayer is secretly a need or a whim;
-    // the card shows only the claim – the deciding facts are in the inspector (detail is kept for the record), and only
+    // the card shows only the claim – detail, the deciding facts as they were when they prayed, is in the inspector, and only
     // the Verdict says which it was. House: need = more people in the petitioner's house than it holds.
-    // Food: need = petitioner at least foodNeedMinHunger hungry. Repeal: need = kept the law and unhappy; whim = just broke it.
+    // Food: need = petitioner at least foodNeedMinHunger hungry. Repeal: need = broke no law within
+    // divinePower.recentBreakWindowHours and unhappy; whim = within them last broke the very law they want lifted.
     "weight": 2, "openYears": 2.5, "whimChance": 0.4,
     "houseWhimMinGreed": 0.6, "houseCost": 30,
     "foodNeedMinHunger": 60, "foodWhimMinGreed": 0.6, "repealNeedMaxHappiness": 40,
@@ -49,10 +50,10 @@
     "repeal": {
       "weight": 1, "title": "{name} asks you to lift {law}",
       "need": { "speech": ["The {law} law is breaking us.", "We cannot bear the {law} law any longer."],
-                "detail": "Has kept the law. Happiness {happiness} of 100.",
+                "detail": "Broke no law in the last day. Happiness {happiness} of 100.",
                 "granted": "You lifted {law}. {name}'s house breathes again.", "lapsed": "{name} bows to the {law} law, and resents it." },
       "whim": { "speech": ["Why keep the {law} law at all?", "The {law} law is a nuisance. End it."],
-                "detail": "Broke this law lately. Happiness {happiness} of 100.",
+                "detail": "Broke this law in the last day. Happiness {happiness} of 100.",
                 "granted": "You lifted {law} for {name}, who had just broken it.", "lapsed": "{name} is told the {law} law stands." }
     }
   },

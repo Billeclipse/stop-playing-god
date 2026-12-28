@@ -29,7 +29,7 @@ public sealed record PetitionsConfig
     /// <summary>Villagers at least this greedy pray for food they do not need.</summary>
     public required double FoodWhimMinGreed { get; init; }
 
-    /// <summary>A repeal prayer is a need when the petitioner kept the law and is unhappier than this.</summary>
+    /// <summary>A repeal prayer is a need when the petitioner broke no law in the last day and is unhappier than this.</summary>
     public required double RepealNeedMaxHappiness { get; init; }
 
     /// <summary>Happiness the household gains from a granted prayer.</summary>
