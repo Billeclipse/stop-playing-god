@@ -27,11 +27,15 @@ public sealed partial class PlaytestEndPanel : CanvasLayer
     private Label _status = null!;
     private Label _folder = null!;
     private string _folderPath = string.Empty;
+    private string _fileName = string.Empty;
 
-    /// <summary>Save was pressed: (three cards, checking, timeouts) each 1–5 or null, and the note.</summary>
-    public event Action<int?, int?, int?, string>? SaveRequested;
+    /// <summary>Save was pressed: (three cards, checking, timeouts) each 1–5 or null, and the note. True if they were written.</summary>
+    public event Func<int?, int?, int?, string, bool>? SaveRequested;
 
     public bool Showing => Visible;
+
+    /// <summary>What the panel says of the answers and of the run's files (the smoke test reads both).</summary>
+    public (string Status, string Files) Says => (_status.Text, _folder.Text);
 
     public Rect2 PanelRect => _panel.GetGlobalRect();
 
@@ -83,12 +87,13 @@ public sealed partial class PlaytestEndPanel : CanvasLayer
         col.AddChild(Ui.Button("Open folder", () => OS.ShellOpen(_folderPath), "Opens the folder in your file manager."));
     }
 
-    /// <summary>Shows the empty questions and the folder the run's files are in.</summary>
-    public void ShowFor(string folderPath, string fileName)
+    /// <summary>Shows the empty questions and the folder the run's files are in, or that they could not be saved there.</summary>
+    public void ShowFor(string folderPath, string fileName, bool saved)
     {
         _folderPath = folderPath;
-        _folder.Text = $"{folderPath}\n{fileName}";
-        _status.Text = "Answers are optional – skip any.";
+        _fileName = fileName;
+        ShowFiles(saved);
+        ShowStatus("Answers are optional – skip any.", ok: true);
         _note.Text = string.Empty;
         foreach (var row in _choices)
         {
@@ -121,8 +126,24 @@ public sealed partial class PlaytestEndPanel : CanvasLayer
     /// <summary>Presses Save.</summary>
     public void Save()
     {
-        SaveRequested?.Invoke(Selected(0), Selected(1), Selected(2), _note.Text);
-        _status.Text = "Saved. You can change them and save again.";
+        var saved = SaveRequested?.Invoke(Selected(0), Selected(1), Selected(2), _note.Text) == true;
+        ShowStatus(saved ? "Saved. You can change them and save again." : "Could not save. You can try again.", saved);
+        if (saved)
+        {
+            ShowFiles(saved: true); // the log went with them, also if it could not be saved at the Verdict
+        }
+    }
+
+    private void ShowFiles(bool saved)
+    {
+        _folder.Text = $"{(saved ? string.Empty : "Could not save to ")}{_folderPath}\n{_fileName}";
+        _folder.AddThemeColorOverride("font_color", saved ? Palette.TextDim : Palette.Warning);
+    }
+
+    private void ShowStatus(string text, bool ok)
+    {
+        _status.Text = text;
+        _status.AddThemeColorOverride("font_color", ok ? Palette.Good : Palette.Warning);
     }
 
     /// <summary>True when the panel is on screen and every label shows all of its text inside the panel.</summary>

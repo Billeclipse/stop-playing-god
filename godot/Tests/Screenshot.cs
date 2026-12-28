@@ -299,7 +299,7 @@ public sealed partial class Screenshot : Node
         {
             // Shots go into the repo: name the user-data folder generically, not by this machine's profile path.
             _main.Playtest.EndPanel.ShowFor(@"%APPDATA%\Godot\app_userdata\STOP PLAYING GOD!\playtests-screenshot",
-                System.IO.Path.GetFileNameWithoutExtension(log) + ".json / .md");
+                System.IO.Path.GetFileNameWithoutExtension(log) + ".json / .md", saved: true);
             _redacted = true;
             _settleFrames = 2; // a frame for the label to lay out
             return;

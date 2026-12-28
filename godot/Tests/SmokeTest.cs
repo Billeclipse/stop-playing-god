@@ -134,6 +134,7 @@ public sealed partial class SmokeTest : Node
         _main.ArchiveFolder = null; // a test run never writes into the player's user://runs (D94)
         _archivesBefore = RunArchive.Files(RunArchive.Folder);
         ClearPlaytestFolder();
+        System.IO.File.WriteAllText(ProjectSettings.GlobalizePath(PlaytestFolder), string.Empty); // no folder can be made here until CheckFailedSaves clears it
         _main.TurboTicksPerFrame = 200;
         _main.FxTimeScale = 0.05f;
         AddChild(_main);
@@ -1919,6 +1920,7 @@ public sealed partial class SmokeTest : Node
     private void CheckPlaytestFiles()
     {
         var panel = _main.Playtest.EndPanel;
+        CheckFailedSaves(panel);
         if (panel.PanelRect.Intersects(_main.Verdict.PanelRect) || !panel.ShowsAllText())
         {
             throw new InvalidOperationException($"the playtest panel {panel.PanelRect} covers the Verdict {_main.Verdict.PanelRect} or cuts its text");
@@ -1951,9 +1953,38 @@ public sealed partial class SmokeTest : Node
               $"questions beside the Verdict ({panel.PanelRect.Size.X:0}×{panel.PanelRect.Size.Y:0} px at x {panel.PanelRect.Position.X:0}), answers saved");
     }
 
+    /// <summary>A file stood where the folder goes when the Verdict appeared: the panel must not claim the log or the answers were saved.</summary>
+    private void CheckFailedSaves(PlaytestEndPanel panel)
+    {
+        var atVerdict = panel.Says.Files;
+        var fits = panel.ShowsAllText();
+        panel.Save();
+        var (status, files) = panel.Says;
+        if (!atVerdict.StartsWith("Could not save", StringComparison.Ordinal) || !status.StartsWith("Could not save", StringComparison.Ordinal)
+            || !files.StartsWith("Could not save", StringComparison.Ordinal) || !fits || !panel.ShowsAllText() || _main.Playtest.LastJsonPath is not null)
+        {
+            throw new InvalidOperationException($"the playtest log could not be written, but the panel says \"{atVerdict}\", then \"{status}\" and \"{files}\"");
+        }
+
+        ClearPlaytestFolder();
+        panel.Save();
+        (status, files) = panel.Says;
+        if (!status.StartsWith("Saved.", StringComparison.Ordinal) || files.Contains("Could not", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"the playtest log was written on the second try, but the panel says \"{status}\" and \"{files}\"");
+        }
+
+        Print("a playtest log that can't be written says \"Could not save\", at the Verdict and on Save; the next Save works");
+    }
+
     private static void ClearPlaytestFolder()
     {
         var dir = ProjectSettings.GlobalizePath(PlaytestFolder);
+        if (System.IO.File.Exists(dir))
+        {
+            System.IO.File.Delete(dir); // CheckFailedSaves' blocker
+        }
+
         if (System.IO.Directory.Exists(dir))
         {
             System.IO.Directory.Delete(dir, recursive: true);

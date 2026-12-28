@@ -48,6 +48,7 @@ public static class RunArchive
     public static string[] Files(string folder) =>
         DirAccess.DirExistsAbsolute(ProjectSettings.GlobalizePath(folder)) ? DirAccess.GetFilesAt(folder) : [];
 
+    /// <summary>Writes one run into <paramref name="folder"/>. Returns its path, or null (with a warning) if that failed; no half-written file stays.</summary>
     public static string? Save(RunSummary summary, string folder)
     {
         var dir = ProjectSettings.GlobalizePath(folder);
@@ -67,7 +68,14 @@ public static class RunArchive
             return null;
         }
 
-        file.StoreString(summary.ToJson());
+        if (!file.StoreString(summary.ToJson()))
+        {
+            GD.PushWarning($"Could not write {path}: {file.GetError()}");
+            file.Close(); // or Windows won't delete it
+            DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(path));
+            return null;
+        }
+
         return path;
     }
 }

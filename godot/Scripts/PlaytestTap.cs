@@ -273,27 +273,26 @@ public sealed partial class PlaytestTap : Node
             return;
         }
 
-        Write();
-        _panel.ShowFor(FolderPath(), _baseName + ".json / .md");
+        _panel.ShowFor(FolderPath(), _baseName + ".json / .md", saved: Write());
     }
 
-    private void SaveAnswers(int? threeCards, int? checking, int? timeouts, string note)
+    private bool SaveAnswers(int? threeCards, int? checking, int? timeouts, string note)
     {
         if (_recorder is null)
         {
-            return;
+            return false;
         }
 
         _recorder.SetAnswers(At(), threeCards, checking, timeouts, note);
-        Write();
+        return Write();
     }
 
-    /// <summary>Writes the log and its summary next to each other, each through a temp file and a rename.</summary>
-    private void Write()
+    /// <summary>Writes the log and its summary next to each other, each through a temp file and a rename. False (with a warning) if that failed.</summary>
+    private bool Write()
     {
         if (_recorder is null)
         {
-            return;
+            return false;
         }
 
         try
@@ -307,10 +306,12 @@ public sealed partial class PlaytestTap : Node
             _written = true;
             LastJsonPath = path + ".json";
             GD.Print($"Playtest log: {LastJsonPath} (summary: {path}.md)");
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             GD.PushWarning($"Could not write the playtest log to {_folder}: {ex.Message}");
+            return false;
         }
     }
 
