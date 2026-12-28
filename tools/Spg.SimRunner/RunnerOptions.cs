@@ -24,6 +24,9 @@ public sealed record RunnerOptions
     /// </summary>
     public string Report { get; init; } = "table";
 
+    /// <summary>Every name <c>--report</c> takes.</summary>
+    public static readonly IReadOnlyList<string> Reports = ["table", "spiral", "minutes", "verdict", "pressure", "collapse", "social", "ripple", "cards", "playtest"];
+
     /// <summary>Number of consecutive seeds (starting at <see cref="Seed"/>) for the spiral report.</summary>
     public int Seeds { get; init; } = 10;
 
@@ -60,7 +63,7 @@ public sealed record RunnerOptions
                 "--config" => options with { ConfigPath = Next() },
                 "--strategy" => options with { Strategy = Next() },
                 "--no-reset" => options with { ResetAtEnd = false },
-                "--report" => options with { Report = Next() },
+                "--report" => options with { Report = KnownReport(Next()) },
                 "--seeds" => options with { Seeds = int.Parse(Next()) },
                 "--minutes" => options with { Minutes = int.Parse(Next()) },
                 "--latency" => options with { Latency = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture) },
@@ -75,5 +78,8 @@ public sealed record RunnerOptions
         return options;
     }
 
-    public const string Usage = "Usage: Spg.SimRunner [--seed 42] [--years 40] [--laws none|all|Law1,Law2] [--strategy none|smite|meddle] [--no-reset] [--report table|spiral|minutes|verdict|pressure|collapse|social|ripple|cards|playtest] [--seeds 10] [--minutes 25] [--latency 5] [--playtest-log folder] [--file log.json | --dir folder] [--config balance.json]";
+    private static string KnownReport(string name) => Reports.Contains(name, StringComparer.OrdinalIgnoreCase) ? name
+        : throw new ArgumentException($"Unknown report '{name}'. Valid reports: {string.Join(", ", Reports)}.");
+
+    public static readonly string Usage = "Usage: Spg.SimRunner [--seed 42] [--years 40] [--laws none|all|Law1,Law2] [--strategy none|smite|meddle] [--no-reset] [--report " + string.Join("|", Reports) + "] [--seeds 10] [--minutes 25] [--latency 5] [--playtest-log folder] [--file log.json | --dir folder] [--config balance.json]";
 }

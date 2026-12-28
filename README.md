@@ -231,7 +231,7 @@ Headless checks:
 ```bash
 godot --headless --path godot --import
 dotnet build godot/StopPlayingGod.Godot.csproj
-godot --headless --path godot --resolution 1280x720 res://Tests/SmokeTest.tscn --quit-after 600
+godot --headless --path godot --resolution 1280x720 res://Tests/SmokeTest.tscn --quit-after 1200
 ```
 Long soak run (decades at max speed, then quit; must print no `leaked` / `ERROR` / `FATAL` lines):
 ```bash

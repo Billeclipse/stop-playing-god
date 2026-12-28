@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Builds the public release zips (Windows x64 and Linux x64) from a clean git worktree of an annotated tag, so every
 # release is built from exactly the tagged source (QA B02, D106). Refuses a dirty tree, a commit that is not tagged, a
-# tag whose name does not match the game's version, an import that leaves the tree dirty or prints ERROR: lines, and
-# exported assemblies whose informational version does not carry the tag's commit. Each zip holds the game, README.txt,
-# LICENSE.txt, CREDITS.txt and the engine and runtime notices (QA B09).
+# tag whose name does not match the game's version, a commit that fails tools/verify-fresh.sh, an import that leaves
+# the tree dirty or prints ERROR: lines, and exported assemblies whose informational version does not carry the tag's
+# commit. Each zip holds the game, README.txt, LICENSE.txt, CREDITS.txt and the engine and runtime notices (QA B09).
 #
 # Usage: GODOT=/path/to/Godot_v4.7.2-stable_mono_win64_console.exe tools/release.sh v0.3.0-preview [out-dir]
 # Needs: Godot 4.7.2 .NET with its export templates, the .NET 8 SDK, python (zip), git. Writes only into the repo's
@@ -30,6 +30,10 @@ out="${2:-C:/dev/spg-media/release-v$version}"
 zip_win="$out/StopPlayingGod-$tag-windows-x64.zip"
 zip_linux="$out/StopPlayingGod-$tag-linux-x64.zip"
 [ ! -e "$zip_win" ] && [ ! -e "$zip_linux" ] || fail "$out already holds this release's zips; move them away first"
+
+# Before the release worktree exists, so the two worktrees don't nest.
+echo "== full verify of $sha in a fresh worktree"
+bash tools/verify-fresh.sh "$sha"
 
 wt="$repo/scratch/release-$tag"
 cleanup() { cd "$repo"; git worktree remove --force "$wt" >/dev/null 2>&1 || true; }

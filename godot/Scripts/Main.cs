@@ -1,3 +1,4 @@
+using System.Globalization;
 using Godot;
 using Spg.Core;
 using Spg.Core.Commands;
@@ -182,6 +183,8 @@ public sealed partial class Main : Node2D
 
     public override void _Ready()
     {
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture; // "0.5", not "0,5", whatever this machine speaks
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
         Speed = _config.Presentation.Speeds[_config.Presentation.DefaultSpeedIndex];
         _speedBeforePause = Speed;
         ArchiveFolder = RunArchive.FolderFromCommandLine(ArchiveFolder);

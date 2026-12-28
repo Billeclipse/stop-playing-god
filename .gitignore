@@ -22,3 +22,8 @@ mono_crash.*
 
 # Local scratch (fresh-clone worktrees, test archives)
 scratch/
+
+# tools/release.sh works in these inside its worktree
+.release-logs/
+.release-notices/
+.release-stage/

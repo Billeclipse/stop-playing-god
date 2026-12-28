@@ -36,7 +36,7 @@ dotnet test StopPlayingGod.sln
 dotnet run --project tools/Spg.SimRunner -- --seed 42 --years 40
 godot --headless --path godot --import
 dotnet build godot/StopPlayingGod.Godot.csproj
-godot --headless --path godot --resolution 1280x720 res://Tests/SmokeTest.tscn --quit-after 600
+godot --headless --path godot --resolution 1280x720 res://Tests/SmokeTest.tscn --quit-after 1200
 godot --headless --path godot --resolution 1280x720 --fixed-fps 30 res://Tests/LongRun.tscn
 ```
 `--resolution 1280x720` has no effect in `--headless` runs; the SmokeTest sets its window to 1280×720 itself.
